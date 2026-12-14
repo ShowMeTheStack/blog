@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "http-basics",
+    "type": "mcq",
+    "prompt": "A client sends DELETE /books?id=101, and the connection breaks before any response arrives. The client does not know whether the server acted. Which statement is right?",
+    "choices": [
+      "Sending the request again is harmless, because DELETE is idempotent: one request or two leave the server in the same state.",
+      "Sending it again may delete a second book, because DELETE is not idempotent.",
+      "DELETE is a safe method, so the first request cannot have changed anything.",
+      "Sending it again is only correct if the second response has the same status code as the first."
+    ],
+    "answer": "Sending the request again is harmless, because DELETE is idempotent: one request or two leave the server in the same state.",
+    "explain_correct": "Idempotence is about the server's state. Whether the first DELETE arrived or not, after a second one book 101 is gone, exactly as after one. This is why clients may retry idempotent requests after a broken connection.",
+    "explain_wrong": {
+      "Sending it again may delete a second book, because DELETE is not idempotent.": "DELETE is idempotent: it names one resource, and removing it twice leaves the same state as removing it once. POST is the method that is neither safe nor idempotent.",
+      "DELETE is a safe method, so the first request cannot have changed anything.": "Safe methods only read (GET, HEAD, OPTIONS). DELETE changes the server's state, so it is not safe, although it is idempotent.",
+      "Sending it again is only correct if the second response has the same status code as the first.": "Idempotence says nothing about responses. The first DELETE may return 204 and the second 404, and the method is still idempotent because the state is the same."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "contract",
+    "type": "mcq",
+    "prompt": "A handler calls exchange.sendResponseHeaders(200, 0). What does the second argument, 0, tell the server?",
+    "choices": [
+      "The length is unknown: send the body chunked, and the handler may write any number of bytes.",
+      "There is no body: send Content-Length: 0 and close.",
+      "Use the server's default buffer size for the body.",
+      "The status line is sent now and the headers later."
+    ],
+    "answer": "The length is unknown: send the body chunked, and the handler may write any number of bytes.",
+    "explain_correct": "A positive n sends Content-Length: n, 0 selects chunked encoding of any length, and -1 means no body at all. The handler then ends the body by closing the exchange.",
+    "explain_wrong": {
+      "There is no body: send Content-Length: 0 and close.": "That is the classic misreading. \"No body\" is -1; 0 means chunked encoding of unknown length, and the client keeps reading until the final chunk.",
+      "Use the server's default buffer size for the body.": "The argument frames the body (fixed length, chunked or none); it has nothing to do with buffer sizes.",
+      "The status line is sent now and the headers later.": "sendResponseHeaders writes the status line and all headers at once. Headers set afterwards have no effect."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "contract",
+    "type": "numeric",
+    "prompt": "An HttpServer has two contexts, /books and /members, and no others. A client sends GET /loans. What status code does the client receive?",
+    "answer": 404,
+    "tolerance": 0,
+    "explain_correct": "No context's path is a prefix of /loans, so the server answers by itself with 404 Not Found and a short HTML page. None of your handlers runs.",
+    "explain_wrong": "No handler runs, so nothing can fail with a 500, and 405 is what a handler sends for a method it does not support. A path that matches no context gets 404 Not Found from the server itself."
+  },
+  {
+    "id": "q4",
+    "after_section": "routing",
+    "type": "mcq",
+    "prompt": "In the library program, POST /books with the form 104 (no comma, no title) returned 500. Once the handler checks the form before using it, which status should that request get?",
+    "choices": ["400", "404", "405", "500"],
+    "answer": "400",
+    "explain_correct": "The client sent a malformed request, so the answer is a 4xx code: 400 Bad Request, with a body that says what is wrong. A 500 should be reserved for real server failures.",
+    "explain_wrong": {
+      "404": "404 says the resource does not exist. Here /books exists and accepts POST; it is the body that is malformed.",
+      "405": "405 says the method is not supported for this resource. POST is supported, so the method is not the problem.",
+      "500": "500 blames the server. It appeared only because the handler had a bug; after the fix the fault lies with the request, which is a 4xx case."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "body-handlers",
+    "type": "tf",
+    "prompt": "client.send(request, BodyHandlers.ofString()) throws an exception when the server answers 404 Not Found.",
+    "answer": false,
+    "explain_correct": "A 404 is a complete, valid response. send returns it normally with statusCode() 404, so the caller must check the status. send throws IOException only when no response arrives, for example on a refused connection, a dropped connection or a timeout.",
+    "explain_wrong": "HttpClient does not turn status codes into exceptions. A 404 or a 500 comes back as an ordinary HttpResponse; only the absence of a response (refused, reset, timed out) throws IOException."
+  },
+  {
+    "id": "q6",
+    "after_section": "body-handlers",
+    "type": "mcq",
+    "prompt": "A program downloads a 2 GB log file over HTTP and only needs to count the lines that contain ERROR. Which body handler fits best?",
+    "choices": ["BodyHandlers.ofLines()", "BodyHandlers.ofString()", "BodyHandlers.ofByteArray()", "BodyHandlers.discarding()"],
+    "answer": "BodyHandlers.ofLines()",
+    "explain_correct": "ofLines() yields the lines lazily as they arrive, so the program can filter and count them while holding only a little of the body in memory. Close the stream (try-with-resources) when done.",
+    "explain_wrong": {
+      "BodyHandlers.ofString()": "ofString() collects the whole body in memory before returning, which for 2 GB is far too much and may exceed what one String can hold.",
+      "BodyHandlers.ofByteArray()": "ofByteArray() also buffers the whole body, as one array, before the program sees any of it.",
+      "BodyHandlers.discarding()": "discarding() throws the body away, so there would be no lines left to count."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "timeouts",
+    "type": "mcq",
+    "prompt": "A program sends /wait?ms=500 and then /wait?ms=50 with sendAsync, keeps the two futures in a list in that order, and then prints join() of each future in list order. The server runs handlers concurrently. What is printed first, and when?",
+    "choices": [
+      "The reply to ms=500, after about 500 ms",
+      "The reply to ms=50, after about 50 ms",
+      "Either reply, depending on which completes first",
+      "Nothing: join throws because the futures completed out of order"
+    ],
+    "answer": "The reply to ms=500, after about 500 ms",
+    "explain_correct": "The printing order is the order of the join calls. The first join waits for the ms=500 future, which completes after about 500 ms; by then the ms=50 future is long done, so the second join returns at once.",
+    "explain_wrong": {
+      "The reply to ms=50, after about 50 ms": "The ms=50 reply does arrive first, but nothing prints it until the program reaches its join, which comes after the join on the ms=500 future.",
+      "Either reply, depending on which completes first": "That would be true for a thenAccept on each future, which prints in completion order. Joining in a fixed order makes the output deterministic.",
+      "Nothing: join throws because the futures completed out of order": "Futures may complete in any order; join simply waits for its own future, or returns at once if it has already completed."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "virtual-threads",
+    "type": "numeric",
+    "prompt": "An HttpServer is started without setExecutor. Its only handler sleeps 2 seconds and then replies. Three clients send a request at the same moment. About how many seconds does the last client wait for its reply?",
+    "answer": 6,
+    "tolerance": 0.5,
+    "explain_correct": "Without an executor every handler runs on the dispatcher thread, one exchange at a time. The three requests are served one after another, so the last reply comes after 3 × 2 = 6 seconds. With a virtual thread per exchange all three would finish after about 2 seconds.",
+    "explain_wrong": "The default executor is the dispatcher thread itself, so the three 2-second handlers run in sequence rather than together: 3 × 2 = 6 seconds for the last client."
+  }
+]

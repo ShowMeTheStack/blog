@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "parser",
+  "type": "mcq",
+  "prompt": "Which tree does the parser build for `not a > b and c`?",
+  "choices": [
+   "`and` at the root, with `Not(a > b)` as its left operand and `c` as its right",
+   "`Not` at the root, applied to the whole of `a > b and c`",
+   "`>` at the root, with `not a` on the left and `b and c` on the right",
+   "`and` at the root, with `(not a) > b` as its left operand"
+  ],
+  "answer": "`and` at the root, with `Not(a > b)` as its left operand and `c` as its right",
+  "explain_correct": "Right. `expr` calls `and`, which calls `not` for each operand. The rule `not = \"not\" not | comparison` makes the operand of `not` a comparison, so `not` takes `a > b`. The `and` loop then sees `and c` and builds the `and` node above it.",
+  "explain_wrong": {
+   "`Not` at the root, applied to the whole of `a > b and c`": "The operand of `not` is parsed by the rule `not` again, which ends in `comparison`. A comparison cannot contain `and`, so `not` stops before `and c`.",
+   "`>` at the root, with `not a` on the left and `b and c` on the right": "`and` binds more loosely than `>`, so it is higher in the tree. A comparison's operands are sums, and a sum cannot contain `and` or `not`.",
+   "`and` at the root, with `(not a) > b` as its left operand": "`not` binds more loosely than the comparisons in this grammar, so it applies to `a > b` as a whole. Of the two prefix operators, only unary minus binds tighter than `>`; `not` sits below the comparisons."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "apply",
+  "type": "numeric",
+  "prompt": "With the invented books of this section (food cost 180, 150, 120 and 90 euros this month and in the three months before it), how many euros does `average(Expenses:Food, 2)` give?",
+  "answer": 135,
+  "tolerance": 0,
+  "explain_correct": "Right. `average(A, n)` adds the totals one to n months ago, here 150 and 120, and divides by n = 2, which gives 135 euros.",
+  "explain_wrong": "`average` looks at the n months before the month being checked and leaves the current month out. For n = 2 those are the totals one and two months ago, 150 and 120 euros, and their average is 135 euros. Including this month's 180 would give 165."
+ },
+ {
+  "id": "q3",
+  "after_section": "printer",
+  "type": "mcq",
+  "prompt": "The tree `Binary(MUL, Var a, Binary(MUL, Var b, Var c))` is printed with `Printer.show`. What does it print?",
+  "choices": [
+   "a * (b * c)",
+   "a * b * c",
+   "(a * b) * c",
+   "(a) * (b * c)"
+  ],
+  "answer": "a * (b * c)",
+  "explain_correct": "Right. The right operand of an operator with precedence 6 is printed in context 7, and the inner `*` has precedence 6, which is less than 7, so it gets parentheses. Without them the text would parse back as `(a * b) * c`, a different tree.",
+  "explain_wrong": {
+   "a * b * c": "The parser reads `a * b * c` as `(a * b) * c`, because operators associate to the left. That is a different tree, so the printer must keep the parentheses on the right. It does not use the fact that multiplication is associative; it only guarantees that parsing the text gives back the same tree.",
+   "(a * b) * c": "This is a different tree, with the inner multiplication on the left. The printer never moves nodes around; it only decides where parentheses are needed.",
+   "(a) * (b * c)": "A variable never needs parentheses, since `Var` is printed as its bare name in every context. Only the right operand, a `*` in context 7, gets them."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "laws",
+  "type": "mcq",
+  "prompt": "Why does the optimizer leave `1 / 0 > 2` unchanged?",
+  "choices": [
+   "Folding `1 / 0` throws a `RuleError`, which `fold` catches, keeping the original node so the rule fails at run time with the evaluator's message",
+   "The optimizer only folds amounts, never plain numbers",
+   "A comparison with a literal on the right is never optimized",
+   "The type checker has already rejected the expression, so the optimizer skips it"
+  ],
+  "answer": "Folding `1 / 0` throws a `RuleError`, which `fold` catches, keeping the original node so the rule fails at run time with the evaluator's message",
+  "explain_correct": "Right. `fold` calls `Evaluator.apply`, which throws for a division by zero. The optimizer may not change what the program means, and the meaning of this rule is to fail when it runs, so the node stays as it is.",
+  "explain_wrong": {
+   "The optimizer only folds amounts, never plain numbers": "It folds any two literals: `2 * 3` becomes `6` in the demo, and `3000.00 EUR / 12` becomes an amount.",
+   "A comparison with a literal on the right is never optimized": "A comparison of two literals would be folded to `true` or `false`. Here the left side is not a literal, because folding `1 / 0` failed.",
+   "The type checker has already rejected the expression, so the optimizer skips it": "`1 / 0 > 2` is well typed: number divided by number is a number, and two numbers can be compared. Division by zero is a value error that only evaluation can find."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "laws",
+  "type": "mcq",
+  "prompt": "Suppose the optimizer also rewrote `x * 0` to `0` when the type checker says `x` is a number. For which `x` does this rewrite break the value law?",
+  "choices": [
+   "`1 / 0`",
+   "`2 * 3`",
+   "`-5`",
+   "`0.5 - 0.5`"
+  ],
+  "answer": "`1 / 0`",
+  "explain_correct": "Right. `(1 / 0) * 0` fails with a division by zero, but `0` evaluates to a number. The rewrite turns an error into a value, so the optimized expression no longer has the same outcome. A safe version would fold `x * 0` only when `x` cannot fail.",
+  "explain_wrong": {
+   "`2 * 3`": "`(2 * 3) * 0` evaluates to `0` as well, so the outcome is the same. The danger lies in an operand that fails.",
+   "`-5`": "`-5 * 0` is `0`, the same outcome as the rewritten expression. The danger lies in an operand that fails.",
+   "`0.5 - 0.5`": "`(0.5 - 0.5) * 0` is zero too, and the law compares numbers by value, so the scale of the BigDecimal does not matter. The danger lies in an operand that fails."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "types",
+  "type": "mcq",
+  "prompt": "With `limit` bound to the type money, which rule does the type checker accept?",
+  "choices": [
+   "`month(Expenses) / 2 > 100.00 EUR`",
+   "`month(Expenses:Food) > 400`",
+   "`2 * limit > limit * limit`",
+   "`average(Expenses:Food) > 0.00 EUR`"
+  ],
+  "answer": "`month(Expenses) / 2 > 100.00 EUR`",
+  "explain_correct": "Right. Money divided by a number is money, and money can be compared with money, so the condition has type Boolean.",
+  "explain_wrong": {
+   "`month(Expenses:Food) > 400`": "This compares money with a plain number, and the table allows `>` only for two numbers or two amounts. The type checker reports `cannot apply > to money and number`.",
+   "`2 * limit > limit * limit`": "`2 * limit` is money, but `limit * limit` multiplies money by money, which has no type. The type checker reports `cannot apply * to money and money`.",
+   "`average(Expenses:Food) > 0.00 EUR`": "`average` takes an account and a number of months. With one argument the call does not match its signature, and the type checker rejects it before it looks at the comparison."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "environments",
+  "type": "numeric",
+  "prompt": "A program binds `limit` to 100.00 EUR, raises an alert named first, runs `let limit = limit * 3`, and raises a second alert. If `Env.with` put every binding into one shared mutable map instead of making a new environment, how many euros would the first alert's environment report for `limit` after the run?",
+  "answer": 300,
+  "tolerance": 0,
+  "explain_correct": "Right. The first `Fired` record would hold a reference to the shared map, and the second `let` overwrites `limit` in that map with 100 times 3, which is 300 euros. With immutable environments the first alert keeps 100 euros.",
+  "explain_wrong": "The `let` evaluates `limit * 3` while `limit` is still 100 euros, giving 300 euros, and then stores it. With a shared mutable map every reference sees the new value, including the one the first alert kept, so it reports 300 euros. Immutable environments are what keep the first alert's 100 euros."
+ },
+ {
+  "id": "q8",
+  "after_section": "new-node",
+  "type": "mcq",
+  "prompt": "After `If` is added to the sealed interface `Expr`, which of these places does the compiler leave unreported?",
+  "choices": [
+   "The optimizer's `negate`, whose `switch` ends in `default`",
+   "`Printer.tree`",
+   "`Evaluator.eval`",
+   "`TypeChecker.typeOf`"
+  ],
+  "answer": "The optimizer's `negate`, whose `switch` ends in `default`",
+  "explain_correct": "Right. A `switch` with a `default` is exhaustive whatever records exist, so adding `If` cannot break it. Whether `default -> new Neg(x)` is right for an `If` is left to a person's review.",
+  "explain_wrong": {
+   "`Printer.tree`": "Its `switch` lists the six records and has no `default`, so it is no longer exhaustive. The compiler reports it, as the error at line 74 of the printer shows.",
+   "`Evaluator.eval`": "Its `switch` over `Expr` lists the six records and has no `default`, so the compiler reports it as soon as the class is analysed.",
+   "`TypeChecker.typeOf`": "Its `switch` over `Expr` has no `default`, so the compiler reports it. In a full build it is even the first error you see."
+  }
+ }
+]

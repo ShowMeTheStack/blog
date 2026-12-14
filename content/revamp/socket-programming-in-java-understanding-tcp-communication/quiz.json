@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "echo",
+    "type": "mcq",
+    "prompt": "A client sends three lines and then calls `socket.shutdownOutput()`. The server has read the three lines. What does the server's next `readLine()` do?",
+    "choices": [
+      "It returns null, because the client's FIN marks the end of the stream",
+      "It returns an empty string",
+      "It throws a SocketException with the message \"Connection reset\"",
+      "It blocks until the client calls close()"
+    ],
+    "answer": "It returns null, because the client's FIN marks the end of the stream",
+    "explain_correct": "shutdownOutput() is a half-close: it sends a FIN, and a reader sees the end of the stream, which readLine() reports as null. The client can still read the server's replies.",
+    "explain_wrong": {
+      "It returns an empty string": "An empty string is a line that ended with a newline and had no characters. The end of the stream is reported as null.",
+      "It throws a SocketException with the message \"Connection reset\"": "A reset comes from an aborted connection, for example a socket closed while unread data was in its buffer. A half-close is an orderly FIN.",
+      "It blocks until the client calls close()": "The FIN has already arrived, so there is nothing to wait for. close() would end the client's reading direction as well, which the half-close avoids."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "threads",
+    "type": "numeric",
+    "prompt": "A server is still listening and has accepted connections from 3 clients, none of which has disconnected. How many sockets does the server process have open, counting the listening socket?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "One ServerSocket plus one connected Socket per accepted client: 1 + 3 = 4. All four have the same local port.",
+    "explain_wrong": "accept() returns a new Socket for every client and leaves the listening socket open, so the count is the 3 connected sockets plus the listener."
+  },
+  {
+    "id": "q3",
+    "after_section": "framing",
+    "type": "numeric",
+    "prompt": "`writeFrame` from this section sends the string \"café\" with a 4-byte length prefix and UTF-8 body bytes. How many bytes does it put on the stream?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "\"café\" has 4 characters, but \"é\" takes 2 bytes in UTF-8, so the body is 5 bytes. With the 4-byte prefix the frame is 4 + 5 = 9 bytes, and the prefix holds 5.",
+    "explain_wrong": "The prefix counts encoded bytes, not characters: c, a and f take 1 byte each and é takes 2, so the body is 5 bytes, plus 4 bytes of length."
+  },
+  {
+    "id": "q4",
+    "after_section": "timeouts",
+    "type": "numeric",
+    "prompt": "A socket has keepalive on with an idle time of 300 s, 4 probes and 15 s between probes. Its peer lost power right after the last data was exchanged. After how many seconds of silence does TCP declare the connection dead?",
+    "answer": 360,
+    "tolerance": 0,
+    "explain_correct": "The first probe goes out after 300 s of idle time, and the connection is dropped when 4 probes, 15 s apart, have all gone unanswered: 300 + 4 × 15 = 360 s.",
+    "explain_wrong": "Add the idle time to the time taken by the probes: 300 s of silence before the first probe, then 4 probes 15 s apart, 300 + 4 × 15 = 360 s."
+  },
+  {
+    "id": "q5",
+    "after_section": "nagle",
+    "type": "mcq",
+    "prompt": "A client sends a request as two small writes, a header and then a body, and then waits for the reply. Each request takes about 40 ms although the network round trip is under 1 ms. Which change fixes it best?",
+    "choices": [
+      "Build the whole request in a buffer and write it with one call",
+      "Turn on SO_KEEPALIVE",
+      "Set a read timeout of 1 ms",
+      "Give the server a larger backlog"
+    ],
+    "answer": "Build the whole request in a buffer and write it with one call",
+    "explain_correct": "The stall is Nagle's algorithm holding the body while the header is unacknowledged, and the server's delayed ACK. With one write there is no second small write to hold back. setTcpNoDelay(true) also works, at the cost of more small packets.",
+    "explain_wrong": {
+      "Turn on SO_KEEPALIVE": "Keepalive probes idle connections to detect dead peers. It does nothing to the timing of writes.",
+      "Set a read timeout of 1 ms": "The timeout would only make the client give up on a reply that is merely late; the body would still be held back.",
+      "Give the server a larger backlog": "The backlog limits connections waiting to be accepted. This connection is already established."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "chat",
+    "type": "mcq",
+    "prompt": "Why does the chat server give each client an outbox queue and a writer thread, instead of writing to every socket inside `broadcast` under a lock?",
+    "choices": [
+      "A client that stops reading would block write() once its buffers fill, and the lock would then stall every other client",
+      "Writing to a socket from two threads corrupts TCP's sequence numbers",
+      "BufferedWriter cannot be used from a synchronized method",
+      "TCP delivers lines out of order unless each socket has its own thread"
+    ],
+    "answer": "A client that stops reading would block write() once its buffers fill, and the lock would then stall every other client",
+    "explain_correct": "Flow control makes write() block when the receiver stops reading. With per-client outboxes, broadcast only adds to queues, and a slow client delays only its own writer. A client that falls 1,000 lines behind is disconnected.",
+    "explain_wrong": {
+      "Writing to a socket from two threads corrupts TCP's sequence numbers": "The kernel keeps the stream consistent. Unsynchronized writers can interleave their bytes within the stream, but that is a framing problem, and the outbox design is about blocking.",
+      "BufferedWriter cannot be used from a synchronized method": "It can. The problem is that the method may block inside write() while holding the lock.",
+      "TCP delivers lines out of order unless each socket has its own thread": "TCP always delivers a connection's bytes in order, whichever thread writes them."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "file-transfer",
+    "type": "mcq",
+    "prompt": "The receiver gets the file name `../../etc/report.bin` from the sender. What should it do before writing the file?",
+    "choices": [
+      "Keep only the last part of the path with getFileName() and reject names such as `..`",
+      "Nothing, because TCP guarantees the name arrives intact",
+      "Check that the SHA-256 hash of the name matches",
+      "Resolve the name against the inbox as it is, since the inbox directory limits where files can go"
+    ],
+    "answer": "Keep only the last part of the path with getFileName() and reject names such as `..`",
+    "explain_correct": "The name comes from the peer and may point outside the inbox. getFileName() turns the name into report.bin, and the check refuses names whose last part is empty, `.` or `..`.",
+    "explain_wrong": {
+      "Nothing, because TCP guarantees the name arrives intact": "TCP delivers exactly what the sender sent. The danger is a sender that sends a hostile name on purpose.",
+      "Check that the SHA-256 hash of the name matches": "A hash proves that bytes were not changed in transit. It cannot tell a safe name from a hostile one that was sent deliberately.",
+      "Resolve the name against the inbox as it is, since the inbox directory limits where files can go": "Resolving `../../etc/report.bin` against the inbox leads two directories above it. A directory does not stop a path from leaving it."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "tls",
+    "type": "tf",
+    "prompt": "An `SSLSocket` from `SSLSocketFactory.getDefault()` rejects a server whose valid TLS certificate was issued for a different host name.",
+    "answer": false,
+    "explain_correct": "False. The default socket checks the server certificate chain, but it does not check the host name until the endpoint identification algorithm is set to \"HTTPS\". The program in this section prints null for it on a new socket.",
+    "explain_wrong": "The server certificate chain is checked, but the host name check is off on a plain SSLSocket: getEndpointIdentificationAlgorithm() returns null until the program sets \"HTTPS\"."
+  }
+]

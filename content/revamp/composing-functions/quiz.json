@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "andthen-compose",
+    "type": "mcq",
+    "prompt": "Let `f` be `x -> x + 1` and `g` be `x -> x * 2`, both of type `Function<Integer, Integer>`. What does `f.compose(g).apply(5)` return?",
+    "choices": ["11", "12", "10", "6"],
+    "answer": "11",
+    "explain_correct": "`f.compose(g)` runs `g` first and `f` second: 5 doubled is 10, and 10 plus one is 11. It is the function f(g(x)) of mathematics.",
+    "explain_wrong": {
+      "12": "That is `f.andThen(g)`, which adds one first and then doubles: 6 doubled is 12. With `compose`, the argument function runs first.",
+      "10": "That is `g` alone. `compose` still applies `f` after `g`, so one is added to the 10.",
+      "6": "That is `f` alone. `compose` first applies its argument `g`, doubling 5 to 10, and only then `f`."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "predicates",
+    "type": "mcq",
+    "prompt": "With `Predicate<String> empty = String::isEmpty` and `Predicate<String> short3 = s -> s.length() <= 3`, which expression accepts exactly the strings that are non-empty and at most three characters long?",
+    "choices": [
+      "`empty.negate().and(short3)`",
+      "`empty.negate().or(short3)`",
+      "`empty.and(short3).negate()`",
+      "`!empty && short3`"
+    ],
+    "answer": "`empty.negate().and(short3)`",
+    "explain_correct": "`empty.negate()` accepts the non-empty strings, and `and(short3)` additionally requires the length limit, so both conditions must hold.",
+    "explain_wrong": {
+      "`empty.negate().or(short3)`": "With `or`, one condition is enough. Every string is either non-empty or short (the empty string is short), so this predicate accepts every string.",
+      "`empty.and(short3).negate()`": "This is not (empty and short). The only string that is both empty and short is the empty string, so the predicate accepts every non-empty string, long ones included.",
+      "`!empty && short3`": "This does not compile. `!` and `&&` work on `boolean` values, and predicates are objects; they combine through `negate`, `and` and `or`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "higher-order",
+    "type": "numeric",
+    "prompt": "With `inc` defined as `x -> x + 1` and the methods `twice` and `times` of this chapter, what does `times(3, twice(inc)).apply(0)` return?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "`twice(inc)` adds 2, and `times` applies that function three times, so the result is 0 + 2 + 2 + 2 = 6.",
+    "explain_wrong": "`twice(inc)` is a function that adds 2. `times(3, ...)` applies it three times in a row, starting from 0, so the result is 2 + 2 + 2 = 6."
+  },
+  {
+    "id": "q4",
+    "after_section": "currying",
+    "type": "mcq",
+    "prompt": "`repeat` has the type `BiFunction<String, Integer, String>`. What is the type of `curry(repeat)`?",
+    "choices": [
+      "`Function<String, Function<Integer, String>>`",
+      "`Function<Integer, Function<String, String>>`",
+      "`Function<Integer, String>`",
+      "`BiFunction<String, Integer, String>`"
+    ],
+    "answer": "`Function<String, Function<Integer, String>>`",
+    "explain_correct": "Currying takes the first argument alone and returns a function waiting for the second, so the order of the arguments is kept: first the `String`, then the `Integer`.",
+    "explain_wrong": {
+      "`Function<Integer, Function<String, String>>`": "That type swaps the arguments, which is what a `flip` helper would do. `curry` keeps the order: the first argument of the `BiFunction` is the first one supplied.",
+      "`Function<Integer, String>`": "That is the type of a partial application such as `partial(repeat, \"*\")`, where the first argument is already fixed. `curry` fixes nothing; it only changes how the arguments are supplied.",
+      "`BiFunction<String, Integer, String>`": "That is the type before currying. `curry` returns a one-argument `Function` whose result is another one-argument `Function`."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "pipelines",
+    "type": "mcq",
+    "prompt": "Suppose the `CLEANUP` list is reordered so that the rule `s -> s.replaceAll(\"[^a-z0-9 ]\", \"\")` comes before the rule that lowercases. What does `CLEAN` then return for `\"  Hello,   World! \"`?",
+    "choices": ["`ello orld`", "`hello world`", "`hello, world!`", "`Hello World`"],
+    "answer": "`ello orld`",
+    "explain_correct": "The filter keeps only lowercase letters, digits and spaces. It runs while the string is still `Hello, World!`, so it removes the capital H and W along with the punctuation, and lowercasing afterwards has nothing left to change.",
+    "explain_wrong": {
+      "`hello world`": "That is the result of the original order, where lowercasing runs first. Composition is associative but not commutative: moving a step changes the function.",
+      "`hello, world!`": "The punctuation is still removed by the filter; only the order of the steps changed.",
+      "`Hello World`": "The filter `[^a-z0-9 ]` removes every character that is not a lowercase letter, a digit or a space, and capital letters are among them."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "decorators",
+    "type": "numeric",
+    "prompt": "In the decorators program, `square` is changed to `logged(\"square\", memoized(Decorators::slowSquare))` and nothing else changes. How many lines `square(7) = 49` do the two calls `fast.apply(7)` print?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The logging decorator now sits outside the cache, so every call passes through it: the first call computes 49 and logs it, and the second gets 49 from the cache and logs it as well.",
+    "explain_wrong": "Read the stack from the outside in. `logged` is now the outer layer, so it runs on every call, cache hit or not. Both calls print the line."
+  },
+  {
+    "id": "q7",
+    "after_section": "memoization",
+    "type": "mcq",
+    "prompt": "`fibBroken` memoizes Fibonacci with `computeIfAbsent` on a `HashMap`, calling itself inside the mapping function. What happens when `fibBroken(30)` runs on Java 25?",
+    "choices": [
+      "It throws a `ConcurrentModificationException`",
+      "It returns the right value, only slowly",
+      "It throws an `IllegalStateException` with the message \"Recursive update\"",
+      "It runs forever"
+    ],
+    "answer": "It throws a `ConcurrentModificationException`",
+    "explain_correct": "The recursive calls insert entries while the outer `computeIfAbsent` is still in progress. Since Java 9, `HashMap` notices that the map changed during the call and throws `ConcurrentModificationException`.",
+    "explain_wrong": {
+      "It returns the right value, only slowly": "The mapping function modifies the map, which `computeIfAbsent` forbids. `HashMap` detects the change and throws; the fix is to separate the lookup from the insertion.",
+      "It throws an `IllegalStateException` with the message \"Recursive update\"": "That is what a `ConcurrentHashMap` may throw in the same situation. A `HashMap` reports the problem as a `ConcurrentModificationException`.",
+      "It runs forever": "An endless loop was possible with `ConcurrentHashMap` in Java 8. A `HashMap` on Java 9 or later detects the modification and throws."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "validation",
+    "type": "numeric",
+    "prompt": "How many problems does the rule `POSTING` report for `Posting.of(\"1999-12-31\", \"Expenses:Food\", -5.0)`?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The account is valid and the amount is neither zero nor large, so those rules pass. The date is before 2000, and the account starts with `Expenses` while the amount is negative, so the positive-expense rule fires too. `and` collects both.",
+    "explain_wrong": "Go through the rules one by one. The account rule and both amount rules pass. The date rule reports the year, and the positive-expense rule applies because the account starts with `Expenses` and fails because the amount is negative. `Rule.and` does not short-circuit, so both problems are reported."
+  }
+]

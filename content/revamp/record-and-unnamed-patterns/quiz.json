@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "record-patterns",
+  "type": "mcq",
+  "prompt": "Given `record Box(Object content)`, which of these patterns matches `new Box(null)`?",
+  "choices": [
+   "`Box(Object o)`",
+   "`Box(String s)`",
+   "`Box(Box(var inner))`",
+   "None of them, because record patterns never see `null`"
+  ],
+  "answer": "`Box(Object o)`",
+  "explain_correct": "`Object o` covers the whole declared type of the component, so it is unconditional and matches a `null` component, binding `o` to `null`.",
+  "explain_wrong": {
+   "`Box(String s)`": "A `null` component is not known to be a `String`, so the narrower type pattern does not match it.",
+   "`Box(Box(var inner))`": "A nested record pattern must call the accessors of the component, and `null` has none, so it never matches a `null` component.",
+   "None of them, because record patterns never see `null`": "The outer record pattern needs a non-null `Box`, which `new Box(null)` is. Inside it, a nested type pattern that covers the component's type matches a `null` component."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "nested",
+  "type": "tf",
+  "prompt": "`Coin` is sealed with the records `Heads` and `Tails`, and `record Toss(Coin first, Coin second)`. A switch expression over a `Toss` whose only cases are `Toss(Heads h, Coin c)` and `Toss(Tails t, Heads h)` compiles.",
+  "answer": false,
+  "explain_correct": "Correct. The first case covers every toss that starts with heads, but for tosses that start with tails the second components cover only `Heads`. The toss of two tails is missing, and javac reports that the switch expression does not cover all possible input values.",
+  "explain_wrong": "Exhaustiveness is checked component by component. Among the tosses that start with tails, the nested patterns for the second coin cover only `Heads`, so a toss of two tails matches no case and the switch is rejected."
+ },
+ {
+  "id": "q3",
+  "after_section": "inference",
+  "type": "mcq",
+  "prompt": "With `record Box<T>(T content)` and a selector `o` of static type `Object`, what is the type of `s` in `case Box(var s) ->`?",
+  "choices": [
+   "`Object`",
+   "`T`",
+   "Whatever type the box holds at run time",
+   "The pattern does not compile"
+  ],
+  "answer": "`Object`",
+  "explain_correct": "Inference can use only the selector's static type. From an `Object` it infers `Box<?>`, so the component, and with it `s`, has type `Object`. Calling a `String` method on `s` would not compile.",
+  "explain_wrong": {
+   "`T`": "`T` is a type parameter of the record declaration and is not in scope at the switch. The pattern's type arguments are inferred, here as a wildcard.",
+   "Whatever type the box holds at run time": "Types of pattern variables are decided at compile time. To test the component's run-time type, write a nested type pattern such as `Box(String s)`.",
+   "The pattern does not compile": "The pattern is legal; the compiler infers `Box<?>`. What fails is using `s` as anything more specific than an `Object`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "unnamed-variables",
+  "type": "mcq",
+  "prompt": "In a switch over the sealed `Payment` (records `Card`, `Transfer`, `Cash`, `Voucher`), which label compiles?",
+  "choices": [
+   "`case Card _, Transfer _ ->`",
+   "`case Card c, Transfer t ->`",
+   "`case _ ->`",
+   "`case var p ->`"
+  ],
+  "answer": "`case Card _, Transfer _ ->`",
+  "explain_correct": "Several patterns may share a label when none of them binds a variable, and unnamed pattern variables bind nothing. This is the main reason to prefer `_` over a named variable that is never used.",
+  "explain_wrong": {
+   "`case Card c, Transfer t ->`": "The body could not know whether `c` or `t` was bound, so javac rejects it as an illegal fall-through from a pattern.",
+   "`case _ ->`": "The unnamed pattern is allowed only nested inside a record pattern. At the top level, `default` already says the same thing.",
+   "`case var p ->`": "`var` patterns are allowed only in nested positions, because a top-level `var` pattern would test nothing."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "primitive",
+  "type": "tf",
+  "prompt": "In Java 25, `switch` on a `long` with a pattern such as `case long n when n < 1024` is a final, standard feature that needs no compiler flag.",
+  "answer": false,
+  "explain_correct": "Correct. Primitive types in patterns, `instanceof` and `switch` are a preview feature in Java 25 (JEP 507, the third preview). The code compiles only with `--enable-preview`, and the rules may still change.",
+  "explain_wrong": "Primitive patterns and primitive selectors other than `int` and smaller are still in preview in Java 25 (JEP 507). Without `--enable-preview`, javac rejects such a switch."
+ },
+ {
+  "id": "q6",
+  "after_section": "exactness",
+  "type": "mcq",
+  "prompt": "With preview features enabled in Java 25, for which value of `double d` is `d instanceof int i` true?",
+  "choices": [
+   "`3.0`",
+   "`-0.0`",
+   "`1e10`",
+   "`3.5`"
+  ],
+  "answer": "`3.0`",
+  "explain_correct": "`3.0` converts to the `int` 3 and back without any loss, so the pattern matches and binds `i` to 3.",
+  "explain_wrong": {
+   "`-0.0`": "Converting `-0.0` to an `int` gives `0` and loses the sign, so the conversion is not exact and the pattern does not match.",
+   "`1e10`": "It is a whole number, but it is larger than the largest `int`, so it cannot be stored exactly.",
+   "`3.5`": "The fraction would be lost in the conversion, so the pattern does not match."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "compiled",
+  "type": "numeric",
+  "prompt": "The bootstrap `typeSwitch` is linked with the labels `String`, `String` and `Integer`. What label number does it return for the selector `2.5` (a `Double`) with restart index 0?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "A value that matches none of the labels gets the number of labels, here 3. The compiled `tableswitch` sends that number to the `default` code, or to a `MatchException` when the switch has no `default`.",
+  "explain_wrong": "A `Double` is neither a `String` nor an `Integer`, so no label matches. `typeSwitch` then returns the number of labels, 3, and only `null` gives -1."
+ },
+ {
+  "id": "q8",
+  "after_section": "simplify",
+  "type": "mcq",
+  "prompt": "What does `show(simplify(e))` print for `e = new Neg(new Neg(new Var(\"x\")))`?",
+  "choices": [
+   "`x`",
+   "`--x`",
+   "`-x`",
+   "`(x)`"
+  ],
+  "answer": "`x`",
+  "explain_correct": "The inner `Neg(Var x)` matches no rule and is kept. The outer node is then `Neg(Neg(Var x))`, which matches the case `Neg(Neg(var x)) -> x`, so the result is `Var x` and prints as `x`.",
+  "explain_wrong": {
+   "`--x`": "That is `show(e)` before simplification. `simplify` rewrites the outer node, whose operand is a negation, with the rule for a double negation.",
+   "`-x`": "Only the inner node stays a negation after its own rewrite; the outer rewrite removes both negations at once.",
+   "`(x)`": "`show` adds parentheses only around an `Add`. A `Var` prints as its name."
+  }
+ }
+]

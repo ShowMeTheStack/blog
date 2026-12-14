@@ -1,0 +1,134 @@
+[
+  {
+    "id": "q1",
+    "after_section": "packages",
+    "type": "tf",
+    "prompt": "A file that begins with `import java.util.*;` may use `Function` from the package `java.util.function` without any other import.",
+    "answer": false,
+    "explain_correct": "Correct. An on-demand import covers the public classes of exactly one package. `java.util.function` is a separate package that only shares a prefix, so `Function` needs `import java.util.function.Function;` or `import java.util.function.*;`. Without it, javac reports \"cannot find symbol\".",
+    "explain_wrong": "Packages do not nest in the language. `java.util` and `java.util.function` are two unrelated packages, and `java.util.*` imports nothing from the second. javac reports \"cannot find symbol\" for `Function`."
+  },
+  {
+    "id": "q2",
+    "after_section": "zoo",
+    "type": "mcq",
+    "prompt": "`Dog`, in package `com.example.pets`, extends `Animal`. A method of `Dog` contains `return enclosure();`, where `enclosure()` is the package-private method of `Animal`. What happens?",
+    "choices": [
+      "It compiles, and the call returns \"north pen\"",
+      "It compiles only if written as `super.enclosure()`",
+      "It does not compile: javac cannot find a method enclosure()",
+      "It compiles, but the call throws an IllegalAccessError at run time"
+    ],
+    "answer": "It does not compile: javac cannot find a method enclosure()",
+    "explain_correct": "A package-private member is visible only inside its own package, and being a subclass does not change that. `Dog` is in another package, so it does not inherit `enclosure()`, and the unqualified name finds no method at all: javac reports \"cannot find symbol\". Written as `super.enclosure()`, the call names `Animal`'s method directly, and javac then reports \"enclosure() is not public in Animal; cannot be accessed from outside package\".",
+    "explain_wrong": {
+      "It compiles, and the call returns \"north pen\"": "Subclasses inherit package-private members only when they are in the same package as the superclass. `Dog` is in `com.example.pets`, so the call is a compile error.",
+      "It compiles only if written as `super.enclosure()`": "`super` selects which implementation runs; it gives no extra access. `super.enclosure()` is rejected too, with \"enclosure() is not public in Animal; cannot be accessed from outside package\".",
+      "It compiles, but the call throws an IllegalAccessError at run time": "The compiler already enforces access, so the error comes at compile time. An IllegalAccessError appears only when class files compiled separately no longer agree, which is not the case here."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "protected",
+    "type": "mcq",
+    "prompt": "`Cat` and `Dog` both extend `Animal` and both live in `com.example.pets`; `Animal` and its protected `diet()` are in `com.example.animals`. Does `Cat`'s method `String groom(Dog dog) { return dog.diet(); }` compile?",
+    "choices": [
+      "Yes, because Cat is a subclass of Animal",
+      "Yes, because Cat and Dog are in the same package",
+      "No, because the reference has type Dog, which is neither Cat nor a subclass of Cat",
+      "No, because protected members can never be used through a parameter"
+    ],
+    "answer": "No, because the reference has type Dog, which is neither Cat nor a subclass of Cat",
+    "explain_correct": "Outside `com.example.animals`, `Cat` may use the protected instance method only through `this`, `super` or a reference of type `Cat` or below. `Dog` is a sibling, so javac reports \"diet() has protected access in Animal\".",
+    "explain_wrong": {
+      "Yes, because Cat is a subclass of Animal": "Being a subclass is necessary but not enough. Outside the declaring package, the reference must also have the subclass's own type, and here it has type Dog.",
+      "Yes, because Cat and Dog are in the same package": "The package that counts is the one that declares `diet()`, which is `com.example.animals`. Sharing `com.example.pets` with `Dog` gives `Cat` no access to members that `Animal` declared.",
+      "No, because protected members can never be used through a parameter": "A parameter of type `Cat` would be fine: `Cat` may call `other.diet()` on any `Cat other`. What matters is the type of the reference, and here it is `Dog`."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "inner",
+    "type": "mcq",
+    "prompt": "`OuterClass` declares `private class InnerHelper`. In the same file, the class `Main` has an `OuterClass outer` and writes `outer.new InnerHelper()`. What happens?",
+    "choices": [
+      "It compiles, because Main is in the same file as OuterClass",
+      "It compiles, because outer supplies the enclosing instance",
+      "It does not compile: OuterClass.InnerHelper has private access in OuterClass",
+      "It compiles, but a run-time exception says the class is private"
+    ],
+    "answer": "It does not compile: OuterClass.InnerHelper has private access in OuterClass",
+    "explain_correct": "A private member, including a private nested class, is usable only inside the top-level class that declares it. `Main` is a different top-level class, even in the same file, so javac reports \"OuterClass.InnerHelper has private access in OuterClass\". Methods of `OuterClass` itself may create and use `InnerHelper` freely, which is the point of making it private.",
+    "explain_wrong": {
+      "It compiles, because Main is in the same file as OuterClass": "Private access is bounded by the top-level class, and the file plays no part. Two top-level classes in one file are as separate as two classes in two files of the same package.",
+      "It compiles, because outer supplies the enclosing instance": "The enclosing instance is necessary to create an inner object, but access is checked first. `Main` may not even name `InnerHelper`.",
+      "It compiles, but a run-time exception says the class is private": "javac checks access at compile time, so this code never runs."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "inner",
+    "type": "mcq",
+    "prompt": "Which of these classes, declared inside a class `Outer`, can be created only with an existing `Outer` object?",
+    "choices": [
+      "A static nested class `Outer.Builder`",
+      "A member inner class `Outer.Cursor` (declared without static)",
+      "A nested enum `Outer.Status`",
+      "A record `Point` declared locally inside the static method main"
+    ],
+    "answer": "A member inner class `Outer.Cursor` (declared without static)",
+    "explain_correct": "Each object of a member inner class belongs to one enclosing `Outer` object, so it is created as `outer.new Cursor()`. Writing `new Outer.Cursor()` in another class fails with \"an enclosing instance that contains Outer.Cursor is required\", and inside a static method of `Outer` it fails with \"non-static variable this cannot be referenced from a static context\".",
+    "explain_wrong": {
+      "A static nested class `Outer.Builder`": "A static nested class has no enclosing instance; `new Outer.Builder()` works anywhere the class is accessible.",
+      "A nested enum `Outer.Status`": "Nested enums are implicitly static, and their constants are created by the JVM when the enum is initialized, without any Outer object.",
+      "A record `Point` declared locally inside the static method main": "Local records are implicitly static, and in a static method there is no Outer object anyway."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "capture",
+    "type": "mcq",
+    "prompt": "A loop `for (int i = 0; i < 3; i++)` stores in `tasks[i]` an anonymous `Runnable` whose `run()` prints `i`. After the loop, each task is run in order. What happens?",
+    "choices": [
+      "It prints 0, 1 and 2",
+      "It prints 3 three times",
+      "It prints 2 three times",
+      "It does not compile"
+    ],
+    "answer": "It does not compile",
+    "explain_correct": "The loop variable `i` is changed by `i++`, so it is not effectively final, and the anonymous class may not capture it. javac reports \"local variables referenced from an inner class must be final or effectively final\". The fix is a fresh variable per iteration, `int n = i;`, captured instead of `i`; then the tasks print 0, 1 and 2.",
+    "explain_wrong": {
+      "It prints 0, 1 and 2": "That is what the program would print with a copy `int n = i;` inside the loop. As written, it captures `i`, which is not effectively final.",
+      "It prints 3 three times": "Languages whose closures share one loop variable can behave this way. Java avoids the problem by refusing to capture a variable that changes.",
+      "It prints 2 three times": "No version of this loop prints 2 three times. As written, it does not compile, because `i` is not effectively final."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "anonymous-vs-lambda",
+    "type": "mcq",
+    "prompt": "Inside an instance method of a class `Desk`, a lambda body uses `this`. What does `this` refer to there?",
+    "choices": [
+      "The object created for the lambda",
+      "The Desk object whose method contains the lambda",
+      "Nothing: `this` does not compile inside a lambda",
+      "The functional interface's Class object"
+    ],
+    "answer": "The Desk object whose method contains the lambda",
+    "explain_correct": "A lambda does not introduce a new scope for `this`: inside it, `this` means what it means in the surrounding method, the current `Desk`. Inside an anonymous class, by contrast, `this` is the anonymous object itself.",
+    "explain_wrong": {
+      "The object created for the lambda": "That is the rule for anonymous classes. A lambda's body has no `this` of its own, and its `this` is the enclosing object.",
+      "Nothing: `this` does not compile inside a lambda": "It compiles inside a lambda in an instance method. Only in a static context, where there is no current object, does `this` fail, as it would outside the lambda.",
+      "The functional interface's Class object": "`this` refers to the current object of the code it appears in, and a lambda shares that with the surrounding method. In an instance method of `Desk`, that is the `Desk` object; the interface's `Class` object is reached only through an expression such as `Runnable.class`."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "modules",
+    "type": "tf",
+    "prompt": "A public class in a package that its module does not export can be used by another module, provided that module `requires` the first one.",
+    "answer": false,
+    "explain_correct": "Correct. `requires` gives access only to the exported packages. A public class in an unexported package is inaccessible outside its module, and javac reports that the package is not visible because its module does not export it.",
+    "explain_wrong": "This is strong encapsulation: `public` reaches only as far as the module boundary. The other module must export the package (or export it to the requiring module) before its public classes can be used, and `requires` alone is not enough."
+  }
+]

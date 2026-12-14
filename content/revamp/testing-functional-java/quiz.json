@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pure",
+    "type": "numeric",
+    "prompt": "An invoice of 25.00 (2500 cents) is paid 15 days after its due date. What fee, in cents, does LateFees.fee return?",
+    "answer": 150,
+    "tolerance": 0,
+    "explain_correct": "Started weeks are (15 + 6) / 7 = 3 in integer division, so the rate is 2 × 3 = 6%, below the cap of 10%. The fee is 2500 × 6 / 100 = 150 cents.",
+    "explain_wrong": "Count started weeks, not full weeks: 15 days late is two full weeks and one day, which is 3 started weeks, (15 + 6) / 7 = 3. At 2% each that is 6%, and 2500 × 6 / 100 = 150 cents. Counting only 2 full weeks gives 100 cents, which is too little."
+  },
+  {
+    "id": "q2",
+    "after_section": "junit",
+    "type": "mcq",
+    "prompt": "In the report of the fee tests, the arguments from the CSV rows appear in quotes, while the dates from the field source appear without quotes. Why?",
+    "choices": [
+      "CSV values are text before JUnit converts them, and JUnit 6 quotes text arguments in display names; the field supplies LocalDate objects.",
+      "The method parameters of the CSV test are declared as String, so JUnit has to quote them.",
+      "The name attribute of @ParameterizedTest puts quotes around every placeholder.",
+      "JUnit quotes an argument only when its value contains digits and no dashes."
+    ],
+    "answer": "CSV values are text before JUnit converts them, and JUnit 6 quotes text arguments in display names; the field supplies LocalDate objects.",
+    "explain_correct": "The display name is built from the arguments as the source supplies them. A CSV source supplies strings, which JUnit 6 shows in quotes, and only then converts them to int and long for the method. The field already holds LocalDate objects, which are shown with their toString.",
+    "explain_wrong": {
+      "The method parameters of the CSV test are declared as String, so JUnit has to quote them.": "The parameters are int daysLate and long fee. JUnit converts the CSV text to those types; the quotes come from the text the source supplied, before the conversion.",
+      "The name attribute of @ParameterizedTest puts quotes around every placeholder.": "The name pattern has no quotes in it. The field-source test also uses placeholders, and its dates appear without quotes.",
+      "JUnit quotes an argument only when its value contains digits and no dashes.": "Quoting depends on the type of the argument, not on its characters: text arguments are quoted and other objects are not."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "ledger",
+    "type": "numeric",
+    "prompt": "The first draft Split.evenly splits 0.05 EUR into 2 parts, rounding each part to cents with HALF_EVEN. What do the two parts add up to, in EUR?",
+    "answer": 0.04,
+    "tolerance": 0,
+    "explain_correct": "Each part is 0.05 / 2 = 0.025, exactly halfway between 0.02 and 0.03. HALF_EVEN picks the neighbour with an even last digit, 0.02, and the two parts add up to 0.04, so one cent is lost. Split.fairly would give 0.03 and 0.02.",
+    "explain_wrong": "Divide first: 0.05 / 2 = 0.025, a tie between 0.02 and 0.03. HALF_EVEN breaks ties toward the even last digit, so each part is 0.02 and the sum is 0.04. Rounding half up would give 0.03 per part and 0.06 in total, which is wrong in the other direction."
+  },
+  {
+    "id": "q4",
+    "after_section": "laws",
+    "type": "numeric",
+    "prompt": "Tally's entry generator uses frequencyOf with weights 6 for a transaction, 2 for a balance assertion, 1 for a price and 1 for a comment. On average, what percentage of the generated entries are comments?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "frequencyOf picks each generator with probability proportional to its weight. The weights add up to 6 + 2 + 1 + 1 = 10, so a comment is chosen with probability 1 / 10, which is 10%.",
+    "explain_wrong": "Divide the comment's weight by the sum of all weights: 1 / (6 + 2 + 1 + 1) = 1 / 10, which is 10%. A weight is a relative share, and it becomes a percentage only after dividing by the sum of the weights."
+  },
+  {
+    "id": "q5",
+    "after_section": "combiners",
+    "type": "mcq",
+    "prompt": "A test of a collector cuts the input into chunks and always combines them from the left, as (c1 + c2) + c3. What can such a test miss?",
+    "choices": [
+      "A combiner that is not associative, because a parallel stream may also combine as c1 + (c2 + c3)",
+      "A wrong result of the accumulator on a single chunk",
+      "A combiner that loses data at the seam between two chunks",
+      "A finisher that is applied twice"
+    ],
+    "answer": "A combiner that is not associative, because a parallel stream may also combine as c1 + (c2 + c3)",
+    "explain_correct": "Agreement with the sequential result in one grouping says nothing about the other grouping. A parallel stream combines its pieces in a tree whose shape it chooses, so the combiner must give the same result in every grouping. Testing both groupings checks associativity as well as agreement.",
+    "explain_wrong": {
+      "A wrong result of the accumulator on a single chunk": "Every chunk goes through the accumulator, and the combined result is compared with the sequential result, so a wrong accumulator shows up in either grouping.",
+      "A combiner that loses data at the seam between two chunks": "This is exactly what the draft run-length combiner did, and the left grouping caught it with the list [0, 0] cut after the first element.",
+      "A finisher that is applied twice": "Chunks.collect applies the finisher once, after combining. A finisher that misbehaves would make the result differ from the sequential result in any grouping."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "approval",
+    "type": "tf",
+    "prompt": "The first time a test that uses the chapter's Approvals helper runs, it passes and stores the text it received as the approved file.",
+    "answer": false,
+    "explain_correct": "False. With no approved file there is nothing to compare with, so the test fails and writes the received text to a separate file. A person reads it and approves it by renaming it; only then does the test pass.",
+    "explain_wrong": "Approving automatically would make the first output correct by definition, whatever it contains. The first run fails and writes NAME.received.txt, and a person decides whether to rename it to NAME.approved.txt."
+  },
+  {
+    "id": "q7",
+    "after_section": "structured",
+    "type": "numeric",
+    "prompt": "A RateCache has a time to live of 5 minutes, a fake clock and the direct executor. A test asks for USD/EUR at minutes 0, 4, 5, 9 and 10. How many times is the rate fetched?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Minute 0 fetches, and the entry is fresh while the clock is before minute 5, so minute 4 reuses it. At minute 5 exactly, isBefore is false and the rate is fetched again, fresh until minute 10. Minute 9 reuses it, and minute 10 fetches a third time.",
+    "explain_wrong": "An entry is fresh only while the clock is strictly before its creation time plus 5 minutes. Fetches happen at minutes 0, 5 and 10, which is 3 in total; minutes 4 and 9 reuse the entry. Treating the boundary as still fresh gives 2, which is wrong for this cache."
+  },
+  {
+    "id": "q8",
+    "after_section": "structured",
+    "type": "mcq",
+    "prompt": "A test starts a fetch on another thread, calls Thread.sleep(100), and then asserts that the fetch is in progress. What is wrong with it?",
+    "choices": [
+      "The sleep only makes the order likely; on a busy machine the fetch may not have started yet. A latch that the fetch counts down makes the order certain.",
+      "Thread.sleep cannot be called in a test method annotated with @Test.",
+      "Thread.sleep does not work when the fetch runs on a virtual thread.",
+      "Nothing is wrong, as long as the machine that runs the tests is fast enough."
+    ],
+    "answer": "The sleep only makes the order likely; on a busy machine the fetch may not have started yet. A latch that the fetch counts down makes the order certain.",
+    "explain_correct": "A sleep guesses how long the other thread needs. The guess is usually right on an idle laptop and wrong on a loaded build server, so the test is flaky, and it always costs the full 100 milliseconds. A latch makes the test wait exactly until the fetch has reached the known point.",
+    "explain_wrong": {
+      "Thread.sleep cannot be called in a test method annotated with @Test.": "It can; the problem is what it promises. Sleeping does not guarantee that another thread has made progress.",
+      "Thread.sleep does not work when the fetch runs on a virtual thread.": "Sleep works with virtual threads too. The issue is that it gives no ordering guarantee between the two threads.",
+      "Nothing is wrong, as long as the machine that runs the tests is fast enough.": "A test whose outcome depends on the speed and load of the machine is a sample. It will fail some day on a slow or busy machine, which is exactly the flakiness that latches remove."
+    }
+  }
+]

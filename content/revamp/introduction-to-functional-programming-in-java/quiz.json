@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "imperative-declarative",
+    "type": "mcq",
+    "prompt": "Which property of the Java 8 version of the adults program lets the library process the elements lazily, or in parallel after a one-word change (parallelStream), without rewriting the steps?",
+    "choices": [
+      "The code describes the steps and does not say how to iterate",
+      "The code is shorter than the Java 5 version",
+      "The code sorts the names in place",
+      "The code builds the result in a StringBuilder"
+    ],
+    "answer": "The code describes the steps and does not say how to iterate",
+    "explain_correct": "Because the pipeline only names the steps (filter, map, sorted, joining), the library decides how to walk through the elements. That freedom is what allows lazy, parallel or fused execution.",
+    "explain_wrong": {
+      "The code is shorter than the Java 5 version": "Length is a side effect of the declarative style, and it gives the library no freedom. A short loop still fixes the order and the manner of iteration.",
+      "The code sorts the names in place": "Sorting in place is what the Java 5 version does with Collections.sort. The stream's sorted step produces a new sequence, and the code does not say how.",
+      "The code builds the result in a StringBuilder": "The StringBuilder belongs to the Java 5 version. The Java 8 version leaves joining to Collectors.joining."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "how-java-evolves",
+    "type": "numeric",
+    "prompt": "Java 10 shipped in March 2018, and since then a feature release has shipped every March and September, each with the next version number. Which version shipped in September 2021?",
+    "answer": 17,
+    "tolerance": 0,
+    "explain_correct": "From March 2018 to September 2021 is 3.5 years, which is 7 half-year steps, so the version is 10 + 7 = 17. Java 17 was also an LTS release.",
+    "explain_wrong": "Count half-year steps: September 2018 is 11, March 2019 is 12, and each later March or September adds one. From March 2018 to September 2021 there are 7 steps, so the answer is 10 + 7 = 17."
+  },
+  {
+    "id": "q3",
+    "after_section": "anonymous-to-lambda",
+    "type": "numeric",
+    "prompt": "Given `Comparator<Integer> c = (x, y) -> x - y;`, what does `c.compare(-2_000_000_000, 1_000_000_000)` return?",
+    "answer": 1294967296,
+    "tolerance": 0,
+    "explain_correct": "The exact difference is −3,000,000,000, which is below the smallest int, −2,147,483,648. The int subtraction wraps around by 2^32 = 4,294,967,296, giving −3,000,000,000 + 4,294,967,296 = 1,294,967,296. The positive result claims that the first number is larger, which is wrong.",
+    "explain_wrong": "The answer is not −3,000,000,000, because that value does not fit in an int. Java int arithmetic wraps around silently: adding 2^32 = 4,294,967,296 gives 1,294,967,296. Integer.compare(x, y) avoids the overflow and returns a negative number here."
+  },
+  {
+    "id": "q4",
+    "after_section": "lambda-syntax",
+    "type": "mcq",
+    "prompt": "What is the shortest legal form of `(String s) -> { return s.isEmpty(); }`?",
+    "choices": [
+      "`s -> s.isEmpty()`",
+      "`s -> { s.isEmpty() }`",
+      "`String s -> s.isEmpty()`",
+      "`(s) -> return s.isEmpty();`"
+    ],
+    "answer": "`s -> s.isEmpty()`",
+    "explain_correct": "The parameter type can be inferred, a single inferred parameter needs no parentheses, and an expression body needs neither braces nor return. (The method reference String::isEmpty is shorter still, but it is not a lambda.)",
+    "explain_wrong": {
+      "`s -> { s.isEmpty() }`": "A block body is a list of statements: it needs a semicolon and, since the lambda returns a value, a return statement. Without the braces the body is an expression and needs neither.",
+      "`String s -> s.isEmpty()`": "Parentheses may be dropped only for a single parameter whose type is inferred. With an explicit type they are required: (String s) -> s.isEmpty().",
+      "`(s) -> return s.isEmpty();`": "return belongs only in a block body. An expression body is the bare expression, and its value is the result."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "target-typing",
+    "type": "mcq",
+    "prompt": "Which of these declarations compiles?",
+    "choices": [
+      "`Runnable r = () -> \"x\";`",
+      "`Supplier<String> s = () -> {};`",
+      "`Consumer<String> c = s -> s.length();`",
+      "None of them"
+    ],
+    "answer": "`Consumer<String> c = s -> s.length();`",
+    "explain_correct": "Consumer's accept returns void, and a method call is a statement, so the lambda may call s.length() and discard the result.",
+    "explain_wrong": {
+      "`Runnable r = () -> \"x\";`": "run returns void, so the body must be a statement. A string literal on its own is not a statement, and javac reports that the lambda body is not compatible with a void functional interface.",
+      "`Supplier<String> s = () -> {};`": "get must return a String, but the empty block finishes without returning a value.",
+      "None of them": "The Consumer declaration compiles: a method call can stand as a statement, and its int result is simply discarded."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "target-typing",
+    "type": "tf",
+    "prompt": "True or false: `var f = x -> x + 1;` compiles, and `f` gets the type `Function<Integer, Integer>`.",
+    "answer": false,
+    "explain_correct": "False. A lambda has no type of its own, and var takes the variable's type from the right-hand side, so neither side supplies a target type. javac reports that it cannot infer the type: the lambda expression needs an explicit target type.",
+    "explain_wrong": "It does not compile. The compiler cannot guess a functional interface from `x -> x + 1` alone; Function<Integer, Integer>, IntUnaryOperator and many other interfaces would all fit. Write the type instead of var."
+  },
+  {
+    "id": "q7",
+    "after_section": "capture",
+    "type": "mcq",
+    "prompt": "Each line is the body of a method. Which one does not compile?",
+    "choices": [
+      "`int n = 5; Runnable r = () -> System.out.println(n);`",
+      "`int n = 5; n++; Runnable r = () -> System.out.println(n);`",
+      "`int[] n = {5}; Runnable r = () -> n[0]++;`",
+      "All three compile"
+    ],
+    "answer": "`int n = 5; n++; Runnable r = () -> System.out.println(n);`",
+    "explain_correct": "n++ assigns n after its initialization, so n is not effectively final, and a lambda may not capture it. The rule applies even though the assignment happens before the lambda is created.",
+    "explain_wrong": {
+      "`int n = 5; Runnable r = () -> System.out.println(n);`": "n is never assigned again, so it is effectively final and the lambda may capture its value.",
+      "`int[] n = {5}; Runnable r = () -> n[0]++;`": "The variable n, a reference to the array, is never reassigned, so it is effectively final. Changing an element of the array is allowed: this is the one-element array trick.",
+      "All three compile": "The second does not: n++ makes n not effectively final, and javac rejects the lambda that reads it."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "capture",
+    "type": "mcq",
+    "prompt": "Why must a local variable captured by a lambda be effectively final?",
+    "choices": [
+      "The lambda holds a copy of the value taken when the lambda object is created, and the method's frame may be gone when the lambda runs",
+      "A lambda cannot read the variables of the enclosing method at all",
+      "Effectively final variables live on the heap, and other local variables live on the stack",
+      "The rule protects multithreaded programs only, so the compiler skips it in single-threaded code"
+    ],
+    "answer": "The lambda holds a copy of the value taken when the lambda object is created, and the method's frame may be gone when the lambda runs",
+    "explain_correct": "Capture copies the value. If the variable could change later, the copy and the original would disagree; forbidding assignment makes the copy indistinguishable from the original.",
+    "explain_wrong": {
+      "A lambda cannot read the variables of the enclosing method at all": "It can read them; longerThan's lambda reads the parameter limit. The restriction is on assigning them.",
+      "Effectively final variables live on the heap, and other local variables live on the stack": "Where a local variable lives does not depend on whether it is final. The lambda object, which is on the heap, stores its own copy of the value.",
+      "The rule protects multithreaded programs only, so the compiler skips it in single-threaded code": "The compiler applies the rule everywhere. Threads are one reason for it, but the copy-versus-original problem exists in single-threaded code too."
+    }
+  }
+]

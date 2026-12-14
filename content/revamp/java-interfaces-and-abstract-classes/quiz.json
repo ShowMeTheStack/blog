@@ -1,0 +1,144 @@
+[
+  {
+    "id": "q1",
+    "after_section": "abstract-classes",
+    "type": "mcq",
+    "prompt": "Which statement about an abstract class in Java is true?",
+    "choices": [
+      "It can declare a constructor, which runs when an object of a concrete subclass is created.",
+      "It must declare at least one abstract method.",
+      "It cannot have instance fields, only constants.",
+      "No variable can have an abstract class as its declared type."
+    ],
+    "answer": "It can declare a constructor, which runs when an object of a concrete subclass is created.",
+    "explain_correct": "An abstract class cannot be instantiated with new, but its constructors still run: every subclass constructor calls one of them, explicitly with super(...) or implicitly, as Circle calls Shape(\"circle\").",
+    "explain_wrong": {
+      "It must declare at least one abstract method.": "An abstract class may have no abstract methods at all. The keyword alone forbids instantiation, which is sometimes the whole point.",
+      "It cannot have instance fields, only constants.": "That describes an interface. An abstract class can have instance fields of any kind, such as the private final name field of Shape.",
+      "No variable can have an abstract class as its declared type.": "Abstract classes are commonly used as declared types: Shape[] shapes holds circles and rectangles. Only new Shape(...) is forbidden."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "interfaces",
+    "type": "mcq",
+    "prompt": "An interface declares `void lend(String member);`. Class `Novel` implements the interface with `void lend(String member) { ... }`, written without any access modifier. What happens?",
+    "choices": [
+      "It compiles, and the package-private method implements the interface.",
+      "It does not compile, because the method has weaker access than public.",
+      "It compiles, but a call through the interface type throws an exception.",
+      "It does not compile, because interface methods cannot take parameters."
+    ],
+    "answer": "It does not compile, because the method has weaker access than public.",
+    "explain_correct": "An interface method without a body is implicitly public abstract, and an overriding or implementing method may not reduce access. javac reports \"attempting to assign weaker access privileges; was public\". Adding public fixes it.",
+    "explain_wrong": {
+      "It compiles, and the package-private method implements the interface.": "A method without a modifier is package-private, which is weaker than the implicit public of the interface method, so the compiler rejects it.",
+      "It compiles, but a call through the interface type throws an exception.": "The mistake is caught at compile time, so no class file is produced and nothing can fail later.",
+      "It does not compile, because interface methods cannot take parameters.": "Interface methods take parameters like any other methods; the problem is the missing public."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "constants",
+    "type": "tf",
+    "prompt": "A class implements an interface that declares `int MAX_PLAYERS = 2;`. A method of the class may execute `MAX_PLAYERS = 3;`.",
+    "answer": false,
+    "explain_correct": "Every interface field is implicitly public, static and final, so the assignment is a compile error: javac reports \"cannot assign a value to static final variable MAX_PLAYERS\".",
+    "explain_wrong": "The declaration looks like an ordinary int field, but in an interface it means public static final int MAX_PLAYERS = 2. A final variable cannot be assigned again, so javac rejects the assignment."
+  },
+  {
+    "id": "q4",
+    "after_section": "evolution",
+    "type": "mcq",
+    "prompt": "Version 2 of a library interface adds a new abstract method. A class compiled against Version 1 is not recompiled, and a program calls the new method on one of its objects. What happens?",
+    "choices": [
+      "The call throws AbstractMethodError at run time.",
+      "The old class fails to load when the program starts.",
+      "The call quietly returns null.",
+      "The JVM runs an inherited method from Object instead."
+    ],
+    "answer": "The call throws AbstractMethodError at run time.",
+    "explain_correct": "The old class file loads and its other methods work; the failure appears only when the missing method is called, as the terminal session in this section shows with Square. Making the new method a default avoids the error.",
+    "explain_wrong": {
+      "The old class fails to load when the program starts.": "The JVM does not check that every interface method is implemented when it loads a class. In the terminal session, area() on the old Square still printed 9.0 before describe() failed.",
+      "The call quietly returns null.": "The JVM never invents a return value. A call that finds no implementation throws AbstractMethodError.",
+      "The JVM runs an inherited method from Object instead.": "Object has no describe() method, and the JVM does not substitute a method with another name. The call fails with AbstractMethodError."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "resolution",
+    "type": "mcq",
+    "prompt": "Interface J has a default `hello()` returning \"J\". Interface I extends J and overrides it with a default returning \"I\". Class B declares a public `hello()` returning \"B\". Class C extends B and implements I, and declares no methods. What does `new C().hello()` return?",
+    "choices": [
+      "\"B\"",
+      "\"I\"",
+      "\"J\"",
+      "Nothing, because C does not compile."
+    ],
+    "answer": "\"B\"",
+    "explain_correct": "Rule 1 comes first: a method declared in a superclass beats every interface default, however specific. The defaults in I and J are never used by C.",
+    "explain_wrong": {
+      "\"I\"": "Rule 2 (the most specific interface wins) chooses among interface defaults only. Here a superclass already supplies hello(), and Rule 1 applies before Rule 2.",
+      "\"J\"": "J's default is overridden by I, and both defaults lose to B's method under Rule 1.",
+      "Nothing, because C does not compile.": "There is no conflict to report: Rule 1 picks B's method, so C compiles without declaring hello() itself."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "resolution",
+    "type": "mcq",
+    "prompt": "Interface Left has a default `name()` method. Interface Right declares `String name();` without a body. Class Both implements Left and Right and declares no methods. What happens?",
+    "choices": [
+      "It does not compile, because Both must override name().",
+      "It compiles, and Left's default implements Right's abstract method.",
+      "It compiles, and Both becomes an abstract class automatically.",
+      "It compiles, but calling name() throws AbstractMethodError."
+    ],
+    "answer": "It does not compile, because Both must override name().",
+    "explain_correct": "A default from one interface does not satisfy an abstract method of an unrelated interface. javac reports that Both is not abstract and does not override abstract method name() in Right. Both can override name() and call Left.super.name() inside it.",
+    "explain_wrong": {
+      "It compiles, and Left's default implements Right's abstract method.": "This holds only when the interface with the default extends the one with the abstract method. Left and Right are unrelated, so the compiler asks the class to decide.",
+      "It compiles, and Both becomes an abstract class automatically.": "Java never makes a class abstract without the keyword. A concrete class with an unimplemented method is a compile error.",
+      "It compiles, but calling name() throws AbstractMethodError.": "The problem is found at compile time. AbstractMethodError appears only with class files compiled against an older version of an interface."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "static-private",
+    "type": "mcq",
+    "prompt": "Interface Pricing declares `static Pricing none()`. Class Special implements Pricing, and `sale` is a variable of type Pricing. Which call compiles?",
+    "choices": [
+      "`Pricing.none()`",
+      "`Special.none()`",
+      "`sale.none()`",
+      "All three of them."
+    ],
+    "answer": "`Pricing.none()`",
+    "explain_correct": "A static interface method is called through the interface's own name. It is not inherited by implementing classes, and an expression of the interface type cannot serve as the receiver.",
+    "explain_wrong": {
+      "`Special.none()`": "Implementing classes do not inherit static interface methods, so javac reports \"cannot find symbol\" for none() in class Special.",
+      "`sale.none()`": "For interfaces, calling a static method through an expression is an error: \"illegal static interface method call\".",
+      "All three of them.": "Only the call through the interface name compiles. Static methods of classes may be called through a subclass name or an instance, but static interface methods may not."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "choosing",
+    "type": "mcq",
+    "prompt": "Every implementation of a type must keep a list of listeners, set up by a shared constructor, and some helper methods should be visible only to subclasses. Which design fits best?",
+    "choices": [
+      "An abstract class that holds the list and has a protected constructor and protected helpers.",
+      "An interface whose default methods store the listeners.",
+      "An interface with a static list of listeners shared by all implementations.",
+      "A constant interface that names the listener types."
+    ],
+    "answer": "An abstract class that holds the list and has a protected constructor and protected helpers.",
+    "explain_correct": "Per-object state, construction logic and protected members are exactly the three things an interface cannot provide, so an abstract class is the right tool. The type can still be published as an interface that the abstract class implements.",
+    "explain_wrong": {
+      "An interface whose default methods store the listeners.": "Default methods have nowhere to store per-object state, because interfaces have no instance fields.",
+      "An interface with a static list of listeners shared by all implementations.": "An interface field is static and final, so one list would be shared by every object, which is a different design and keeps every listener alive.",
+      "A constant interface that names the listener types.": "A constant interface holds no per-object state and is an anti-pattern in any case."
+    }
+  }
+]

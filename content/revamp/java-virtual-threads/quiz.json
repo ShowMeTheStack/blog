@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "problem",
+    "type": "numeric",
+    "prompt": "A service receives 1,000 requests per second, and each request spends 50 ms in the system, almost all of it waiting for a database. By Little's law, how many requests are in progress on average?",
+    "answer": 50,
+    "tolerance": 0,
+    "explain_correct": "Little's law gives L = λW = 1000 × 0.05 = 50. With one thread per request, the server needs about 50 threads, nearly all of them blocked.",
+    "explain_wrong": "Multiply the arrival rate by the time each request spends in the system, with the time in seconds: 50 ms is 0.05 s, so L = 1000 × 0.05."
+  },
+  {
+    "id": "q2",
+    "after_section": "creating",
+    "type": "mcq",
+    "prompt": "A colleague replaces a fixed pool of 50 platform threads with newFixedThreadPool(50, Thread.ofVirtual().factory()). What did the change achieve?",
+    "choices": [
+      "Nothing useful: at most 50 tasks still run at once, and ThreadLocal values now carry over between tasks on the same virtual thread",
+      "Concurrency is now unlimited, because virtual threads are cheap",
+      "The pool now starts a fresh virtual thread for every task",
+      "Tasks now run faster, because virtual threads execute code faster"
+    ],
+    "answer": "Nothing useful: at most 50 tasks still run at once, and ThreadLocal values now carry over between tasks on the same virtual thread",
+    "explain_correct": "The 50 virtual threads live as long as the pool, so it is still a pool with a queue in front of it. If 50 was a limit on a resource, the right code is a virtual-thread-per-task executor plus a Semaphore of 50 around the resource; if it was only a pool size, drop the limit.",
+    "explain_wrong": {
+      "Concurrency is now unlimited, because virtual threads are cheap": "A fixed pool keeps exactly 50 threads whatever kind they are, and further tasks wait in its queue.",
+      "The pool now starts a fresh virtual thread for every task": "The pool calls the factory to create its 50 worker threads, which then run task after task. Fresh threads per task come from newVirtualThreadPerTaskExecutor().",
+      "Tasks now run faster, because virtual threads execute code faster": "A virtual thread runs code at the same speed as a platform thread; it only makes waiting cheap."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "carriers",
+    "type": "tf",
+    "prompt": "On Java 25, a virtual thread that reads a file releases its carrier thread while the read blocks.",
+    "answer": false,
+    "explain_correct": "Most file-system I/O cannot be made to yield, so the carrier blocks together with the virtual thread. On Java 25 an ordinary read holds its carrier for the whole wait. The scheduler adds a temporary carrier only for a few long operations such as force or synchronous writes, so many slow reads at once can occupy every carrier.",
+    "explain_wrong": "Socket reads and java.util.concurrent locks unmount the virtual thread. A file read holds its carrier while it blocks."
+  },
+  {
+    "id": "q4",
+    "after_section": "pinning",
+    "type": "mcq",
+    "prompt": "On Java 25, which of these keeps a blocked virtual thread pinned to its carrier?",
+    "choices": [
+      "Blocking inside a static initializer",
+      "Thread.sleep inside a synchronized block",
+      "Object.wait",
+      "ReentrantLock.lock"
+    ],
+    "answer": "Blocking inside a static initializer",
+    "explain_correct": "A virtual thread cannot unmount while it runs or waits for a class initializer, and the JFR pinned event names the <clinit> method as the reason. Native frames on the stack pin too.",
+    "explain_wrong": {
+      "Thread.sleep inside a synchronized block": "Since Java 24 (JEP 491) monitors belong to the virtual thread, so blocking while holding one unmounts it. On Java 21 this did pin.",
+      "Object.wait": "JEP 491 also made Object.wait unmount the virtual thread, from Java 24 on.",
+      "ReentrantLock.lock": "ReentrantLock parks through LockSupport, which has always unmounted a virtual thread."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "direct",
+    "type": "mcq",
+    "prompt": "A batch job runs a million independent tasks on a machine with 8 cores, and each task keeps the processor busy for 5 ms without blocking. Compared with a pool of 8 platform threads, what does a virtual thread per task give?",
+    "choices": [
+      "About the same total time, since the 8 cores remain the limit",
+      "A large speedup, since all the tasks can run at once",
+      "A speedup, since virtual threads execute bytecode faster",
+      "A failure, since virtual threads cannot run code that never blocks"
+    ],
+    "answer": "About the same total time, since the 8 cores remain the limit",
+    "explain_correct": "Virtual threads make waiting cheap; they do not add processors. CPU-bound tasks take turns on the same cores, so a pool sized to the cores or a parallel stream is the right tool.",
+    "explain_wrong": {
+      "A large speedup, since all the tasks can run at once": "All of them can exist at once, but only 8 can run at any moment, one per core.",
+      "A speedup, since virtual threads execute bytecode faster": "A virtual thread runs code at the same speed as a platform thread; it is the same JIT-compiled code on a carrier.",
+      "A failure, since virtual threads cannot run code that never blocks": "Virtual threads can run any code. CPU-bound code simply gains nothing from them."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "threadlocal",
+    "type": "numeric",
+    "prompt": "A ThreadLocal<DecimalFormat> builds a formatter the first time each thread uses it. A program submits 20,000 tasks that each format one amount to a virtual-thread-per-task executor. How many formatters does it build?",
+    "answer": 20000,
+    "tolerance": 0,
+    "explain_correct": "Every task runs on a new virtual thread, and a new thread starts with an empty ThreadLocal, so each of the 20,000 tasks builds its own formatter. A pool of 4 threads would have built at most 4.",
+    "explain_wrong": "A thread-local value belongs to one thread. With a virtual thread per task, no thread runs a second task, so nothing is reused."
+  },
+  {
+    "id": "q7",
+    "after_section": "mapconcurrent",
+    "type": "mcq",
+    "prompt": "mapConcurrent(4, f) runs over five elements. The first takes 10 s and the other four take 10 ms each. About when does the fifth element start?",
+    "choices": [
+      "After about 10 s, when the first element finishes",
+      "After about 10 ms, as soon as one of the fast elements finishes",
+      "At once, together with the first four",
+      "After about 20 ms, once two of the fast elements have finished"
+    ],
+    "answer": "After about 10 s, when the first element finishes",
+    "explain_correct": "When the fifth element arrives, the queue already holds 4 tasks, so the gatherer waits for the oldest one, the slow first element, whose result must be emitted first. The finished fast tasks still occupy their slots. The first result is delivered at the same moment.",
+    "explain_wrong": {
+      "After about 10 ms, as soon as one of the fast elements finishes": "A finished element still counts against the limit until its result is delivered, and results are delivered in order, after the first element's.",
+      "At once, together with the first four": "The limit is 4, so at most 4 elements are in progress or waiting to be delivered.",
+      "After about 20 ms, once two of the fast elements have finished": "Finished results wait behind the first element, so no slot frees up until it finishes."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "measured",
+    "type": "numeric",
+    "prompt": "A fixed pool of 200 platform threads runs 4,000 tasks that each block for 10 ms and use almost no processor time. What is the least possible time for the whole batch, in milliseconds?",
+    "answer": 200,
+    "tolerance": 0,
+    "explain_correct": "The pool runs 200 tasks per round, so it needs 4000 / 200 = 20 rounds of 10 ms, at least 200 ms. A virtual thread per task would run all of them in one round of about 10 ms.",
+    "explain_wrong": "Count the rounds: each round serves at most 200 tasks and lasts at least 10 ms, so the batch needs 4000 / 200 rounds."
+  }
+]

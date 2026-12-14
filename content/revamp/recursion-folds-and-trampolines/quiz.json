@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "structural",
+    "type": "mcq",
+    "prompt": "In `dedupe`, the unguarded case `Cons(var a, var rest)` is moved above the guarded case `Cons(var a, Cons(var b, var rest)) when a.equals(b)`. What happens?",
+    "choices": [
+      "javac rejects the switch, because the guarded case is dominated",
+      "It compiles, and duplicates are no longer removed",
+      "It compiles, and the switch throws MatchException at run time",
+      "It compiles and behaves exactly as before"
+    ],
+    "answer": "javac rejects the switch, because the guarded case is dominated",
+    "explain_correct": "Every list that matches the guarded nested pattern also matches the plain `Cons(var a, var rest)`. A case that can never be reached because an earlier case covers all of its values is dominated, and javac reports it as an error.",
+    "explain_wrong": {
+      "It compiles, and duplicates are no longer removed": "That would be the behaviour if javac accepted the order, since the first matching case wins. It does not accept it: the later case is dominated by the earlier one, which is a compile error.",
+      "It compiles, and the switch throws MatchException at run time": "MatchException signals that no case matched a value at run time, for example after a sealed hierarchy changed under separate compilation. Here the problem is the opposite, a case that can never match, and javac reports it at compile time.",
+      "It compiles and behaves exactly as before": "Pattern switch tries the cases from top to bottom, so order matters. In this order the guarded case could never run, and javac rejects it as dominated."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "tail-calls",
+    "type": "tf",
+    "prompt": "Rewriting `ConsList.sum` with an accumulator, so that the recursive call is the last thing it does, lets it sum lists of any length on the JVM.",
+    "answer": false,
+    "explain_correct": "Correct. The JVM does not eliminate tail calls, so the tail-recursive version still pushes one frame per element and overflows at roughly the same length. `count` in the chapter is tail-recursive and still overflows; javac compiles the call to an ordinary `invokestatic`.",
+    "explain_wrong": "Tail position helps only in languages or compilers that turn tail calls into jumps. HotSpot keeps every frame, and javac emits an ordinary `invokestatic` followed by a return, so the accumulator version overflows just like the original. A loop, a fold written as a loop or a trampoline is needed."
+  },
+  {
+    "id": "q3",
+    "after_section": "trampolines",
+    "type": "mcq",
+    "prompt": "Why does `isEven(1_000_001).run()` not overflow a small stack, although `isEven` and `isOdd` call each other a million times?",
+    "choices": [
+      "Each call returns a `More` before the next call starts, and `run` makes the next call from its loop",
+      "The JIT compiler turns mutual tail calls into jumps once they are wrapped in lambdas",
+      "Each `Supplier` runs on a fresh thread with its own stack",
+      "The records are allocated on the heap, so their frames are too"
+    ],
+    "answer": "Each call returns a `More` before the next call starts, and `run` makes the next call from its loop",
+    "explain_correct": "`isEven(n)` does not call `isOdd`; it returns a description of that call. The loop in `run` calls `next.get()`, which runs one step and returns, so the depth stays constant whichever function the step belongs to.",
+    "explain_wrong": {
+      "The JIT compiler turns mutual tail calls into jumps once they are wrapped in lambdas": "HotSpot never eliminates tail calls, with or without lambdas. The trampoline works because no call is left waiting when the next one begins.",
+      "Each `Supplier` runs on a fresh thread with its own stack": "Everything runs on the one thread that called `run`. The supplier is called by the loop and returns before the next step.",
+      "The records are allocated on the heap, so their frames are too": "Frames are always on the thread's stack. The records hold the next step on the heap, but the reason the stack stays flat is that each frame is gone before the next call starts."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "jdk-folds",
+    "type": "numeric",
+    "prompt": "On the list [1, 2, 3], what does `xs.foldRight(10, (x, acc) -> x - acc)` return?",
+    "answer": -8,
+    "tolerance": 0,
+    "explain_correct": "foldRight groups from the right: 1 − (2 − (3 − 10)) = 1 − (2 − (−7)) = 1 − 9 = −8. The left fold `foldLeft(10, (acc, x) -> acc - x)` would give ((10 − 1) − 2) − 3 = 4.",
+    "explain_wrong": "Start at the right end. The innermost step combines the last element with the zero: 3 − 10 = −7. Then 2 − (−7) = 9, and finally 1 − 9 = −8. A result of 4 comes from the left fold, which subtracts each element from the running value."
+  },
+  {
+    "id": "q5",
+    "after_section": "unfolds",
+    "type": "numeric",
+    "prompt": "How many elements does `Stream.iterate(1, n -> n < 100, n -> n * 3)` produce?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The predicate is tested before each element, the seed included: 1, 3, 9, 27 and 81 pass, and 243 fails, so the stream has 5 elements. The three-argument form behaves like a for loop with the condition n < 100.",
+    "explain_wrong": "List the candidates and test each one before it is produced: 1, 3, 9, 27, 81 are below 100, and the next value, 243, is not, so it ends the stream. The seed counts as an element, and the failing value does not."
+  },
+  {
+    "id": "q6",
+    "after_section": "memoized",
+    "type": "numeric",
+    "prompt": "How many calls, counting the first one, does the naive recursive `fib(10)` make?",
+    "answer": 177,
+    "tolerance": 0,
+    "explain_correct": "The call tree is a full binary tree with F(11) = 89 leaves, so it has 2 · 89 − 1 = 177 nodes, one per call. fib(10) itself is only 55.",
+    "explain_wrong": "Count leaves, then nodes. A leaf is a call with n < 2, and the number of leaves L(n) satisfies L(n) = L(n − 1) + L(n − 2) with L(0) = L(1) = 1, so L(10) = F(11) = 89. A full binary tree with 89 leaves has 2 · 89 − 1 = 177 nodes."
+  },
+  {
+    "id": "q7",
+    "after_section": "memoized",
+    "type": "mcq",
+    "prompt": "`fibMemo(100_000, new HashMap<>())` fails with StackOverflowError, although it computes each value only once. Why?",
+    "choices": [
+      "Its first call still recurses about 100,000 levels deep before any value is stored",
+      "The map's buckets overflow and the map falls back to recursion",
+      "BigInteger addition is itself recursive for large numbers",
+      "`HashMap` throws StackOverflowError when the mapping function modifies it"
+    ],
+    "answer": "Its first call still recurses about 100,000 levels deep before any value is stored",
+    "explain_correct": "Memoization removes repeated work, but the first call goes straight down the chain fibMemo(n − 1), fibMemo(n − 2), and so on, and the first value is stored only when that chain reaches the base case. The depth is about n frames, which a default stack cannot hold for n = 100,000.",
+    "explain_wrong": {
+      "The map's buckets overflow and the map falls back to recursion": "A HashMap with 100,000 entries is small and its operations are not recursive. The depth comes from fibMemo calling itself before anything is in the map.",
+      "BigInteger addition is itself recursive for large numbers": "Addition of BigInteger values is a loop over their digits. The frames that fill the stack are frames of fibMemo.",
+      "`HashMap` throws StackOverflowError when the mapping function modifies it": "That describes the computeIfAbsent trap, and the exception there is ConcurrentModificationException. fibMemo uses get and put, which have no such problem."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "ledger",
+    "type": "mcq",
+    "prompt": "Why can the ledger's three-argument `reduce` not have a meaningful combiner?",
+    "choices": [
+      "An assertion in a later part of the entries must see the balances produced by the earlier part, so two independently folded halves cannot be merged",
+      "LedgerState is a record, and records cannot be combined",
+      "A combiner must return the same type as the elements, and LedgerState is not an Entry",
+      "Gatherers.fold already uses the combiner, so reduce cannot use it again"
+    ],
+    "answer": "An assertion in a later part of the entries must see the balances produced by the earlier part, so two independently folded halves cannot be merged",
+    "explain_correct": "The second half folded from the empty state checks its assertions against balances that are missing the first half's postings, so its results are wrong and no merge can repair them. The fold only makes sense in order, which is why the demo's combiner throws. The demo works only because the JDK never calls the combiner on a sequential stream; `apply` is not associative, so the use still breaks the contract of `reduce`, and `Gatherers.fold`, which has no combiner, is the honest choice.",
+    "explain_wrong": {
+      "LedgerState is a record, and records cannot be combined": "Records can be combined by any function you write; summing two balance maps would be easy. The trouble is that the assertion results of the second half would already be wrong.",
+      "A combiner must return the same type as the elements, and LedgerState is not an Entry": "In the three-argument reduce the combiner joins two partial results of type U, here two LedgerState values. Its type is fine; its meaning is the problem.",
+      "Gatherers.fold already uses the combiner, so reduce cannot use it again": "Gatherers.fold takes no combiner at all. The two operations are independent; reduce needs a combiner by its signature, and the ledger cannot supply a correct one."
+    }
+  }
+]

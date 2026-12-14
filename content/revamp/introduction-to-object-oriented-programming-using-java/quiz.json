@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "objects",
+    "type": "numeric",
+    "prompt": "Using the Book class from the shelf program, these statements run in order: `Book a = new Book(\"Dune\", 3);` then `Book b = a;` then `Book c = new Book(\"Dune\", 3);` then `b.lend();` then `c.lend();`. How many copies does `a.describe()` report?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "`Book b = a;` copies the reference, so `a` and `b` lead to one object, and `b.lend()` takes its count from 3 to 2. The variable `c` refers to a separate object, so `c.lend()` changes only that object.",
+    "explain_wrong": "Count the objects first. There are two `new` expressions, so there are two books. `a` and `b` share the first one, which is lent once; the second one belongs to `c` alone."
+  },
+  {
+    "id": "q2",
+    "after_section": "encapsulation",
+    "type": "mcq",
+    "prompt": "A `Thermostat` class must keep its target temperature between 10 and 30 degrees. Which design lets the class itself enforce that rule, so that no ordinary code in other classes can break it?",
+    "choices": [
+      "A public field `target`, with a comment asking callers to keep it between 10 and 30",
+      "A private field `target` and a setter that stores whatever value it receives",
+      "A private field `target` and a setter that refuses any value outside 10 to 30",
+      "A package-private field `target` that every class checks before assigning it"
+    ],
+    "answer": "A private field `target` and a setter that refuses any value outside 10 to 30",
+    "explain_correct": "Only the class's own methods can change a private field, and the setter is the single place where the check happens, so no caller can store a value outside the range.",
+    "explain_wrong": {
+      "A public field `target`, with a comment asking callers to keep it between 10 and 30": "A comment is not enforced. Any class can assign any value to a public field.",
+      "A private field `target` and a setter that stores whatever value it receives": "The field is private, but the setter lets any value in, so the rule is no better protected than with a public field.",
+      "A package-private field `target` that every class checks before assigning it": "The rule then depends on every class in the package remembering the check. One forgotten check breaks it, and the compiler cannot notice."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "polymorphism",
+    "type": "mcq",
+    "prompt": "With the Vehicle, Car and Bike classes of the fleet program, what does this print? `Vehicle v = new Car(\"Toyota\", 5);` followed by `v.stop();`",
+    "choices": [
+      "Toyota: brakes on",
+      "Toyota: disc brakes on",
+      "Toyota: push-button start, 5 seats",
+      "Nothing: it does not compile, because Car declares no stop method"
+    ],
+    "answer": "Toyota: brakes on",
+    "explain_correct": "The object is a Car, so dispatch looks for stop() in Car first. Car does not override stop(), so the version it inherited from Vehicle runs.",
+    "explain_wrong": {
+      "Toyota: disc brakes on": "That is Bike's version of stop(). Dispatch follows the class of the object, which is Car, and Car inherits stop() from Vehicle.",
+      "Toyota: push-button start, 5 seats": "That is Car's start(). The call is to stop(), which Car does not override.",
+      "Nothing: it does not compile, because Car declares no stop method": "The compiler checks the declared type, Vehicle, which has stop(). Car also inherits stop(), so the call is valid either way."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "polymorphism",
+    "type": "tf",
+    "prompt": "True or false: with `Vehicle vehicle = new Bike(\"Yamaha\");` the statement `Car car = (Car) vehicle;` is rejected by the compiler.",
+    "answer": false,
+    "explain_correct": "False. A Vehicle variable may refer to a Car, so the compiler accepts the explicit downcast. The check happens when the cast runs: the object is a Bike, so the JVM throws a ClassCastException.",
+    "explain_wrong": "The statement compiles. The compiler rejects only the version without a cast, and casts between classes that cannot be related at all, such as String and Car. This cast fails at run time with a ClassCastException."
+  },
+  {
+    "id": "q5",
+    "after_section": "abstraction",
+    "type": "mcq",
+    "prompt": "Which statement best describes the difference between abstraction and encapsulation?",
+    "choices": [
+      "Abstraction chooses which operations callers see; encapsulation stops callers from reaching past them to the data",
+      "They are two names for making fields private",
+      "Abstraction requires inheritance, while encapsulation requires interfaces",
+      "Encapsulation is a security feature, while abstraction is a performance feature"
+    ],
+    "answer": "Abstraction chooses which operations callers see; encapsulation stops callers from reaching past them to the data",
+    "explain_correct": "Abstraction is the design of the outside view: the Device interface says only that there is a power button. Encapsulation enforces that view: private fields and checking methods mean callers cannot touch the state any other way.",
+    "explain_wrong": {
+      "They are two names for making fields private": "Private fields are a tool of encapsulation. Abstraction is about which operations exist, and an interface with no fields at all is a pure abstraction.",
+      "Abstraction requires inheritance, while encapsulation requires interfaces": "Neither requires the other tool. A single class with a few well-chosen public methods is an abstraction, and BankAccount is encapsulated without any interface.",
+      "Encapsulation is a security feature, while abstraction is a performance feature": "Access modifiers protect a design from programming mistakes and are not a security boundary. Abstraction has nothing to do with speed."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "is-a-has-a",
+    "type": "mcq",
+    "prompt": "In a library program, which pair of classes should be related with `extends`?",
+    "choices": [
+      "Dvd and LibraryItem",
+      "Library and Book",
+      "Car and Engine",
+      "Television and RemoteControl"
+    ],
+    "answer": "Dvd and LibraryItem",
+    "explain_correct": "A DVD is a library item in every situation the program cares about, so `Dvd extends LibraryItem` passes the is-a test.",
+    "explain_wrong": {
+      "Library and Book": "A library has books; a book is not a library. The library should hold its books in a field.",
+      "Car and Engine": "A car has an engine. Making Car extend Engine would give every car an engine's methods and let a car be passed where an engine is expected.",
+      "Television and RemoteControl": "A television is not a remote control. A remote has a device to control, and Television implements Device."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "composition",
+    "type": "mcq",
+    "prompt": "Why is `java.util.Stack`, which extends `Vector`, often cited as inheritance used badly?",
+    "choices": [
+      "Every Stack also has Vector's public methods, so code can insert into the middle of a stack",
+      "Vector is a final class, so Stack does not really extend it",
+      "Inheritance always makes a class slower than composition",
+      "Stack overrides every method of Vector, so nothing is reused"
+    ],
+    "answer": "Every Stack also has Vector's public methods, so code can insert into the middle of a stack",
+    "explain_correct": "A subclass exposes all the public methods of its superclass. Methods such as `add(int, E)` break the rule that a stack is changed only at the top. A class that held a private list and offered only push, pop and peek could not be misused this way.",
+    "explain_wrong": {
+      "Vector is a final class, so Stack does not really extend it": "Vector is not final, and Stack does extend it. A final class could not be extended at all.",
+      "Inheritance always makes a class slower than composition": "The problem is the design, since a stack exposes operations it should not have. Speed is not the issue.",
+      "Stack overrides every method of Vector, so nothing is reused": "Stack adds push, pop, peek, empty and search and inherits everything else. The inherited methods are the problem."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "zoo",
+    "type": "numeric",
+    "prompt": "Start from the zoo program before any weight changes: Leo weighs 190.5 kg and Mala 1200 kg. Now `main` builds `Animal[] pair = {leo, new Elephant(\"Mala\", 1200.0)};` and calls `new Zoo(\"City Zoo\", pair)`. Afterwards it runs `pair[1] = new Lion(\"Rex\", 150.0);`. What does `zoo.totalWeight()` return, in kg?",
+    "answer": 1390.5,
+    "tolerance": 0.01,
+    "explain_correct": "The constructor copied the array with Arrays.copyOf, so replacing an element of `pair` does not touch the zoo's array. The zoo still holds Leo and Mala: 190.5 + 1200 = 1390.5.",
+    "explain_wrong": "The zoo keeps its own copy of the array, so the assignment to `pair[1]` changes only the caller's array. Without the copy, the zoo would see Rex instead of Mala, and the total would be 340.5."
+  }
+]

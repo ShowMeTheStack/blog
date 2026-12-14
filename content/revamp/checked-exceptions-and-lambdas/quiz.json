@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "why",
+    "type": "mcq",
+    "prompt": "A method `readAll` is declared `throws IOException`, yet the pipeline `paths.stream().map(Files::readString).toList()` inside it does not compile. Why?",
+    "choices": [
+      "The method reference becomes the body of Function.apply, which declares no checked exception",
+      "A method that builds a stream may not declare a checked exception",
+      "Method references may not name methods that throw checked exceptions",
+      "toList() catches the IOException, so the throws clause is unreachable"
+    ],
+    "answer": "The method reference becomes the body of Function.apply, which declares no checked exception",
+    "explain_correct": "Right. `map` takes a `Function`, and the reference `Files::readString` is compiled into the body of its `apply` method. A lambda or method reference may throw only the checked exceptions that the functional interface's method declares, and `apply` declares none. The `throws` clause of `readAll` covers code that runs in `readAll`, while the function runs later inside the stream.",
+    "explain_wrong": {
+      "A method that builds a stream may not declare a checked exception": "Any method may declare checked exceptions, whatever it returns. The problem is the function passed to `map`: its body belongs to `Function.apply`, which declares no checked exception.",
+      "Method references may not name methods that throw checked exceptions": "They may, as long as the target interface's method declares the exception. `Files::readString` fits an interface of your own whose method declares `IOException`; it does not fit `Function`.",
+      "toList() catches the IOException, so the throws clause is unreachable": "Nothing in the stream catches exceptions. The code is rejected at compile time because `Function.apply` declares no checked exception, so the method reference cannot throw `IOException` as its body."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "why",
+    "type": "mcq",
+    "prompt": "`executor.submit(() -> Files.readString(path))` compiles because the lambda targets `Callable`. If the file is missing, where does the caller meet the failure?",
+    "choices": [
+      "From Future.get, wrapped in an ExecutionException",
+      "From submit, as a plain IOException",
+      "From Future.get, as a plain IOException",
+      "Nowhere: the pool thread prints it and the Future returns null"
+    ],
+    "answer": "From Future.get, wrapped in an ExecutionException",
+    "explain_correct": "Right. The lambda runs later on a pool thread. The executor catches what `call` throws and stores it in the `Future`, and `Future.get` rethrows it wrapped in an `ExecutionException` whose cause is the `NoSuchFileException`. It is the same wrap-and-unwrap idea that this chapter uses for streams.",
+    "explain_wrong": {
+      "From submit, as a plain IOException": "`submit` only hands the task to the pool and returns at once. The read happens later on another thread, so `submit` cannot throw what the read throws.",
+      "From Future.get, as a plain IOException": "`Future.get` is declared to throw `ExecutionException` (and `InterruptedException`), so it cannot throw an `IOException` directly. The `IOException` is the cause of the `ExecutionException`.",
+      "Nowhere: the pool thread prints it and the Future returns null": "The executor does not swallow the exception. It completes the `Future` exceptionally, and `get` reports the failure as an `ExecutionException`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "wrapping",
+    "type": "mcq",
+    "prompt": "Try block A builds `s = paths.stream().map(unchecked(Files::readString))`, and try block B later calls `s.toList()`. Both catch UncheckedIOException, and one file is missing. Which handler runs?",
+    "choices": [
+      "B, because the lambdas run during toList",
+      "A, because map applies the function as soon as it is called",
+      "Both, first A and then B",
+      "Neither, because the exception leaves the stream as an IOException"
+    ],
+    "answer": "B, because the lambdas run during toList",
+    "explain_correct": "Right. Streams are lazy: `map` only records the function, and nothing is read until a terminal operation pulls the elements. The exception is thrown inside `toList`, so only the `try` around it catches it.",
+    "explain_wrong": {
+      "A, because map applies the function as soon as it is called": "`map` is an intermediate operation. It returns a new stream and runs no lambda, so the code in try block A reads no file and throws nothing.",
+      "Both, first A and then B": "An exception is thrown once and caught by the innermost matching handler around the place it was thrown. It is thrown during `toList`, inside B, and block A has already finished by then.",
+      "Neither, because the exception leaves the stream as an IOException": "The adapter `unchecked` wraps the `IOException` in an `UncheckedIOException`, and nothing in the stream unwraps it. Both handlers catch that type; the question is only which `try` surrounds the moment of the read."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "throwing-interfaces",
+    "type": "mcq",
+    "prompt": "`mapAll` takes a `ThrowingFunction` and declares `throws X`, where `X extends Exception` is a type parameter of `mapAll`. For `mapAll(List.of(\"a\"), String::length)`, what does the compiler infer for X?",
+    "choices": [
+      "RuntimeException",
+      "Exception",
+      "Throwable",
+      "Nothing: the call is a compile error"
+    ],
+    "answer": "RuntimeException",
+    "explain_correct": "Right. `String::length` throws no checked exception, so the function puts no constraint on `X`. The Java Language Specification resolves an inference variable that appears in a `throws` clause and has no lower bound to `RuntimeException`. The call therefore \"throws RuntimeException\" and needs no `try`.",
+    "explain_wrong": {
+      "Exception": "`Exception` is the declared bound of `X`, and it is what you get when a lambda throws two unrelated checked exceptions. With no checked exception at all, a throws-only inference variable becomes `RuntimeException`.",
+      "Throwable": "`X` is declared `X extends Exception`, so `Throwable` is not even a legal choice. With nothing thrown, the specification picks `RuntimeException`.",
+      "Nothing: the call is a compile error": "The call compiles without a `try`. That is the point of the rule: a function that throws nothing checked costs the caller nothing, because `X` becomes `RuntimeException`."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lifting",
+    "type": "tf",
+    "prompt": "`lift(Integer::parseInt).apply(\"80a\")` returns an Err, even though NumberFormatException is an unchecked exception.",
+    "answer": true,
+    "explain_correct": "True. `lift` uses `Result.attempt`, which catches every `Exception`, checked or unchecked. The chapter's output shows `Err[error=NumberFormatException: For input string: \"80a\"]`. That breadth is right at a boundary and wrong deep inside a library, where it would also turn bugs into values.",
+    "explain_wrong": "It is true. `Result.attempt` catches `Exception`, and `NumberFormatException` is a subclass of `RuntimeException`, which is a subclass of `Exception`. Being unchecked only means the compiler does not force anyone to catch it; a `catch (Exception e)` still does."
+  },
+  {
+    "id": "q6",
+    "after_section": "sneaky",
+    "type": "mcq",
+    "prompt": "A caller wraps `paths.stream().map(sneaky(Files::readString)).toList()` in a try with `catch (IOException e)`. What happens?",
+    "choices": [
+      "A compile error: IOException is never thrown in the body of the try",
+      "It compiles, and the catch runs when a file is missing",
+      "It compiles, but the catch never runs, because the exception is wrapped",
+      "A ClassCastException at run time from the erased cast"
+    ],
+    "answer": "A compile error: IOException is never thrown in the body of the try",
+    "explain_correct": "Right. The compiler sees only signatures, and none of the calls in the `try` declares `IOException`, so a `catch` for that checked type is rejected with \"exception IOException is never thrown in body of corresponding try statement\". The sneaky throw hides the exception from exactly the code that wants to handle it.",
+    "explain_wrong": {
+      "It compiles, and the catch runs when a file is missing": "At run time the `IOException` would indeed fly out unchanged, but the code never gets that far. The compiler rejects a `catch` for a checked exception that nothing in the `try` declares.",
+      "It compiles, but the catch never runs, because the exception is wrapped": "The sneaky throw does not wrap anything; it throws the original `IOException`. And the code does not compile, because the compiler believes no `IOException` can come out of the `try`.",
+      "A ClassCastException at run time from the erased cast": "The cast `(X) t` is erased to a cast to `Throwable`, which always succeeds. In any case the code fails earlier, at compile time, because of the `catch (IOException e)`."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "files-lines",
+    "type": "numeric",
+    "prompt": "A UTF-8 file has 5,000 lines of exactly 20 bytes each, newline included, followed by the byte 0xFF. The decoder under Files.lines works in blocks of 8,192 bytes. How many lines does forEach receive before the UncheckedIOException?",
+    "answer": 4915,
+    "tolerance": 0,
+    "explain_correct": "Right. The good lines take 5,000 × 20 = 100,000 bytes, so the bad byte is at offset 100,000, in block 12 (counting from 0), which starts at 12 × 8,192 = 98,304. The lines that end within the first 98,304 bytes are delivered: 98,304 / 20 = 4,915.2, so 4,915 complete lines. The other 85 good lines are lost with the refused block.",
+    "explain_wrong": "Find the block that holds the bad byte. It sits at offset 5,000 × 20 = 100,000, and 100,000 / 8,192 is about 12.2, so it is in block 12, which starts at 12 × 8,192 = 98,304. Only lines that end before that point are delivered: 98,304 / 20 = 4,915.2, so 4,915 lines. Answering 5,000 forgets that the whole last block is refused."
+  },
+  {
+    "id": "q8",
+    "after_section": "strategy",
+    "type": "mcq",
+    "prompt": "A nightly job reads 1,000 invoice files. It must process every readable file and then list the ones that failed, each with its error. Which technique fits best?",
+    "choices": [
+      "Lift each read into a Result",
+      "Wrap in UncheckedIOException and catch it around the terminal operation",
+      "A throws X type parameter on a method of your own",
+      "A sneaky throw, so that the stream needs no try"
+    ],
+    "answer": "Lift each read into a Result",
+    "explain_correct": "Right. Every item's outcome is needed, which is the second question of the decision tree. A lifted read returns an `Ok` or an `Err` for each file, the stream never stops, and the failures can be partitioned and reported at the end.",
+    "explain_wrong": {
+      "Wrap in UncheckedIOException and catch it around the terminal operation": "Wrapping stops the stream at the first failure, so the files after it would not be processed and only one failure would be reported.",
+      "A throws X type parameter on a method of your own": "This keeps the exception checked, but a thrown exception still ends the whole call at the first failure. The job needs all outcomes, so failures must become values.",
+      "A sneaky throw, so that the stream needs no try": "The sneaky throw also stops at the first failure, and it hides the checked exception from the type system. It is not on the decision tree at all."
+    }
+  }
+]

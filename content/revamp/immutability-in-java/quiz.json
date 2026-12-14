@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "aliasing",
+  "type": "mcq",
+  "prompt": "A method contains `final StringBuilder sb = new StringBuilder(\"Hi\");`, then `sb.append(\"!\");` and `System.out.println(sb);`. What happens?",
+  "choices": [
+   "It compiles and prints Hi!",
+   "It does not compile: cannot assign a value to final variable sb",
+   "It compiles and prints Hi",
+   "It throws UnsupportedOperationException at the append"
+  ],
+  "answer": "It compiles and prints Hi!",
+  "explain_correct": "`final` fixes which object the variable refers to. It does not make that object immutable, and `StringBuilder` is mutable, so `append` changes the one object that `sb` refers to.",
+  "explain_wrong": {
+   "It does not compile: cannot assign a value to final variable sb": "That error appears only for an assignment such as `sb = new StringBuilder();`, which would make the variable refer to another object. Calling a method on the object is not an assignment to `sb`.",
+   "It compiles and prints Hi": "That would be the result if `append` returned a new builder and the statement threw it away, as `String` methods do. `StringBuilder.append` changes the builder itself.",
+   "It throws UnsupportedOperationException at the append": "That exception comes from unmodifiable collections. A final variable does not wrap its object in anything; the object behaves exactly as without `final`."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "views",
+  "type": "numeric",
+  "prompt": "A `Student` holds grades 90 and 85 in a private `ArrayList`, and `getGrades()` returns `Collections.unmodifiableList(grades)`. A caller runs `List<Integer> g = student.getGrades();` and later `student.addGrade(75);`. What does `g.size()` return now?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "An unmodifiable view forwards every read to the list inside it. The caller cannot add to `g`, but the student's own `addGrade` changes the wrapped list, and the view shows all three grades.",
+  "explain_wrong": "The view is a live window on the student's list, so it sees the third grade. Only a copy such as `List.copyOf(grades)` would still have 2 elements."
+ },
+ {
+  "id": "q3",
+  "after_section": "factories",
+  "type": "mcq",
+  "prompt": "A unit test asserts that `Set.of(\"a\", \"b\").toString()` equals `\"[a, b]\"`. It passed yesterday and fails today on the same machine with the same JDK. Why?",
+  "choices": [
+   "The iteration order of Set.of is unspecified and changes from one JVM run to the next",
+   "Set.of sorts its elements by hash code, and String hash codes change between runs",
+   "Set.of rejects a second element that starts with the same letter",
+   "toString of an unmodifiable set prints its elements in insertion order only on the first call"
+  ],
+  "answer": "The iteration order of Set.of is unspecified and changes from one JVM run to the next",
+  "explain_correct": "The sets and maps made by the factories take the start and direction of iteration from a random value chosen at JVM start, so each run may iterate in a different order. Compare sets with sets, or sort before comparing text.",
+  "explain_wrong": {
+   "Set.of sorts its elements by hash code, and String hash codes change between runs": "String hash codes are defined by a fixed formula and are the same in every run. The changing part is a random salt inside the set implementation.",
+   "Set.of rejects a second element that starts with the same letter": "Set.of rejects only duplicate elements, which \"a\" and \"b\" are not. A duplicate would throw IllegalArgumentException every time, never at random.",
+   "toString of an unmodifiable set prints its elements in insertion order only on the first call": "Within one run the order is stable, so every call to toString gives the same text. The order varies between runs, and it never promised insertion order."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "copyof",
+  "type": "mcq",
+  "prompt": "For which of these lists of the same two strings does `List.copyOf(list) == list` evaluate to true?",
+  "choices": [
+   "A list collected with `Collectors.toUnmodifiableList()`",
+   "A list returned by `stream.toList()`",
+   "A view from `Collections.unmodifiableList(new ArrayList<>(...))`",
+   "A list returned by `Arrays.asList(...)`"
+  ],
+  "answer": "A list collected with `Collectors.toUnmodifiableList()`",
+  "explain_correct": "`copyOf` may return its argument when the argument already belongs to its own family, the results of the factories and of the unmodifiable collectors. Those lists reject nulls and can never change, so there is nothing to copy.",
+  "explain_wrong": {
+   "A list returned by `stream.toList()`": "`Stream.toList()` allows null elements, which `List.copyOf` must reject, so the JDK marks its result as null-allowing and `copyOf` copies it, checking each element.",
+   "A view from `Collections.unmodifiableList(new ArrayList<>(...))`": "A view can still change through the list it wraps, and `copyOf` cannot know whether anyone holds that list, so it copies.",
+   "A list returned by `Arrays.asList(...)`": "`Arrays.asList` is a fixed-size list that allows `set` and writes through to its array. It is modifiable, so `copyOf` copies it."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "design",
+  "type": "tf",
+  "prompt": "A `final` class whose fields are all `private` and `final`, and which has no setters, is always immutable.",
+  "answer": false,
+  "explain_correct": "Correct. If a field refers to a mutable object, such as a `Date` or an `ArrayList` that the caller passed in or that an accessor returns, outside code can change the object through its own reference. The class also needs exclusive access to its mutable components: copy them on the way in and on the way out.",
+  "explain_wrong": "The `Meeting` class has all of these properties and still breaks: the caller's variable and the accessor are aliases of the `Date` in the field. Immutability also needs defensive copies of mutable components, or immutable components in the first place."
+ },
+ {
+  "id": "q6",
+  "after_section": "publication",
+  "type": "mcq",
+  "prompt": "In the `Config` example, thread A assigns a new `Config` to the plain static field `current` and thread B reads `current.port`. Which single change guarantees both that B never sees port 0 and that B sees the most recently published configuration?",
+  "choices": [
+   "Declare the field current as volatile",
+   "Declare the fields host and port as final",
+   "Declare the class Config as final",
+   "Make port() synchronized and leave reload() as it is"
+  ],
+  "answer": "Declare the field current as volatile",
+  "explain_correct": "A write to a volatile field happens-before every later read of it. The constructor's writes come before the write of `current` in thread A, so B, which reads `current` afterwards, sees the latest object with its fields set.",
+  "explain_wrong": {
+   "Declare the fields host and port as final": "Final fields guarantee that any thread that sees the object sees port 5432, so port 0 becomes impossible. They do not make the write of `current` visible promptly, so B may keep seeing an older configuration.",
+   "Declare the class Config as final": "A final class cannot be extended, but its fields are still plain fields with no visibility guarantee across threads.",
+   "Make port() synchronized and leave reload() as it is": "A lock creates happens-before only between threads that use the same lock. The writer does not lock, so the reader's lock orders nothing."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "costs",
+  "type": "numeric",
+  "prompt": "A list of 100 elements is built one append at a time, and each append first copies the whole existing list into a new one, as `copiesForAppends` does. How many element copies are made in total?",
+  "answer": 4950,
+  "tolerance": 0,
+  "explain_correct": "The i-th append, counting from 0, copies i elements, so the total is 0 + 1 + ... + 99 = 100 × 99 / 2 = 4950.",
+  "explain_wrong": "Add the copies of each append: the first append copies 0 elements and the last copies 99, which gives n(n − 1)/2 with n = 100."
+ },
+ {
+  "id": "q8",
+  "after_section": "persistent",
+  "type": "numeric",
+  "prompt": "With `withA` as in the chapter, the persistent list (a b c d), how many new cells does `withA.set(2, \"C\")` create?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "`set` copies the cells before the index, here the cells for a and b, creates one cell for C, and shares the cell for d. That is 2 + 1 = 3 new cells.",
+  "explain_wrong": "Count the copied prefix and the new cell: set(index, value) creates index + 1 cells, the cells before the index and the one that holds the new value, and shares everything after it."
+ }
+]

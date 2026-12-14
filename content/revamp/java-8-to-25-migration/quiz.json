@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lts-steps",
+    "type": "numeric",
+    "prompt": "Feature releases come every six months, and since Java 17 an LTS release comes every two years. How many feature releases appear from one LTS to the next, counting the new LTS itself?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Two years hold four six-month intervals, so the releases after Java 21 are 22, 23, 24 and 25, and the fourth of them is the next LTS.",
+    "explain_wrong": "Divide the two years between LTS releases by the six months between feature releases: 24 months divided by 6 months gives 4. From Java 21 the releases are 22, 23, 24 and then the LTS 25."
+  },
+  {
+    "id": "q2",
+    "after_section": "build-first",
+    "type": "numeric",
+    "prompt": "A JAR contains class files with major version 65. What is the oldest Java feature release whose JVM can run them?",
+    "answer": 21,
+    "tolerance": 0,
+    "explain_correct": "The major version is the feature release plus 44, so 65 belongs to Java 21. A JVM runs its own version and all older ones, so Java 21 and every later release can run the file.",
+    "explain_wrong": "Subtract 44 from the major version: 65 minus 44 is 21. Java 21 and newer JVMs run the class, and Java 17 (version 61) rejects it with UnsupportedClassVersionError."
+  },
+  {
+    "id": "q3",
+    "after_section": "build-first",
+    "type": "mcq",
+    "prompt": "A library is built with JDK 11 using -source 8 -target 8. On Java 8 it throws NoSuchMethodError for ByteBuffer.flip() returning ByteBuffer. What went wrong?",
+    "choices": [
+      "Java 9 added a flip() override in ByteBuffer that returns ByteBuffer, and javac linked the call to it because it compiled against JDK 11's library",
+      "The class files have major version 55, which Java 8 cannot load",
+      "ByteBuffer was removed after Java 8 and added again in Java 11",
+      "The -source 8 option hides methods that are newer than Java 8"
+    ],
+    "answer": "Java 9 added a flip() override in ByteBuffer that returns ByteBuffer, and javac linked the call to it because it compiled against JDK 11's library",
+    "explain_correct": "With -source and -target only, method calls resolve against the compiling JDK's library. Java 9 gave ByteBuffer its own flip() with a more specific return type, so the class file names a method that Java 8's ByteBuffer lacks. Compiling with --release 8 links the call to Buffer.flip() and the library runs on Java 8.",
+    "explain_wrong": {
+      "The class files have major version 55, which Java 8 cannot load": "-target 8 writes major version 52, which Java 8 loads. A class file that is too new fails with UnsupportedClassVersionError before any method runs, while this library loaded and failed at one call.",
+      "ByteBuffer was removed after Java 8 and added again in Java 11": "ByteBuffer has existed without a break since Java 1.4. The missing piece is one method signature, flip() returning ByteBuffer, which Java 9 added.",
+      "The -source 8 option hides methods that are newer than Java 8": "-source sets only the language level. It hides nothing from the library, which is exactly why --release exists: it checks calls against the recorded Java 8 API."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "step-8-11",
+    "type": "mcq",
+    "prompt": "A list source holds a and b. Then view = Collections.unmodifiableList(source), copy = List.copyOf(source), and source.add(\"c\") runs. What do view and copy print?",
+    "choices": [
+      "[a, b, c] and [a, b]",
+      "[a, b, c] and [a, b, c]",
+      "[a, b] and [a, b]",
+      "Nothing: source.add throws UnsupportedOperationException"
+    ],
+    "answer": "[a, b, c] and [a, b]",
+    "explain_correct": "unmodifiableList returns a read-only view of the same list, so it shows the added element. List.copyOf takes a copy when it is called, so later changes to the source do not reach it.",
+    "explain_wrong": {
+      "[a, b, c] and [a, b, c]": "List.copyOf copies the elements when it is called. Only the view, which wraps the original list, sees the later add.",
+      "[a, b] and [a, b]": "The view is read-only for its users, but it reads through to the original list, so the added element appears in it.",
+      "Nothing: source.add throws UnsupportedOperationException": "source is an ordinary ArrayList, so add works. Only calls through the view or on the copy would throw."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "step-11-17",
+    "type": "tf",
+    "prompt": "Replacing stream.collect(Collectors.toList()) with stream.toList() never changes how a program behaves.",
+    "answer": false,
+    "explain_correct": "False. toList() returns an unmodifiable list, while Collectors.toList() has in practice returned an ArrayList. Code that adds to or sorts the result compiles after the change and then throws UnsupportedOperationException.",
+    "explain_wrong": "The two calls give equal elements but different lists. toList() (Java 16) is unmodifiable and allows null elements; the ArrayList from Collectors.toList() is mutable, so callers that modify it break at run time after the change."
+  },
+  {
+    "id": "q6",
+    "after_section": "step-17-21",
+    "type": "mcq",
+    "prompt": "A sealed interface Shape permits Circle and Rect, and a pattern switch over Shape has a case for each and no default. A developer adds Triangle to the permits list and rebuilds the whole project. What happens?",
+    "choices": [
+      "The switch no longer compiles until it handles Triangle",
+      "The switch compiles and throws MatchException when a Triangle reaches it",
+      "The switch compiles and Triangle values fall through to the last case",
+      "The compiler adds a default branch that returns zero"
+    ],
+    "answer": "The switch no longer compiles until it handles Triangle",
+    "explain_correct": "A pattern switch over a sealed type must be exhaustive. After Triangle joins the permits list the compiler reports that the switch does not cover all possible input values, which is the safety net that the instanceof ladder lacked.",
+    "explain_wrong": {
+      "The switch compiles and throws MatchException when a Triangle reaches it": "That happens only when the class containing the switch is not recompiled. The compiler gives every exhaustive switch a hidden default that throws MatchException for such separately compiled code, but a full rebuild reports the missing case as an error.",
+      "The switch compiles and Triangle values fall through to the last case": "Arrow cases never fall through, and the compiler checks exhaustiveness, so the switch is rejected before it can run.",
+      "The compiler adds a default branch that returns zero": "No value is invented. The hidden default, which matters only for separately compiled code, throws MatchException, and a full rebuild reports a compile error."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "step-21-25",
+    "type": "mcq",
+    "prompt": "Which of these is a final feature, ready for production code, in Java 25?",
+    "choices": [
+      "Scoped values",
+      "Structured concurrency",
+      "Stable values",
+      "Primitive types in patterns"
+    ],
+    "answer": "Scoped values",
+    "explain_correct": "Scoped values became final in Java 25 (JEP 506). The other three are previews that compile only with --enable-preview.",
+    "explain_wrong": {
+      "Structured concurrency": "StructuredTaskScope is still a preview in Java 25 (JEP 505), and its API was redesigned between previews.",
+      "Stable values": "StableValue is a preview API in Java 25 (JEP 502).",
+      "Primitive types in patterns": "Primitive patterns are a preview language feature in Java 25 (JEP 507)."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "removals",
+    "type": "mcq",
+    "prompt": "On JDK 25, what does System.setSecurityManager(new SecurityManager()) do?",
+    "choices": [
+      "It throws UnsupportedOperationException",
+      "It installs the Security Manager and prints a warning",
+      "It does not compile, because the SecurityManager class is gone",
+      "It works if the JVM was started with -Djava.security.manager=allow"
+    ],
+    "answer": "It throws UnsupportedOperationException",
+    "explain_correct": "Since Java 24 the Security Manager is permanently disabled (JEP 486). The class still exists, deprecated for removal, but installing one always throws UnsupportedOperationException.",
+    "explain_wrong": {
+      "It installs the Security Manager and prints a warning": "That was the behaviour of Java 17 when the JVM allowed it. On JDK 25 the call always throws UnsupportedOperationException.",
+      "It does not compile, because the SecurityManager class is gone": "The class is still present, deprecated for removal since Java 17, so the code compiles with a warning and fails only when it runs.",
+      "It works if the JVM was started with -Djava.security.manager=allow": "That option worked from Java 18 to Java 23. Since Java 24 no option enables the Security Manager, and passing one at startup is an error."
+    }
+  }
+]

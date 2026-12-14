@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "var-unnamed",
+  "type": "mcq",
+  "prompt": "Which of these lambdas compiles?",
+  "choices": [
+   "`(var a, b) -> a + b`",
+   "`(var a, Integer b) -> a + b`",
+   "`(final var a, var b) -> a + b`",
+   "`var a -> a`"
+  ],
+  "answer": "`(final var a, var b) -> a + b`",
+  "explain_correct": "All parameters use `var`, which is allowed, and a `var` parameter may carry the modifier `final`.",
+  "explain_wrong": {
+   "`(var a, b) -> a + b`": "This mixes a `var` parameter with an implicit one, and javac rejects it with \"invalid lambda parameter declaration\".",
+   "`(var a, Integer b) -> a + b`": "This mixes `var` with an explicit type. The parameters must be all implicit, all explicit or all `var`.",
+   "`var a -> a`": "A `var` parameter needs parentheses even when it is the only one: `(var a) -> a`."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "this-and-scope",
+  "type": "mcq",
+  "prompt": "A static method contains `Runnable r = () -> System.out.println(this);`. What happens?",
+  "choices": [
+   "It prints the name of the class",
+   "It prints the lambda object",
+   "It does not compile",
+   "It prints null"
+  ],
+  "answer": "It does not compile",
+  "explain_correct": "Inside a lambda, `this` means what it means in the enclosing method. A static method has no enclosing object, so `this` is an error there, inside or outside the lambda.",
+  "explain_wrong": {
+   "It prints the name of the class": "`this` never refers to a class. In a static method it refers to nothing, so the code is rejected.",
+   "It prints the lambda object": "A lambda has no `this` of its own. Only an anonymous class gives `this` a new meaning.",
+   "It prints null": "`this` is never null in Java. Where there is no enclosing object, the compiler rejects `this` outright."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "void-compatibility",
+  "type": "mcq",
+  "prompt": "Which of these declarations compiles?",
+  "choices": [
+   "`Runnable r = () -> \"x\";`",
+   "`Supplier<String> s = () -> {};`",
+   "`Consumer<String> c = s -> s.length();`",
+   "None of them"
+  ],
+  "answer": "`Consumer<String> c = s -> s.length();`",
+  "explain_correct": "`s.length()` is a method call, which may stand alone as a statement, so it fits the `void` method `accept`; its `int` result is discarded.",
+  "explain_wrong": {
+   "`Runnable r = () -> \"x\";`": "`run` is `void`, and the literal `\"x\"` is not a statement, so the lambda is not void-compatible.",
+   "`Supplier<String> s = () -> {};`": "The empty block returns nothing, so it is not value-compatible with `get`, which must return a `String`.",
+   "None of them": "The `Consumer` compiles: a method call fits a `void` method, and its result is thrown away."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "overloads",
+  "type": "mcq",
+  "prompt": "With the two overloads `process(Function<String, Integer>)` and `process(Consumer<String>)`, which call does javac reject as ambiguous?",
+  "choices": [
+   "`process((String s) -> System.out.println(s))`",
+   "`process(s -> System.out.println(s))`",
+   "`process(s -> { System.out.println(s); })`",
+   "`process((String s) -> s.length())`"
+  ],
+  "answer": "`process(s -> System.out.println(s))`",
+  "explain_correct": "The lambda is implicitly typed, so its body is not checked while the overloads are compared. In the shape step any expression may return a value, so `System.out.println(s)` fits both `Function` and `Consumer`, and the preference for a value-returning target applies only to explicitly typed lambdas. Both overloads remain, and javac reports \"reference to process is ambiguous\".",
+  "explain_wrong": {
+   "`process((String s) -> System.out.println(s))`": "This lambda is explicitly typed, so its body is checked against each target. `println` returns nothing, which cannot be the `Integer` result of `Function`, so only `Consumer` remains and the call compiles.",
+   "`process(s -> { System.out.println(s); })`": "A block whose statements return no value is void-compatible and not value-compatible, so the shape step removes `Function` and the call goes to `Consumer`.",
+   "`process((String s) -> s.length())`": "This is the explicitly typed call of the section. Both targets fit, and the preference for a value-returning target picks `Function`."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "recursion",
+  "type": "numeric",
+  "prompt": "The naive Fibonacci method `fib(n) = n < 2 ? n : fib(n - 1) + fib(n - 2)` is called with n = 20. How many calls of fib happen in total, counting the first one?",
+  "answer": 21891,
+  "tolerance": 0,
+  "explain_correct": "The number of calls satisfies calls(n) = 1 + calls(n - 1) + calls(n - 2) with calls(0) = calls(1) = 1, which gives 2 fib(n + 1) - 1. With fib(21) = 10946 that is 21891 calls. For n = 40 it is 331160281 calls, because the same subproblems are computed again and again.",
+  "explain_wrong": "Count the calls, not the result: fib(20) is only 6765, but every call below 2 is counted too. calls(n) = 2 fib(n + 1) - 1 = 21891."
+ },
+ {
+  "id": "q6",
+  "after_section": "designing-apis",
+  "type": "mcq",
+  "prompt": "With the retry helper of this section, what does `retry(0, () -> \"x\")` do?",
+  "choices": [
+   "It returns null",
+   "It returns \"x\"",
+   "It throws a NullPointerException",
+   "It loops forever"
+  ],
+  "answer": "It throws a NullPointerException",
+  "explain_correct": "With n equal to 0 the loop body never runs, so `last` is still `null` and `throw last` throws `null`. Java replaces a thrown `null` with a `NullPointerException`.",
+  "explain_wrong": {
+   "It returns null": "The method has no `return` after the loop; it ends with `throw last`.",
+   "It returns \"x\"": "The action is called only inside the loop, which runs 0 times.",
+   "It loops forever": "The loop runs while i <= n, and with n equal to 0 it does not run at all."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "command-interpreter",
+  "type": "mcq",
+  "prompt": "In the command table, what happens when a second command is registered under a name that already exists?",
+  "choices": [
+   "The new command silently replaces the old one",
+   "register throws an IllegalArgumentException",
+   "Both commands run, one after the other",
+   "The old command is kept and the new one is ignored"
+  ],
+  "answer": "The new command silently replaces the old one",
+  "explain_correct": "`register` calls `Map.put`, which replaces the value for an existing key. That allows a deliberate override, such as a plugin that improves a built-in command, but an accidental duplicate goes unnoticed. A safer table would refuse duplicates or offer a separate replace method.",
+  "explain_wrong": {
+   "register throws an IllegalArgumentException": "Nothing in `register` checks for an existing name; `Map.put` accepts it.",
+   "Both commands run, one after the other": "A map holds one value per key, so only one function can be stored under a name.",
+   "The old command is kept and the new one is ignored": "That would be `putIfAbsent`. `put` overwrites the old value."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "pitfalls",
+  "type": "tf",
+  "prompt": "A lambda whose target type is `Function<Path, String>` may throw an IOException as long as the code that calls apply catches it.",
+  "answer": false,
+  "explain_correct": "False. A lambda may throw only the checked exceptions that its target's method declares, and `Function.apply` declares none. What the caller of `apply` does is irrelevant; the lambda body itself does not compile.",
+  "explain_wrong": "The check happens at the lambda, against the `throws` clause of `apply`, which is empty. A `try` around the call of `apply` does not help."
+ }
+]

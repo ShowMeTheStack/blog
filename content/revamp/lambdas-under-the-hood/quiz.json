@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "javap",
+  "type": "mcq",
+  "prompt": "You run `javap -c Sample` on a class whose methods return lambdas, and none of the lambda bodies appear in the output. Why?",
+  "choices": [
+   "The bodies are private synthetic methods, and javap lists private members only with -p",
+   "Lambda bodies are stored in a separate class file for each lambda",
+   "Lambda bodies are compiled at run time, so the class file has no bytecode for them",
+   "javap -c prints only the constant pool"
+  ],
+  "answer": "The bodies are private synthetic methods, and javap lists private members only with -p",
+  "explain_correct": "Each lambda body becomes a private method such as `lambda$tag$0` in the class that contains the lambda. Without `-p`, javap hides private members, so `javap -c -p` is the command that shows them.",
+  "explain_wrong": {
+   "Lambda bodies are stored in a separate class file for each lambda": "That is how anonymous inner classes are compiled. A lambda's body stays in the enclosing class as a private synthetic method, and no class file is written for the lambda.",
+   "Lambda bodies are compiled at run time, so the class file has no bytecode for them": "The body is ordinary bytecode in the class file. Only the small class that implements the interface is generated at run time.",
+   "javap -c prints only the constant pool": "`-c` prints the bytecode of each method; `-v` adds the constant pool. The missing option here is `-p`."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "stack",
+  "type": "numeric",
+  "prompt": "An instance method is declared as `void scale(double factor, int times)`. In which local variable slot is `times` when the method starts?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Slot 0 holds `this`, because the method is an instance method. A `double` takes two slots, so `factor` occupies slots 1 and 2, and `times` lands in slot 3.",
+  "explain_wrong": "Count the slots in order: `this` first in an instance method (slot 0), then the parameters, where a `double` or a `long` takes two slots. That puts `factor` in slots 1 and 2 and `times` in slot 3."
+ },
+ {
+  "id": "q3",
+  "after_section": "invoke",
+  "type": "mcq",
+  "prompt": "A method receives a `Predicate<String> test` and calls `test.test(word)`. Which instruction performs that call in the bytecode?",
+  "choices": [
+   "invokeinterface",
+   "invokevirtual",
+   "invokedynamic",
+   "invokestatic"
+  ],
+  "answer": "invokeinterface",
+  "explain_correct": "`test` is declared as an interface type, so the call is an `invokeinterface` of `Predicate.test` with the erased type `(Object)Z`. Every call of a lambda goes through the interface method in this way.",
+  "explain_wrong": {
+   "invokevirtual": "`invokevirtual` calls methods declared in a class, such as `ArrayList.add`. `Predicate.test` is declared in an interface, so the call is an `invokeinterface`.",
+   "invokedynamic": "`invokedynamic` appears where a lambda or method reference is created. Calling an existing function object is an ordinary interface call.",
+   "invokestatic": "`test` is an instance method called on the object in `test`, so it has a receiver. `invokestatic` is only for static methods."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "pool",
+  "type": "numeric",
+  "prompt": "A program fails with `UnsupportedClassVersionError`. The class file was compiled by javac 17 with its default target (no `--release` option). Which major version does the error message name for that class file?",
+  "answer": 61,
+  "tolerance": 0,
+  "explain_correct": "The major version is the Java release plus 44, so Java 17 writes 61. The error means that the JVM running the program is older than Java 17.",
+  "explain_wrong": "Add 44 to the release that compiled the class: Java 8 wrote 52, Java 17 writes 61, Java 21 writes 65 and Java 25 writes 69."
+ },
+ {
+  "id": "q5",
+  "after_section": "bodies",
+  "type": "mcq",
+  "prompt": "In `capturesLocal(String suffix)`, the lambda `s -> s + suffix` compiles to a synthetic method with two parameters. Why two, when the lambda takes one?",
+  "choices": [
+   "The captured value suffix is passed in as an extra first parameter",
+   "The first parameter is this, because every lambda body is an instance method",
+   "javac adds a parameter for the hidden class that implements Function",
+   "The second parameter holds the result of the concatenation"
+  ],
+  "answer": "The captured value suffix is passed in as an extra first parameter",
+  "explain_correct": "Captured values become parameters in front of the lambda's own parameters, so the method is `lambda$capturesLocal$0(String suffix, String s)`. The value is copied in, which is why captured variables must be effectively final.",
+  "explain_wrong": {
+   "The first parameter is this, because every lambda body is an instance method": "This lambda uses no field, so its synthetic method is static. Only a lambda that uses `this`, directly or through a field, becomes an instance method, and even then `this` is the receiver of the call rather than a declared parameter.",
+   "javac adds a parameter for the hidden class that implements Function": "The hidden class calls the synthetic method; it is not passed to it. The method receives only the captured values and the lambda's parameters.",
+   "The second parameter holds the result of the concatenation": "A method returns its result; it does not receive it as a parameter. The two parameters are the captured `suffix` and the lambda's own `s`."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "handles",
+  "type": "mcq",
+  "prompt": "`max` is a method handle for `Math.max(int, int)`. What happens when you run `long wrong = (long) max.invokeExact(3, 7);`?",
+  "choices": [
+   "It throws WrongMethodTypeException at run time",
+   "It stores 7, widened to a long",
+   "It does not compile",
+   "It stores 7 after invokeExact converts the result"
+  ],
+  "answer": "It throws WrongMethodTypeException at run time",
+  "explain_correct": "`invokeExact` requires the call to have exactly the handle's type, `(int,int)int`. The cast to `long` asks for `(int,int)long`, so the call fails at run time with `WrongMethodTypeException`.",
+  "explain_wrong": {
+   "It stores 7, widened to a long": "An ordinary method call would widen the `int`, but `invokeExact` does no conversions at all. The types must match exactly, and here they do not.",
+   "It does not compile": "`invokeExact` is signature-polymorphic: javac accepts any argument and result types and records them at the call site. The mismatch is found only when the call runs.",
+   "It stores 7 after invokeExact converts the result": "Converting is what `invoke` does. With `max.invoke(3, 7)` the result would be widened to 7 as a `long`; `invokeExact` refuses instead."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "allocation",
+  "type": "mcq",
+  "prompt": "With the current JDK, which comparison prints true? (`bound(s)` returns `s::length`, `capturing(v)` returns `() -> v`, and `unbound()` returns `String::length`.)",
+  "choices": [
+   "unbound() == unbound()",
+   "bound(\"x\") == bound(\"x\")",
+   "capturing(\"x\") == capturing(\"x\")",
+   "None of them, because each evaluation creates a new object"
+  ],
+  "answer": "unbound() == unbound()",
+  "explain_correct": "An unbound method reference captures nothing, so its call site returns the single instance it created when it was linked. The language specification does not promise this, so code must never depend on it.",
+  "explain_wrong": {
+   "bound(\"x\") == bound(\"x\")": "A bound method reference captures its receiver, so each evaluation creates a new object to hold it, even when the receiver is the same string.",
+   "capturing(\"x\") == capturing(\"x\")": "A capturing lambda needs a field for the captured value, so each evaluation allocates a new object.",
+   "None of them, because each evaluation creates a new object": "Non-capturing lambdas and unbound or static method references have no state, and the current JDK returns one instance per call site for them."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "serializable",
+  "type": "mcq",
+  "prompt": "A method passes several serializable `Function<String, Integer>` lambdas, none of them capturing anything, straight to a method call, and the program writes one of them to a file. A developer then adds another lambda of the same kind earlier in that method and recompiles. What can happen when the new version reads the file?",
+  "choices": [
+   "The stored lambda can come back as a different lambda, or fail to deserialize",
+   "Nothing changes, because the bytecode of the lambda body is stored in the file",
+   "Deserialization always fails with InvalidClassException",
+   "The JVM recompiles the old lambda from its stored source"
+  ],
+  "answer": "The stored lambda can come back as a different lambda, or fail to deserialize",
+  "explain_correct": "javac names a serializable lambda after its enclosing method, a hash of its shape (interface, assigned variable, captured variables) and a counter, such as `lambda$main$30574422$1`. Lambdas of the same shape share the hash and differ only in the counter. The inserted lambda takes `$1`, so the stored name now points to a different body, or to none with a matching signature.",
+  "explain_wrong": {
+   "Nothing changes, because the bytecode of the lambda body is stored in the file": "`SerializedLambda` stores names and captured values and contains no bytecode. The body is looked up by name in the current version of the class.",
+   "Deserialization always fails with InvalidClassException": "Nothing detects the change reliably. If the stored name still exists with the same signature, deserialization succeeds and silently returns the wrong function.",
+   "The JVM recompiles the old lambda from its stored source": "No source or bytecode is stored. The capturing class's `$deserializeLambda$` method rebuilds the lambda from the names in the serialized form."
+  }
+ }
+]

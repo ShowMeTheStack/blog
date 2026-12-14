@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "stack-traces",
+    "type": "mcq",
+    "prompt": "A `Map<String, Integer>` called `fines` has no entry for the key `\"zoe\"`. What happens when `int fine = fines.get(\"zoe\");` runs?",
+    "choices": [
+      "`fine` becomes 0, the default value of an int",
+      "A NullPointerException is thrown while unboxing the null that get returned",
+      "The line does not compile, because get can return null",
+      "A NoSuchElementException is thrown by get"
+    ],
+    "answer": "A NullPointerException is thrown while unboxing the null that get returned",
+    "explain_correct": "get returns null for a missing key. Assigning it to an int makes the compiler insert a call to intValue(), and calling a method on null throws a NullPointerException. The helpful message says that the return value of Map.get(Object) was null.",
+    "explain_wrong": {
+      "`fine` becomes 0, the default value of an int": "Default values apply to fields that are never assigned. Here the variable is assigned the result of unboxing, and unboxing null throws.",
+      "The line does not compile, because get can return null": "The compiler does not track whether a reference can be null, so the line compiles. The failure happens at run time.",
+      "A NoSuchElementException is thrown by get": "Map.get does not throw for a missing key; it returns null. The exception comes from the unboxing that follows."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "checked",
+    "type": "mcq",
+    "prompt": "A method contains a `throw` statement for each of these exception types and has no try statement. Which one forces the method to add a throws clause?",
+    "choices": [
+      "IOException",
+      "NumberFormatException",
+      "IllegalStateException",
+      "OutOfMemoryError"
+    ],
+    "answer": "IOException",
+    "explain_correct": "IOException extends Exception but not RuntimeException, so it is checked: the method must catch it or declare it.",
+    "explain_wrong": {
+      "NumberFormatException": "NumberFormatException extends IllegalArgumentException, a RuntimeException, so it is unchecked and needs no throws clause.",
+      "IllegalStateException": "IllegalStateException is a RuntimeException, so it is unchecked.",
+      "OutOfMemoryError": "Errors are unchecked; the compiler never asks a method to declare them. Error is not a subclass of Exception, so even `catch (Exception e)` does not catch an OutOfMemoryError."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "catch-order",
+    "type": "mcq",
+    "prompt": "A try block calls `Integer.parseInt`. Which pair of catch clauses, in this order, compiles?",
+    "choices": [
+      "`catch (Exception e)`, then `catch (NumberFormatException e)`",
+      "`catch (RuntimeException e)`, then `catch (IllegalArgumentException e)`",
+      "`catch (NumberFormatException e)`, then `catch (IllegalArgumentException e)`",
+      "`catch (IllegalArgumentException e)`, then `catch (NumberFormatException e)`"
+    ],
+    "answer": "`catch (NumberFormatException e)`, then `catch (IllegalArgumentException e)`",
+    "explain_correct": "The subtype comes first. NumberFormatException extends IllegalArgumentException, so a NumberFormatException runs the first clause and any other IllegalArgumentException runs the second.",
+    "explain_wrong": {
+      "`catch (Exception e)`, then `catch (NumberFormatException e)`": "Exception is a supertype of NumberFormatException, so the second clause could never run; javac reports that NumberFormatException has already been caught.",
+      "`catch (RuntimeException e)`, then `catch (IllegalArgumentException e)`": "IllegalArgumentException extends RuntimeException, so the first clause already takes everything the second could see, and javac rejects it the same way.",
+      "`catch (IllegalArgumentException e)`, then `catch (NumberFormatException e)`": "NumberFormatException extends IllegalArgumentException, so the first clause already catches it and the second is unreachable."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "custom",
+    "type": "mcq",
+    "prompt": "Inside `catch (NumberFormatException e)`, a method runs `throw new CatalogException(\"bad line: \" + e.getMessage());`. What does the caller lose compared with passing `e` as the cause?",
+    "choices": [
+      "Nothing, because the message already contains the original text",
+      "The original exception's type and stack trace, and with them the place where parsing failed",
+      "The ability to catch CatalogException",
+      "The message of the CatalogException"
+    ],
+    "answer": "The original exception's type and stack trace, and with them the place where parsing failed",
+    "explain_correct": "Without a cause, the new exception records only its own stack trace. printStackTrace has no Caused by: section, so the frames inside parseInt and the original type are gone.",
+    "explain_wrong": {
+      "Nothing, because the message already contains the original text": "The message keeps a line of text but drops the type and the stack trace of the original exception, which show where the failure began.",
+      "The ability to catch CatalogException": "The caller can still catch CatalogException; only the information about the original failure is lost.",
+      "The message of the CatalogException": "The new exception keeps the message it was given. What it lacks is the link to the exception it replaced."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "finally-traps",
+    "type": "numeric",
+    "prompt": "A method declares `int count = 1;` and then runs `try { count += 2; return count; } finally { count *= 10; }`. What does it return?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "`return count` evaluates count, which is 3 after `count += 2`, and saves that value. The finally block multiplies the variable by 10 afterwards, but the saved value is already fixed, so the method returns 3.",
+    "explain_wrong": "The return value is computed and saved before finally runs. Changing a local variable in finally cannot change a saved int; only a return statement inside finally could replace it."
+  },
+  {
+    "id": "q6",
+    "after_section": "try-with-resources",
+    "type": "numeric",
+    "prompt": "A try-with-resources statement declares three resources, and the close() method of every one of them throws. The body throws an exception X. How many exceptions does `X.getSuppressed()` return when X is caught?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Each resource is closed even when an earlier close() threw, and each close failure is added to the primary exception X as a suppressed exception, so X carries all three.",
+    "explain_wrong": "All resources are closed in reverse order whatever happens, and every close failure is attached to the body's exception with addSuppressed. None of them replaces X."
+  },
+  {
+    "id": "q7",
+    "after_section": "static-init",
+    "type": "mcq",
+    "prompt": "The static initializer of class Rules throws an exception. The program catches the resulting error and uses Rules a second time. What does the second use throw?",
+    "choices": [
+      "ExceptionInInitializerError again",
+      "NoClassDefFoundError",
+      "Nothing: the static initializer runs again and may succeed",
+      "ClassNotFoundException"
+    ],
+    "answer": "NoClassDefFoundError",
+    "explain_correct": "After a failed initialization the JVM marks the class as erroneous and never runs its static code again. Every later use throws NoClassDefFoundError with the message \"Could not initialize class Rules\".",
+    "explain_wrong": {
+      "ExceptionInInitializerError again": "ExceptionInInitializerError comes only from the attempt that ran the static code. Later uses do not run it again.",
+      "Nothing: the static initializer runs again and may succeed": "A class is initialized at most once. After a failure it stays unusable for the life of the class loader.",
+      "ClassNotFoundException": "The class file was found and loaded; only its initialization failed. ClassNotFoundException is a checked exception from methods such as Class.forName when no class file exists."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "guidelines",
+    "type": "mcq",
+    "prompt": "A method `loadCatalog(Path file)` reads a file, but it has no sensible way to recover when reading fails. Which choice follows the guidelines?",
+    "choices": [
+      "Catch IOException with an empty block and return an empty catalog",
+      "Catch Exception, print \"error\" and continue",
+      "Declare throws IOException, or throw a CatalogException with the IOException as its cause",
+      "Catch Throwable so that nothing can escape"
+    ],
+    "answer": "Declare throws IOException, or throw a CatalogException with the IOException as its cause",
+    "explain_correct": "A method that cannot handle a failure should let it reach a caller that can, either as it is or translated into an exception of its own layer, keeping the cause.",
+    "explain_wrong": {
+      "Catch IOException with an empty block and return an empty catalog": "That swallows the failure. The program goes on with an empty catalog and nobody learns why.",
+      "Catch Exception, print \"error\" and continue": "A broad catch also hides bugs such as NullPointerException, and the message says nothing about what failed.",
+      "Catch Throwable so that nothing can escape": "Catching Throwable also catches Errors such as OutOfMemoryError, which the method cannot handle, and hides every failure."
+    }
+  }
+]

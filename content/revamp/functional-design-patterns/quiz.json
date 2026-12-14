@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "strategy",
+    "type": "numeric",
+    "prompt": "With the strategy `BY_WEIGHT = grams -> 100 + grams / 10`, what does `checkout(1234, BY_WEIGHT)` return?",
+    "answer": 223,
+    "tolerance": 0,
+    "explain_correct": "1234 / 10 is integer division, which gives 123 and discards the remainder 4. The charge is 100 + 123 = 223.",
+    "explain_wrong": "Both operands of `grams / 10` are `int`, so the division discards the remainder: 1234 / 10 is 123, not 123.4. Add the base charge of 100 to get 223."
+  },
+  {
+    "id": "q2",
+    "after_section": "command",
+    "type": "mcq",
+    "prompt": "In the `Edit` type, why does a `Delete` record store the deleted text instead of only the number of characters it removes?",
+    "choices": [
+      "Its inverse is an Insert, which must know which characters to put back",
+      "apply needs the text to find where the deletion starts",
+      "Records cannot have a component of type int alone",
+      "The text makes the switch in apply exhaustive"
+    ],
+    "answer": "Its inverse is an Insert, which must know which characters to put back",
+    "explain_correct": "Deleting needs only a position and a length, but undoing a deletion means inserting the removed characters again. A Delete that kept only a length could not compute its inverse.",
+    "explain_wrong": {
+      "apply needs the text to find where the deletion starts": "The position comes from the `at` component. `apply` uses the text only for its length; it does not search for it.",
+      "Records cannot have a component of type int alone": "A record may have any components, including a single `int`. The reason is undo: the inverse Insert needs the characters.",
+      "The text makes the switch in apply exhaustive": "Exhaustiveness comes from the sealed interface: the switch has a case for each permitted record. The components play no part in it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "template-method",
+    "type": "tf",
+    "prompt": "True or false: for an empty list of prices, the functional `render` returns only an empty string, because `Collectors.joining` has no elements to join.",
+    "answer": false,
+    "explain_correct": "False. `joining` with a prefix and a suffix writes both even when there are no elements, so the report is the title line followed by `0 items`, which is what the classic template method prints too.",
+    "explain_wrong": "`joining(delimiter, prefix, suffix)` always writes the prefix and the suffix; only the part between them is empty. The report is the title line and `0 items`."
+  },
+  {
+    "id": "q4",
+    "after_section": "observer",
+    "type": "mcq",
+    "prompt": "A subject keeps an `ArrayList` of consumers and offers `remove(Consumer)`. A program subscribes with `subject.add(history::add)` and later calls `subject.remove(history::add)`. What happens?",
+    "choices": [
+      "Nothing is removed, and the consumer keeps receiving events",
+      "The consumer is removed, because both references name the same method",
+      "The remove call does not compile",
+      "remove throws ConcurrentModificationException"
+    ],
+    "answer": "Nothing is removed, and the consumer keeps receiving events",
+    "explain_correct": "On HotSpot, each evaluation of `history::add` produces a separate object, and lambda objects use identity for `equals`; the language does not promise otherwise either. The list holds the first object, `remove` looks for the second, finds no equal element and returns false.",
+    "explain_wrong": {
+      "The consumer is removed, because both references name the same method": "Naming the same method does not make two objects equal. In practice, functional objects do not override `equals`, so `remove` compares identities, and the two evaluations gave two objects.",
+      "The remove call does not compile": "It compiles: `history::add` is a valid `Consumer` in both places. The problem shows up only at run time, as a silent no-op.",
+      "remove throws ConcurrentModificationException": "That exception comes from changing a list while iterating over it. Here nothing iterates, and nothing changes either, because no element matches."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "decorator",
+    "type": "mcq",
+    "prompt": "With `TRIMMED = String::strip` and `SHOUTING = s -> s.toUpperCase() + \"!\"`, what does `SHOUTING.andThen(TRIMMED).apply(\"  hi \")` return?",
+    "choices": [
+      "\"HI !\"",
+      "\"HI!\"",
+      "\"  HI !\"",
+      "\"hi!\""
+    ],
+    "answer": "\"HI !\"",
+    "explain_correct": "`andThen` applies SHOUTING first: the input becomes \"  HI !\" with its spaces still in place. TRIMMED then removes only the leading and trailing spaces, leaving \"HI !\".",
+    "explain_wrong": {
+      "\"HI!\"": "That is the result of `TRIMMED.andThen(SHOUTING)`, which trims before adding the mark. In this order the trailing space is already inside, before the \"!\".",
+      "\"  HI !\"": "That is SHOUTING alone. `andThen(TRIMMED)` still runs and removes the two leading spaces.",
+      "\"hi!\"": "SHOUTING upper-cases the text, so the letters cannot stay lower case."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "chain",
+    "type": "mcq",
+    "prompt": "With the rules of this chapter (GREETING answers requests that start with \"hello\", HELP answers exactly \"help\"), what does `handle(\"help me\")` return?",
+    "choices": [
+      "unhandled: help me",
+      "try 'hello'",
+      "hi there",
+      "An empty Optional"
+    ],
+    "answer": "unhandled: help me",
+    "explain_correct": "\"help me\" does not start with \"hello\", and it is not equal to \"help\", so both rules return an empty Optional. `Optional.orElse` in `handle` then supplies the fallback text.",
+    "explain_wrong": {
+      "try 'hello'": "HELP tests `r.equals(\"help\")`, an exact comparison. \"help me\" is a different string, so HELP passes it on.",
+      "hi there": "GREETING answers only requests that start with \"hello\"; \"help me\" starts with \"help\".",
+      "An empty Optional": "The chain itself returns an empty Optional, but `handle` unwraps it with `orElse`, so it always returns a `String`."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "execute-around",
+    "type": "mcq",
+    "prompt": "A body passed to `withConnection` returns a lazy `Stream` of rows read from the connection, and the caller collects the stream afterwards. What goes wrong?",
+    "choices": [
+      "The stream runs after withConnection has closed the connection",
+      "The connection is never closed",
+      "The body cannot return a Stream, because R must be a String",
+      "Nothing; the stream keeps the connection open until it is consumed"
+    ],
+    "answer": "The stream runs after withConnection has closed the connection",
+    "explain_correct": "A stream does its work only when a terminal operation runs. That happens in the caller, after `finally` has closed the connection, so the rows are read from a closed resource. Collect inside the body and return the result.",
+    "explain_wrong": {
+      "The connection is never closed": "The `finally` block always closes it when the body returns. That is exactly the problem: it closes before the lazy stream is consumed.",
+      "The body cannot return a Stream, because R must be a String": "`R` is a type parameter, so the body may return any type, a `Stream` included. The type is fine; the timing is wrong.",
+      "Nothing; the stream keeps the connection open until it is consumed": "A stream does not control the connection's lifetime. `withConnection` owns it and closes it as soon as the body returns."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "singleton",
+    "type": "mcq",
+    "prompt": "Why must the `instance` field in double-checked locking be `volatile`?",
+    "choices": [
+      "Without it, another thread may see a non-null reference to an object whose constructor writes it cannot yet see",
+      "Without it, two threads could both enter the synchronized block at the same time",
+      "volatile makes the constructor run only once",
+      "Without it, the class could be initialized twice"
+    ],
+    "answer": "Without it, another thread may see a non-null reference to an object whose constructor writes it cannot yet see",
+    "explain_correct": "The first check reads `instance` without a lock. Only a `volatile` write and read create the happens-before edge that makes the constructor's writes visible together with the reference.",
+    "explain_wrong": {
+      "Without it, two threads could both enter the synchronized block at the same time": "`synchronized` alone guarantees mutual exclusion. The danger is the first read, made without the lock, which can see the reference before the object's fields.",
+      "volatile makes the constructor run only once": "The second check inside the lock is what prevents a second construction. `volatile` controls visibility; it has no effect on how often code runs.",
+      "Without it, the class could be initialized twice": "The JVM initializes a class once, with its own locking. The problem concerns the instance that `get` creates; the class itself is initialized safely."
+    }
+  }
+]

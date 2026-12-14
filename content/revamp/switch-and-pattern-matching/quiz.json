@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "colon-form",
+  "type": "mcq",
+  "prompt": "Inside a switch expression, the rule `default -> { ... }` has a block on its right-hand side. How must every path through that block end?",
+  "choices": [
+   "With `yield` and a value, or by throwing an exception",
+   "With `break`",
+   "With `return` and a value",
+   "It may simply reach the closing brace"
+  ],
+  "answer": "With `yield` and a value, or by throwing an exception",
+  "explain_correct": "A switch expression must produce a value whichever rule runs, so the compiler checks that every path through a block yields or throws. A block that runs off its end is rejected with \"switch rule completes without providing a value\".",
+  "explain_wrong": {
+   "With `break`": "`break` cannot leave a switch expression, because the expression would then have no value. In the colon form of a switch expression, `yield` takes the place that `break` has in a statement.",
+   "With `return` and a value": "`return` would leave the whole method from the middle of an expression. javac rejects it with \"attempt to return out of a switch expression\".",
+   "It may simply reach the closing brace": "Then the expression would have no value for that input. javac reports \"switch rule completes without providing a value\"."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "flow-scoping",
+  "type": "tf",
+  "prompt": "In `if (!(o instanceof String s) || s.isEmpty()) { ... }` the binding variable `s` is in scope inside the body of the `if`.",
+  "answer": false,
+  "explain_correct": "Correct. The body runs when either operand is true, and if the left operand was true the pattern did not match, so nothing was bound. `s` is in scope in the right operand of `||`, which runs only when the pattern matched. After the `if` it is in scope only when the body cannot complete normally, for example because it returns or throws.",
+  "explain_wrong": "The body also runs when the left operand is true, that is, when `o` is not a `String`. Then `s` was never bound, so the compiler cannot let the body use it. `s` is in scope only in the right operand of `||` and, if the body always returns or throws, after the `if`."
+ },
+ {
+  "id": "q3",
+  "after_section": "pattern-rules",
+  "type": "mcq",
+  "prompt": "After `Number amount = 10.0;`, what happens at `if (amount instanceof Integer whole)`?",
+  "choices": [
+   "The test is false, nothing is bound, and the else branch runs",
+   "A ClassCastException is thrown",
+   "It does not compile, because a Number can never be an Integer",
+   "The test is true and `whole` is 10"
+  ],
+  "answer": "The test is false, nothing is bound, and the else branch runs",
+  "explain_correct": "The literal 10.0 is boxed to a `Double`. A pattern tests the run-time class first and binds only when the test succeeds, so it evaluates to false without an exception.",
+  "explain_wrong": {
+   "A ClassCastException is thrown": "That is what the cast `(Integer) amount` does. A pattern never casts a value it has not first tested successfully.",
+   "It does not compile, because a Number can never be an Integer": "`Integer` is a subclass of `Number`, so some numbers are integers and the test can succeed. Only a test against a type the value can never have, such as `String`, is a compile-time error.",
+   "The test is true and `whole` is 10": "A pattern does not convert values. The object is a `Double`, and a `Double` is not an `Integer`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "guard-rules",
+  "type": "numeric",
+  "prompt": "Take the method `size` from the guard trace, with the cases `String s` when empty, `String s` when shorter than 4, `Integer i` when less than 10, `String s`, and `default`. How many guards are evaluated for the argument `Integer.valueOf(42)`?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "The two string guards are skipped because their pattern `String s` does not match an `Integer`. The pattern `Integer i` matches, so its guard runs once and is false. The unguarded `String s` does not match either, and `default` returns \"other\".",
+  "explain_wrong": "A guard runs only after its own pattern has matched. For an `Integer`, only the `Integer i` case gets as far as its guard, which is false, and the switch ends at `default`."
+ },
+ {
+  "id": "q5",
+  "after_section": "nested-null",
+  "type": "mcq",
+  "prompt": "In a switch whose selector has type `Object`, which of these labels matches a `null` selector?",
+  "choices": [
+   "`default`",
+   "`case Object o`",
+   "`case null, default`",
+   "`case String s`"
+  ],
+  "answer": "`case null, default`",
+  "explain_correct": "Only a label that names `null` matches it at the top level, either `case null` alone or combined with the default as `case null, default`.",
+  "explain_wrong": {
+   "`default`": "A switch without `case null` throws NullPointerException before any label is tried, so `default` never sees `null`.",
+   "`case Object o`": "Although the pattern is unconditional for `Object`, a top-level pattern never matches `null`; the switch throws first. Only nested patterns inside a record pattern can match a `null` component.",
+   "`case String s`": "A type pattern never binds `null`, and `null` is not known to be a `String`. Without `case null` the switch throws NullPointerException."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "dominance",
+  "type": "mcq",
+  "prompt": "A switch over `Object` has the cases `case String s`, `case CharSequence cs` and `default`, in that order. What does javac do?",
+  "choices": [
+   "It compiles the switch",
+   "It reports that `case String s` is dominated",
+   "It reports that `case CharSequence cs` is dominated",
+   "It reports that `default` must come first"
+  ],
+  "answer": "It compiles the switch",
+  "explain_correct": "The more specific `String` case comes before the more general `CharSequence` case, and `default` is last, so no case is unreachable. With the first two swapped, `case CharSequence cs` would dominate `case String s` and javac would reject the switch.",
+  "explain_wrong": {
+   "It reports that `case String s` is dominated": "Only an earlier case can dominate a later one. Nothing comes before `case String s`.",
+   "It reports that `case CharSequence cs` is dominated": "`String s` matches only strings, and a `CharSequence` such as a `StringBuilder` still reaches the second case. A specific pattern does not dominate a more general one.",
+   "It reports that `default` must come first": "It is the other way round. In a switch with patterns `default` must be last."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "match-exception",
+  "type": "mcq",
+  "prompt": "An enum switch expression without a `default` was compiled with `--release 17`. Later the enum gains a constant and only the enum is recompiled. What happens when the old switch meets the new constant on a Java 25 JVM?",
+  "choices": [
+   "It throws IncompatibleClassChangeError",
+   "It throws MatchException",
+   "It runs none of its cases and returns null",
+   "It throws NullPointerException"
+  ],
+  "answer": "It throws IncompatibleClassChangeError",
+  "explain_correct": "The hidden default that javac generated throws, and the exception depends on the release the switch was compiled for. Class files for releases before 21 use IncompatibleClassChangeError; the JVM that runs them does not change that.",
+  "explain_wrong": {
+   "It throws MatchException": "MatchException is what a switch compiled for Java 21 or later throws. This switch was compiled for 17, and the class file's release decides.",
+   "It runs none of its cases and returns null": "A switch expression must produce a value, so it cannot fall out without one. Only a classic switch statement runs no case for an unknown constant.",
+   "It throws NullPointerException": "The selector is a real enum constant. The failure comes from the hidden default."
+  }
+ }
+]

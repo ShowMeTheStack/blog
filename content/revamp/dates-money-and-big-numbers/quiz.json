@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q1",
+    "after_section": "local-types",
+    "type": "numeric",
+    "prompt": "A book is borrowed on 28 January 2025 and returned on 3 March 2025. What does `ChronoUnit.DAYS.between(borrowed, returned)` return?",
+    "answer": 34,
+    "tolerance": 0,
+    "explain_correct": "From 28 January to 28 February is 31 days, because January has 31 days. February 2025 has 28 days, so from 28 February to 3 March is 3 more days: 31 + 3 = 34.",
+    "explain_wrong": "Count to the same day of the next month first. January has 31 days, so 28 January to 28 February is 31 days. 2025 is not a leap year, so 28 February is the last day of February, and 3 March is 3 days later. The total is 34."
+  },
+  {
+    "id": "q2",
+    "after_section": "zones",
+    "type": "mcq",
+    "prompt": "A library has branches in Kolkata and London. Each return is recorded so that head office can list all returns of both branches in the order they happened. Which type should the return-time field have?",
+    "choices": [
+      "Instant",
+      "LocalDateTime",
+      "LocalDate",
+      "LocalTime"
+    ],
+    "answer": "Instant",
+    "explain_correct": "An Instant is a point on the global timeline, the same moment wherever it is read, so returns from both branches sort correctly. Convert it to a ZonedDateTime in the branch's zone only to show it to a person.",
+    "explain_wrong": {
+      "LocalDateTime": "A LocalDateTime has no zone. 18:00 in Kolkata and 18:00 in London are five and a half or four and a half hours apart, yet they would store the same value, and near a clock change a local time can even be missing or occur twice.",
+      "LocalDate": "A LocalDate has no time of day, so two returns on the same day could not be ordered, and it has no zone either.",
+      "LocalTime": "A LocalTime has neither a date nor a zone, so returns on different days, or in different branches, cannot be ordered."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "duration-period",
+    "type": "numeric",
+    "prompt": "`start` is 12:00 on Saturday 25 October 2025 in `Europe/London`, as a ZonedDateTime. London's clocks go back from 02:00 BST to 01:00 GMT the next night. How many hours does `Duration.between(start, start.plus(Period.ofDays(1)))` report?",
+    "answer": 25,
+    "tolerance": 0,
+    "explain_correct": "A Period of one day keeps the clock time, so the end is 12:00 on Sunday. The offset changes from +01:00 to +00:00 in between, so one local hour is repeated and the Sunday is 25 hours long. Duration.between prints PT25H.",
+    "explain_wrong": "Period.ofDays(1) means the same clock time on the next day, 12:00 on Sunday. Because the clocks went back one hour overnight, the hour from 01:00 to 02:00 happened twice, so 25 real hours passed. Duration.ofHours(24) would instead end at 11:00 on Sunday."
+  },
+  {
+    "id": "q4",
+    "after_section": "bigdecimal",
+    "type": "mcq",
+    "prompt": "Which statement about `new BigDecimal(0.1)` and `BigDecimal.valueOf(0.1)` is true?",
+    "choices": [
+      "valueOf gives exactly 0.1; the constructor gives the double's exact binary value, slightly more than 0.1",
+      "Both give exactly 0.1, because BigDecimal is a decimal type",
+      "The constructor gives exactly 0.1; valueOf rounds to 16 digits",
+      "Both give the same 55-digit value, because both start from the double"
+    ],
+    "answer": "valueOf gives exactly 0.1; the constructor gives the double's exact binary value, slightly more than 0.1",
+    "explain_correct": "The literal 0.1 is already the nearest double, which is slightly more than 0.1. The constructor converts that double exactly and prints 0.1000000000000000055511151231257827021181583404541015625. valueOf goes through Double.toString, which gives the shortest text that identifies the double, \"0.1\".",
+    "explain_wrong": {
+      "Both give exactly 0.1, because BigDecimal is a decimal type": "BigDecimal is exact, but the constructor receives a double, and the double already holds a binary approximation of 0.1. The constructor keeps that approximation exactly.",
+      "The constructor gives exactly 0.1; valueOf rounds to 16 digits": "It is the other way round. The constructor shows every digit of the double's binary value; valueOf uses the short text \"0.1\" from Double.toString.",
+      "Both give the same 55-digit value, because both start from the double": "Only the constructor converts the binary value digit by digit. valueOf converts the double to its shortest decimal text first, which is \"0.1\"."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "bigdecimal",
+    "type": "numeric",
+    "prompt": "A HashSet receives `new BigDecimal(\"1.0\")`, `new BigDecimal(\"1.00\")` and `new BigDecimal(\"1.000\")`. What is its size?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "BigDecimal.equals compares the unscaled value and the scale. The three objects have scales 1, 2 and 3, so no two are equal, and the HashSet keeps all three. A TreeSet, which uses compareTo, would keep only one.",
+    "explain_wrong": "The three values are numerically equal, but a HashSet uses equals, and BigDecimal.equals also compares the scale: 10 with scale 1, 100 with scale 2 and 1000 with scale 3 are three different objects to it. Only a TreeSet, which uses compareTo, collapses them to one element."
+  },
+  {
+    "id": "q6",
+    "after_section": "rounding",
+    "type": "mcq",
+    "prompt": "What do `setScale(2, RoundingMode.HALF_EVEN)` and `setScale(2, RoundingMode.HALF_UP)` give for `new BigDecimal(\"2.665\")`?",
+    "choices": [
+      "2.66 and 2.67",
+      "2.67 and 2.67",
+      "2.66 and 2.66",
+      "2.67 and 2.66"
+    ],
+    "answer": "2.66 and 2.67",
+    "explain_correct": "The discarded digit is exactly half. HALF_EVEN rounds the tie to the neighbour with an even last digit, 2.66; HALF_UP rounds it away from zero, to 2.67.",
+    "explain_wrong": {
+      "2.67 and 2.67": "HALF_UP does give 2.67, but HALF_EVEN sends a tie to the even neighbour. Between 2.66 and 2.67 that is 2.66.",
+      "2.66 and 2.66": "HALF_EVEN does give 2.66, but HALF_UP always rounds a tie away from zero, to 2.67.",
+      "2.67 and 2.66": "The modes are swapped. HALF_UP rounds the tie up, to 2.67, and HALF_EVEN rounds it to the even last digit, 2.66."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "rounding",
+    "type": "mcq",
+    "prompt": "Which of these BigDecimal divisions throws an ArithmeticException? (Each operand is built from a string, so `10` means `new BigDecimal(\"10\")`.)",
+    "choices": [
+      "`one.divide(three)`",
+      "`ten.divide(four)`",
+      "`one.divide(eight)`",
+      "`one.divide(three, RoundingMode.HALF_UP)`"
+    ],
+    "answer": "`one.divide(three)`",
+    "explain_correct": "Without a rounding mode, scale or MathContext, divide must return the exact quotient. 1/3 = 0.333... never ends, so it throws with the message \"Non-terminating decimal expansion; no exact representable decimal result.\"",
+    "explain_wrong": {
+      "`ten.divide(four)`": "10/4 is exactly 2.5, a terminating decimal, so divide returns it.",
+      "`one.divide(eight)`": "1/8 is exactly 0.125. A quotient terminates when the fraction dividend/divisor, reduced to lowest terms, has a denominator with no prime factors other than 2 and 5, and 1/8 has denominator 8, a power of 2.",
+      "`one.divide(three, RoundingMode.HALF_UP)`": "With a rounding mode, divide keeps the dividend's scale, here 0, and rounds 0.333... to 0. It does not throw."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "floor-arithmetic",
+    "type": "numeric",
+    "prompt": "Epoch day −12 is 20 December 1969. Numbering the days of the week from Monday as 0, what does `Math.floorMod(d + 3, 7)` give for d = −12?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "d + 3 = −9. The floor of −9/7 is −2, and −9 − 7 × (−2) = 5, which is Saturday. 20 December 1969 was indeed a Saturday.",
+    "explain_wrong": "d + 3 is −9. Java's % would give −2, the sign of the dividend, which is not a day index. floorMod uses the quotient rounded down, −2, so the result is −9 − 7 × (−2) = 5, Saturday."
+  }
+]

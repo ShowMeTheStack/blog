@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "start-join",
+    "type": "mcq",
+    "prompt": "A thread `t` named `worker` is created with a lambda that prints `Thread.currentThread().getName()`. The program calls `t.run()` from `main` and never calls `t.start()`. What is printed?",
+    "choices": [
+      "main",
+      "worker",
+      "Nothing, because the thread was never started",
+      "An IllegalThreadStateException is thrown"
+    ],
+    "answer": "main",
+    "explain_correct": "run() is an ordinary method. Calling it executes the lambda on the calling thread, which is main. Only start() creates a new thread, and that new thread would print worker.",
+    "explain_wrong": {
+      "worker": "The name worker belongs to the Thread object, but no thread with that name is running. The code runs on whichever thread calls run(), here main.",
+      "Nothing, because the thread was never started": "run() does not check whether the thread was started. It simply calls the Runnable's run() method on the current thread, so the lambda prints.",
+      "An IllegalThreadStateException is thrown": "That exception comes from calling start() a second time, or setDaemon() while the thread is alive. Calling run() directly is always allowed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "object-class-locks",
+    "type": "mcq",
+    "prompt": "Class `Tally` has a field `static int total` and a method `synchronized void add() { total++; }`. Two threads each create their own Tally and call `add()` on it 1,000,000 times; main reads total after joining both. Which single change makes main always see 2,000,000?",
+    "choices": [
+      "Declare add() as static synchronized",
+      "Declare total as volatile",
+      "Replace the synchronized method with a synchronized (this) block around total++",
+      "Call Thread.yield() after every call to add()"
+    ],
+    "answer": "Declare add() as static synchronized",
+    "explain_correct": "A static synchronized method locks Tally.class, and there is one such object, so both threads need the same lock and only one increments at a time. The release and acquisition of that lock also make each thread see the other's increments.",
+    "explain_wrong": {
+      "Declare total as volatile": "volatile makes each read and write visible, but total++ is still a read followed by a write, and the other thread can write in between. Updates are still lost.",
+      "Replace the synchronized method with a synchronized (this) block around total++": "A synchronized instance method already locks this. Each thread uses its own Tally object, so the two threads still take two different locks and never exclude each other.",
+      "Call Thread.yield() after every call to add()": "yield() is only a hint to the scheduler and creates no mutual exclusion. On a multicore machine both threads still run add() at the same moment."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "wait-notify",
+    "type": "mcq",
+    "prompt": "Why must a thread call `wait()` inside a `while` loop that tests the condition it is waiting for?",
+    "choices": [
+      "When wait() returns the condition may be false again, because of a spurious wakeup, another thread that got there first, or a notifyAll meant for a different condition",
+      "Because wait() returns at once if the thread does not hold the lock, and the loop calls it again",
+      "Because the loop keeps the lock held while the thread is waiting",
+      "Because notify() wakes threads in the order in which they started waiting, and the loop keeps that order"
+    ],
+    "answer": "When wait() returns the condition may be false again, because of a spurious wakeup, another thread that got there first, or a notifyAll meant for a different condition",
+    "explain_correct": "Returning from wait() only means the thread was woken and has the lock again. The loop tests the condition once more and waits again if it is still false; an if would carry on, for example adding to a full buffer.",
+    "explain_wrong": {
+      "Because wait() returns at once if the thread does not hold the lock, and the loop calls it again": "Calling wait() without the lock throws IllegalMonitorStateException. It never returns quietly.",
+      "Because the loop keeps the lock held while the thread is waiting": "wait() releases the lock while the thread waits; that is what lets the other thread change the condition. The loop has nothing to do with holding the lock.",
+      "Because notify() wakes threads in the order in which they started waiting, and the loop keeps that order": "notify() wakes an arbitrary waiting thread. The specification promises no order, and the loop does not create one."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "thread-states",
+    "type": "mcq",
+    "prompt": "Thread R is inside `lock.wait()`. Thread M takes the lock, calls `lock.notify()` and then stays inside its synchronized block for another second. Which state does `R.getState()` report during that second?",
+    "choices": [
+      "BLOCKED",
+      "WAITING",
+      "RUNNABLE",
+      "TIMED_WAITING"
+    ],
+    "answer": "BLOCKED",
+    "explain_correct": "R has been notified, but it must reacquire the lock before wait() can return, and M still holds it. A thread waiting to get an intrinsic lock back after wait() is BLOCKED, as the ThreadStates program shows.",
+    "explain_wrong": {
+      "WAITING": "WAITING means waiting for a notification with no time limit. R has already been notified; what it waits for now is the lock.",
+      "RUNNABLE": "R cannot run until it holds the lock again, and M keeps the lock for the whole second. R becomes RUNNABLE only after M leaves its synchronized block and R gets the lock.",
+      "TIMED_WAITING": "TIMED_WAITING belongs to sleep(ms), wait(ms) and join(ms). R called wait() without a timeout, and it is now waiting for a lock."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "happens-before",
+    "type": "mcq",
+    "prompt": "Fields `int data` and `boolean ready` start as 0 and false, and neither is volatile. Thread A runs `data = 42; ready = true;` and thread B runs `if (ready) System.out.println(data);`, with no locks. What may B do?",
+    "choices": [
+      "Print nothing, print 42, or print 0",
+      "Print nothing or print 42, never 0",
+      "Always print 42",
+      "Print 42 or 0, never nothing"
+    ],
+    "answer": "Print nothing, print 42, or print 0",
+    "explain_correct": "No happens-before edge connects A's writes to B's reads, so B may see ready as false (nothing printed), see both writes (42), or see ready as true but data still 0, because the two writes may become visible in either order. Declaring ready volatile rules out the 0.",
+    "explain_wrong": {
+      "Print nothing or print 42, never 0": "That is the guarantee you get when ready is volatile: the volatile write publishes the earlier write to data. With two plain fields, the writes can be seen out of order.",
+      "Always print 42": "B may run its test before A writes ready, and then it prints nothing. Even after A has run, a plain write need not be visible to B.",
+      "Print 42 or 0, never nothing": "Nothing forces B to run after A, and a plain write need not become visible to B at all, so B can find ready false and print nothing."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "volatile",
+    "type": "numeric",
+    "prompt": "A shared `volatile int count` starts at 0. Two threads each run `count++` 1,000 times, and main prints count after joining both. What is the smallest value that can possibly be printed?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Each count++ is a separate read and write. Let T1 read 0 and pause. T2 runs 999 complete increments, making count 999. T1 writes 1 (its read of 0 plus one), wiping out T2's work. T2 now reads 1 and pauses. T1 runs its remaining 999 increments to 1000. T2 writes its 1 plus one, which is 2. A value of 1 is impossible: the last write comes from a thread's last increment, and that increment read the variable after the same thread's first write, so it read at least 1 and wrote at least 2.",
+    "explain_wrong": "volatile does not make count++ atomic, so results well below 2000 are possible. Look for a schedule in which each thread's last write throws away almost all of the other thread's increments; the smallest possible result is 2."
+  },
+  {
+    "id": "q7",
+    "after_section": "interruption",
+    "type": "mcq",
+    "prompt": "A worker loops on `while (!Thread.currentThread().isInterrupted())` and calls `Thread.sleep(100)` in the body, inside a try with an empty catch for InterruptedException. Main calls `worker.interrupt()` while the worker sleeps. What happens?",
+    "choices": [
+      "The worker keeps looping, because the exception cleared the flag and the catch block did not restore it",
+      "The worker leaves the loop at the next test of the condition",
+      "The worker thread dies with an uncaught InterruptedException",
+      "The interrupt is ignored during sleep and delivered when the sleep ends"
+    ],
+    "answer": "The worker keeps looping, because the exception cleared the flag and the catch block did not restore it",
+    "explain_correct": "sleep() wakes up, clears the interrupt flag and throws. The empty catch swallows the exception, so the loop condition sees a cleared flag and continues. Calling Thread.currentThread().interrupt() in the catch block fixes it.",
+    "explain_wrong": {
+      "The worker leaves the loop at the next test of the condition": "That would happen if the flag were still set. Throwing InterruptedException clears it, and the empty catch never sets it again.",
+      "The worker thread dies with an uncaught InterruptedException": "The exception is caught by the empty catch block, so it never leaves the loop body.",
+      "The interrupt is ignored during sleep and delivered when the sleep ends": "sleep() responds to an interrupt at once: it stops sleeping and throws InterruptedException."
+    }
+  }
+]

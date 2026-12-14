@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "dead-code",
+    "type": "mcq",
+    "prompt": "In PitfallBenchmark, `discarded` calls `sumOfSquares(data)` over 1,000 elements and takes under a nanosecond per call. What happened?",
+    "choices": [
+      "The JIT compiler removed the loop, because nothing uses its result",
+      "The JIT compiler vectorized the loop, so a thousand squares really take under a nanosecond",
+      "JMH skips methods that return void",
+      "The result was cached after the first call, because data never changes"
+    ],
+    "answer": "The JIT compiler removed the loop, because nothing uses its result",
+    "explain_correct": "This is dead-code elimination. sumOfSquares has no side effects, so once it is inlined into a method that ignores its result, C2 can delete the whole computation. Returning the result, or passing it to a Blackhole, keeps it alive.",
+    "explain_wrong": {
+      "The JIT compiler vectorized the loop, so a thousand squares really take under a nanosecond": "Vectorization speeds a loop up by a small factor, but no processor adds a thousand squares in under a nanosecond. The same loop in `returned` took about 220 times longer.",
+      "JMH skips methods that return void": "JMH calls void benchmark methods normally. Many honest benchmarks return void and pass their results to a Blackhole instead.",
+      "The result was cached after the first call, because data never changes": "The JVM does not memoize method results. Constant folding can compute an expression in advance, but only from values known while compiling, and `data` is a field of the state."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "escape",
+    "type": "numeric",
+    "prompt": "With escape analysis switched off, `weighted` allocates five objects of 16 bytes for every element. How many bytes does one call over the benchmark's 10,000 elements allocate?",
+    "answer": 800000,
+    "tolerance": 0,
+    "explain_correct": "Five objects of 16 bytes are 80 bytes per element (two Integers, two Optionals and a capturing lambda), and 80 × 10,000 = 800,000 bytes per call. With escape analysis on, the same call allocates nothing.",
+    "explain_wrong": "Count 5 × 16 = 80 bytes per element, then multiply by the 10,000 elements of one call: 800,000 bytes. None of the boxes come from the Integer cache, because the values are 1,000 to 1,999 and their products are larger still."
+  },
+  {
+    "id": "q3",
+    "after_section": "inlining",
+    "type": "mcq",
+    "prompt": "In MegamorphicBenchmark the measured method always uses `OPS[0]`, yet it is five to six times slower when the setup ran four lambdas through the same code. Why?",
+    "choices": [
+      "The shared call site's type profile has seen four classes, so C2 compiles a real interface call and inlines nothing",
+      "The four lambdas left garbage behind, and the measurement includes the garbage collections",
+      "`OPS[0]` is a different object after the setup, so the lambda is linked again on every call",
+      "The setup leaves four lambdas running in background threads"
+    ],
+    "answer": "The shared call site's type profile has seen four classes, so C2 compiles a real interface call and inlines nothing",
+    "explain_correct": "Both `sum` and the stream's map sink have one call site each for `applyAsInt`. After seeing four receiver classes those sites are megamorphic, so the compiled code makes an interface call per element and cannot inline or optimize the lambda body. A benchmark containing only one pipeline never shows this, because its call sites stay monomorphic.",
+    "explain_wrong": {
+      "The four lambdas left garbage behind, and the measurement includes the garbage collections": "These non-capturing lambdas are created once and allocate nothing per call. The slowdown comes from compiled code that can no longer inline the call.",
+      "`OPS[0]` is a different object after the setup, so the lambda is linked again on every call": "`OPS` is a static final array that the setup never changes. Linkage happens once per lambda expression, at its first evaluation.",
+      "The setup leaves four lambdas running in background threads": "Nothing in the benchmark starts a thread. A sequential IntStream runs entirely on the calling thread."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "dispatch",
+    "type": "tf",
+    "prompt": "True or false: on the array of mixed shapes, the Visitor was faster than the pattern switch, because double dispatch avoids type tests.",
+    "answer": false,
+    "explain_correct": "False. The Visitor was about 3.6 times slower than the pattern switch on mixed data. Its `accept` call is an interface call with four receiver classes, which C2 cannot inline, while the switch over a sealed hierarchy makes type tests and no megamorphic call. On the triangles-only array all four versions cost the same.",
+    "explain_wrong": "Double dispatch is two virtual calls per element. With four receiver classes at the `accept` call site, that site is megamorphic and nothing is inlined, so the Visitor was about 3.6 times slower than the switch on mixed data."
+  },
+  {
+    "id": "q5",
+    "after_section": "parallel",
+    "type": "numeric",
+    "prompt": "A sequential stream over 10,000 elements of costly work took about 1,150 microseconds. Estimate Q, the cost of one element, in nanoseconds.",
+    "answer": 115,
+    "tolerance": 3,
+    "explain_correct": "Q = 1,150 µs / 10,000 = 0.115 µs, which is 115 ns per element. Cheap work cost about half a nanosecond per element, so 10,000 costly elements give about 200 times more sequential work than 10,000 cheap ones, enough to cross the threshold.",
+    "explain_wrong": "Divide the sequential time by the number of elements and convert to nanoseconds: 1,150 µs / 10,000 = 0.115 µs = 115 ns."
+  },
+  {
+    "id": "q6",
+    "after_section": "jfr",
+    "type": "mcq",
+    "prompt": "Each `jdk.ObjectAllocationSample` event carries a `weight` in bytes. What does the weight stand for?",
+    "choices": [
+      "The allocations around the sampled one, so summing weights estimates the allocation pressure",
+      "The exact size of the one sampled object",
+      "The size of the thread's stack when the object was allocated",
+      "The number of bytes the next garbage collection will free"
+    ],
+    "answer": "The allocations around the sampled one, so summing weights estimates the allocation pressure",
+    "explain_correct": "JFR samples allocations instead of recording each one. A sample's weight represents the bytes the thread allocated since its previous sample, so summing the weights by class, thread or stack trace gives a statistically accurate picture of where the bytes go.",
+    "explain_wrong": {
+      "The exact size of the one sampled object": "The event names the sampled object's class, but its weight covers the allocations around it. Summing object sizes of samples alone would undercount by a huge factor.",
+      "The size of the thread's stack when the object was allocated": "The event can carry a stack trace, but the weight measures heap bytes allocated.",
+      "The number of bytes the next garbage collection will free": "JFR cannot know in advance what a collection will free. The weight measures allocation, which happens before any collection."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "rulebook",
+    "type": "mcq",
+    "prompt": "A service must call 10,000 remote endpoints, each of which takes about 50 ms to answer while using almost no CPU. Which tool fits best?",
+    "choices": [
+      "Virtual threads, one per call",
+      "A parallel stream over the list of endpoints",
+      "A sequential stream with mapMulti",
+      "A pattern switch over the endpoint types"
+    ],
+    "answer": "Virtual threads, one per call",
+    "explain_correct": "The work waits instead of computing. Virtual threads park while waiting, so 10,000 of them can wait at once on a few carrier threads. A parallel stream runs on the common fork/join pool, which has about one thread per core, so it waits for only that many calls at a time.",
+    "explain_wrong": {
+      "A parallel stream over the list of endpoints": "Parallel streams pay off for large amounts of CPU work. Here each element mostly waits, and the common pool's few threads would sit blocked while the other calls queue behind them.",
+      "A sequential stream with mapMulti": "A sequential stream makes one call at a time: 10,000 calls of 50 ms each take about 500 seconds.",
+      "A pattern switch over the endpoint types": "Dispatching on a type does nothing about the waiting, which only concurrency can overlap."
+    }
+  }
+]

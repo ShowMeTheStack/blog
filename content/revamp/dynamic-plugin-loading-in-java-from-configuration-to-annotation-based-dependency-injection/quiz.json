@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "reflection",
+    "type": "mcq",
+    "prompt": "A class `Driver` has a static initializer that prints `registered`. The variable `loader` is the loader that can see `Driver`. Which call prints `registered`?",
+    "choices": [
+      "`loader.loadClass(\"Driver\")`",
+      "`Class.forName(\"Driver\", false, loader)`",
+      "`Class.forName(\"Driver\", true, loader)`",
+      "None of them; a static initializer runs only when `new Driver()` is executed"
+    ],
+    "answer": "`Class.forName(\"Driver\", true, loader)`",
+    "explain_correct": "Passing true as the second argument asks forName to initialize the class, and initialization runs the static initializer. The one-argument Class.forName(\"Driver\") initializes as well.",
+    "explain_wrong": {
+      "`loader.loadClass(\"Driver\")`": "loadClass loads the class but does not initialize it, which is why Reflect printed \"loaded Counter\" before \"Counter initialized\".",
+      "`Class.forName(\"Driver\", false, loader)`": "The false argument means: load, but do not initialize. The static initializer waits until the first real use of the class.",
+      "None of them; a static initializer runs only when `new Driver()` is executed": "Creating an object is one trigger of initialization, but not the only one. Calling a static method, reading a static field that is not a constant, and Class.forName with initialization requested all initialize the class."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "annotations",
+    "type": "mcq",
+    "prompt": "A programmer declares `@interface Audited { }` with no meta-annotations, puts `@Audited` on a class `Ledger`, and calls `Ledger.class.getAnnotation(Audited.class)`. What does the call return?",
+    "choices": [
+      "An `Audited` object, because the class carries the annotation",
+      "`null`, because the annotation has `CLASS` retention",
+      "Nothing; the code does not compile, because `@Target` is missing",
+      "It throws `IllegalStateException`, because the annotation has no elements"
+    ],
+    "answer": "`null`, because the annotation has `CLASS` retention",
+    "explain_correct": "Without @Retention an annotation gets CLASS retention: the compiler writes it into the class file, but reflection does not see it. Adding @Retention(RetentionPolicy.RUNTIME) fixes it.",
+    "explain_wrong": {
+      "An `Audited` object, because the class carries the annotation": "The class file does carry it, but only annotations with RUNTIME retention are visible to reflection.",
+      "Nothing; the code does not compile, because `@Target` is missing": "@Target is optional. Without it the annotation is allowed on any declaration, so the code compiles.",
+      "It throws `IllegalStateException`, because the annotation has no elements": "An annotation with no elements, a marker annotation, is perfectly legal. getAnnotation does not throw here; it returns null."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "injector",
+    "type": "mcq",
+    "prompt": "In the injector, `OrderService` changes `@Inject(\"sms\")` to a plain `@Inject` on its `Notifier` field. The container receives the same four classes as before. What happens?",
+    "choices": [
+      "The container injects `EmailNotifier`, the first notifier in the list",
+      "The field stays null and `order(101)` throws `NullPointerException`",
+      "The constructor throws `IllegalStateException`: 2 candidates for Notifier",
+      "The container injects `SmsNotifier`, because its name matches the field type"
+    ],
+    "answer": "The constructor throws `IllegalStateException`: 2 candidates for Notifier",
+    "explain_correct": "A plain @Inject has the value \"\", so the container matches by type. Both EmailNotifier and SmsNotifier are instances of Notifier, findByType finds two candidates, and it refuses to guess. Spring reports the same ambiguity and asks for a @Qualifier.",
+    "explain_wrong": {
+      "The container injects `EmailNotifier`, the first notifier in the list": "Picking the first match would make the result depend on list order, which is fragile. findByType accepts exactly one candidate and throws otherwise.",
+      "The field stays null and `order(101)` throws `NullPointerException`": "The container never skips an @Inject field. It either fills it or throws during construction, so the error appears before any order is placed.",
+      "The container injects `SmsNotifier`, because its name matches the field type": "Matching by type ignores component names, and \"sms\" has nothing to do with the type Notifier anyway. Both notifiers are candidates."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "class-loaders",
+    "type": "mcq",
+    "prompt": "A server logs `class Invoice cannot be cast to class Invoice`. Both names are the same fully qualified name. What is the most likely cause?",
+    "choices": [
+      "Two different class loaders each defined a class named Invoice from a copy of the class file",
+      "The class Invoice was compiled by two different versions of javac",
+      "Invoice has a field whose type was changed after compilation",
+      "The cast is to an interface that Invoice does not implement"
+    ],
+    "answer": "Two different class loaders each defined a class named Invoice from a copy of the class file",
+    "explain_correct": "At run time a class is its name plus its defining loader. Two loaders that each define Invoice produce two unrelated classes with the same name, and the message in parentheses names both loaders. The usual fix is to make the class come from one shared parent loader.",
+    "explain_wrong": {
+      "The class Invoice was compiled by two different versions of javac": "A class file from another javac version either loads or fails with UnsupportedClassVersionError; it does not create a second class with the same name.",
+      "Invoice has a field whose type was changed after compilation": "That leads to NoSuchFieldError or IncompatibleClassChangeError when the field is used, not to a failed cast between two classes called Invoice.",
+      "The cast is to an interface that Invoice does not implement": "Then the message would name the interface as the target, as in \"cannot be cast to class Payable\". Here the source and target have the same name."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "urlclassloader",
+    "type": "mcq",
+    "prompt": "The host's properties file names `plugins/uper.jar`, a file that does not exist. Which exception does the host see first?",
+    "choices": [
+      "`FileNotFoundException` from the `URLClassLoader` constructor",
+      "`ClassNotFoundException` when it asks for the plugin class",
+      "`MalformedURLException` when it turns the path into a URL",
+      "`NoClassDefFoundError` when it creates the plugin object"
+    ],
+    "answer": "`ClassNotFoundException` when it asks for the plugin class",
+    "explain_correct": "URLClassLoader does not check its locations. A missing jar is treated as a place with no classes, so the first sign of trouble is Class.forName failing to find the plugin class. That is why the host printed \"no such plugin class\" for typo.properties.",
+    "explain_wrong": {
+      "`FileNotFoundException` from the `URLClassLoader` constructor": "The constructor only stores the URLs; it opens nothing. No file is touched until a class is looked up, and even then a missing file is skipped silently.",
+      "`MalformedURLException` when it turns the path into a URL": "Path.toUri().toURL() builds a valid file URL for any path, whether the file exists or not.",
+      "`NoClassDefFoundError` when it creates the plugin object": "NoClassDefFoundError means a class was found but something it needs was not. Here the plugin class itself is never found, which is ClassNotFoundException."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "child-first",
+    "type": "tf",
+    "prompt": "True or false: a child-first plugin loader should load the plugin API interface (here `TextFilter`) from the plugin jar when the jar contains a copy of it, so that each plugin is fully isolated.",
+    "answer": false,
+    "explain_correct": "False. The API is the one thing host and plugin must share. If the loader defined its own TextFilter, the plugin would implement that copy and the host's cast would throw ClassCastException, as the null-parent test showed. A child-first loader keeps java.* and the API packages parent-first.",
+    "explain_wrong": "The API must come from the parent loader. A copy defined by the plugin's loader is a different class with the same name, so the host could not cast the plugin to its own TextFilter."
+  },
+  {
+    "id": "q7",
+    "after_section": "serviceloader",
+    "type": "numeric",
+    "prompt": "In the host, `main` calls the one-argument `ServiceLoader.load(TextFilter.class)` instead of passing the plugin loader. Both plugin jars contain their service files. How many providers does it find?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "The one-argument form searches the thread's context class loader, which in a plain program is the application loader. Its class path holds api.jar and host.jar only, so it sees no service files at all.",
+    "explain_wrong": "The service files are in the plugin jars, and only the plugin loader can see them. The one-argument form uses the context class loader, the application loader here, so it finds none."
+  },
+  {
+    "id": "q8",
+    "after_section": "unloading",
+    "type": "mcq",
+    "prompt": "A host closes a plugin's `URLClassLoader` and sets its own variable for the loader to null, but its static `Map<String, Object>` of services still holds one plugin object. What happens to the plugin's classes?",
+    "choices": [
+      "They are unloaded at the next garbage collection, because the loader is closed",
+      "They stay loaded, because the object references its class and the class references its loader",
+      "They are unloaded, but the object in the map keeps working",
+      "Only the plugin object's class stays loaded; the loader's other classes are unloaded"
+    ],
+    "answer": "They stay loaded, because the object references its class and the class references its loader",
+    "explain_correct": "The map is reachable from a static field, so the object is reachable, so its class and the defining loader are reachable, and with them every class the loader defined. Closing the loader only releases its open jar files.",
+    "explain_wrong": {
+      "They are unloaded at the next garbage collection, because the loader is closed": "close() releases resources such as open jar files. It does not make anything unreachable, and Unload printed \"loader still reachable\" after close().",
+      "They are unloaded, but the object in the map keeps working": "An object cannot outlive its class: every object points to its class, so the class stays as long as the object is reachable.",
+      "Only the plugin object's class stays loaded; the loader's other classes are unloaded": "Classes are unloaded only together with their loader. The loader keeps references to all classes it defined, so they stay or go as one group."
+    }
+  }
+]

@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "rules",
+  "type": "mcq",
+  "prompt": "The interface `sealed interface Signal permits Stop, Go {}` is followed in the same file by `final class Stop implements Signal {}` and `class Go implements Signal {}`. What happens when the file is compiled?",
+  "choices": [
+   "javac rejects Go: a permitted subclass must be declared final, sealed or non-sealed",
+   "It compiles, and Go is treated as final",
+   "It compiles, and Go is treated as non-sealed",
+   "javac rejects Signal, because a sealed interface may not permit a class"
+  ],
+  "answer": "javac rejects Go: a permitted subclass must be declared final, sealed or non-sealed",
+  "explain_correct": "Every permitted subclass must state how it continues the hierarchy, and javac reports \"sealed, non-sealed or final modifiers expected\" at the declaration of Go. Each modifier is a different promise, so the compiler does not guess.",
+  "explain_wrong": {
+   "It compiles, and Go is treated as final": "There is no default modifier for a permitted subclass. Treating Go as final would close a branch that its author never decided to close, so javac reports an error instead.",
+   "It compiles, and Go is treated as non-sealed": "There is no default here either. A silent non-sealed would open the hierarchy without anyone asking for it, so javac insists that the author choose.",
+   "javac rejects Signal, because a sealed interface may not permit a class": "A sealed interface may permit classes and interfaces. The error is at Go, which lacks one of the three modifiers."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "`Truck` is declared `public sealed class Truck extends Vehicle permits DumpTruck, TankTruck` and is not abstract. Which objects can a variable of type `Truck` refer to?",
+  "choices": [
+   "Instances of Truck itself, DumpTruck and TankTruck",
+   "Only instances of DumpTruck and TankTruck",
+   "Instances of DumpTruck, TankTruck and any class that extends them",
+   "Only instances of Truck itself, because sealed classes cannot be instantiated through subclasses"
+  ],
+  "answer": "Instances of Truck itself, DumpTruck and TankTruck",
+  "explain_correct": "Sealing controls who may extend a class; it does not make the class abstract. A plain Truck can be created wherever its constructor is accessible, so it is a case of its own beside the two final subclasses.",
+  "explain_wrong": {
+   "Only instances of DumpTruck and TankTruck": "That would be true only if Truck were abstract. A sealed class that is not abstract can be instantiated like any other class.",
+   "Instances of DumpTruck, TankTruck and any class that extends them": "DumpTruck and TankTruck are final, so nothing extends them. A plain Truck is also missing from this answer.",
+   "Only instances of Truck itself, because sealed classes cannot be instantiated through subclasses": "The permitted subclasses DumpTruck and TankTruck are Trucks, so a Truck variable can refer to their instances as well."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "inferred",
+  "type": "tf",
+  "prompt": "A sealed interface has no `permits` clause. A record declared in a different source file of the same package may implement it.",
+  "answer": false,
+  "explain_correct": "Correct. An omitted permits clause is inferred from the interface's own source file only. A record in another file is not on the inferred list, and javac reports that it is not listed in the permits clause.",
+  "explain_wrong": "Inference looks at one compilation unit and nothing else. Sharing a package is not enough; to allow a subtype in another file, write a permits clause that names it."
+ },
+ {
+  "id": "q4",
+  "after_section": "loopholes",
+  "type": "mcq",
+  "prompt": "Payment is a sealed interface on the class path in package shop. Which of these can implement it?",
+  "choices": [
+   "A top-level record in package shop that Payment names in its permits clause",
+   "An anonymous class created in Payment's own file",
+   "A lambda, if Payment has exactly one abstract method",
+   "A final class in another package that Payment names in its permits clause"
+  ],
+  "answer": "A top-level record in package shop that Payment names in its permits clause",
+  "explain_correct": "A permitted subtype must have a name the permits clause can list, and on the class path it must be in the sealed type's package. A named record in package shop meets both rules, and records need no extra modifier because they are implicitly final.",
+  "explain_wrong": {
+   "An anonymous class created in Payment's own file": "Anonymous classes have no name to list, and javac reports that anonymous classes must not extend sealed classes, even in the sealed type's own file.",
+   "A lambda, if Payment has exactly one abstract method": "A lambda's class is created by the JVM at run time and is in nobody's permits list, so a sealed interface cannot be a functional interface.",
+   "A final class in another package that Payment names in its permits clause": "In the unnamed module all permitted subtypes must be in the sealed type's package. Only a named module allows other packages of the same module."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "exhaustive",
+  "type": "mcq",
+  "prompt": "A switch expression over the sealed Payment has cases for Card, Transfer and Cash and also a `default`. A teammate adds a fourth record, Voucher, to Payment. What happens?",
+  "choices": [
+   "The switch still compiles, and every Voucher is handled by the default branch",
+   "The switch stops compiling until a case Voucher is added",
+   "The switch compiles, and a Voucher throws MatchException at run time",
+   "javac rejects the default branch, because a switch over a sealed type may not have one"
+  ],
+  "answer": "The switch still compiles, and every Voucher is handled by the default branch",
+  "explain_correct": "A default makes any switch complete, so the compiler has nothing to report when Voucher arrives. The new case lands in the default silently, which is why a switch over a sealed type is better written without one.",
+  "explain_wrong": {
+   "The switch stops compiling until a case Voucher is added": "That is what happens to a switch without a default. With a default branch, the switch is already complete for every possible Payment.",
+   "The switch compiles, and a Voucher throws MatchException at run time": "MatchException belongs to switches that were compiled without a default and then meet a subtype added later by separate compilation. Here the default branch catches the Voucher.",
+   "javac rejects the default branch, because a switch over a sealed type may not have one": "A default is legal over a sealed type. It is allowed; it simply turns the exhaustiveness check off."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "exhaustive",
+  "type": "tf",
+  "prompt": "Vehicle is abstract and permits Car, Truck and Bike; Truck is sealed but not abstract and permits DumpTruck and TankTruck. A switch expression over Vehicle with the cases Car, DumpTruck, TankTruck and Bike, and no default, compiles.",
+  "answer": false,
+  "explain_correct": "Correct. Because Truck is not abstract, a plain Truck object is possible and none of the cases matches it, so javac reports that the switch does not cover all possible input values. Adding case Truck, or making Truck abstract, fixes it.",
+  "explain_wrong": "The compiler unfolds a sealed class into its permitted subclasses only when the class is abstract. Truck can have instances of its own, so DumpTruck and TankTruck together do not cover it."
+ },
+ {
+  "id": "q7",
+  "after_section": "enums",
+  "type": "mcq",
+  "prompt": "For `enum Level { LOW, HIGH }`, whose constants have no bodies, what do `isSealed()` and `getPermittedSubclasses()` return?",
+  "choices": [
+   "false and null",
+   "true and an empty array",
+   "true and an array with one class per constant",
+   "false and an empty array"
+  ],
+  "answer": "false and null",
+  "explain_correct": "An enum without constant bodies has no subclasses at all, so it is compiled as a final class. It is not sealed, and getPermittedSubclasses returns null. Only an enum with at least one constant body is sealed, with one anonymous subclass per such body.",
+  "explain_wrong": {
+   "true and an empty array": "A sealed class must permit at least one subclass, and Level has none. It is final.",
+   "true and an array with one class per constant": "Plain constants are instances of Level itself, so there are no subclasses to list. That answer would describe constants that all have bodies.",
+   "false and an empty array": "isSealed is false, but for a type that is not sealed getPermittedSubclasses returns null."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "sum-types",
+  "type": "numeric",
+  "prompt": "A sealed interface `MaybeFlag` has exactly two permitted records, `None()` with no components and `Some(boolean value)`. Ignoring null, how many values does `MaybeFlag` have?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "A sealed type adds the counts of its cases. None() has no components, so it has exactly one value, and Some has one boolean component with two values: 1 + 2 = 3. This is the same count as an Optional of a boolean that is never null.",
+  "explain_wrong": "Add, do not multiply. None() contributes one value (a record with no components has a single value) and Some(boolean) contributes two, so the total is 1 + 2 = 3."
+ }
+]

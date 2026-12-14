@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "static-type",
+  "type": "tf",
+  "prompt": "After `var count = 3;` the statement `count = 3.5;` compiles, because a variable declared with `var` may take on a new type.",
+  "answer": false,
+  "explain_correct": "Correct. `count` is an `int`, fixed by the compiler from the literal `3`. Assigning a `double` to it is rejected as a possible lossy conversion from `double` to `int`, exactly as with `int count = 3;`. Java stays statically typed with `var`.",
+  "explain_wrong": "`var` does not make Java dynamically typed. The compiler gives `count` the type of its initializer, `int`, once and for good, so assigning a `double` is a compile-time error (possible lossy conversion from `double` to `int`)."
+ },
+ {
+  "id": "q2",
+  "after_section": "rejected",
+  "type": "mcq",
+  "prompt": "Which of these declarations compiles?",
+  "choices": [
+   "`var codes = new int[] {101, 102};`",
+   "`var codes = {101, 102};`",
+   "`var first = 101, second = 102;`",
+   "`var nothing = null;`"
+  ],
+  "answer": "`var codes = new int[] {101, 102};`",
+  "explain_correct": "The array creation expression `new int[] {...}` has the type `int[]` on its own, so `var` can take it. The bare initializer `{101, 102}` would need a declared array type to give it one.",
+  "explain_wrong": {
+   "`var codes = {101, 102};`": "An array initializer has no type until a declared array type gives it one, and `var` provides none. javac reports that the array initializer needs an explicit target type.",
+   "`var first = 101, second = 102;`": "`var` is not allowed in a compound declaration. Each variable needs its own `var` declaration.",
+   "`var nothing = null;`": "The type of `null` is useless for a variable, so javac refuses with \"variable initializer is 'null'\". A cast such as `(String) null` would give it a type."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "literals",
+  "type": "numeric",
+  "prompt": "What value does `total` hold after `var total = 10; total += 2.5; total += 2.5;`?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "`total` is an `int` because `10` is an `int` literal. Each `+=` casts the sum back to `int`: 12.5 becomes 12, and 14.5 becomes 14.",
+  "explain_wrong": "The literal `10` makes `total` an `int`, and `total += 2.5` means `total = (int) (total + 2.5)`. The first step gives 12 (from 12.5) and the second gives 14 (from 14.5). The answer 15 would need a `double`, which `var total = 10.0;` would declare."
+ },
+ {
+  "id": "q4",
+  "after_section": "literals",
+  "type": "mcq",
+  "prompt": "What is the static type of `either` in `var either = args.length > 0 ? 1 : 2L;`?",
+  "choices": [
+   "`long`",
+   "`int`",
+   "`Object`",
+   "`int` or `long`, depending on `args`"
+  ],
+  "answer": "`long`",
+  "explain_correct": "The branches are an `int` and a `long`. Binary numeric promotion gives the conditional expression the type `long`, whichever branch runs, and `var` takes that type.",
+  "explain_wrong": {
+   "`int`": "The `L` suffix makes the second branch a `long`, and the conditional expression promotes both branches to the wider type.",
+   "`Object`": "With two numeric branches the result is a primitive type found by numeric promotion. `Object` would need reference types with nothing more specific in common.",
+   "`int` or `long`, depending on `args`": "The static type is fixed at compile time, without knowing which branch will run. It is `long` in both cases; only the value depends on `args`."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "diamond",
+  "type": "mcq",
+  "prompt": "`var shelf = new ArrayList<>();` is followed by `shelf.add(101);` and `shelf.add(\"Dune\");`. What happens?",
+  "choices": [
+   "Everything compiles: `shelf` is an `ArrayList<Object>`",
+   "The second `add` fails: the first one made `shelf` an `ArrayList<Integer>`",
+   "The declaration fails: `var` cannot be used with a diamond",
+   "It compiles, then throws `ClassCastException` at the second `add`"
+  ],
+  "answer": "Everything compiles: `shelf` is an `ArrayList<Object>`",
+  "explain_correct": "With `var` there is no declared type, and the empty constructor call has no argument to infer from, so the type argument falls back to `Object`. The list accepts an `Integer` and a `String` side by side, which is rarely what was meant.",
+  "explain_wrong": {
+   "The second `add` fails: the first one made `shelf` an `ArrayList<Integer>`": "The type is inferred once, from the initializer alone. Later calls never change it, and the initializer gives no element type, so it is `Object`.",
+   "The declaration fails: `var` cannot be used with a diamond": "The combination is legal. It compiles to an `ArrayList<Object>`, which is why it is a trap.",
+   "It compiles, then throws `ClassCastException` at the second `add`": "Adding to an `ArrayList<Object>` never casts, so nothing is thrown here. A cast would fail only later, when code expects a specific type from the list."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ask",
+  "type": "mcq",
+  "prompt": "Given `var counter = new Object() { int hits; };` and `Object other = new Object() { int hits; };`, which statements compile?",
+  "choices": [
+   "Only `counter.hits++;`",
+   "Only `other.hits++;`",
+   "Both",
+   "Neither"
+  ],
+  "answer": "Only `counter.hits++;`",
+  "explain_correct": "`counter` has the anonymous class's own type, which has the field `hits`. `other` has the static type `Object`, which has no field `hits`, so javac reports that it cannot find the symbol.",
+  "explain_wrong": {
+   "Only `other.hits++;`": "It is the other way round. The explicit type `Object` hides the anonymous class's members; `var` keeps the anonymous type and makes them visible.",
+   "Both": "Member access is checked against the static type. For `other` that type is `Object`, which has no field `hits`.",
+   "Neither": "`var` gives `counter` the non-denotable type of the anonymous class, so `counter.hits` is visible inside the method."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "style",
+  "type": "mcq",
+  "prompt": "Which use of `var` hides information that a reader of the code needs?",
+  "choices": [
+   "`var result = compute(data);`",
+   "`var titles = new ArrayList<String>();`",
+   "`var limit = 3;`",
+   "`for (var entry : loans.entrySet())`"
+  ],
+  "answer": "`var result = compute(data);`",
+  "explain_correct": "Neither the method name nor the variable name says what `compute` returns. An explicit type such as `BigDecimal revenue` would carry that information.",
+  "explain_wrong": {
+   "`var titles = new ArrayList<String>();`": "The constructor call names the type, so writing it again on the left adds nothing. This is the case the style guidelines recommend `var` for.",
+   "`var limit = 3;`": "An `int` literal makes the type plain, and a short name suits a short scope. Literals need care only when the type is not the one you meant, as with `0` for a `double`.",
+   "`for (var entry : loans.entrySet())`": "The loop variable's type is a map entry, which the method name `entrySet` already tells you. Writing out the full `Map.Entry` type is noise here."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "overloads",
+  "type": "mcq",
+  "prompt": "A class has `charge(int)` and `charge(long)`. Someone changes `long fine = 5;` to `var fine = 5;`. What happens to the call `charge(fine)`?",
+  "choices": [
+   "It now calls `charge(int)`, with no compiler message",
+   "It still calls `charge(long)`",
+   "It no longer compiles, because the call is ambiguous",
+   "The JVM picks the overload at run time from the value"
+  ],
+  "answer": "It now calls `charge(int)`, with no compiler message",
+  "explain_correct": "The literal `5` is an `int`, so `fine` becomes an `int`, and overload resolution picks the exact match `charge(int)`. Nothing warns about the change.",
+  "explain_wrong": {
+   "It still calls `charge(long)`": "The declared `long` is gone. `var` takes the type of the literal `5`, which is `int`, and the compiler chooses the overload from that static type.",
+   "It no longer compiles, because the call is ambiguous": "`charge(int)` is an exact match for an `int` argument and is more specific than `charge(long)`, so there is no ambiguity.",
+   "The JVM picks the overload at run time from the value": "Overload resolution happens at compile time from static types. The run-time value plays no part."
+  }
+ }
+]

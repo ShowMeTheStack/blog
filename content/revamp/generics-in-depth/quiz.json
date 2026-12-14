@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "signatures",
+    "type": "mcq",
+    "prompt": "`length` is a `Function<String, Integer>`. Which function `after` makes `length.andThen(after)` assignable to a `Function<String, CharSequence>`? (andThen takes a `Function<? super R, ? extends V>`.)",
+    "choices": [
+      "`Function<String, String>`",
+      "`Function<Integer, Object>`",
+      "`Function<Object, String>`",
+      "`Function<Long, String>`"
+    ],
+    "answer": "`Function<Object, String>`",
+    "explain_correct": "Here `R` is `Integer` and the target fixes `V = CharSequence`. `after` must accept a supertype of `Integer` (`Object` is one) and return a subtype of `CharSequence` (`String` is one).",
+    "explain_wrong": {
+      "`Function<String, String>`": "Its input type `String` is not a supertype of `Integer`, so it cannot receive the values that `length` produces.",
+      "`Function<Integer, Object>`": "The input fits, but it returns `Object`, which is not a subtype of `CharSequence`. With this `after`, `andThen` gives a `Function<String, Object>`.",
+      "`Function<Long, String>`": "`Long` and `Integer` are both subclasses of `Number`, but neither is a supertype of the other, so `? super Integer` rejects a function on `Long`."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "witnesses",
+    "type": "mcq",
+    "prompt": "Why is `Comparator.comparing(s -> s.length()).reversed()` rejected when it is assigned to a `Comparator<String>`, although the same call without `.reversed()` compiles?",
+    "choices": [
+      "`reversed()` cannot be called on a comparator created by `comparing`",
+      "The `comparing` call is the receiver of `reversed()`, so it gets no target type, and its `T` is inferred as `Object`",
+      "Lambdas cannot be passed to generic methods; a method reference is required",
+      "`reversed()` reverses the type arguments as well as the order"
+    ],
+    "answer": "The `comparing` call is the receiver of `reversed()`, so it gets no target type, and its `T` is inferred as `Object`",
+    "explain_correct": "The target `Comparator<String>` applies to the outermost call, `reversed()`. The receiver in front of the dot is inferred from its arguments alone; the implicitly typed lambda gives nothing, so `T` falls back on `Object`, which has no `length()`. An explicit lambda type, a type witness or `String::length` fixes it.",
+    "explain_wrong": {
+      "`reversed()` cannot be called on a comparator created by `comparing`": "`reversed()` is a default method of every `Comparator`, and `comparing(String::length).reversed()` compiles.",
+      "Lambdas cannot be passed to generic methods; a method reference is required": "Without `.reversed()` the lambda version compiles, and so does `comparing((String s) -> s.length()).reversed()`.",
+      "`reversed()` reverses the type arguments as well as the order": "`reversed()` returns a `Comparator<T>` with the same `T` as its receiver; the problem is that this `T` is `Object`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "intersection",
+    "type": "mcq",
+    "prompt": "After erasure, what is the return type of `<T extends Comparable<? super T>> T maxA(Collection<? extends T> c)`?",
+    "choices": [
+      "`Object`",
+      "`Collection`",
+      "`T`",
+      "`Comparable`"
+    ],
+    "answer": "`Comparable`",
+    "explain_correct": "A type variable erases to the leftmost type of its bound, here `Comparable`. That is why `Collections.max` writes `T extends Object & Comparable<? super T>`: its erased return type stays `Object`, as it was before generics.",
+    "explain_wrong": {
+      "`Object`": "`Object` is the erasure only when the bound starts with `Object` (or when there is no bound). This bound starts with `Comparable`.",
+      "`Collection`": "`Collection` is the parameter's type; the return type is `T`, which erases to its bound.",
+      "`T`": "Type variables do not exist in the erased signature; each one is replaced by the leftmost type of its bound."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "recursive-bounds",
+    "type": "mcq",
+    "prompt": "Which of these method signatures accepts a `List<LocalDate>`?",
+    "choices": [
+      "`<T extends Comparable<T>> T max(Collection<T> c)`",
+      "`<T extends Comparable<T>> T max(Collection<? super T> c)`",
+      "`<T extends Comparable<? super T>> T max(Collection<? extends T> c)`",
+      "`<T extends Comparable<T>> T max(List<T> c)`"
+    ],
+    "answer": "`<T extends Comparable<? super T>> T max(Collection<? extends T> c)`",
+    "explain_correct": "`LocalDate` implements `Comparable<ChronoLocalDate>`. With `? super T`, `T = LocalDate` qualifies, because `ChronoLocalDate` is a supertype of `LocalDate`.",
+    "explain_wrong": {
+      "`<T extends Comparable<T>> T max(Collection<T> c)`": "It needs `LocalDate` to be a `Comparable<LocalDate>`, which it is not; javac reports incompatible equality constraints `ChronoLocalDate` and `LocalDate`.",
+      "`<T extends Comparable<T>> T max(Collection<? super T> c)`": "Here the list must be a collection of some supertype of `T`, so `T` would have to be `LocalDate` itself (a final class), and the strict bound rejects `LocalDate` again. A collection that is only read should be `? extends T` anyway.",
+      "`<T extends Comparable<T>> T max(List<T> c)`": "Changing the parameter to `List<T>` keeps the strict bound, so `T = LocalDate` is rejected for the same reason."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "capture",
+    "type": "tf",
+    "prompt": "With a private helper `<T> void helper(List<T> from, List<T> to)`, the method `void copyFirst(List<?> from, List<?> to)` that calls `helper(from, to)` compiles.",
+    "answer": false,
+    "explain_correct": "False. Each wildcard is captured separately, as `CAP#1` and `CAP#2`, and javac reports that `T` has incompatible equality constraints. Nothing says the two lists hold the same type. The public signature needs a type variable, for example `<T> void copyFirst(List<? extends T> from, List<? super T> to)`.",
+    "explain_wrong": "Capture gives a name to one unknown type at a time. Two wildcards become two different capture variables, and a single `T` cannot equal both."
+  },
+  {
+    "id": "q6",
+    "after_section": "heap-pollution",
+    "type": "mcq",
+    "prompt": "In `HeapPollution`, where is the `ClassCastException` thrown?",
+    "choices": [
+      "Inside `toArray`, at the cast `(T[]) new Object[...]`",
+      "In `main`, at the cast to `String[]` that javac inserted for `String[] strings = toArray(words)`",
+      "Inside `toArray`, at `array[i] = list.get(i)`",
+      "Nowhere: `@SuppressWarnings(\"unchecked\")` prevents it"
+    ],
+    "answer": "In `main`, at the cast to `String[]` that javac inserted for `String[] strings = toArray(words)`",
+    "explain_correct": "Inside `toArray` the cast is to the erasure of `T[]`, `Object[]`, and does nothing. The caller expects a `String[]`, so javac adds a checked cast at the call site, and the object returned is an `Object[]`.",
+    "explain_wrong": {
+      "Inside `toArray`, at the cast `(T[]) new Object[...]`": "`T[]` erases to `Object[]`, so this cast checks nothing at run time; that is exactly why javac calls it unchecked.",
+      "Inside `toArray`, at `array[i] = list.get(i)`": "The array is a real `Object[]`, and storing a `String` in it is allowed.",
+      "Nowhere: `@SuppressWarnings(\"unchecked\")` prevents it": "The annotation only hides the compiler's warning. The program prints the exception's message."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "reflection",
+    "type": "mcq",
+    "prompt": "A framework must find out that the field `titles` is declared as `List<String>`. Which call gives it that information?",
+    "choices": [
+      "`getGenericType()` on the `Field`, cast to `ParameterizedType`",
+      "`getType()` on the `Field`",
+      "`getClass()` on the list stored in the field",
+      "None: erasure removes the type argument completely"
+    ],
+    "answer": "`getGenericType()` on the `Field`, cast to `ParameterizedType`",
+    "explain_correct": "The class file keeps the declared generic signature of every field, method and superclass. `getGenericType()` returns it, and `getActualTypeArguments()` gives `String`.",
+    "explain_wrong": {
+      "`getType()` on the `Field`": "`getType()` returns the erased type, `interface java.util.List`.",
+      "`getClass()` on the list stored in the field": "The object is an `ArrayList`; its class records only `ArrayList`'s own type variable `E`, never the argument chosen at the `new` expression.",
+      "None: erasure removes the type argument completely": "Erasure removes type arguments from objects. Declarations keep them, and reflection can read them."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "event-bus",
+    "type": "numeric",
+    "prompt": "In the event-bus demo, a fifth subscription is added: a `Consumer<Record>` subscribed to `Record.class`. How many deliveries does publishing one `PostingAdded` make?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The walk from `PostingAdded` visits `PostingAdded` (totals, trace), `LedgerEvent` (audit), `Record` (the new handler) and `Object` (trace): 2 + 1 + 1 + 1 = 5.",
+    "explain_wrong": "Every record extends `java.lang.Record`, so `Record` is in the walk between `LedgerEvent` and `Object`. The 4 deliveries of the demo gain one more."
+  }
+]

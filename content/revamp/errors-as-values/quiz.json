@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "exception-costs",
+    "type": "numeric",
+    "prompt": "On HotSpot, the method `thrownAt(depth, withTrace)` from this section is called as `thrownAt(20, true)` directly from `main`. How many frames does `getStackTrace()` of the exception it returns hold?",
+    "answer": 22,
+    "tolerance": 0,
+    "explain_correct": "Right. `thrownAt` is active for every depth from 20 down to 0, which is 21 calls, and `main` adds one more frame, so the trace holds 22 frames. The frames of the exception's own constructor are left out of the trace. The Java specification lets a JVM omit frames, so this count is HotSpot's.",
+    "explain_wrong": "Count the active methods when the exception is created. The depth runs from 20 down to 0 inclusive, so 21 calls of `thrownAt` are on the stack, and `main` is below them: 22 frames. The section's run with depth 50 gave 52 by the same count."
+  },
+  {
+    "id": "q2",
+    "after_section": "working-with-results",
+    "type": "mcq",
+    "prompt": "`r` is `ok(1)`, of type `Result<Integer, String>`, and `fail` is the function `x -> err(\"no\")`, of type `Function<Integer, Result<Integer, String>>`. What does `r.flatMap(fail).map(x -> x + 1)` return?",
+    "choices": ["Err[error=no]", "Ok[value=2]", "Ok[value=1]", "It throws an exception"],
+    "answer": "Err[error=no]",
+    "explain_correct": "Right. `fail` runs, because `r` is an `Ok`, and returns the `Err`. The `map` lambda never runs: `map` passes an `Err` through untouched.",
+    "explain_wrong": {
+      "Ok[value=2]": "That would need the `map` lambda to run on the value 1. The `flatMap` step already switched the result to the error track, and `map` passes an `Err` through.",
+      "Ok[value=1]": "`flatMap` returns whatever its function returns, here `err(\"no\")`, so the original `Ok` is gone after the first step.",
+      "It throws an exception": "Nothing in `Result` throws for an `Err`. The error is a value, and `map` simply passes it on."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "railway",
+    "type": "mcq",
+    "prompt": "With 300.00 in `checking`, what does the transfer demo print for the command `checking savings 0`?",
+    "choices": ["invalid: amount must be positive", "done: 300.00 left", "cannot read 'checking savings 0'", "invalid: bad amount 0"],
+    "answer": "invalid: amount must be positive",
+    "explain_correct": "Right. The command parses into three words and the accounts differ, and `new BigDecimal(\"0\")` succeeds, but its `signum()` is 0, so the test `n.signum() > 0` fails and `validate` returns an `Invalid`. `post` never runs.",
+    "explain_wrong": {
+      "done: 300.00 left": "`validate` requires a positive amount: it accepts only `n.signum() > 0`, and the signum of zero is 0. The command leaves the upper track before `post`.",
+      "cannot read 'checking savings 0'": "`parse` only checks that there are three words, and there are. The failure comes one switch later.",
+      "invalid: bad amount 0": "That message appears when `new BigDecimal` throws, which it does not for the text `0`. The amount parses and then fails the positivity test."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "either",
+    "type": "mcq",
+    "prompt": "A conversion from `Either<String, String>` to `Result<String, String>` is written as `either.fold(Result::ok, Result::err)`. What happens?",
+    "choices": ["It compiles, and every error message on the left becomes an Ok value", "It does not compile, because the type arguments are swapped", "It throws a ClassCastException when it meets a Left", "It is correct, because both sides are String"],
+    "answer": "It compiles, and every error message on the left becomes an Ok value",
+    "explain_correct": "Right. The error of an `Either` is on the left, the first type argument, so `Left` must map to `Result::err`. With both sides `String`, the swapped version type-checks and silently turns failures into successes.",
+    "explain_wrong": {
+      "It does not compile, because the type arguments are swapped": "It would fail to compile only if the two types differed. With `String` on both sides the swapped conversion type-checks, which is exactly why the mistake is dangerous.",
+      "It throws a ClassCastException when it meets a Left": "No cast happens anywhere. `fold` calls `Result::ok` on the left value and returns an `Ok`, without any error at run time.",
+      "It is correct, because both sides are String": "The types match, but the meaning does not: the left side holds errors, and this conversion wraps them in `Ok`."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "validation",
+    "type": "numeric",
+    "prompt": "Using the chapter's three checks, how many errors does `signup(\"ada\", \"ada@site\", \"17\")` report?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. `ada` is a valid user name. `ada@site` has no dot after the `@`, so the e-mail check fails, and 17 parses but is under 18, so the age check fails. `map3` keeps both errors, while the chained `firstProblem` would report only the e-mail.",
+    "explain_wrong": "Run the three checks separately, since `map3` runs all of them. `ada` passes the user check. `ada@site` fails the e-mail check because there is no dot after the `@`. `17` is a number but under 18, so the age check fails too. That is 2 errors."
+  },
+  {
+    "id": "q6",
+    "after_section": "results-in-streams",
+    "type": "numeric",
+    "prompt": "The inputs are `\"22\"`, `\"80x\"`, `\"443\"`, `\"\"` and `\"99999\"`. Each goes through `port`, and the good ports are summed with `flatMap(Result::stream)`. What is the sum?",
+    "answer": 465,
+    "tolerance": 0,
+    "explain_correct": "Right. Only 22 and 443 are numbers in the range 1 to 65535. `80x` and the empty string fail to parse, 99999 is out of range, and `Result::stream` gives an empty stream for each `Err`, so the sum is 22 + 443 = 465.",
+    "explain_wrong": "`flatMap(Result::stream)` keeps only the `Ok` values. Two inputs are not numbers and 99999 is above 65535, so only 22 and 443 remain, and their sum is 465."
+  },
+  {
+    "id": "q7",
+    "after_section": "boundary",
+    "type": "mcq",
+    "prompt": "Why does `Result.attempt` call `Thread.currentThread().interrupt()` when it catches an `InterruptedException`?",
+    "choices": ["Throwing the exception cleared the thread's interrupt flag, and setting it again keeps the request to stop", "To stop the current thread at once", "Because InterruptedException is an Error, which attempt must not catch", "To make the next call to attempt throw instead of returning an Err"],
+    "answer": "Throwing the exception cleared the thread's interrupt flag, and setting it again keeps the request to stop",
+    "explain_correct": "Right. An interrupt is a request to stop, recorded in a flag that is cleared when `InterruptedException` is thrown. Code that catches it and carries on must set the flag again, or the code further up never learns that it was asked to stop.",
+    "explain_wrong": {
+      "To stop the current thread at once": "`interrupt()` only sets a flag. The thread stops when its own code checks the flag and decides to; nothing is stopped by force.",
+      "Because InterruptedException is an Error, which attempt must not catch": "`InterruptedException` is a checked exception, a subclass of `Exception`, and `attempt` does catch it and return it as an `Err`.",
+      "To make the next call to attempt throw instead of returning an Err": "`attempt` never throws. Setting the flag leaves the decision to whichever code next checks it, such as a blocking call that throws `InterruptedException` again."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "when-exceptions",
+    "type": "mcq",
+    "prompt": "Which of these failures is best reported with an exception?",
+    "choices": ["A null passed to a method whose contract forbids null", "A user typing 80x into a port field", "A CSV row with an unknown currency code", "A transfer refused because the account is short of money"],
+    "answer": "A null passed to a method whose contract forbids null",
+    "explain_correct": "Right. A forbidden `null` is a bug in the caller. No caller can handle it meaningfully, and the stack trace is what the person fixing the bug needs.",
+    "explain_wrong": {
+      "A user typing 80x into a port field": "Bad input is an expected outcome, and the immediate caller wants to decide what happens next, for example to show a message. That calls for a `Result`.",
+      "A CSV row with an unknown currency code": "A malformed row is an expected problem of real files, and the importer wants every such problem with its line number, which is a job for `Validation`.",
+      "A transfer refused because the account is short of money": "A declined transfer is an ordinary business outcome that the caller handles, so it belongs in the error type of a `Result`, like `Declined` in the railway example."
+    }
+  }
+]

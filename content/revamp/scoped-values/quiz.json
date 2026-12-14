@@ -1,0 +1,120 @@
+[
+ {
+  "id": "q1",
+  "after_section": "threadlocal",
+  "type": "mcq",
+  "prompt": "On a single-thread executor, `serve(\"ann\")` and then `serve(null)` both print `served ann`. What does the second task print if both tasks run on `Executors.newVirtualThreadPerTaskExecutor()` instead?",
+  "choices": [
+   "served null",
+   "served ann",
+   "It throws NoSuchElementException",
+   "The program does not compile"
+  ],
+  "answer": "served null",
+  "explain_correct": "Each task runs on a new virtual thread, and a new thread starts with no value in its thread-local map, so `USER.get()` returns `null`. This only hides the bug: the missing `remove()` is still there and returns on any pool, and any callee can still overwrite the value.",
+  "explain_wrong": {
+   "served ann": "That is what happens when both tasks share one pool thread. A thread-per-task executor gives the second task a fresh thread with nothing set.",
+   "It throws NoSuchElementException": "`ThreadLocal.get()` never throws for a missing value; it returns `null` (or the `withInitial` value). Throwing on an unbound read is how `ScopedValue.get()` behaves.",
+   "The program does not compile": "The program compiles unchanged: both executors implement `ExecutorService`, and only the thread each task runs on differs."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "rebinding",
+  "type": "mcq",
+  "prompt": "With `V` a `ScopedValue<String>`, what does `where(V, \"a\").call(() -> where(V, \"b\").call(V::get) + V.get())` return?",
+  "choices": ["ba", "bb", "ab", "aa"],
+  "answer": "ba",
+  "explain_correct": "The inner call runs with `V` rebound to `b`, so it returns `b`. When it returns, its binding is popped and the outer binding is visible again, so the second `V.get()` returns `a`. The result is `b` followed by `a`.",
+  "explain_wrong": {
+   "bb": "That is what the same code written with `ThreadLocal.set` returns when the inner part forgets to restore the old value. A nested binding ends with its call, so the outer read sees `a` again.",
+   "ab": "The operands of `+` are evaluated left to right, and the left one is the inner call, which sees `b`.",
+   "aa": "Inside the inner `call` the new binding shadows the old one, so `V::get` returns `b` there."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "not-inherited",
+  "type": "tf",
+  "prompt": "Inside `where(USER, \"ann\").run(...)`, a task submitted to a virtual-thread-per-task executor reads `ann` from `USER`.",
+  "answer": false,
+  "explain_correct": "Correct. Only subtasks forked in a `StructuredTaskScope` inherit bindings. An executor task runs with nothing bound, so `get()` would throw and `orElse` returns its fallback. Read the value on the submitting side and bind it again inside the task, as `carrying` does.",
+  "explain_wrong": "Executor tasks inherit no bindings, even when the executor creates a new thread for each task inside the binding. Only subtasks of a structured scope share the owner's bindings."
+ },
+ {
+  "id": "q4",
+  "after_section": "not-inherited",
+  "type": "mcq",
+  "prompt": "A thread opens a scope, then rebinds a scoped value and calls `fork` inside the new binding. Why does `fork` throw `StructureViolationException`?",
+  "choices": [
+   "The new binding ends before the scope closes, so the subtask could outlive the binding it would inherit",
+   "A subtask may never see a value other than the one bound when the request started",
+   "A scope can fork only one subtask per binding",
+   "Rebinding inside a scope is a compile-time error that the runtime happens to report"
+  ],
+  "answer": "The new binding ends before the scope closes, so the subtask could outlive the binding it would inherit",
+  "explain_correct": "Subtasks inherit the bindings captured when the scope was opened, and the scope's closing guarantees they end before those bindings do. A binding made later, inside the scope, ends when its `run` returns, which can be before `join` and close, so `fork` refuses it with the message \"Scoped value bindings have changed\".",
+  "explain_wrong": {
+   "A subtask may never see a value other than the one bound when the request started": "A subtask may rebind a value for its own work, as the journal subtask does with `system`. The rule concerns forking inside a binding made after the scope was opened.",
+   "A scope can fork only one subtask per binding": "The request scope forks three subtasks under the same binding without any problem.",
+   "Rebinding inside a scope is a compile-time error that the runtime happens to report": "The code compiles; the check happens at run time in `fork`, which compares the current bindings with those captured when the scope was opened."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "migration",
+  "type": "mcq",
+  "prompt": "A class keeps a `ThreadLocal<SimpleDateFormat>` because `SimpleDateFormat` is not thread-safe. What is the right migration?",
+  "choices": [
+   "Keep it, or replace SimpleDateFormat with an immutable DateTimeFormatter",
+   "Bind a new SimpleDateFormat in a scoped value at the start of each request",
+   "Turn it into an InheritableThreadLocal",
+   "Bind one shared SimpleDateFormat in a scoped value when the program starts"
+  ],
+  "answer": "Keep it, or replace SimpleDateFormat with an immutable DateTimeFormatter",
+  "explain_correct": "A per-thread cache is not context: it exists only because the formatter cannot be shared. Scoped values replace the set-get-remove bracket of context, so the cache either stays a `ThreadLocal` or disappears when an immutable, thread-safe formatter replaces it.",
+  "explain_wrong": {
+   "Bind a new SimpleDateFormat in a scoped value at the start of each request": "That works only while no subtask touches the formatter, since subtasks share the bound object and would use it concurrently. It also creates a formatter per request, which the cache was meant to avoid.",
+   "Turn it into an InheritableThreadLocal": "Inheritance would hand the parent's formatter object to every child thread, so several threads would share one unsafe formatter.",
+   "Bind one shared SimpleDateFormat in a scoped value when the program starts": "Every thread that reads the binding would use the same unsafe object, which is exactly the data race the cache was preventing."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "implicit-context",
+  "type": "mcq",
+  "prompt": "In the correspondence between the reader pattern and scoped values, what plays the role of the reader's `local`?",
+  "choices": [
+   "A nested where(ENV, ...).call(...)",
+   "ENV.get()",
+   "An ordinary method call",
+   "ENV.isBound()"
+  ],
+  "answer": "A nested where(ENV, ...).call(...)",
+  "explain_correct": "`local` runs one step in a changed environment and then returns to the old one. A nested binding does the same: inside the inner call the changed environment is visible, and afterwards the outer one is back.",
+  "explain_wrong": {
+   "ENV.get()": "`get` reads the environment, which is the job of `ask`.",
+   "An ordinary method call": "A plain call passes the same environment on to the next step, which is the job of `flatMap`.",
+   "ENV.isBound()": "The reader has no counterpart for this test: a reader always runs with an environment because `run().apply(env)` supplies one."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "A request binds an `ArrayList` to a scoped value, opens a scope, and three subtasks each add an element to `LIST.get()`. Which statement is true?",
+  "choices": [
+   "All three add to the same list, which is a data race",
+   "The binding is immutable, so the adds are safe",
+   "Each subtask works on its own copy of the list",
+   "fork throws StructureViolationException"
+  ],
+  "answer": "All three add to the same list, which is a data race",
+  "explain_correct": "Subtasks share the owner's bindings by reference, so `LIST.get()` returns the same `ArrayList` in all three, and unsynchronized concurrent adds on an `ArrayList` can lose elements or corrupt it. Bind immutable values, or have the subtasks return results that the owner collects.",
+  "explain_wrong": {
+   "The binding is immutable, so the adds are safe": "Only the binding is immutable: it always refers to the same object. The object itself can still be changed, and here three threads change it at once.",
+   "Each subtask works on its own copy of the list": "Scoped values are never copied. Inheriting them copies one reference to the owner's bindings, so every subtask sees the same objects.",
+   "fork throws StructureViolationException": "The binding was made before the scope was opened, so the bindings have not changed and `fork` succeeds."
+  }
+ }
+]

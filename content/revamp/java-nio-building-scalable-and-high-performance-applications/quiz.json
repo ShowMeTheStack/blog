@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "path-and-files",
+    "type": "mcq",
+    "prompt": "A file holds the text `Hello, world`. The program then runs `Files.writeString(path, \"Bye\", StandardOpenOption.WRITE)`. What does the file hold afterwards?",
+    "choices": [
+      "Byelo, world",
+      "Bye",
+      "Hello, worldBye",
+      "The call throws FileAlreadyExistsException"
+    ],
+    "answer": "Byelo, world",
+    "explain_correct": "Passing any open option replaces the default set CREATE, TRUNCATE_EXISTING, WRITE. With WRITE alone the file is opened without truncation, so the three bytes of `Bye` overwrite the first three bytes and the rest stays.",
+    "explain_wrong": {
+      "Bye": "That is what the call does with no options, because the defaults include TRUNCATE_EXISTING. Here the only option is WRITE, which replaces the defaults, so nothing truncates the file.",
+      "Hello, worldBye": "Appending needs StandardOpenOption.APPEND. WRITE starts writing at the beginning of the file.",
+      "The call throws FileAlreadyExistsException": "That exception comes from CREATE_NEW, or from Files.copy without REPLACE_EXISTING. WRITE opens an existing file without complaint."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "buffer-operations",
+    "type": "numeric",
+    "prompt": "A `ByteBuffer` has capacity 16. The program puts 10 bytes, calls `flip()`, reads 4 bytes with `get()` and calls `compact()`. What is the position now?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "After the flip the limit is 10 and the position 0. Reading 4 bytes leaves 10 - 4 = 6 unread. compact() copies those 6 bytes to the front and sets the position just after them, at 6, with the limit at the capacity, 16.",
+    "explain_wrong": "compact() does not reset the position to 0; that is clear(). It keeps the 6 unread bytes (10 put, 4 read) at indexes 0 to 5 and puts the position after them, at 6."
+  },
+  {
+    "id": "q3",
+    "after_section": "views",
+    "type": "numeric",
+    "prompt": "A program calls `ByteBuffer.allocate(20)`, puts one int with `putInt(7)` and then calls `asIntBuffer()` without flipping or clearing. What is the capacity of the int view?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "A view starts at the byte buffer's current position and covers its remaining bytes. After one putInt the position is 4, so 20 - 4 = 16 bytes remain, which hold 16 / 4 = 4 ints.",
+    "explain_wrong": "The view does not cover the whole byte buffer: it starts at the current position, which putInt moved to 4. The remaining 16 bytes hold 4 ints. Calling clear() first would give a view of 5 ints."
+  },
+  {
+    "id": "q4",
+    "after_section": "charsets",
+    "type": "mcq",
+    "prompt": "A UTF-8 `CharsetDecoder` gets an input buffer holding the bytes for `C`, `a`, `f` and then `C3`, the first byte of a two-byte character. The call is `decoder.decode(in, out, false)`. What happens?",
+    "choices": [
+      "It writes Caf to the output and leaves the C3 byte unread in the input buffer",
+      "It throws MalformedInputException because C3 alone is not a character",
+      "It writes four characters, the last one U+FFFD",
+      "It writes nothing until a complete character sequence is available"
+    ],
+    "answer": "It writes Caf to the output and leaves the C3 byte unread in the input buffer",
+    "explain_correct": "With endOfInput false, an incomplete sequence at the end is not an error. The decoder converts the three complete characters and stops before the lone byte; calling compact() keeps it at the front for the next chunk.",
+    "explain_wrong": {
+      "It throws MalformedInputException because C3 alone is not a character": "Only the one-argument decode method throws. The three-argument form never throws a coding exception: with endOfInput true it would return a malformed-input CoderResult of length 1. Here endOfInput is false, so the trailing byte is not an error yet and the call returns UNDERFLOW.",
+      "It writes four characters, the last one U+FFFD": "Replacement happens in new String and Charset.decode, which replace bad input. A decoder from newDecoder() reports errors, and an incomplete sequence before the end is not an error at all.",
+      "It writes nothing until a complete character sequence is available": "The decoder converts as much as it can. C, a and f are complete, so they are written at once; only the trailing byte waits."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "zero-copy",
+    "type": "mcq",
+    "prompt": "A program opens `FileChannel ch = FileChannel.open(path)` with no options and calls `ch.write(buffer)`. What happens?",
+    "choices": [
+      "write throws NonWritableChannelException",
+      "The bytes are written at the start of the file",
+      "The bytes are appended at the end of the file",
+      "write returns 0 because the channel is in non-blocking mode"
+    ],
+    "answer": "write throws NonWritableChannelException",
+    "explain_correct": "With no options a FileChannel is opened for reading only. FileChannel has a write method, but the open options decide what works, and writing to a read-only channel throws NonWritableChannelException.",
+    "explain_wrong": {
+      "The bytes are written at the start of the file": "Writing needs WRITE or APPEND among the open options. With none, the channel is read-only.",
+      "The bytes are appended at the end of the file": "Appending needs APPEND. With no options at all, the channel is opened only for reading.",
+      "write returns 0 because the channel is in non-blocking mode": "A FileChannel is always blocking; it is not a SelectableChannel and has no non-blocking mode. The call fails because the channel is read-only."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "mapped",
+    "type": "mcq",
+    "prompt": "What is the largest region that a single `MappedByteBuffer` can map?",
+    "choices": [
+      "Integer.MAX_VALUE bytes, one byte short of 2 GiB",
+      "4 GiB, the range of an unsigned int",
+      "Any size on a 64-bit JVM",
+      "The value of -XX:MaxDirectMemorySize"
+    ],
+    "answer": "Integer.MAX_VALUE bytes, one byte short of 2 GiB",
+    "explain_correct": "Buffer indexes are ints, so FileChannel.map refuses a size above Integer.MAX_VALUE, which is 2147483647. Larger files need several mappings, or the Java 22 map overload that returns a MemorySegment with long offsets.",
+    "explain_wrong": {
+      "4 GiB, the range of an unsigned int": "Java has no unsigned int. Buffer positions and limits are signed ints, so the largest size is Integer.MAX_VALUE.",
+      "Any size on a 64-bit JVM": "A 64-bit JVM can address more, but a buffer's indexes are still ints. Only the MemorySegment returned by the Java 22 overload of map uses long offsets.",
+      "The value of -XX:MaxDirectMemorySize": "That flag limits buffers from allocateDirect. A mapping is backed by the file and the page cache and does not count against it; its limit comes from int indexes."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "file-locks",
+    "type": "mcq",
+    "prompt": "Two threads of one JVM each open their own `FileChannel` on the same file. The first calls `lock()` and gets the lock. Then the second calls `lock()`. What happens in the second thread?",
+    "choices": [
+      "lock() throws OverlappingFileLockException",
+      "lock() blocks until the first thread releases its lock",
+      "lock() succeeds, because both threads belong to the same process",
+      "lock() returns null"
+    ],
+    "answer": "lock() throws OverlappingFileLockException",
+    "explain_correct": "File locks are held on behalf of the whole JVM. The JVM already holds a lock on that region, so a second overlapping request from inside it, through any channel, throws OverlappingFileLockException. File locks coordinate processes; threads use java.util.concurrent locks.",
+    "explain_wrong": {
+      "lock() blocks until the first thread releases its lock": "lock() waits only for locks held by other programs. Inside one JVM the overlap is detected at once and reported with an exception.",
+      "lock() succeeds, because both threads belong to the same process": "The JVM keeps track of the locks it holds and refuses an overlapping one, so the second lock is never granted.",
+      "lock() returns null": "Returning null is how tryLock reports that another program holds the region. lock() never returns null, and the same-JVM case throws in both methods."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "async",
+    "type": "tf",
+    "prompt": "True or false: on Linux, `AsynchronousFileChannel` reads with the kernel's own asynchronous I/O, so it is faster than a `FileChannel` for the same reads.",
+    "answer": false,
+    "explain_correct": "False. On Linux and macOS the JDK implements the channel with a thread pool whose threads perform ordinary blocking reads. The calling thread is free, but the work and its cost are the same, plus the hand-off to the pool.",
+    "explain_wrong": "The JDK uses the operating system's asynchronous I/O for files only on Windows. On Linux a pool thread does a blocking read on the caller's behalf, which frees the caller but does not make the read faster."
+  }
+]

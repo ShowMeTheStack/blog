@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "charsets",
+    "type": "numeric",
+    "prompt": "The word \"naïve\" has five characters, and ï is the code point U+00EF. How many bytes does `\"naïve\".getBytes(StandardCharsets.UTF_8)` return?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "n, a, v and e are ASCII and take one byte each. U+00EF is above 127 and below U+0800, so UTF-8 encodes it in two bytes (c3 af). That gives 4 + 2 = 6 bytes.",
+    "explain_wrong": "Count one byte for each ASCII letter and two bytes for ï, because UTF-8 uses two bytes for code points from U+0080 to U+07FF. The answer is 6."
+  },
+  {
+    "id": "q2",
+    "after_section": "base-classes",
+    "type": "mcq",
+    "prompt": "A copy loop reads with `byte b = (byte) in.read();` and stops when `b == -1`. The input file is 4 bytes long: 10, 255, 20, 30. What happens?",
+    "choices": [
+      "It copies all 4 bytes and stops at the end of the file",
+      "It copies only the byte 10 and stops at the byte 255",
+      "It throws an IOException at the byte 255",
+      "It never stops, because a byte cannot hold -1"
+    ],
+    "answer": "It copies only the byte 10 and stops at the byte 255",
+    "explain_correct": "read() returns 255 as the int 255, but the cast to byte keeps the low 8 bits, and the byte 11111111 is -1. The loop mistakes a data byte for the end. Keep the result in an int and cast only after the test.",
+    "explain_wrong": {
+      "It copies all 4 bytes and stops at the end of the file": "It would, if the result were kept in an int. The cast turns the data byte 255 into -1 before the test.",
+      "It throws an IOException at the byte 255": "Nothing goes wrong inside read(); it returns 255 normally. The error is in the cast, which makes the loop stop early.",
+      "It never stops, because a byte cannot hold -1": "A byte holds values from -128 to 127, so it can hold -1. That is exactly why the byte 255 is mistaken for the end."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "partial-reads",
+    "type": "mcq",
+    "prompt": "`in` is an InputStream from a network connection and `buffer` has length 1024. Which statement about `int n = in.read(buffer);` is guaranteed?",
+    "choices": [
+      "n is 1024 unless the stream has fewer than 1024 bytes left",
+      "n is between 1 and 1024, or -1 at the end of the stream",
+      "n equals in.available() measured just before the call",
+      "n is 0 when no data has arrived yet"
+    ],
+    "answer": "n is between 1 and 1024, or -1 at the end of the stream",
+    "explain_correct": "read waits until at least one byte is available or the stream ends, then returns what it has, up to the array length. It may return fewer bytes even when more will arrive later, so code loops until -1.",
+    "explain_wrong": {
+      "n is 1024 unless the stream has fewer than 1024 bytes left": "Only readNBytes promises to fill the request. read returns as soon as it has some data, which on a network connection is often less than the buffer.",
+      "n equals in.available() measured just before the call": "available() is only an estimate of what can be read without waiting, and more data can arrive between the two calls.",
+      "n is 0 when no data has arrived yet": "read waits for data instead of returning 0. It returns 0 only when asked for 0 bytes."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "decorators",
+    "type": "mcq",
+    "prompt": "Which stack reads the lines of a gzip-compressed UTF-8 file correctly?",
+    "choices": [
+      "BufferedReader on InputStreamReader(UTF-8) on GZIPInputStream on FileInputStream",
+      "GZIPInputStream on BufferedReader on InputStreamReader(UTF-8) on FileInputStream",
+      "BufferedReader on GZIPInputStream on InputStreamReader(UTF-8) on FileInputStream",
+      "InputStreamReader(UTF-8) on BufferedReader on GZIPInputStream on FileInputStream"
+    ],
+    "answer": "BufferedReader on InputStreamReader(UTF-8) on GZIPInputStream on FileInputStream",
+    "explain_correct": "The file stream delivers compressed bytes, GZIPInputStream turns them into plain bytes, the bridge decodes the bytes into chars, and BufferedReader buffers the chars and offers readLine.",
+    "explain_wrong": {
+      "GZIPInputStream on BufferedReader on InputStreamReader(UTF-8) on FileInputStream": "GZIPInputStream wraps an InputStream, not a Reader, so this does not even compile. Decompression has to happen on bytes, before decoding.",
+      "BufferedReader on GZIPInputStream on InputStreamReader(UTF-8) on FileInputStream": "This decodes the compressed bytes as text before decompressing them, and GZIPInputStream cannot wrap a Reader anyway.",
+      "InputStreamReader(UTF-8) on BufferedReader on GZIPInputStream on FileInputStream": "BufferedReader needs a Reader below it, and InputStreamReader needs an InputStream; the two are in the wrong order."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "buffering",
+    "type": "numeric",
+    "prompt": "A program reads a 40,960-byte file one byte at a time with `read()` through a BufferedInputStream with its default 8192-byte buffer, until read returns -1. How many reads reach the FileInputStream below?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "40960 / 8192 = 5 reads fetch the data, and one more read finds the end of the file, so 6 reads reach the file stream. Without the buffer it would be 40,961.",
+    "explain_wrong": "Each read of the file fills the whole 8192-byte buffer, so 40960 / 8192 = 5 reads fetch the data. Do not forget the last read, which returns -1: 6 in total."
+  },
+  {
+    "id": "q6",
+    "after_section": "flush",
+    "type": "tf",
+    "prompt": "True or false: after `out.flush()` returns on a BufferedOutputStream wrapped around a FileOutputStream, the data will survive a power failure of the machine.",
+    "answer": false,
+    "explain_correct": "flush only hands the buffered bytes to the operating system, which keeps them in its page cache for a while. They survive a crash of the Java program, but surviving a power failure takes getFD().sync() or FileChannel.force(true).",
+    "explain_wrong": "flush moves data out of Java's buffers into the operating system, which writes it to the device later. getFD().sync() is the call that waits for the device."
+  },
+  {
+    "id": "q7",
+    "after_section": "untrusted",
+    "type": "mcq",
+    "prompt": "A Serializable class declares `private transient int visits = 5;` and its constructor sets `visits` to 7. An object is serialized and read back. What is `visits` in the copy?",
+    "choices": ["0", "5", "7", "The read throws NotSerializableException"],
+    "answer": "0",
+    "explain_correct": "Transient fields are not written, and reading a serializable object runs neither its field initializers nor its constructor. The field keeps the default value of an int, 0.",
+    "explain_wrong": {
+      "5": "The initializer = 5 belongs to the constructor's work, and deserialization does not run the constructor of a serializable class.",
+      "7": "The constructor does not run when the object is read back, and the value 7 was never written because the field is transient.",
+      "The read throws NotSerializableException": "transient fields are simply skipped. NotSerializableException is thrown when writing an object whose class does not implement Serializable."
+    }
+  }
+]

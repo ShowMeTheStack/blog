@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "jshell",
+    "type": "mcq",
+    "prompt": "In jshell you enter `int twice(int x) { return times(x, 2); }` before any method `times` exists. What happens?",
+    "choices": [
+      "jshell rejects the declaration with a compile error",
+      "jshell accepts it, but a call to twice fails until times is declared",
+      "jshell accepts it, and twice returns 0 until times is declared",
+      "jshell declares an empty method times automatically"
+    ],
+    "answer": "jshell accepts it, but a call to twice fails until times is declared",
+    "explain_correct": "Right. jshell allows forward references: the method is created, and calling it reports that it cannot be invoked until its dependencies are declared. Once times exists, twice works without being entered again.",
+    "explain_wrong": {
+      "jshell rejects the declaration with a compile error": "A source file would not compile, but jshell accepts declarations in any order and only refuses to run a method whose dependencies are missing.",
+      "jshell accepts it, and twice returns 0 until times is declared": "jshell does not invent a result. The call is refused with a message that the method cannot be invoked until its dependencies are declared.",
+      "jshell declares an empty method times automatically": "jshell never declares anything for you. It records that twice depends on a missing times and waits for you to declare it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "release",
+    "type": "mcq",
+    "prompt": "On JDK 25 you compile a class that calls `IO.println` with `-source 21 -target 21`, then run it on Java 21. What happens?",
+    "choices": [
+      "javac refuses the program, because Java 21 has no class IO",
+      "It compiles with a warning and fails on Java 21 with NoClassDefFoundError when the call runs",
+      "It compiles and runs on Java 21, because javac translates IO.println into System.out.println",
+      "Java 21 refuses to load the class file with UnsupportedClassVersionError"
+    ],
+    "answer": "It compiles with a warning and fails on Java 21 with NoClassDefFoundError when the call runs",
+    "explain_correct": "Right. -source and -target set the language level and the class-file version, but the calls are checked against JDK 25's own library, which has IO. The class file is marked for Java 21, loads there, and fails when main reaches the missing class. --release 21 would have caught it at compile time.",
+    "explain_wrong": {
+      "javac refuses the program, because Java 21 has no class IO": "That is what --release 21 does. With -source and -target, javac checks the calls against the library of the JDK it runs on, which is JDK 25 here.",
+      "It compiles and runs on Java 21, because javac translates IO.println into System.out.println": "javac does not rewrite library calls. The class file refers to java/lang/IO, and Java 21 has no such class.",
+      "Java 21 refuses to load the class file with UnsupportedClassVersionError": "-target 21 marks the class file with Java 21's major version, so Java 21 loads it. The failure comes later, when the call to IO runs."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "release",
+    "type": "numeric",
+    "prompt": "`javac --release 17` writes class files with which major version?",
+    "answer": 61,
+    "tolerance": 0,
+    "explain_correct": "Right. The major version is 44 plus the release: 44 + 17 = 61.",
+    "explain_wrong": "Use the rule from this section: the major version is 44 plus the release, so Java 21 writes 65 and Java 25 writes 69. For release 17 the answer is 44 + 17."
+  },
+  {
+    "id": "q4",
+    "after_section": "launcher",
+    "type": "mcq",
+    "prompt": "A container limits a JDK 25 program to 1 processor and 4 GB of memory, and the command line names no garbage collector. Which collector does the JVM use?",
+    "choices": ["G1", "Serial", "ZGC", "Parallel"],
+    "answer": "Serial",
+    "explain_correct": "Right. Ergonomics treats a machine with fewer than 2 processors as not server class and picks the Serial collector there, whatever the memory. On a server-class machine it picks G1.",
+    "explain_wrong": {
+      "G1": "G1 is the default only on a server-class machine, which needs at least 2 processors as well as 2 GB of memory. With 1 processor the JVM picks Serial.",
+      "ZGC": "ZGC is never chosen by ergonomics; it runs only when you ask for it with -XX:+UseZGC.",
+      "Parallel": "The Parallel collector was the server default before Java 9. Today ergonomics chooses between G1 and Serial, and with 1 processor it picks Serial."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "javap",
+    "type": "mcq",
+    "prompt": "Fee declares `public static final Integer PER_DAY = 5;` and Library prints `3 * Fee.PER_DAY`. You change 5 to 6 and recompile only Fee. What does Library print now?",
+    "choices": ["15", "18", "Nothing: it fails with NoSuchFieldError", "Nothing: Fee no longer compiles"],
+    "answer": "18",
+    "explain_correct": "Right. Only a final field of a primitive type or String with a constant initialiser is a compile-time constant. An Integer field is read from Fee when Library runs, so the new value 6 is used: 3 times 6 is 18.",
+    "explain_wrong": {
+      "15": "That would be the answer for an int field, whose value javac copies into Library. An Integer field is not a compile-time constant, so Library reads the field from the recompiled Fee and gets 6.",
+      "Nothing: it fails with NoSuchFieldError": "The field still exists with the same name and type, so the reference in Library still resolves.",
+      "Nothing: Fee no longer compiles": "Changing the initialiser from 5 to 6 is an ordinary edit; Fee compiles as before."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "jcmd",
+    "type": "mcq",
+    "prompt": "A Java server stops answering requests while its CPU use is close to zero. Which jcmd command do you run first?",
+    "choices": ["Thread.print", "GC.heap_info", "VM.flags", "GC.class_histogram"],
+    "answer": "Thread.print",
+    "explain_correct": "Right. A server that is idle but not answering usually has threads blocked or waiting. A thread dump shows every thread's state and stack and reports a deadlock if there is one; two or three dumps a few seconds apart show whether anything moves.",
+    "explain_wrong": {
+      "GC.heap_info": "Heap information helps when memory runs short, which typically shows up as high CPU use from the garbage collector. Here the threads are what to look at.",
+      "VM.flags": "The flags tell you how the JVM was configured. They say nothing about what its threads are doing at this moment.",
+      "GC.class_histogram": "A class histogram counts objects, which helps with memory leaks. A hang with an idle CPU calls for a thread dump."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "jfr",
+    "type": "tf",
+    "prompt": "Calling `commit()` on a custom JFR event while no recording is running throws an IllegalStateException.",
+    "answer": false,
+    "explain_correct": "Right, it is false. When no recording has the event enabled, commit() returns at once and costs almost nothing, which is why events can stay in production code.",
+    "explain_wrong": "It is false. commit() is designed to be cheap and silent when the event is not being recorded, so that applications can leave their events in place."
+  },
+  {
+    "id": "q8",
+    "after_section": "jmh",
+    "type": "numeric",
+    "prompt": "You run one benchmark method with one parameter value using `-f 2 -wi 4 -i 10`, with iterations of 1 s. How many seconds does JMH spend on it, ignoring JVM start-up?",
+    "answer": 28,
+    "tolerance": 0,
+    "explain_correct": "Right. Each of the 2 forks runs 4 warm-up and 10 measured iterations: 2 × (4 + 10) × 1 s = 28 s, of which 20 measured iterations enter the score.",
+    "explain_wrong": "Every fork repeats the warm-up as well as the measurement, because each fork is a fresh JVM: 2 × (4 + 10) × 1 s."
+  }
+]

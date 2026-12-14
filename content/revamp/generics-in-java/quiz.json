@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q1",
+    "after_section": "raw-types",
+    "type": "mcq",
+    "prompt": "In the raw-list program, the mistake is the line that adds the catalog number to the list of names. Where does the program actually fail?",
+    "choices": [
+      "At run time, at the cast to String inside the loop",
+      "At compile time, at the line that adds the number",
+      "At run time, at the line that adds the number",
+      "It does not fail; the loop prints the number"
+    ],
+    "answer": "At run time, at the cast to String inside the loop",
+    "explain_correct": "A raw List accepts any Object, so the add succeeds and the compiler only gives an unchecked warning. The error surfaces later, when the loop casts the Integer to String and the cast throws ClassCastException.",
+    "explain_wrong": {
+      "At compile time, at the line that adds the number": "That is what a `List<String>` gives you. The raw List has no type argument, so the compiler cannot reject the add; it only warns that the call is unchecked.",
+      "At run time, at the line that adds the number": "A raw list stores Object references and performs no check when an element is added. Nothing fails until the element is cast to the wrong type.",
+      "It does not fail; the loop prints the number": "The loop casts every element to String before printing it. Casting an Integer to String throws ClassCastException, so the number is never printed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "inference",
+    "type": "mcq",
+    "prompt": "What is the type of `list` after `var list = new ArrayList<>();`?",
+    "choices": [
+      "`ArrayList<Object>`",
+      "`ArrayList<?>`",
+      "The raw type `ArrayList`",
+      "It does not compile"
+    ],
+    "answer": "`ArrayList<Object>`",
+    "explain_correct": "The diamond takes its type argument from the target, and var supplies no target. With nothing else to go on, the compiler infers Object, so the list accepts anything and every element reads back as an Object.",
+    "explain_wrong": {
+      "`ArrayList<?>`": "The diamond infers a concrete type argument, never a wildcard. Here nothing constrains it, so the inferred type is `ArrayList<Object>`.",
+      "The raw type `ArrayList`": "Only new ArrayList() without angle brackets creates a raw type. The diamond is an inference request, and inference with no constraints settles on Object.",
+      "It does not compile": "The declaration compiles. It is legal but rarely what you want, because the element type becomes Object."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "bounds",
+    "type": "numeric",
+    "prompt": "Using the `median` method of the bounds section, what does `median(List.of(6, 1, 4, 3))` return?",
+    "answer": 3.5,
+    "tolerance": 0.001,
+    "explain_correct": "The sorted copy is 1, 3, 4, 6. With four values, the indices `(n - 1) / 2` and `n / 2` are 1 and 2, which hold 3 and 4, and their average is 3.5.",
+    "explain_wrong": "Sort a copy first: 1, 3, 4, 6. For an even count the median is the average of the two middle values, 3 and 4."
+  },
+  {
+    "id": "q4",
+    "after_section": "variance",
+    "type": "mcq",
+    "prompt": "Which of these declarations compiles?",
+    "choices": [
+      "`Number[] a = new Integer[3];`",
+      "`List<Number> a = new ArrayList<Integer>();`",
+      "`List<Object> a = new ArrayList<String>();`",
+      "`List<Integer> a = new ArrayList<Number>();`"
+    ],
+    "answer": "`Number[] a = new Integer[3];`",
+    "explain_correct": "Arrays are covariant: Integer[] is a subtype of Number[], so the assignment compiles. A later store of a Double into a would compile too, and would throw ArrayStoreException at run time.",
+    "explain_wrong": {
+      "`List<Number> a = new ArrayList<Integer>();`": "Generic types are invariant. If this compiled, `a.add(3.14)` would put a Double into a list of Integers, so the compiler rejects it.",
+      "`List<Object> a = new ArrayList<String>();`": "A list of String is not a list of Object, although every String is an Object. Otherwise `a.add(42)` would put an Integer into the list of strings.",
+      "`List<Integer> a = new ArrayList<Number>();`": "Invariance works in both directions. A list of Number may already hold a Double, which an Integer variable could not receive."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "wildcards",
+    "type": "mcq",
+    "prompt": "A method prints every element of the list it receives. It must accept a `List<String>` and a `List<Integer>`, with full compiler checking and no warnings. Which parameter type fits?",
+    "choices": [
+      "`List<?>`",
+      "`List<Object>`",
+      "raw `List`",
+      "`List<? super Object>`"
+    ],
+    "answer": "`List<?>`",
+    "explain_correct": "`List<?>` is the supertype of every parameterized List. The method reads each element as an Object, which is all printing needs, and the compiler still checks the method: it cannot add anything except null.",
+    "explain_wrong": {
+      "`List<Object>`": "Invariance rules it out: a `List<String>` is not a `List<Object>`, so the call with a `List<String>` does not compile.",
+      "raw `List`": "A raw List accepts both lists, but it switches off generic checking, and any add inside the method compiles with only an unchecked warning.",
+      "`List<? super Object>`": "The only supertype of Object is Object itself, so this accepts only a `List<Object>`. A `List<String>` is rejected."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "pecs",
+    "type": "mcq",
+    "prompt": "`copy(src, dst)` adds every element of src to dst. Which declaration accepts every safe combination, such as Integers into a `List<Number>`?",
+    "choices": [
+      "`<T> void copy(List<? extends T> src, List<? super T> dst)`",
+      "`<T> void copy(List<? super T> src, List<? extends T> dst)`",
+      "`<T> void copy(List<T> src, List<T> dst)`",
+      "`void copy(List<?> src, List<?> dst)`"
+    ],
+    "answer": "`<T> void copy(List<? extends T> src, List<? super T> dst)`",
+    "explain_correct": "src produces Ts, so it is declared `? extends T`; dst consumes Ts, so it is declared `? super T`. With T = Integer the method copies a `List<Integer>` into a `List<Number>` or a `List<Object>`.",
+    "explain_wrong": {
+      "`<T> void copy(List<? super T> src, List<? extends T> dst)`": "This swaps the roles. Elements read from src are only known to be some supertype of T, and dst cannot accept a T, so the method body does not compile.",
+      "`<T> void copy(List<T> src, List<T> dst)`": "This compiles, but both lists must have exactly the same element type, so copying a `List<Integer>` into a `List<Number>` is rejected.",
+      "`void copy(List<?> src, List<?> dst)`": "Nothing except null can be added to a `List<?>`, so `dst.add(item)` does not compile. The two lists also lose any connection between their element types."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "erasure",
+    "type": "mcq",
+    "prompt": "What is the erasure of `<T extends Number & Comparable<T>> T largest(List<T> xs)`?",
+    "choices": [
+      "`Number largest(List xs)`",
+      "`Object largest(List xs)`",
+      "`Comparable largest(List xs)`",
+      "`Number largest(List<Number> xs)`"
+    ],
+    "answer": "`Number largest(List xs)`",
+    "explain_correct": "A type parameter erases to its first bound, here Number, and a parameterized type erases to its raw type, so `List<T>` becomes List.",
+    "explain_wrong": {
+      "`Object largest(List xs)`": "Object is the erasure only of a type parameter with no bound. T is bounded, and its first bound is Number.",
+      "`Comparable largest(List xs)`": "Comparable is the second bound. Erasure uses the first bound, which is why the class must come first in a list of bounds.",
+      "`Number largest(List<Number> xs)`": "Erasure removes every type argument, so the parameter type becomes the raw List."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "reifiable",
+    "type": "mcq",
+    "prompt": "Which array creation compiles?",
+    "choices": [
+      "`new List<?>[3]`",
+      "`new List<String>[3]`",
+      "`new T[3]`, inside a generic method `<T>`",
+      "`new ArrayList<Integer>[3]`"
+    ],
+    "answer": "`new List<?>[3]`",
+    "explain_correct": "`List<?>` is reifiable: at run time a List is all it promises, so the array's store check is complete. The other three element types are not reifiable, and the compiler reports generic array creation.",
+    "explain_wrong": {
+      "`new List<String>[3]`": "At run time the array would know only that its elements are Lists, so a `List<Integer>` could be stored through an Object[] view without any error. The compiler forbids the creation.",
+      "`new T[3]`, inside a generic method `<T>`": "T is erased, so the JVM cannot know which element type to create. Use an `ArrayList<T>`, or get the array type from the caller.",
+      "`new ArrayList<Integer>[3]`": "Like `List<String>`, `ArrayList<Integer>` is not reifiable, because its type argument is erased, so the array could not check its stores."
+    }
+  }
+]

@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "from-future",
+  "type": "numeric",
+  "prompt": "In the side-by-side program, `price(item)` returns `item.length() * 100` and `withTax(cents)` returns `cents * 120 / 100`. What does `supplyAsync(() -> price(\"tea\")).thenApply(OldFuture::withTax).join()` return?",
+  "answer": 360,
+  "tolerance": 0,
+  "explain_correct": "\"tea\" has 3 letters, so the supplier yields 300 cents, and `thenApply` passes 300 to `withTax`, which returns 300 * 120 / 100 = 360. `join` then waits for that second future.",
+  "explain_wrong": "The supplier yields 3 * 100 = 300 cents for \"tea\". `thenApply` does not wait; it registers `withTax` to run on that value, giving 300 * 120 / 100 = 360, and `join` returns the value of the future that `thenApply` created."
+ },
+ {
+  "id": "q2",
+  "after_section": "starting",
+  "type": "numeric",
+  "prompt": "A server's JVM sees 16 processors and uses the default common pool. How many `supplyAsync` calls without an executor, each blocked in a slow network call, are enough to leave no common-pool worker free for other work?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "The common pool's default parallelism is one less than the number of processors the JVM sees, 16 - 1 = 15, and it does not add workers for a blocked `CountDownLatch.await`, socket read or `Thread.sleep`. Fifteen blocked suppliers occupy every worker, and parallel streams and other `*Async` steps then wait.",
+  "explain_wrong": "The default parallelism of the common pool is `availableProcessors()` minus one, so 16 - 1 = 15 workers. Each blocked supplier holds one worker for the whole call, and the pool grows only for code that announces blocking through `ForkJoinPool.managedBlock`."
+ },
+ {
+  "id": "q3",
+  "after_section": "compose",
+  "type": "mcq",
+  "prompt": "`userName(7)` returns `CompletableFuture<String>` and `orders(String)` returns `CompletableFuture<List<String>>`. What is the type of `userName(7).thenApply(Chaining::orders)`?",
+  "choices": [
+   "CompletableFuture<CompletableFuture<List<String>>>",
+   "CompletableFuture<List<String>>",
+   "List<String>",
+   "CompletableFuture<Void>"
+  ],
+  "answer": "CompletableFuture<CompletableFuture<List<String>>>",
+  "explain_correct": "`thenApply` wraps whatever the function returns in a new future, and here the function already returns a future, so the result is a future of a future that must be joined twice. `thenCompose` would flatten it to `CompletableFuture<List<String>>`.",
+  "explain_wrong": {
+   "CompletableFuture<List<String>>": "That is the type of `thenCompose(Chaining::orders)`. `thenApply` does not flatten: it puts the function's result, itself a future, inside a new future.",
+   "List<String>": "No method of `CompletableFuture` that attaches a step returns a plain value; only `join` or `get` take a value out, and here two joins would be needed.",
+   "CompletableFuture<Void>": "`CompletableFuture<Void>` comes from `thenAccept` and `thenRun`, whose functions return nothing. `thenApply` keeps the function's result."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "combine",
+  "type": "mcq",
+  "prompt": "`broken` throws at once and `working` returns a value after 2 seconds. What does `CompletableFuture.anyOf(broken, working).join()` do?",
+  "choices": [
+   "It throws a CompletionException caused by broken's exception",
+   "It returns working's value after 2 seconds",
+   "It returns null at once",
+   "It waits for both and then throws"
+  ],
+  "answer": "It throws a CompletionException caused by broken's exception",
+  "explain_correct": "`anyOf` completes with the outcome of the first argument to complete, and a failure is a completion. `broken` finishes first, so `anyOf` fails at once and `join` throws a `CompletionException` with the original exception as its cause. The first successful answer needs a method of its own.",
+  "explain_wrong": {
+   "It returns working's value after 2 seconds": "That is what a race for the first success would do, and the JDK has no such method. `anyOf` takes the first completion of any kind, and `broken` fails before `working` succeeds.",
+   "It returns null at once": "`anyOf` returns `null` only when the first future to complete has the value `null`. Here the first completion is a failure, which `join` rethrows.",
+   "It waits for both and then throws": "Waiting for every argument is the behaviour of `allOf`. `anyOf` completes as soon as one argument completes, here the failing one."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "errors",
+  "type": "mcq",
+  "prompt": "A `supplyAsync` supplier throws an `IllegalStateException`. What does a function passed to `exceptionally` receive when it is attached directly to that future?",
+  "choices": [
+   "A CompletionException whose cause is the IllegalStateException",
+   "The IllegalStateException itself",
+   "An ExecutionException whose cause is the IllegalStateException",
+   "null, because the exception was already reported"
+  ],
+  "answer": "A CompletionException whose cause is the IllegalStateException",
+  "explain_correct": "An exception thrown by a step, the supplier included, is stored wrapped in a `CompletionException`, so even a handler attached directly sees the wrapper. Only an exception passed to `completeExceptionally` is stored bare. Unwrap before testing the type.",
+  "explain_wrong": {
+   "The IllegalStateException itself": "A handler sees the bare exception only when the future was failed with `completeExceptionally(e)` and the handler is attached directly. A thrown exception is stored inside a `CompletionException`.",
+   "An ExecutionException whose cause is the IllegalStateException": "`ExecutionException` is what `get` throws, because `Future` declares it. Handlers receive the stored exception, which here is a `CompletionException`.",
+   "null, because the exception was already reported": "Nothing reports the exception before the handler runs. `exceptionally` runs only for a failed future, and its argument is never null."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "timeouts",
+  "type": "mcq",
+  "prompt": "`work` is a `supplyAsync` task blocked in a slow call on its own executor, and `bounded = work.orTimeout(300, MILLISECONDS)`. The deadline passes. Which statement is true?",
+  "choices": [
+   "bounded == work, the future fails with TimeoutException, and the task keeps running",
+   "bounded is a new future; work itself is unaffected",
+   "The task's thread is interrupted and the task stops",
+   "work waits for the task and then reports a TimeoutException"
+  ],
+  "answer": "bounded == work, the future fails with TimeoutException, and the task keeps running",
+  "explain_correct": "`orTimeout` returns the future it is called on and completes it exceptionally when the deadline passes. Nothing stops the task: it runs to its end, and its result is discarded because the future is already complete.",
+  "explain_wrong": {
+   "bounded is a new future; work itself is unaffected": "`orTimeout` and `completeOnTimeout` return `this`, so the timeout completes `work` itself. A copy would need `copy()` first.",
+   "The task's thread is interrupted and the task stops": "A timeout completes the future and does nothing to the thread that runs the task. Stopping the task needs cooperation from the task.",
+   "work waits for the task and then reports a TimeoutException": "The point of a deadline is not to wait for the task. The future completes at the deadline, while the task is still blocked."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "threads",
+  "type": "mcq",
+  "prompt": "`f` is already complete when `f.thenApply(g)` is called. Which thread runs `g`?",
+  "choices": [
+   "The thread that calls thenApply, before thenApply returns",
+   "A common-pool worker",
+   "The thread that completed f",
+   "A new thread started for g"
+  ],
+  "answer": "The thread that calls thenApply, before thenApply returns",
+  "explain_correct": "A plain step runs on the thread that completes its source; when the source is already complete, the caller of `thenApply` runs the step at once. That is why code must not depend on the thread of a plain step after `supplyAsync`: it depends on timing.",
+  "explain_wrong": {
+   "A common-pool worker": "That is the rule for `thenApplyAsync(g)` without an executor. The plain form never hands the step to an executor.",
+   "The thread that completed f": "That thread runs `g` only if `g` was attached before `f` completed. Once `f` is complete, the completing thread has moved on, and the attaching thread runs `g`.",
+   "A new thread started for g": "`CompletableFuture` never starts a thread for a plain step. Even the `Async` forms use an executor, by default the common pool."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "cancel",
+  "type": "mcq",
+  "prompt": "`length = task.thenApply(String::length)`, and then `task.cancel(true)` is called while `task` is running. What does `length.state()` return?",
+  "choices": [
+   "FAILED",
+   "CANCELLED",
+   "RUNNING",
+   "SUCCESS"
+  ],
+  "answer": "FAILED",
+  "explain_correct": "Cancelling `task` completes it with a `CancellationException`, and the dependent fails like any step whose source failed: `isCancelled()` is false, `state()` is `FAILED`, and its `join` throws a `CompletionException` caused by the cancellation. The task itself is not interrupted.",
+  "explain_wrong": {
+   "CANCELLED": "Only the future that `cancel` was called on is cancelled. A dependent receives the failure through the error track and reports `FAILED`.",
+   "RUNNING": "The dependent does not wait for the task's thread, which keeps running unaware. It completes as soon as its source is cancelled.",
+   "SUCCESS": "A transforming step is skipped when its source fails, so `String::length` never runs and there is no value."
+  }
+ }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "arithmetic-puzzles",
+    "type": "numeric",
+    "prompt": "What does `int k = 5; k += k++ * 2; System.out.println(k);` print?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "A compound assignment saves the value of its left side first, here 5. Then k++ produces 5 and sets k to 6, the product is 10, and 5 + 10 = 15 is stored, overwriting the 6.",
+    "explain_wrong": "Java reads the left operand of += before the right side runs, so it is 5. The answer 16 uses the incremented k, 6, as the left operand. The answer 10 drops the left operand and keeps only k++ * 2. The answer 11 also drops it and then applies the increment after the store, but the increment happens while the right side is evaluated, and the final store of 15 overwrites it. So k is not 6 either."
+  },
+  {
+    "id": "q2",
+    "after_section": "shift-puzzles",
+    "type": "tf",
+    "prompt": "True or false: for every `int x`, `x >> 1` gives the same result as `x / 2`.",
+    "answer": false,
+    "explain_correct": "False. For a negative odd x the two differ: >> rounds down, toward negative infinity, while / truncates toward zero. So -5 >> 1 is -3 and -5 / 2 is -2. For zero and every positive x they agree.",
+    "explain_wrong": "They agree for zero, for positive numbers and for even negative numbers, which is why the claim looks true. Try -5: the shift gives -3 because it rounds down, and the division gives -2 because it truncates toward zero."
+  },
+  {
+    "id": "q3",
+    "after_section": "cast-puzzles",
+    "type": "numeric",
+    "prompt": "What does `System.out.println((short) 70000);` print?",
+    "answer": 4464,
+    "tolerance": 0,
+    "explain_correct": "A short keeps the low 16 bits. 70000 - 65536 = 4464, and 4464 is below 32768, so the sign bit is 0 and the value stays positive.",
+    "explain_wrong": "A cast between integer types never stops at the limit 32767; it keeps the low 16 bits. Subtract 65536 from 70000 to get 4464."
+  },
+  {
+    "id": "q4",
+    "after_section": "money-puzzles",
+    "type": "mcq",
+    "prompt": "With `BigDecimal a = new BigDecimal(\"1.50\"), b = new BigDecimal(\"1.5\");` which expression is true?",
+    "choices": [
+      "a.equals(b)",
+      "a.compareTo(b) == 0",
+      "a == b",
+      "a.toString().equals(b.toString())"
+    ],
+    "answer": "a.compareTo(b) == 0",
+    "explain_correct": "compareTo compares only the numeric value, and 1.50 and 1.5 are the same number. equals also compares the scale, which is 2 for one and 1 for the other.",
+    "explain_wrong": {
+      "a.equals(b)": "BigDecimal.equals compares the value and the scale. 1.50 has scale 2 and 1.5 has scale 1, so equals returns false.",
+      "a == b": "The two variables refer to two different objects, so == is false whatever they hold.",
+      "a.toString().equals(b.toString())": "toString keeps the scale, so the strings are \"1.50\" and \"1.5\", which differ."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "string-puzzles",
+    "type": "mcq",
+    "prompt": "What does `System.out.println(1 + 2 + \"3\" + 4 + 5);` print?",
+    "choices": [
+      "3345",
+      "15",
+      "12345",
+      "339"
+    ],
+    "answer": "3345",
+    "explain_correct": "The + operators group from left to right. 1 + 2 adds two numbers to get 3; adding \"3\" makes the string \"33\"; from then on every + joins text, giving \"334\" and then \"3345\".",
+    "explain_wrong": {
+      "15": "That would need every + to add numbers, but once a String operand appears, + joins text.",
+      "12345": "The first + sees two int values, 1 and 2, and adds them before any string is involved.",
+      "339": "That adds 4 and 5 first, but + groups from left to right, so 4 is joined to \"33\" before 5 is."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "boxing-puzzles",
+    "type": "mcq",
+    "prompt": "With `Integer owed = null;` what happens on `Integer due = true ? owed : 0;`?",
+    "choices": [
+      "due becomes null",
+      "due becomes 0",
+      "A NullPointerException is thrown",
+      "The line does not compile"
+    ],
+    "answer": "A NullPointerException is thrown",
+    "explain_correct": "One branch is an Integer and the other the primitive int 0, so the conditional has type int. Java unboxes owed to get that int, and unboxing null throws, before the result could be boxed again for due.",
+    "explain_wrong": {
+      "due becomes null": "That would be true if the conditional had type Integer, but an Integer branch next to an int branch gives the type int, so owed must be unboxed.",
+      "due becomes 0": "The condition is true, so the first branch is chosen; the 0 is never used.",
+      "The line does not compile": "Mixing Integer and int in a conditional is legal; the problem appears only at run time."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "reference-puzzles",
+    "type": "tf",
+    "prompt": "True or false: declaring a field `private final int[] copies` stops other code from changing the numbers in the array.",
+    "answer": false,
+    "explain_correct": "False. final stops the field from being pointed at another array, and private hides its name, but any code that gets the reference, for example from a getter, can change the elements. Return a copy to protect them.",
+    "explain_wrong": "final applies to the variable, which holds a reference; it says nothing about the object the reference leads to. Line B of the references program changes an element of exactly such a field."
+  },
+  {
+    "id": "q8",
+    "after_section": "compile-puzzles",
+    "type": "mcq",
+    "prompt": "With `short s = 1;` which statement compiles?",
+    "choices": [
+      "s = s + 1;",
+      "s += 1;",
+      "s = s * 1;",
+      "s = -s;"
+    ],
+    "answer": "s += 1;",
+    "explain_correct": "The compound assignment includes a cast back to short. Each of the other three produces an int, because operands of type short are promoted, and assigning that int to s needs a cast.",
+    "explain_wrong": {
+      "s = s + 1;": "s + 1 is an int, and narrowing an int expression with a variable in it to short needs a cast.",
+      "s = s * 1;": "Multiplying by 1 changes nothing about the type: s * 1 is still an int.",
+      "s = -s;": "Unary minus also promotes, so -s is an int, and the assignment back to short needs a cast."
+    }
+  }
+]

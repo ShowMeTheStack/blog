@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "jdk-jvm",
+    "type": "mcq",
+    "prompt": "A classmate's computer has a Java runtime (a JRE) but no JDK. Which of these can they do?",
+    "choices": [
+      "Run a program from its class files with the java command",
+      "Compile MainExample.java with javac",
+      "Try snippets in jshell",
+      "Read a class file's version with javap"
+    ],
+    "answer": "Run a program from its class files with the java command",
+    "explain_correct": "A runtime is a JVM plus the class library, which is everything needed to load and run class files. The development tools come only with the JDK.",
+    "explain_wrong": {
+      "Compile MainExample.java with javac": "javac is a development tool, and only the JDK includes it. A runtime can only run bytecode that someone has already compiled.",
+      "Try snippets in jshell": "jshell compiles each snippet before running it, so it needs the compiler, and it is part of the JDK.",
+      "Read a class file's version with javap": "javap, the class-file disassembler, is one of the JDK's tools. A runtime does not include it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "main-method",
+    "type": "mcq",
+    "prompt": "A file named Shapes.java contains `public class Circle { }` followed by `class Square { }`, and nothing else. What does `javac Shapes.java` do?",
+    "choices": [
+      "It writes Circle.class and Square.class",
+      "It writes Shapes.class",
+      "It reports that Circle is public and should be declared in a file named Circle.java",
+      "It compiles, but neither class can be launched later"
+    ],
+    "answer": "It reports that Circle is public and should be declared in a file named Circle.java",
+    "explain_correct": "A public top-level class must live in a file with its own name. Square is not public, so it may share any file, but Circle forces the file name Circle.java.",
+    "explain_wrong": {
+      "It writes Circle.class and Square.class": "That would happen if the file were named Circle.java, or if Circle were not public. A public class in a file with another name is a compile error.",
+      "It writes Shapes.class": "javac names class files after classes, never after the source file. There is no class called Shapes here.",
+      "It compiles, but neither class can be launched later": "The file does not compile at all. Had it compiled, a class with a main method could be launched whether it is public or not."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "javac-and-java",
+    "type": "numeric",
+    "prompt": "MainExample is started with `java MainExample one \"two three\" four`. What number does it print after \"Number of arguments:\"?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The shell splits the line at spaces, but the quotes keep two three together as one argument. The class name is not an argument, so args holds one, two three and four.",
+    "explain_wrong": "Count the words after the class name, treating a quoted phrase as one word. Java, unlike C, does not put the program's name into the array."
+  },
+  {
+    "id": "q4",
+    "after_section": "compact-source",
+    "type": "tf",
+    "prompt": "In Java 25, the launcher can start a class whose only main method is `static void main()`, with no parameters and without public.",
+    "answer": true,
+    "explain_correct": "True. The launcher looks for main(String[]) first and then for main() with no parameters, and either may be static or an instance method with any access except private.",
+    "explain_wrong": "Since Java 25 the classic public static void main(String[] args) is one of several accepted forms. Only a private main, or no main at all, makes the launcher give up."
+  },
+  {
+    "id": "q5",
+    "after_section": "classpath",
+    "type": "mcq",
+    "prompt": "The library project is compiled into out, and you change into that folder with `cd out`. Which command now starts the program?",
+    "choices": [
+      "java library.App",
+      "java App",
+      "java -cp out library.App",
+      "java -cp library App"
+    ],
+    "answer": "java library.App",
+    "explain_correct": "Without -cp or CLASSPATH, the classpath is the current directory, which is now the root of the class tree. The JVM finds ./library/App.class for the name library.App.",
+    "explain_wrong": {
+      "java App": "The class is called library.App, and the launcher needs the fully qualified name. It looks for ./App.class, which does not exist.",
+      "java -cp out library.App": "Inside out there is no folder called out, so the JVM looks for out/library/App.class relative to out and finds nothing.",
+      "java -cp library App": "The root is one level too deep. The JVM finds library/App.class, but the file declares library.App, so the launcher stops with a wrong-name NoClassDefFoundError."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "launcher-errors",
+    "type": "mcq",
+    "prompt": "From the project folder you run `java -cp out/library/model Book`. What does the launcher report after \"Caused by:\"?",
+    "choices": [
+      "java.lang.ClassNotFoundException: Book",
+      "java.lang.NoClassDefFoundError: Book (wrong name: library/model/Book)",
+      "Nothing, because it reports \"Main method not found in class Book\" instead",
+      "Nothing, because Book's main method runs"
+    ],
+    "answer": "java.lang.NoClassDefFoundError: Book (wrong name: library/model/Book)",
+    "explain_correct": "The file out/library/model/Book.class exists, so the JVM reads it and finds that it declares library/model/Book. A class file whose location does not match its package gives the wrong-name error.",
+    "explain_wrong": {
+      "java.lang.ClassNotFoundException: Book": "ClassNotFoundException means no root had a file at the path. Here the root out/library/model does contain Book.class; the problem is what the file declares.",
+      "Nothing, because it reports \"Main method not found in class Book\" instead": "The missing main would matter only after the class loaded. Loading fails first, because the file declares a different name.",
+      "Nothing, because Book's main method runs": "Book has no main method, and in any case the class does not load from a root that is one level too deep."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "jshell",
+    "type": "numeric",
+    "prompt": "In jshell, `twice` is declared as `int twice(int x) { return times(x, 2); }`. You then declare `int times(int x, int n) { return x * n - 2; }`. What does `twice(21)` return?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "twice still calls times(x, 2), and jshell uses the latest definition of times, so the result is 21 times 2 minus 2.",
+    "explain_wrong": "twice was not re-entered, but it always calls the current definition of times. Work out times(21, 2) with the new body."
+  }
+]

@@ -1,0 +1,120 @@
+[
+  {
+    "id": "q1",
+    "after_section": "functional-interface",
+    "type": "mcq",
+    "prompt": "Which of these interfaces is functional, so that a lambda can implement it?",
+    "choices": [
+      "interface A { void run(); boolean equals(Object o); }",
+      "interface B { void run(); Object clone(); }",
+      "interface C extends Runnable { void stop(); }",
+      "interface D { void open(); void close(); }"
+    ],
+    "answer": "interface A { void run(); boolean equals(Object o); }",
+    "explain_correct": "A has one abstract method, run. The equals method redeclares a public method of Object, which every class already implements, so it does not count. Comparator is functional for the same reason.",
+    "explain_wrong": {
+      "interface B { void run(); Object clone(); }": "clone is protected in Object, so redeclaring it in an interface adds a real abstract method. B has two, run and clone, and is not functional.",
+      "interface C extends Runnable { void stop(); }": "Abstract methods inherited from a superinterface count. C has run from Runnable and its own stop, which makes two.",
+      "interface D { void open(); void close(); }": "D declares two abstract methods, so no lambda can implement it. With @FunctionalInterface it would not even compile."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "four-families",
+    "type": "mcq",
+    "prompt": "A method needs a factory that hands out a fresh, empty buffer every time it is asked. Which interface fits?",
+    "choices": ["Supplier", "Consumer", "Function", "Predicate"],
+    "answer": "Supplier",
+    "explain_correct": "A factory takes no input and returns a value, which is the shape of Supplier and its method get. Each call can create a new object.",
+    "explain_wrong": {
+      "Consumer": "A Consumer takes a value and returns nothing. A factory works the other way round: nothing goes in and a buffer comes out.",
+      "Function": "A Function needs an argument to transform. The factory has no input.",
+      "Predicate": "A Predicate answers true or false about a value. It cannot hand out a buffer."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "bi-and-operators",
+    "type": "tf",
+    "prompt": "A variable of type Function<String, String> can be assigned to a variable of type UnaryOperator<String>, because both describe a function from String to String.",
+    "answer": false,
+    "explain_correct": "Correct. UnaryOperator<String> is a subinterface of Function<String, String>, so the assignment works only from the operator to the function. A Function variable may hold an object that is not an operator, so the compiler rejects the other direction. The method reference f::apply adapts it.",
+    "explain_wrong": "The shapes agree, but the types do not. UnaryOperator extends Function, so every operator is a function and not the other way round. The compiler reports that Function<String,String> cannot be converted to UnaryOperator<String>."
+  },
+  {
+    "id": "q4",
+    "after_section": "primitive-specializations",
+    "type": "mcq",
+    "prompt": "What is the single abstract method of ToLongBiFunction<T, U>?",
+    "choices": [
+      "long applyAsLong(T t, U u)",
+      "R apply(long a, long b)",
+      "long apply(T t, U u)",
+      "long applyAsLong(long a, long b)"
+    ],
+    "answer": "long applyAsLong(T t, U u)",
+    "explain_correct": "Bi means two inputs, here the objects T and U. ToLong means the result is a long, and a primitive result gives the method name applyAsLong.",
+    "explain_wrong": {
+      "R apply(long a, long b)": "That would be a function from two longs to an object. The prefix ToLong describes the result, and Bi says that the two arguments are objects of the types T and U.",
+      "long apply(T t, U u)": "The inputs and the result are right, but a function with a primitive result names its method after the result: applyAsLong.",
+      "long applyAsLong(long a, long b)": "That is LongBinaryOperator. ToLongBiFunction takes two objects, T and U."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "boxing-cost",
+    "type": "mcq",
+    "prompt": "Predicate<Integer> already accepts int values through autoboxing. Why does java.util.function also have IntPredicate?",
+    "choices": [
+      "It takes an int directly, so no Integer is created or unboxed on each call",
+      "A lambda cannot implement Predicate<Integer>",
+      "IntPredicate can throw checked exceptions and Predicate cannot",
+      "Predicate<Integer> gives wrong answers for values above 127"
+    ],
+    "answer": "It takes an int directly, so no Integer is created or unboxed on each call",
+    "explain_correct": "Generics work only with reference types, so Predicate<Integer> receives an Integer. In hot loops over primitive data the boxing and unboxing cost time and allocations, which IntPredicate avoids.",
+    "explain_wrong": {
+      "A lambda cannot implement Predicate<Integer>": "It can: n -> n % 2 == 0 is a fine Predicate<Integer>. The difference is the cost of boxing.",
+      "IntPredicate can throw checked exceptions and Predicate cannot": "Neither declares a checked exception. No interface in java.util.function does.",
+      "Predicate<Integer> gives wrong answers for values above 127": "The answers are the same. Values outside the Integer cache only make boxing allocate a new object, which costs time."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "elsewhere",
+    "type": "mcq",
+    "prompt": "What is the difference between Runnable and Callable<V>?",
+    "choices": [
+      "call() returns a value and may throw a checked exception; run() returns nothing and cannot throw a checked exception",
+      "Runnable always runs on a new thread; Callable runs on the current one",
+      "Callable is not a functional interface, so it needs an anonymous class",
+      "run() returns a value of type Object; call() returns V"
+    ],
+    "answer": "call() returns a value and may throw a checked exception; run() returns nothing and cannot throw a checked exception",
+    "explain_correct": "Runnable is the no-input, no-output shape. Callable<V> is like a Supplier<V> whose call() is declared to throw Exception, which is why executors use it for tasks that produce results.",
+    "explain_wrong": {
+      "Runnable always runs on a new thread; Callable runs on the current one": "Neither interface says anything about threads. run() is a plain method; whoever calls it decides the thread.",
+      "Callable is not a functional interface, so it needs an anonymous class": "Callable has one abstract method, call, so () -> 42 is a valid Callable<Integer>.",
+      "run() returns a value of type Object; call() returns V": "run() is void. Executors.callable exists because a Runnable produces no result."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "adapting",
+    "type": "mcq",
+    "prompt": "Given Function<String, Boolean> isLong, which line compiles and gives a Predicate<String> with the same behaviour?",
+    "choices": [
+      "Predicate<String> p = isLong::apply;",
+      "Predicate<String> p = isLong;",
+      "Predicate<String> p = (Predicate<String>) isLong;",
+      "Predicate<String> p = isLong.apply;"
+    ],
+    "answer": "Predicate<String> p = isLong::apply;",
+    "explain_correct": "The method reference is typed against Predicate, so the compiler makes a new Predicate whose test calls isLong.apply and unboxes the Boolean result.",
+    "explain_wrong": {
+      "Predicate<String> p = isLong;": "Functional interfaces are nominal: the same shape does not make Function<String, Boolean> a Predicate<String>, so this is a compile-time error.",
+      "Predicate<String> p = (Predicate<String>) isLong;": "The cast compiles with an unchecked warning, because some object could implement both interfaces, but the lambda behind isLong implements only Function, so the cast throws ClassCastException at run time.",
+      "Predicate<String> p = isLong.apply;": "Java has no field named apply here; a method is referenced with ::, as in isLong::apply."
+    }
+  }
+]

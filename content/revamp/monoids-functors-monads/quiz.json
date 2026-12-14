@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "monoids",
+    "type": "mcq",
+    "prompt": "Which of these is a monoid?",
+    "choices": [
+      "int with subtraction and the identity 0",
+      "boolean with && and the identity true",
+      "Set<String> with intersection and the empty set as identity",
+      "double with \"average of the two\" and the identity 0.0"
+    ],
+    "answer": "boolean with && and the identity true",
+    "explain_correct": "`&&` is associative, and `true && a` and `a && true` both equal `a`, so both monoid laws hold.",
+    "explain_wrong": {
+      "int with subtraction and the identity 0": "Subtraction is not associative: (8 - 4) - 2 is 2, while 8 - (4 - 2) is 6. Also, 0 is an identity only on the right, since 0 - a is -a.",
+      "Set<String> with intersection and the empty set as identity": "Intersection is associative, but intersecting with the empty set gives the empty set, so it is no identity. The real identity would be the set of all strings, which cannot be built, so intersection is only a semigroup.",
+      "double with \"average of the two\" and the identity 0.0": "Averaging is not associative (averaging 2, 4 and 9 gives 6 from the left and 4.25 in halves), and averaging with 0.0 halves the other value, so 0.0 is no identity."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "associativity",
+    "type": "numeric",
+    "prompt": "A sequential stream reduces 1.0, 2.0, 3.0 and 6.0 from the left with the operator (a, b) -> (a + b) / 2, starting from the first element. What does it return?",
+    "answer": 4.125,
+    "tolerance": 0.0005,
+    "explain_correct": "From the left: the average of 1 and 2 is 1.5, the average of 1.5 and 3 is 2.25, and the average of 2.25 and 6 is 4.125. The true mean is 12 / 4 = 3, which a Mean of sum and count would give in any grouping.",
+    "explain_wrong": "Combine from the left one value at a time: average 1 and 2, then average that with 3, then with 6. Each step gives the newest value half the weight, which is why the result, 4.125, is far above the true mean of 3."
+  },
+  {
+    "id": "q3",
+    "after_section": "functors",
+    "type": "mcq",
+    "prompt": "A pipeline calls list.stream().map(f).map(g).toList(). How many passes over the list does the stream make, and which law makes this safe?",
+    "choices": [
+      "One pass, applying f and then g to each element; the composition law makes it equal to map(f.andThen(g))",
+      "Two passes, one per map call; the identity law requires it",
+      "One pass, but only because map is lazy; no law is involved",
+      "Two passes, because the second map needs the complete result of the first"
+    ],
+    "answer": "One pass, applying f and then g to each element; the composition law makes it equal to map(f.andThen(g))",
+    "explain_correct": "Streams fuse consecutive map stages: each element goes through f and then g before the next element is read. The functor composition law says that this gives the same result as mapping twice.",
+    "explain_wrong": {
+      "Two passes, one per map call; the identity law requires it": "The identity law is about map(x -> x) changing nothing. A stream never builds an intermediate list between two map stages; it passes each element through both functions in turn.",
+      "One pass, but only because map is lazy; no law is involved": "Laziness explains when the work happens, but fusing two maps into one pass is correct only because map(f).map(g) equals map(f.andThen(g)), the composition law.",
+      "Two passes, because the second map needs the complete result of the first": "map is stateless: g needs only the one element that f produced, so the stream runs both functions on each element in a single pass."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "monads",
+    "type": "mcq",
+    "prompt": "Which CompletableFuture method plays the role of the monadic flatMap?",
+    "choices": ["thenApply", "thenCompose", "thenCombine", "thenAccept"],
+    "answer": "thenCompose",
+    "explain_correct": "thenCompose takes a function that returns another CompletableFuture and flattens the result, so the chain stays a CompletableFuture<T> instead of nesting.",
+    "explain_wrong": {
+      "thenApply": "thenApply is map: with a function that returns a future it gives a CompletableFuture<CompletableFuture<T>>, nested exactly like Optional.map with a step that returns an Optional.",
+      "thenCombine": "thenCombine combines two independent futures with a function of two arguments. It is the applicative map2.",
+      "thenAccept": "thenAccept consumes the value and returns CompletableFuture<Void>. It ends a chain instead of continuing it."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "law-breaks",
+    "type": "tf",
+    "prompt": "For every Optional o and all functions f and g, o.map(f).map(g) equals o.map(f.andThen(g)).",
+    "answer": false,
+    "explain_correct": "False. If f returns null, Optional.map turns that into an empty Optional, and g is never called. The composed function hands null to g, which may turn it into a value, as orSame does with \"(no nickname)\".",
+    "explain_wrong": "The law holds only for functions that never return null. Optional.map wraps the result as if by ofNullable, so a null result ends the two-step version early while the one-step version passes null to g."
+  },
+  {
+    "id": "q6",
+    "after_section": "applicatives",
+    "type": "mcq",
+    "prompt": "Why can Validation report every error of a form, when a chain of Result.flatMap calls reports only the first?",
+    "choices": [
+      "Validation combines independent checks with map2, so every check runs; a flatMap step needs the previous value, which does not exist after an error",
+      "Validation catches exceptions, while Result does not",
+      "Result stores its error in a field that later errors overwrite",
+      "Validation runs its checks on several threads"
+    ],
+    "answer": "Validation combines independent checks with map2, so every check runs; a flatMap step needs the previous value, which does not exist after an error",
+    "explain_correct": "An applicative combination knows that the checks do not depend on each other, so it can run all of them and concatenate their error lists. A monadic chain must stop at the first error, because the next step is a function of a value that was never produced.",
+    "explain_wrong": {
+      "Validation catches exceptions, while Result does not": "Neither type catches exceptions here. Both hold errors as values; the difference is how they are combined.",
+      "Result stores its error in a field that later errors overwrite": "Later steps of a Result chain never run after an Err, so there are no later errors to overwrite anything.",
+      "Validation runs its checks on several threads": "The checks run one after another on the calling thread. Their results are combined as independent values, and nothing runs concurrently."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "no-hkt",
+    "type": "mcq",
+    "prompt": "Why does the JDK have no Functor interface that Optional, Stream and CompletableFuture all implement?",
+    "choices": [
+      "Java generics cannot take a type constructor such as Optional (without its <T>) as a type parameter",
+      "Type erasure removes the element type at run time, so map could not be dispatched",
+      "Interfaces cannot declare generic methods",
+      "Functor would conflict with the existing Function interface"
+    ],
+    "answer": "Java generics cannot take a type constructor such as Optional (without its <T>) as a type parameter",
+    "explain_correct": "A Functor interface needs a parameter F that is itself generic, so that its map can return F<B>. Java has no higher-kinded types: interface Functor<F<?>> does not parse, and F<B> for a plain type parameter F is an error.",
+    "explain_wrong": {
+      "Type erasure removes the element type at run time, so map could not be dispatched": "Erasure affects run-time types, but the obstacle is at compile time: the signature F<B> cannot even be written.",
+      "Interfaces cannot declare generic methods": "They can; the witness encoding's Functor<F> declares the generic method <A, B> Kind<F, B> map(...).",
+      "Functor would conflict with the existing Function interface": "The names are different and would not clash. The problem is the missing kind of type parameter."
+    }
+  }
+]

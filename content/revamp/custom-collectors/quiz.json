@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "collector-interface",
+    "type": "numeric",
+    "prompt": "A custom collector is used with collect on a sequential stream of 1,000 elements. How many times does the stream call the collector's combiner function?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Right. A sequential stream uses one container: one supplier call, 1,000 accumulator calls and one finisher call. The combiner only merges the containers of separate pieces, and a sequential run has a single piece, which is why a broken combiner passes every sequential test.",
+    "explain_wrong": "The combiner merges two containers, and a sequential stream only ever has one. It is called zero times; the accumulator is called 1,000 times, once per element. Only a parallel stream, which splits the input into pieces, calls the combiner."
+  },
+  {
+    "id": "q2",
+    "after_section": "characteristics",
+    "type": "mcq",
+    "prompt": "toSet() declares UNORDERED and IDENTITY_FINISH, but joining() declares no characteristics at all. Why does joining() not declare IDENTITY_FINISH?",
+    "choices": [
+      "Its finisher does real work: it turns the StringBuilder container into a String",
+      "The order of the strings matters for the result",
+      "StringBuilder is not thread-safe",
+      "Collectors with a combiner may not declare IDENTITY_FINISH"
+    ],
+    "answer": "Its finisher does real work: it turns the StringBuilder container into a String",
+    "explain_correct": "Right. IDENTITY_FINISH says that the container is the result, so the stream may skip the finisher. For joining the container is a StringBuilder and the result is a String; skipping the finisher would hand back the builder.",
+    "explain_wrong": {
+      "The order of the strings matters for the result": "That is the reason joining() is not UNORDERED. IDENTITY_FINISH is about the finisher: joining has a real one, from StringBuilder to String.",
+      "StringBuilder is not thread-safe": "That is the reason joining() is not CONCURRENT. IDENTITY_FINISH is about the finisher, and joining's finisher turns the builder into a String.",
+      "Collectors with a combiner may not declare IDENTITY_FINISH": "Every collector has a combiner; toList() and toSet() have one and still declare IDENTITY_FINISH. The flag is about the finisher, and joining's finisher does real work."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "top-n",
+    "type": "mcq",
+    "prompt": "topN(3, comparingInt(String::length)) collects teeing, gather, flatMap, collectingAndThen, in that order, on a sequential stream. What is the result?",
+    "choices": [
+      "[collectingAndThen, flatMap, gather]",
+      "[collectingAndThen, flatMap, teeing]",
+      "[collectingAndThen, flatMap, teeing, gather]",
+      "It differs from run to run"
+    ],
+    "answer": "[collectingAndThen, flatMap, gather]",
+    "explain_correct": "Right. teeing enters first and stays at the head; gather ties with it and does not move above it; flatMap makes three. When collectingAndThen arrives the heap holds four, and poll removes the head, teeing. In the chapter's order gather arrived first and was evicted instead, so the result depends on the encounter order, which is why topN must not declare UNORDERED.",
+    "explain_wrong": {
+      "[collectingAndThen, flatMap, teeing]": "That is the result for the chapter's order, where gather arrives before teeing. Here teeing arrives first, sits at the head of the heap, and is the element poll removes when the fourth word arrives.",
+      "[collectingAndThen, flatMap, teeing, gather]": "keep polls the heap whenever it holds more than n elements, so the result never has more than 3 elements; one of the two 6-letter words is evicted.",
+      "It differs from run to run": "A sequential run is deterministic: PriorityQueue breaks no ties at random. The result depends on the encounter order, and for this order the evicted word is teeing."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "welford",
+    "type": "numeric",
+    "prompt": "Welford's algorithm starts from n = 0, mean 0 and M2 = 0 and adds the values 1, 3 and 8 in that order. What is M2 after the third value?",
+    "answer": 26,
+    "tolerance": 0,
+    "explain_correct": "Right. Adding 1 gives mean 1 and M2 = 0. Adding 3 gives delta 2, mean 2 and M2 = 0 + 2 × (3 − 2) = 2. Adding 8 gives delta 6, mean 2 + 6/3 = 4 and M2 = 2 + 6 × (8 − 4) = 26. Check: the deviations from 4 are −3, −1 and 4, whose squares add up to 26, and the sample variance is 26/2 = 13.",
+    "explain_wrong": "Apply the update three times: delta = x − mean, then mean += delta / n, then M2 += delta × (x − new mean). Adding 3 gives mean 2 and M2 = 2; adding 8 gives delta 6, mean 4 and M2 = 2 + 6 × 4 = 26. A result of 13 is the variance M2/(n − 1); the question asks for M2 itself."
+  },
+  {
+    "id": "q5",
+    "after_section": "testing",
+    "type": "mcq",
+    "prompt": "The split test collects a list whole and split at one cut, and compares. For which input and cut does the joining draft (separator \",\") fail it?",
+    "choices": [
+      "the list [\"x\", \"\"] split at cut 1",
+      "the list [\"\", \"x\"] split at cut 1",
+      "the list [\"x\", \"y\"] split at cut 1",
+      "the list [\"x\"] split at cut 0"
+    ],
+    "answer": "the list [\"x\", \"\"] split at cut 1",
+    "explain_correct": "Right. Whole, the draft gives \"x,\". Split, the right builder holds only the empty string and is still empty, so the combiner writes no separator and the result is \"x\". The two disagree.",
+    "explain_wrong": {
+      "the list [\"\", \"x\"] split at cut 1": "The draft is wrong on this list (it gives \"x\" instead of \",x\"), but whole and split give the same wrong \"x\", because the accumulator and the combiner make the same mistake. Only a comparison with a correct joining finds this bug.",
+      "the list [\"x\", \"y\"] split at cut 1": "Both halves are non-empty, so the combiner writes the separator and the result \"x,y\" equals the whole run. Lists without empty strings never expose the draft.",
+      "the list [\"x\"] split at cut 0": "The left container is empty, so the combiner writes no separator and returns \"x\", the same as the whole run."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "multimap",
+    "type": "mcq",
+    "prompt": "m is the result of toMultimap(Sale::region, Sale::product) over the six sales. What happens on m.get(\"North\").add(\"glue\")?",
+    "choices": [
+      "It throws UnsupportedOperationException",
+      "It adds glue to North's list",
+      "It adds glue to a copy, and m is unchanged",
+      "It throws ConcurrentModificationException"
+    ],
+    "answer": "It throws UnsupportedOperationException",
+    "explain_correct": "Right. The finisher stored List.copyOf(vs) for every key, an unmodifiable list, so add throws UnsupportedOperationException. The map itself is wrapped by unmodifiableMap, so m.put also throws.",
+    "explain_wrong": {
+      "It adds glue to North's list": "That is what happens with groupingBy(key, mapping(value, toList())), whose lists are, in the JDK, mutable ArrayLists (the documentation promises nothing about their mutability). This collector's finisher replaced each list by List.copyOf, which cannot be changed.",
+      "It adds glue to a copy, and m is unchanged": "get returns the stored list itself, and that list is unmodifiable, so add throws instead of silently changing something else.",
+      "It throws ConcurrentModificationException": "That exception signals a structural change during iteration. Here the list simply refuses every change: add throws UnsupportedOperationException."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "combinators",
+    "type": "mcq",
+    "prompt": "You write mappingTo(f, downstream), your own Collectors.mapping: its accumulator applies f to each element and passes the result to the downstream accumulator; the supplier, combiner and finisher are the downstream's. Which characteristics may it declare?",
+    "choices": [
+      "All of the downstream's characteristics",
+      "The downstream's characteristics without IDENTITY_FINISH",
+      "None, because the element type changes",
+      "Only UNORDERED"
+    ],
+    "answer": "All of the downstream's characteristics",
+    "explain_correct": "Right. Like onlyIf, mappingTo changes only the accumulator. The container, the combiner and the finisher are the downstream's, so every promise the downstream makes still holds. The JDK's Collectors.mapping copies the downstream's characteristics the same way.",
+    "explain_wrong": {
+      "The downstream's characteristics without IDENTITY_FINISH": "IDENTITY_FINISH must be dropped only when the combinator adds a finisher. mappingTo keeps the downstream's finisher, so the flag stays true.",
+      "None, because the element type changes": "The characteristics describe the container and the finisher, and the input type plays no part in them. Both are unchanged, so the downstream's flags still hold.",
+      "Only UNORDERED": "Nothing about mapping each element makes IDENTITY_FINISH or CONCURRENT false: the container, combiner and finisher are the downstream's. All of its flags may be kept."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "money",
+    "type": "mcq",
+    "prompt": "Suppose totals() also declared CONCURRENT (and nothing else). What happens when it collects a large ordered parallel stream, and then the same stream after unordered()?",
+    "choices": [
+      "Ordered: correct totals; unordered: threads share one TreeMap and the totals can be corrupted",
+      "Both runs give correct totals, because BigDecimal is immutable",
+      "Both runs share one TreeMap and can be corrupted",
+      "The ordered run throws IllegalStateException"
+    ],
+    "answer": "Ordered: correct totals; unordered: threads share one TreeMap and the totals can be corrupted",
+    "explain_correct": "Right. The stream shares one container only if the collector is CONCURRENT and either the collector is UNORDERED or the stream is unordered. On the ordered stream each piece still gets its own TreeMap. After unordered() all threads call merge on one TreeMap, which is not thread-safe.",
+    "explain_wrong": {
+      "Both runs give correct totals, because BigDecimal is immutable": "The amounts are immutable, but the container is a TreeMap, and concurrent merge calls on one TreeMap can corrupt its tree. The unordered run is the one that shares it.",
+      "Both runs share one TreeMap and can be corrupted": "CONCURRENT alone is not enough for sharing. On an ordered stream the collector would also need UNORDERED, so the ordered run still builds one TreeMap per piece and merges them.",
+      "The ordered run throws IllegalStateException": "Nothing checks the characteristics. The ordered run ignores CONCURRENT because the collector is not UNORDERED, and produces correct totals."
+    }
+  }
+]

@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "awt-vs-swing",
+    "type": "mcq",
+    "prompt": "Which of these Swing components is heavyweight, backed by a window that the operating system creates?",
+    "choices": ["JButton", "JPanel", "JFrame", "JScrollPane"],
+    "answer": "JFrame",
+    "explain_correct": "JFrame extends AWT's Frame. The operating system creates the window, its title bar and its border, and Swing paints everything inside. JDialog and JWindow are heavyweight for the same reason, which is why they cannot be created without a display.",
+    "explain_wrong": {
+      "JButton": "A JButton has no native peer. It is a Java object that paints itself onto the surface of the window that contains it.",
+      "JPanel": "A JPanel is a lightweight container that Swing draws itself. It works even on a machine without a display, which is how the programs in this chapter lay out panels and print their bounds.",
+      "JScrollPane": "A JScrollPane is lightweight too: its viewport and scroll bars are drawn by Swing inside the window."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "close-operations",
+    "type": "mcq",
+    "prompt": "A program builds a JFrame on the EDT, adds a panel and calls setVisible(true). It never calls setDefaultCloseOperation. What happens when the user clicks the close button of this, its only window?",
+    "choices": [
+      "The JVM exits at once.",
+      "The window is hidden, and the JVM keeps running.",
+      "The window is disposed, and the JVM exits once no other non-daemon threads run.",
+      "The click is ignored, and the window stays open."
+    ],
+    "answer": "The window is hidden, and the JVM keeps running.",
+    "explain_correct": "The default for JFrame is HIDE_ON_CLOSE. The hidden frame is still displayable and still holds its native resources, so the AWT keeps its event thread running and the JVM does not exit, whatever the program's own threads do. DISPOSE_ON_CLOSE fixes this.",
+    "explain_wrong": {
+      "The JVM exits at once.": "That is EXIT_ON_CLOSE, which calls System.exit(0). It has to be set explicitly.",
+      "The window is disposed, and the JVM exits once no other non-daemon threads run.": "That is DISPOSE_ON_CLOSE, the recommended setting, but it is not the default. The default only hides the window.",
+      "The click is ignored, and the window stays open.": "That is DO_NOTHING_ON_CLOSE, used when the program handles windowClosing itself, for example to ask about unsaved changes."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "border-layout",
+    "type": "numeric",
+    "prompt": "A panel with a BorderLayout is 400 pixels wide and 300 pixels high. North holds a toolbar with a preferred height of 40, South a status bar with a preferred height of 20, West a list with a preferred width of 120, and East is empty. How wide, in pixels, is the component in Center?",
+    "answer": 280,
+    "tolerance": 0,
+    "explain_correct": "West keeps its preferred width of 120, and the empty East region takes no space, so Center is 400 - 120 = 280 pixels wide. Its height is 300 - 40 - 20 = 240.",
+    "explain_wrong": "Center gets the width that West and East leave. East is empty, so it takes no space, and the heights of North and South do not affect the width: 400 - 120 = 280."
+  },
+  {
+    "id": "q4",
+    "after_section": "grid-box",
+    "type": "numeric",
+    "prompt": "A panel 312 pixels wide holds six buttons laid out by new GridLayout(2, 3, 6, 4): 2 rows, 3 columns, a horizontal gap of 6 and a vertical gap of 4. How wide is each cell, in pixels?",
+    "answer": 100,
+    "tolerance": 0,
+    "explain_correct": "Three columns have two gaps between them, so the cells share 312 - 2 × 6 = 300 pixels, and each cell is 300 / 3 = 100 pixels wide. GridLayout ignores the preferred widths of the children when it places them.",
+    "explain_wrong": "Count the gaps between the columns: three columns have two gaps, so the cells share 312 - 2 × 6 = 300 pixels, and each is 300 / 3 = 100 wide. The vertical gap only affects the heights."
+  },
+  {
+    "id": "q5",
+    "after_section": "events",
+    "type": "mcq",
+    "prompt": "A JRadioButton in a ButtonGroup has one ActionListener and one ItemListener. The button is not selected, and the user clicks it twice. How many times does each of its two listeners run?",
+    "choices": ["Action 2, item 2", "Action 2, item 1", "Action 1, item 1", "Action 1, item 2"],
+    "answer": "Action 2, item 1",
+    "explain_correct": "Every click fires an ActionEvent, so the action listener runs twice. Only the first click changes the button's state, from deselected to selected, so the item listener runs once. The second click finds the button already selected and fires no item event, as the loan form's output shows.",
+    "explain_wrong": {
+      "Action 2, item 2": "The second click does not change the state of a radio button that is already selected, so no second item event is fired.",
+      "Action 1, item 1": "An ActionEvent reports a click, and both clicks are clicks, even though the second one changes nothing.",
+      "Action 1, item 2": "It is the other way round: both clicks fire an action event, but only the first one changes the selection."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "edt",
+    "type": "mcq",
+    "prompt": "Code that is already running on the EDT calls SwingUtilities.invokeAndWait(task). What happens?",
+    "choices": [
+      "The task runs at once, on the EDT.",
+      "The call blocks forever, because the EDT waits for itself.",
+      "The call throws an Error.",
+      "The task is queued, and the call returns at once."
+    ],
+    "answer": "The call throws an Error.",
+    "explain_correct": "invokeAndWait would have to wait until the EDT runs the task, but the EDT is the thread that is waiting. Swing detects this and throws java.lang.Error with the message \"Cannot call invokeAndWait from the event dispatcher thread\", as the catalog loader's output shows.",
+    "explain_wrong": {
+      "The task runs at once, on the EDT.": "invokeAndWait does not special-case the EDT by running the task directly. It refuses the call with an Error.",
+      "The call blocks forever, because the EDT waits for itself.": "That is the deadlock the method would cause, which is why it checks the calling thread first and throws an Error instead.",
+      "The task is queued, and the call returns at once.": "That describes invokeLater, which may be called from any thread, including the EDT."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "swingworker",
+    "type": "mcq",
+    "prompt": "In which SwingWorker method is it wrong to call label.setText(...) directly?",
+    "choices": ["doInBackground()", "done()", "process(List<V> chunks)", "a PropertyChangeListener for \"progress\""],
+    "answer": "doInBackground()",
+    "explain_correct": "doInBackground() runs on a worker thread, and Swing components may be touched only on the EDT. done(), process() and property change listeners all run on the EDT, so they may update components.",
+    "explain_wrong": {
+      "done()": "done() runs on the EDT after doInBackground() has finished, which makes it the place for the final update of the components.",
+      "process(List<V> chunks)": "process() runs on the EDT with the values that doInBackground() published, so it may update a progress label.",
+      "a PropertyChangeListener for \"progress\"": "SwingWorker notifies its property change listeners on the EDT, so a progress bar may be updated there."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "mvc",
+    "type": "tf",
+    "prompt": "True or false: a custom AbstractTableModel appends a row to its list but calls no fireTable... method, and the JTable still shows the new row reliably, because it reads the model whenever it paints.",
+    "answer": false,
+    "explain_correct": "False. The table learns about changes only from the model's events. Without fireTableRowsInserted nothing tells it to resize, update its selection or repaint, so the new row is missing, or shows up only by accident when something else repaints the table.",
+    "explain_wrong": "The table does read the model when it paints, but nothing makes it paint, resize or update its selection after a silent change. Only the model's fire methods tell the table that the data changed."
+  }
+]

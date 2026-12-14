@@ -1,0 +1,130 @@
+[
+  {
+    "id": "q1",
+    "after_section": "interface",
+    "type": "mcq",
+    "prompt": "A gatherer is built from four functions. Which one must every gatherer supply, because it has no default?",
+    "choices": ["initializer", "integrator", "combiner", "finisher"],
+    "answer": "integrator",
+    "explain_correct": "Right. The integrator is the only abstract method of Gatherer. It is called once per element and decides what to push and whether to continue.",
+    "explain_wrong": {
+      "initializer": "The initializer has a default, which means the gatherer has no state. Stateless gatherers such as mapNotNull leave it out.",
+      "combiner": "The combiner has a default, which marks the gatherer as sequential only. You add one only to make the gatherer parallel-capable.",
+      "finisher": "The finisher has a default that does nothing at the end of the input. Only gatherers that hold back elements, such as chunkWhile, need one."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "windows",
+    "type": "mcq",
+    "prompt": "What do Stream.of(1, 2).gather(windowSliding(5)).toList() and Stream.of(1, 2).gather(windowFixed(5)).toList() return?",
+    "choices": [
+      "[[1, 2]] for both",
+      "[] for both",
+      "[] for windowSliding and [[1, 2]] for windowFixed",
+      "Both throw IllegalArgumentException, because the stream is shorter than the window"
+    ],
+    "answer": "[[1, 2]] for both",
+    "explain_correct": "Right. A sliding window over input shorter than the window size emits one window with everything, and the last (here the only) fixed window may be short.",
+    "explain_wrong": {
+      "[] for both": "Neither result is empty. Only an empty stream produces no windows; a short stream still produces one window holding all its elements.",
+      "[] for windowSliding and [[1, 2]] for windowFixed": "The fixed half is right, but windowSliding does not drop a short input. When the input never fills one window, it emits a single window with everything it saw.",
+      "Both throw IllegalArgumentException, because the stream is shorter than the window": "IllegalArgumentException is thrown only for a window size below 1, when the gatherer is created. A short stream is legal input."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "fold-scan",
+    "type": "mcq",
+    "prompt": "What does Stream.of(4, 1, 3).gather(Gatherers.scan(() -> 10, Integer::sum)).toList() return?",
+    "choices": ["[14, 15, 18]", "[18]", "[10, 14, 15, 18]", "[4, 5, 8]"],
+    "answer": "[14, 15, 18]",
+    "explain_correct": "Right. scan starts from 10 and emits the state after each element: 10 + 4 = 14, 14 + 1 = 15 and 15 + 3 = 18. It emits one value per input and never the initial value itself.",
+    "explain_wrong": {
+      "[18]": "That is what fold would emit: only the final state, once the input ends. scan emits every intermediate state.",
+      "[10, 14, 15, 18]": "scan does not emit the initial value. It emits once per input element, so three inputs give three outputs.",
+      "[4, 5, 8]": "Those are the running sums starting from 0. Here the supplier returns 10, so every state is 10 larger."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "fresh-state",
+    "type": "mcq",
+    "prompt": "A distinct gatherer captures one HashSet created in its factory method instead of using an initializer. One gatherer object g is used twice: first on Stream.of(\"x\", \"y\"), then on Stream.of(\"y\", \"z\"). What does the second run return?",
+    "choices": ["[z]", "[y, z]", "[x, y, z]", "It throws ConcurrentModificationException"],
+    "answer": "[z]",
+    "explain_correct": "Right. The captured set still holds x and y from the first run, so y is treated as a duplicate and only z passes. State must come from the initializer so that every run starts fresh.",
+    "explain_wrong": {
+      "[y, z]": "That is the correct answer for a gatherer that creates its set in the initializer. Here the set was created once, in the factory, and it remembers y from the first run.",
+      "[x, y, z]": "A gatherer emits only elements of its own input stream; x is not in the second stream at all.",
+      "It throws ConcurrentModificationException": "Nothing iterates the set while it is modified, so no exception is thrown. The bug is silent, which makes it worse: the second run quietly drops y."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "short-circuit",
+    "type": "numeric",
+    "prompt": "The pipeline Stream.iterate(1, n -> n + 1), then a peek that counts elements, then map(n -> n * n), then gather(takeUntilInclusive(sq -> sq > 20)), then toList() runs once. How many elements does the source produce?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Right. The squares are 1, 4, 9, 16 and 25. 25 is the first square above 20, so the gatherer pushes it and returns false, and the source is not asked for a sixth element.",
+    "explain_wrong": "Count the squares up to and including the first one above 20: 1, 4, 9, 16, 25. takeUntilInclusive pushes the matching element and then stops, so the source produces exactly that many elements."
+  },
+  {
+    "id": "q6",
+    "after_section": "short-circuit",
+    "type": "mcq",
+    "prompt": "What is the difference between Downstream.push returning false and an integrator returning false?",
+    "choices": [
+      "push returning false means the later stages want no more; an integrator returning false means the gatherer itself is done",
+      "They mean the same thing; both stop the stream",
+      "push returning false means the element was rejected and should be pushed again later",
+      "An integrator returning false skips the current element, like filter"
+    ],
+    "answer": "push returning false means the later stages want no more; an integrator returning false means the gatherer itself is done",
+    "explain_correct": "Right. The first signal travels from the downstream to the gatherer, which should pass it on by returning it. The second starts at the gatherer: it short-circuits on its own initiative, whatever the downstream wants.",
+    "explain_wrong": {
+      "They mean the same thing; both stop the stream": "Both can end the pipeline, but they start in different places. push reports what the later stages want, while an integrator returning false is the gatherer's own decision to stop.",
+      "push returning false means the element was rejected and should be pushed again later": "push never asks for a retry. false means the rest of the pipeline is finished, so pushing again is pointless.",
+      "An integrator returning false skips the current element, like filter": "To skip an element, an integrator simply does not push it and returns true. Returning false stops the input altogether."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "parallel",
+    "type": "mcq",
+    "prompt": "A gatherer built with Gatherer.ofSequential is used in a parallel stream. What happens?",
+    "choices": [
+      "It works: upstream stages run in parallel and the gatherer processes their output in encounter order in one state",
+      "The stream throws IllegalStateException when the terminal operation starts",
+      "Each thread gets its own state and the results are concatenated without merging",
+      "The whole pipeline silently switches to sequential, including the stages before the gatherer"
+    ],
+    "answer": "It works: upstream stages run in parallel and the gatherer processes their output in encounter order in one state",
+    "explain_correct": "Right. A gatherer without a combiner is legal in a parallel stream. The JDK uses a hybrid strategy modelled on forEachOrdered: parallel upstream work, then one sequential state fed in encounter order.",
+    "explain_wrong": {
+      "The stream throws IllegalStateException when the terminal operation starts": "Using a sequential gatherer in a parallel stream is not an error. The gatherer simply does not split its own work.",
+      "Each thread gets its own state and the results are concatenated without merging": "Separate states per chunk require a combiner to merge them. Without one, the JDK feeds all elements to a single state.",
+      "The whole pipeline silently switches to sequential, including the stages before the gatherer": "The stages before the gatherer still run in parallel on the fork/join pool. Only the gatherer's own work is sequential."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "choosing",
+    "type": "mcq",
+    "prompt": "You need a stream of the largest value seen so far after each reading (a running maximum), and the result must stay a stream so a later stage can stop early. Which tool fits best?",
+    "choices": [
+      "A gatherer, for example Gatherers.scan with Math::max",
+      "mapMulti",
+      "A collector such as Collectors.maxBy",
+      "reduce with Integer::max"
+    ],
+    "answer": "A gatherer, for example Gatherers.scan with Math::max",
+    "explain_correct": "Right. The operation remembers state between elements and must keep streaming, which is exactly what a gatherer does; scan is the built-in for running values.",
+    "explain_wrong": {
+      "mapMulti": "mapMulti handles each element independently and cannot remember the maximum so far.",
+      "A collector such as Collectors.maxBy": "A collector produces one value at the end and ends the stream. maxBy gives only the overall maximum and no value for each reading.",
+      "reduce with Integer::max": "reduce is a terminal operation that returns only the final maximum, so the running values and the chance to stop early are lost."
+    }
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "four-kinds",
+    "type": "mcq",
+    "prompt": "Which kind of method reference is String::compareToIgnoreCase in Comparator<String> byName = String::compareToIgnoreCase?",
+    "choices": [
+      "Static",
+      "Bound instance",
+      "Unbound instance",
+      "Constructor"
+    ],
+    "answer": "Unbound instance",
+    "explain_correct": "A class name stands to the left of an instance method, so there is no receiver yet. The comparator's first argument becomes the receiver and the second is passed on: compare(a, b) runs a.compareToIgnoreCase(b).",
+    "explain_wrong": {
+      "Static": "compareToIgnoreCase is an instance method of String. A static reference would need a static method that takes both strings as arguments.",
+      "Bound instance": "A bound reference has an object to the left of the ::, such as a variable. Here a type name stands there, so the receiver comes from the first argument at each call.",
+      "Constructor": "A constructor reference ends in ::new. This reference names an ordinary instance method."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "bound-unbound",
+    "type": "mcq",
+    "prompt": "Given String title = \"Dune\", which declaration compiles?",
+    "choices": [
+      "Supplier<Integer> s = String::length;",
+      "Function<String, Integer> f = title::length;",
+      "IntSupplier s = title::length;",
+      "ToIntFunction<String> f = title::length;"
+    ],
+    "answer": "IntSupplier s = title::length;",
+    "explain_correct": "title::length is bound: the string is already fixed, so the function takes no argument. IntSupplier's getAsInt takes nothing and returns an int, which is exactly what length() gives.",
+    "explain_wrong": {
+      "Supplier<Integer> s = String::length;": "String::length is unbound and needs the string as the function's first argument, but a Supplier takes no argument.",
+      "Function<String, Integer> f = title::length;": "title::length already has its receiver, so the function's one argument would have to go to length(), which takes no parameters.",
+      "ToIntFunction<String> f = title::length;": "Same problem as with Function: the bound reference has nowhere to put the extra String argument. String::length would fit ToIntFunction<String>."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "eager-receiver",
+    "type": "mcq",
+    "prompt": "String name = null; Supplier<Integer> s = name::length; What happens when this code runs?",
+    "choices": [
+      "It throws a NullPointerException on the second statement, when the reference is created",
+      "It runs, and s.get() throws a NullPointerException later",
+      "It does not compile, because name is null",
+      "It runs, and s.get() returns 0"
+    ],
+    "answer": "It throws a NullPointerException on the second statement, when the reference is created",
+    "explain_correct": "The receiver of a bound reference is evaluated, and checked for null, when the reference is created. The lambda () -> name.length() would be created without trouble and fail only when called.",
+    "explain_wrong": {
+      "It runs, and s.get() throws a NullPointerException later": "That is how the lambda () -> name.length() behaves. The method reference evaluates its receiver at once.",
+      "It does not compile, because name is null": "The compiler does not track null values. The code compiles; the failure happens at run time.",
+      "It runs, and s.get() returns 0": "There is no string to measure, and length() is never called on null without an exception."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "eager-receiver",
+    "type": "numeric",
+    "prompt": "With calls starting at 0, nextName() increments calls and returns \"name-\" + calls. The code creates Supplier<String> r = nextName()::toUpperCase and then calls r.get() three times. What is calls afterwards?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "nextName() is the receiver expression, so it runs once, when the reference is created, and calls becomes 1. Each get() calls toUpperCase on the same string, name-1, without calling nextName() again.",
+    "explain_wrong": "The receiver expression of a bound reference runs only once, at creation, so calls is 1. With the lambda () -> nextName().toUpperCase() created instead, and no call at creation, the three get() calls would leave calls at 3."
+  },
+  {
+    "id": "q5",
+    "after_section": "ambiguous",
+    "type": "tf",
+    "prompt": "Function<Double, String> f = Double::toString; compiles.",
+    "answer": false,
+    "explain_correct": "Double has a static toString(double) and an instance toString(). For a function from Double to String both searches succeed, the static one with the argument unboxed and the unbound one with the argument as receiver, so the reference is ambiguous. Object::toString, String::valueOf or the lambda d -> Double.toString(d) compile.",
+    "explain_wrong": "It looks like the fine String::length case, but Double, like Integer, has both a static toString(double) and an instance toString(). Both fit a Function<Double, String>, and the compiler reports an ambiguous method reference."
+  },
+  {
+    "id": "q6",
+    "after_section": "ref-or-lambda",
+    "type": "mcq",
+    "prompt": "Which lambda has no method reference that behaves exactly like it for every argument?",
+    "choices": [
+      "s -> s.isEmpty()",
+      "x -> Math.abs(x)",
+      "s -> \"x\" + s",
+      "() -> new HashMap<>()"
+    ],
+    "answer": "s -> \"x\" + s",
+    "explain_correct": "The nearest reference is \"x\"::concat, a bound reference. For a null argument the lambda returns \"xnull\", because string concatenation turns null into the text null, while concat(null) throws a NullPointerException.",
+    "explain_wrong": {
+      "s -> s.isEmpty()": "String::isEmpty is an unbound reference with exactly this meaning.",
+      "x -> Math.abs(x)": "Math::abs is a static reference; the target type picks the overload for int, long, float or double, just as the call in the lambda would.",
+      "() -> new HashMap<>()": "HashMap::new is a constructor reference that creates a new map on every call, as the lambda does."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "refactoring",
+    "type": "numeric",
+    "prompt": "The method after runs on the five sample lines (four well-formed, one malformed). How many times in total is String.split called?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Every line goes through Row::isWellFormed, which splits it once: 5 calls. The four well-formed lines then go through Row::parse, which splits again: 4 more. That makes 5 + 4 = 9, the same as in before.",
+    "explain_wrong": "Count per line. isWellFormed splits all 5 lines, and parse splits the 4 lines that passed that test, so the total is 5 + 4 = 9. The passed filter and the sorting come after parsing and do not split."
+  }
+]

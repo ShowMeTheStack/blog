@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "remainder",
+    "type": "numeric",
+    "prompt": "What does `System.out.println(-17 % 5);` print?",
+    "answer": -2,
+    "tolerance": 0,
+    "explain_correct": "The quotient -17 / 5 truncates toward zero to -3, and the remainder makes the identity hold: -3 · 5 + (-2) = -17. The remainder takes the sign of the dividend, -17.",
+    "explain_wrong": "Java's % follows truncating division, so the result has the sign of the dividend. The answer 3 belongs to Math.floorMod(-17, 5), which goes with the quotient rounded down to -4, since -4 · 5 + 3 = -17."
+  },
+  {
+    "id": "q2",
+    "after_section": "overflow",
+    "type": "mcq",
+    "prompt": "What does `long big = 50_000 * 50_000; System.out.println(big);` print?",
+    "choices": [
+      "2500000000",
+      "-1794967296",
+      "Nothing: the line does not compile",
+      "An ArithmeticException is thrown"
+    ],
+    "answer": "-1794967296",
+    "explain_correct": "Both literals are int, so the multiplication happens in int. The true product 2500000000 is larger than 2147483647 and wraps to 2500000000 - 4294967296 = -1794967296. Only then is the wrong int widened to long. Writing 50_000L fixes it.",
+    "explain_wrong": {
+      "2500000000": "That is the true product, but the multiplication is done in int before the assignment widens it. The type of the variable on the left does not change how the right side is computed.",
+      "Nothing: the line does not compile": "An int result can always be widened to long, so the assignment compiles. The constant overflow is not a compile error.",
+      "An ArithmeticException is thrown": "Plain int arithmetic never throws on overflow; it wraps. Only the Math.*Exact methods throw."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "compound-assignment",
+    "type": "mcq",
+    "prompt": "Given `short s = 1;`, which statement fails to compile?",
+    "choices": [
+      "`s *= 2;`",
+      "`s = s * 2;`",
+      "`s++;`",
+      "`s = 2;`"
+    ],
+    "answer": "`s = s * 2;`",
+    "explain_correct": "s * 2 is promoted to int, and an int expression that is not a constant cannot be assigned to a short without a cast. javac reports a possible lossy conversion from int to short.",
+    "explain_wrong": {
+      "`s *= 2;`": "A compound assignment contains a cast back to the type of the left side: s *= 2 means s = (short) (s * 2). It compiles.",
+      "`s++;`": "Increment and decrement also include the cast to the variable's type, so s++ compiles on a short.",
+      "`s = 2;`": "2 is a constant that fits in a short, and Java narrows such constants in an assignment without a cast."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "logical",
+    "type": "tf",
+    "prompt": "True or false: with `String title = null;`, the expression `title != null & title.length() > 0` evaluates to false without throwing.",
+    "answer": false,
+    "explain_correct": "False. On boolean operands, & evaluates both sides even when the left side is already false. title.length() runs on null and throws a NullPointerException. With && the right side is skipped and the result is false.",
+    "explain_wrong": "The single & does not short-circuit: both operands are always evaluated. Only && and || skip the right operand."
+  },
+  {
+    "id": "q5",
+    "after_section": "shifts",
+    "type": "numeric",
+    "prompt": "What is the value of `-1 >>> 28`?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "-1 is 32 ones. Shifting right by 28 places with zero fill leaves the top four ones in the lowest four places: 1111 in binary, which is 15.",
+    "explain_wrong": "Remember that >>> fills with zeros and works on all 32 bits of the int. -1 >> 28 would give -1 again, because >> copies the sign bit."
+  },
+  {
+    "id": "q6",
+    "after_section": "evaluation-order",
+    "type": "mcq",
+    "prompt": "What does `int i = 5; i = i++ + i++; System.out.println(i);` print?",
+    "choices": [
+      "10",
+      "11",
+      "12",
+      "It is undefined, as in C"
+    ],
+    "answer": "11",
+    "explain_correct": "Operands are evaluated left to right. The first i++ gives 5 and makes i 6, the second gives 6 and makes i 7, and the sum 5 + 6 = 11 is then stored in i, overwriting the 7.",
+    "explain_wrong": {
+      "10": "That would need both i++ to produce 5. The first one has already incremented i to 6 by the time the second one runs.",
+      "12": "12 is what you get if the sum 5 + 5 = 10 is stored first and both increments are applied afterwards, a result some C compilers produce. In Java each i++ finishes its increment before the next operand is evaluated, and the assignment stores last, so the stored 11 overwrites the 7.",
+      "It is undefined, as in C": "Java defines left-to-right evaluation of operands, so the result is the same on every compiler and JVM. C leaves this undefined; Java defines it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "ternary",
+    "type": "mcq",
+    "prompt": "With `char c = 'x';` and `int zero = 0;`, what does `System.out.println(false ? zero : c);` print?",
+    "choices": [
+      "x",
+      "120",
+      "0",
+      "Nothing: the line does not compile"
+    ],
+    "answer": "120",
+    "explain_correct": "One branch is an int variable and the other a char, so binary numeric promotion makes the whole expression an int. The chosen branch c is converted to its code, 120, and println(int) prints the number.",
+    "explain_wrong": {
+      "x": "The char rule applies only when the int branch is a constant that fits in a char. zero is a variable, so the type is int.",
+      "0": "The condition is false, so the second branch, c, is chosen. The first branch is never evaluated.",
+      "Nothing: the line does not compile": "Mixing numeric types in the two branches is legal; promotion picks the common type."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "string-concat",
+    "type": "mcq",
+    "prompt": "What does `System.out.println(1 + 2 + \"3\" + 4 + 5);` print?",
+    "choices": [
+      "12345",
+      "3345",
+      "339",
+      "15"
+    ],
+    "answer": "3345",
+    "explain_correct": "+ groups from left to right. 1 + 2 is the int 3; 3 + \"3\" is \"33\"; from then on every + has a string operand, so 4 and 5 are joined as text: \"3345\".",
+    "explain_wrong": {
+      "12345": "The first + has two int operands, so it adds them. Joining as text starts only when a String operand appears.",
+      "339": "That would need 4 + 5 to be added first, but + groups from left to right, and the left operand is already a string by then.",
+      "15": "Once a String is an operand, + joins text instead of adding, so the sum of all five digits never happens."
+    }
+  }
+]

@@ -1,0 +1,145 @@
+[
+ {
+  "id": "q1",
+  "after_section": "tomap",
+  "type": "mcq",
+  "prompt": "A unit test collects `toMap(Employee::dept, Employee::name)` over a list with one employee per department, and it passes. In production two employees share a department. What happens?",
+  "choices": [
+   "collect throws an IllegalStateException that names the duplicate key and both values",
+   "The second employee's name silently replaces the first",
+   "The first employee's name is kept and the second is dropped",
+   "The value for that department becomes a list of both names"
+  ],
+  "answer": "collect throws an IllegalStateException that names the duplicate key and both values",
+  "explain_correct": "Without a merge function, `toMap` treats a second value for the same key as an error and throws `IllegalStateException`, for example \"Duplicate key Eng (attempted merging values Ada and Alan)\". The three-argument form takes a merge function that decides instead.",
+  "explain_wrong": {
+   "The second employee's name silently replaces the first": "That is what `HashMap.put` does, and what `toMap` does with the merge function `(a, b) -> b`. The two-argument `toMap` refuses to guess and throws.",
+   "The first employee's name is kept and the second is dropped": "Keeping the first value needs the merge function `(a, b) -> a`. Without one, `toMap` throws an `IllegalStateException`.",
+   "The value for that department becomes a list of both names": "`toMap` keeps one value per key. Collecting all values per key is the job of `groupingBy`, for example with `mapping(Employee::name, toList())` downstream."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "merge",
+  "type": "mcq",
+  "prompt": "A key occurs three times in an ordered parallel stream that is collected with `toMap(k, v, (a, b) -> b)`. Which value ends up in the map?",
+  "choices": [
+   "The value of the last of the three elements in encounter order",
+   "The value that the slowest thread inserts",
+   "The value of the first of the three elements in encounter order",
+   "None, because the duplicate key makes toMap throw"
+  ],
+  "answer": "The value of the last of the three elements in encounter order",
+  "explain_correct": "The merge is a left fold in encounter order: `a` is the value already there and `b` the newcomer. A parallel `toMap` builds one map per subtask and merges the maps in encounter order, so `(a, b) -> b` keeps the last value, sequential or parallel. Only `toConcurrentMap` would make the answer depend on the threads.",
+  "explain_wrong": {
+   "The value that the slowest thread inserts": "That describes `toConcurrentMap`, where all threads share one map. Plain `toMap` merges the per-subtask maps in encounter order, so thread timing does not matter.",
+   "The value of the first of the three elements in encounter order": "In the merge function `b` is the newcomer, so `(a, b) -> b` keeps the last value. Keeping the first needs `(a, b) -> a`.",
+   "None, because the duplicate key makes toMap throw": "Only the two-argument `toMap` throws on a duplicate key. With a merge function, the duplicates are combined."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pivot",
+  "type": "mcq",
+  "prompt": "Which map does `groupingBy(Employee::city, TreeMap::new, counting())` produce for the staff list?",
+  "choices": [
+   "`{Austin=1, Boston=2, London=2, New York=1, Portland=1}`",
+   "`{Boston=2, London=2, Austin=1, New York=1, Portland=1}`",
+   "`{Austin=1, Boston=1, London=2, New York=1, Portland=1}`",
+   "`{Austin=[Edsger], Boston=[Barbara, Margaret], London=[Ada, Alan]}`"
+  ],
+  "answer": "`{Austin=1, Boston=2, London=2, New York=1, Portland=1}`",
+  "explain_correct": "Each city becomes a key and `counting()` runs once per city. Boston has Barbara and Margaret, London has Ada and Alan, and the other three cities have one employee each. The `TreeMap` sorts the keys alphabetically.",
+  "explain_wrong": {
+   "`{Boston=2, London=2, Austin=1, New York=1, Portland=1}`": "A `TreeMap` orders by key, never by value. Sorting by count needs a second pipeline over the entries, as in the frequency-table recipe.",
+   "`{Austin=1, Boston=1, London=2, New York=1, Portland=1}`": "Barbara (Research) and Margaret (Ops) both work in Boston. Grouping by city ignores the department, so Boston counts 2.",
+   "`{Austin=[Edsger], Boston=[Barbara, Margaret], London=[Ada, Alan]}`": "Lists of employees are what the one-argument `groupingBy` produces. Here `counting()` is the downstream collector, so each group becomes a `Long`, and every city with an employee appears, including New York and Portland."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "partitioning",
+  "type": "mcq",
+  "prompt": "A stream with no elements is collected once with `partitioningBy(e -> e.age() >= 80)` and once with `groupingBy(e -> e.age() >= 80)`. What are the two results?",
+  "choices": [
+   "`{false=[], true=[]}` and `{}`",
+   "`{}` and `{}`",
+   "`{false=[], true=[]}` and `{false=[], true=[]}`",
+   "Both throw NoSuchElementException because the stream is empty"
+  ],
+  "answer": "`{false=[], true=[]}` and `{}`",
+  "explain_correct": "`partitioningBy` always has both keys, even for empty groups, while `groupingBy` creates a key only when some element has it. With no elements, the grouping is an empty map.",
+  "explain_wrong": {
+   "`{}` and `{}`": "That is right for `groupingBy`, but `partitioningBy` always returns a map with exactly the two keys `false` and `true`.",
+   "`{false=[], true=[]}` and `{false=[], true=[]}`": "`groupingBy` never creates empty groups, even with a boolean classifier. A key appears only when an element maps to it.",
+   "Both throw NoSuchElementException because the stream is empty": "Collecting an empty stream is fine: every collector starts from an empty container. Only operations such as `orElseThrow` on an empty `Optional` throw that exception."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "adapters",
+  "type": "mcq",
+  "prompt": "What is the type of the result of `groupingBy(Employee::city, mapping(Employee::age, toSet()))`?",
+  "choices": [
+   "`Map<String, Set<Integer>>`",
+   "`Map<String, List<Integer>>`",
+   "`Map<String, Set<Employee>>`",
+   "`Map<Integer, Set<String>>`"
+  ],
+  "answer": "`Map<String, Set<Integer>>`",
+  "explain_correct": "The classifier `Employee::city` gives `String` keys. Downstream, `mapping` turns each employee into its age, an `Integer` after boxing, and `toSet()` collects the ages of each city into a `Set`.",
+  "explain_wrong": {
+   "`Map<String, List<Integer>>`": "The innermost collector is `toSet()`, so each group is a `Set`. A `List` would come from `toList()`.",
+   "`Map<String, Set<Employee>>`": "`mapping(Employee::age, ...)` passes the ages, not the employees, to `toSet()`.",
+   "`Map<Integer, Set<String>>`": "The key comes from the classifier, `Employee::city`, so the keys are cities. The ages are the elements of each group."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "teeing",
+  "type": "numeric",
+  "prompt": "The staff list is collected with `teeing` whose first collector is `filtering(e -> e.age() >= 60, counting())`, whose second is `counting()`, and whose merger is `(s, all) -> 100.0 * s / all`. What percentage does it return? Give one decimal.",
+  "answer": 57.1,
+  "tolerance": 0.05,
+  "explain_correct": "Grace (85), Edsger (72), Barbara (86) and Margaret (88) are 60 or older, so the left collector counts 4 and the right one counts all 7. The merger computes 100.0 × 4 / 7 ≈ 57.1.",
+  "explain_wrong": "Count the employees aged 60 or older in the staff table: Grace, Edsger, Barbara and Margaret, which makes 4 out of 7. Linus is 55 and does not count. Then 100.0 × 4 / 7 ≈ 57.1."
+ },
+ {
+  "id": "q7",
+  "after_section": "concurrent",
+  "type": "mcq",
+  "prompt": "A custom collector declares the characteristic CONCURRENT but not UNORDERED (its other flag, IDENTITY_FINISH, only says it has no finishing step). How does an ordered parallel stream run collect with it?",
+  "choices": [
+   "It builds one container per piece of the split source and combines them, because a shared container would lose the encounter order",
+   "All threads add to one shared container, because the collector is CONCURRENT",
+   "It throws an IllegalStateException, because CONCURRENT requires UNORDERED",
+   "It runs the whole collect on a single thread"
+  ],
+  "answer": "It builds one container per piece of the split source and combines them, because a shared container would lose the encounter order",
+  "explain_correct": "The stream shares one container only if the collector is CONCURRENT and either the collector or the stream is unordered. Here neither is, so it falls back to one container per piece. Calling `unordered()` on the stream would let it share one.",
+  "explain_wrong": {
+   "All threads add to one shared container, because the collector is CONCURRENT": "CONCURRENT alone is not enough on an ordered stream. The collector must also be UNORDERED, or the stream must be made unordered.",
+   "It throws an IllegalStateException, because CONCURRENT requires UNORDERED": "The combination is legal. The stream simply does not use the shared container and builds one per piece instead.",
+   "It runs the whole collect on a single thread": "The stream still runs in parallel. Only the choice of containers changes: one per piece, combined with the combiner."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "null",
+  "type": "mcq",
+  "prompt": "The list `[\"b\", null, \"a\"]` is collected with `minBy(nullsFirst(naturalOrder()))`, and the result is `Optional.empty`. Why?",
+  "choices": [
+   "The minimum is null, and minBy wraps its result with Optional.ofNullable, so a null minimum looks like an empty group",
+   "minBy skips null elements and then finds no minimum",
+   "Any null in the stream makes every collector return an empty result",
+   "nullsFirst puts null last, so the comparison fails"
+  ],
+  "answer": "The minimum is null, and minBy wraps its result with Optional.ofNullable, so a null minimum looks like an empty group",
+  "explain_correct": "With `nullsFirst`, `null` is the smallest element. The collector keeps it as its result and wraps it with `Optional.ofNullable`, which gives an empty `Optional`. To tell the cases apart, count the elements too, for example with `teeing`, or replace `null` before collecting.",
+  "explain_wrong": {
+   "minBy skips null elements and then finds no minimum": "If it skipped them, the minimum of \"b\" and \"a\" would be \"a\". The `null` takes part in the comparison and wins it.",
+   "Any null in the stream makes every collector return an empty result": "Each collector has its own rule: `toList()` keeps the `null`, `counting()` counts it, and `groupingBy` throws when it becomes a key.",
+   "nullsFirst puts null last, so the comparison fails": "`nullsFirst` orders `null` before every other value, which is exactly why `null` is the minimum here."
+  }
+ }
+]

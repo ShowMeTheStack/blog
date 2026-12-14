@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "identity",
+    "type": "mcq",
+    "prompt": "What does `new StringBuilder(\"ab\").equals(new StringBuilder(\"ab\"))` return?",
+    "choices": [
+      "true, because both builders hold the same characters",
+      "false, because StringBuilder keeps the identity equals of Object",
+      "It does not compile, because StringBuilder has no equals method",
+      "It depends on whether the string \"ab\" is in the string pool"
+    ],
+    "answer": "false, because StringBuilder keeps the identity equals of Object",
+    "explain_correct": "StringBuilder does not override equals, so it inherits this == obj from Object. Two builders are two objects, so the answer is false whatever they contain. Compare their contents with a.toString().equals(b.toString()) or a.compareTo(b) == 0.",
+    "explain_wrong": {
+      "true, because both builders hold the same characters": "That is how String.equals behaves. StringBuilder is a mutable buffer and does not override equals.",
+      "It does not compile, because StringBuilder has no equals method": "Every class inherits equals from Object, so the call compiles. It just uses identity.",
+      "It depends on whether the string \"ab\" is in the string pool": "The pool holds String objects. Each new StringBuilder is a separate object, and identity equals compares those objects."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "equals-contract",
+    "type": "mcq",
+    "prompt": "Which of these equals implementations breaks the equals contract?",
+    "choices": [
+      "Title.equals compares the text of two Titles ignoring case, and hashCode returns the length of the text",
+      "Price.equals returns true when two prices differ by less than 0.01",
+      "Book.equals returns false whenever the argument is null",
+      "Book.equals returns true only when the argument is this very object"
+    ],
+    "answer": "Price.equals returns true when two prices differ by less than 0.01",
+    "explain_correct": "Closeness is not transitive. Prices of 1.00 and 1.006 differ by 0.006, and so do 1.006 and 1.012, so both pairs count as equal; but 1.00 and 1.012 differ by 0.012 and do not. No useful hashCode exists for such an equals either, because chains of close prices would force every price to the same hash code.",
+    "explain_wrong": {
+      "Title.equals compares the text of two Titles ignoring case, and hashCode returns the length of the text": "Equality ignoring case is reflexive, symmetric and transitive, and equalsIgnoreCase is true only for strings of the same length, so equal titles have equal hash codes. It is a weak hash code but a legal one.",
+      "Book.equals returns false whenever the argument is null": "That is exactly what the contract requires: x.equals(null) must be false.",
+      "Book.equals returns true only when the argument is this very object": "That is Object's own equals. Identity is a valid equivalence relation, just usually not the one a value class wants."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "writing-equals",
+    "type": "mcq",
+    "prompt": "A class declares `public boolean equals(Book other)` (no `@Override`) comparing catalog numbers, and a matching hashCode. One Book with catalog number 101 is in a HashSet. What does `set.contains(new Book(101))` return?",
+    "choices": [
+      "true",
+      "false",
+      "It does not compile",
+      "It throws ClassCastException"
+    ],
+    "answer": "false",
+    "explain_correct": "equals(Book) is an overload: it does not override equals(Object). HashSet calls equals(Object), which Book still inherits from Object and which compares identity. The hash codes match, but the identity test fails, so contains returns false. With @Override on the method, the compiler would have reported that it overrides nothing.",
+    "explain_wrong": {
+      "true": "That would need the set to call equals(Book). The set only knows the parameter type Object, so overload resolution picks the inherited equals(Object).",
+      "It does not compile": "Without @Override, declaring an extra equals(Book) method is legal. Adding @Override is what makes the mistake a compile error.",
+      "It throws ClassCastException": "No cast happens. The inherited equals(Object) just compares references."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "getclass-vs-instanceof",
+    "type": "tf",
+    "prompt": "Book.equals tests `getClass() != o.getClass()` and then compares catalog numbers. LoanableBook extends Book and only adds a method. True or false: `new Book(101).equals(new LoanableBook(101))` is true.",
+    "answer": false,
+    "explain_correct": "False. The run-time classes are Book and LoanableBook, so the getClass test fails before the catalog numbers are compared. That keeps equals symmetric, at the cost that a subclass object never substitutes for a Book in equality, even when it adds no state.",
+    "explain_wrong": "The getClass test compares run-time classes exactly. A LoanableBook is a Book for instanceof, but its getClass() is LoanableBook, so equals returns false."
+  },
+  {
+    "id": "q5",
+    "after_section": "hashcode-contract",
+    "type": "numeric",
+    "prompt": "A Book class overrides hashCode to return its catalog number but does not override equals. A program adds `new Book(101)`, `new Book(101)` and `new Book(102)` to an empty HashSet. What is the set's size afterwards?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The two books with catalog number 101 land in the same bucket, and the set then calls equals to compare them. equals is still Object's identity test, and they are different objects, so both are kept. The book with catalog number 102 is a third element.",
+    "explain_wrong": "Equal hash codes only bring two objects into the same bucket; equals decides whether they are duplicates. Without an overridden equals, three distinct objects give three elements."
+  },
+  {
+    "id": "q6",
+    "after_section": "tostring",
+    "type": "mcq",
+    "prompt": "A class Book overrides hashCode to return 255 for every object and does not override toString. What does `System.out.println(new Book())` print?",
+    "choices": [
+      "Book@ff",
+      "Book@255",
+      "Book plus a different hexadecimal number on every run",
+      "An empty line, because Book declares no toString"
+    ],
+    "answer": "Book@ff",
+    "explain_correct": "Object.toString prints the class name, @, and Integer.toHexString(hashCode()). It calls the overridden hashCode, which returns 255, and 255 in hexadecimal is ff.",
+    "explain_wrong": {
+      "Book@255": "The hash code is printed in hexadecimal, and 255 is ff in hexadecimal.",
+      "Book plus a different hexadecimal number on every run": "That happens with the identity hash code. Here hashCode is overridden, and Object.toString calls the overridden method, so the number is the same on every run.",
+      "An empty line, because Book declares no toString": "Book inherits toString from Object, which always returns the class name, @ and the hash code."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "copying",
+    "type": "numeric",
+    "prompt": "A Shelf has a field `int[] fines = {10, 20};` and a public clone() that only returns `(Shelf) super.clone()`. After `Shelf b = a.clone();` the program runs `a.fines[0] = 99;`. What does `System.out.println(b.fines[0]);` print?",
+    "answer": 99,
+    "tolerance": 0,
+    "explain_correct": "Object.clone copies the field fines, which holds a reference, so a and b share one array. The assignment through a changes that array, and b sees 99. A deep clone would assign fines.clone() to the copy's field.",
+    "explain_wrong": "a and b are different Shelf objects, but super.clone() made a shallow copy: both fines fields point to the same array. Only a copy of the array, made with fines.clone() or a copy constructor, would keep 10."
+  }
+]

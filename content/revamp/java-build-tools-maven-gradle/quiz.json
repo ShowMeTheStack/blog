@@ -1,0 +1,144 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pom",
+    "type": "mcq",
+    "prompt": "A project depends on version `2.4-SNAPSHOT` of a library built by another team. What does the `-SNAPSHOT` suffix tell Maven?",
+    "choices": [
+      "The version is work in progress: it can be republished under the same number, so Maven checks the remote repository for a newer copy",
+      "The version is a stable release that will never change once published",
+      "The library is downloaded once and then never checked again",
+      "The library is only used by the tests"
+    ],
+    "answer": "The version is work in progress: it can be republished under the same number, so Maven checks the remote repository for a newer copy",
+    "explain_correct": "Right. A snapshot is a moving target: the other team can publish new builds under the same version, and Maven looks for a newer one (once a day by default). A build that depends on a snapshot can therefore change without any edit to your POM, which is why releases never depend on snapshots.",
+    "explain_wrong": {
+      "The version is a stable release that will never change once published": "That describes a release version such as `2.4`. The `-SNAPSHOT` suffix marks exactly the opposite: a version that may still change.",
+      "The library is downloaded once and then never checked again": "That is how Maven treats releases, which are immutable. Snapshots are checked again, because the same version can be republished.",
+      "The library is only used by the tests": "Which classpaths a library is on is decided by its scope, such as `test`. The version string says nothing about that."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lifecycle",
+    "type": "mcq",
+    "prompt": "A developer runs `mvn package` on a project with unit tests in `src/test/java`. Which statement about the build is true?",
+    "choices": [
+      "The tests run in the test phase, and the jar is built only if they all pass",
+      "Only the package phase runs, so the tests are skipped",
+      "The jar is built first and the tests run against it afterwards",
+      "The tests run only with `mvn test`; `mvn package` compiles the main code and builds the jar"
+    ],
+    "answer": "The tests run in the test phase, and the jar is built only if they all pass",
+    "explain_correct": "Right. Asking for a phase runs every phase before it, in order. `test` comes before `package`, so `surefire:test` runs first and a failing test stops the build before `jar:jar`.",
+    "explain_wrong": {
+      "Only the package phase runs, so the tests are skipped": "A phase never runs alone. `mvn package` runs validate, compile, test-compile, test and the other earlier phases first.",
+      "The jar is built first and the tests run against it afterwards": "Unit tests run in the `test` phase, which comes before `package`. Tests that need the finished jar are integration tests, bound to phases after `package` and run by `mvn verify`.",
+      "The tests run only with `mvn test`; `mvn package` compiles the main code and builds the jar": "`mvn test` stops after the tests, but `mvn package` includes them, because `test` is one of the phases before `package`. Only `-DskipTests` or `-Dmaven.test.skip=true` skip them."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "failing-test",
+    "type": "mcq",
+    "prompt": "Before this run, `target` was emptied with `mvn clean`. After the failing run of `mvn -q package` in this section, which of these does `target` contain?",
+    "choices": [
+      "The compiled main classes and test classes and the Surefire reports, but no jar",
+      "The jar, because the main code compiled without errors",
+      "Nothing, because Maven deletes target when a build fails",
+      "Only the Surefire reports"
+    ],
+    "answer": "The compiled main classes and test classes and the Surefire reports, but no jar",
+    "explain_correct": "Right. The compile and test-compile phases finished, so `target/classes` and `target/test-classes` exist, and Surefire wrote its reports while running the tests. The build stopped in the test phase, so `jar:jar`, bound to `package`, never ran.",
+    "explain_wrong": {
+      "The jar, because the main code compiled without errors": "Compiling is not enough. The jar is built in the package phase, which comes after test, and a failing test stops the build before it.",
+      "Nothing, because Maven deletes target when a build fails": "Maven never deletes `target` on its own; only the clean lifecycle (`mvn clean`) does. Everything the finished phases produced stays there. For the same reason, without `mvn clean` a jar from an earlier successful build would still be sitting in `target`.",
+      "Only the Surefire reports": "The reports are there, but so are the outputs of the phases that ran before the test phase: the main classes and the test classes."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "scopes",
+    "type": "mcq",
+    "prompt": "A program uses only the `java.sql` interfaces and loads the H2 database driver at run time. Which Maven scope fits the H2 dependency best?",
+    "choices": [
+      "runtime",
+      "compile",
+      "provided",
+      "test"
+    ],
+    "answer": "runtime",
+    "explain_correct": "Right. The code never names a class from the H2 jar, so it does not need H2 to compile, but the driver must be present when the program runs. That is exactly runtime scope, and it stops anyone from accidentally writing code against H2's internal classes.",
+    "explain_wrong": {
+      "compile": "It would work, but it puts H2 on the compile classpath too, so code could start depending on H2's own classes. Runtime scope says precisely what is needed.",
+      "provided": "Provided means the environment supplies the library at run time and packaging leaves it out. Nothing supplies a database driver to a plain Java program, so it would be missing when the program runs.",
+      "test": "Test scope puts the library on the test classpath only. The program itself would fail at run time because the driver is not there."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "transitive",
+    "type": "mcq",
+    "prompt": "A Maven project depends on A and on B. A depends on C 2.0. B depends on D, and D depends on C 3.0. Which version of C does Maven put on the classpath?",
+    "choices": [
+      "C 2.0",
+      "C 3.0",
+      "Both versions",
+      "Neither: Maven stops with a conflict error"
+    ],
+    "answer": "C 2.0",
+    "explain_correct": "Right. Maven uses the nearest definition. C 2.0 is 2 steps from the project (project, A, C) and C 3.0 is 3 steps away (project, B, D, C), so 2.0 wins although it is older. Gradle, which picks the highest version, would choose 3.0.",
+    "explain_wrong": {
+      "C 3.0": "That is Gradle's rule, highest version wins. Maven picks the version nearest to the project, which is C 2.0 at depth 2.",
+      "Both versions": "A classpath can hold only one version of a class. With two jars, whichever came first would hide the other, so Maven chooses one version.",
+      "Neither: Maven stops with a conflict error": "Maven resolves the conflict silently by the nearest-wins rule. It only fails if you add a rule for that yourself, for example with the Enforcer plugin."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "runnable-jar",
+    "type": "mcq",
+    "prompt": "`app.jar` has a correct `Main-Class` entry and uses a CSV library. A user runs `java -cp csv.jar -jar app.jar`. What happens?",
+    "choices": [
+      "The program starts, then fails with NoClassDefFoundError when it first uses the CSV library",
+      "The program runs normally, because csv.jar is on the classpath",
+      "The launcher refuses to combine -cp and -jar and prints a usage message",
+      "The program fails at once because the manifest is ignored when -cp is given"
+    ],
+    "answer": "The program starts, then fails with NoClassDefFoundError when it first uses the CSV library",
+    "explain_correct": "Right. With `-jar` the jar is the entire classpath: `-cp` and `CLASSPATH` are ignored. The main class starts, and the first use of a CSV class fails. The fix is a `Class-Path` entry in the manifest or a fat jar that contains the library.",
+    "explain_wrong": {
+      "The program runs normally, because csv.jar is on the classpath": "It is not. When `-jar` is used, the launcher ignores the `-cp` option, so only the classes in `app.jar` (and its manifest's `Class-Path`) are found.",
+      "The launcher refuses to combine -cp and -jar and prints a usage message": "The launcher accepts the command; it simply ignores `-cp`. That is why the mistake is easy to make.",
+      "The program fails at once because the manifest is ignored when -cp is given": "It is the other way round: with `-jar` the manifest is read and `-cp` is ignored. The main class does start."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "gradle",
+    "type": "mcq",
+    "prompt": "In a Gradle build, which configuration plays the role of Maven's provided scope?",
+    "choices": [
+      "compileOnly",
+      "implementation",
+      "runtimeOnly",
+      "testImplementation"
+    ],
+    "answer": "compileOnly",
+    "explain_correct": "Right. `compileOnly` puts the library on the compile classpath and leaves it off the runtime classpath, because the environment supplies it, just as provided scope does in Maven.",
+    "explain_wrong": {
+      "implementation": "`implementation` corresponds to compile scope: the library is needed to compile and to run.",
+      "runtimeOnly": "`runtimeOnly` is the opposite of provided: present at run time, absent when compiling. It matches Maven's runtime scope.",
+      "testImplementation": "`testImplementation` matches test scope: the library is visible only to the tests."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "wrappers",
+    "type": "tf",
+    "prompt": "True or false: to build a project that has a Gradle wrapper, a developer must first install the same Gradle version on the machine.",
+    "answer": false,
+    "explain_correct": "Right, it is false. The wrapper script reads the distribution named in `gradle-wrapper.properties`, downloads that exact version on first use, keeps it in the user's home folder and runs the build with it. Only a JDK is needed.",
+    "explain_wrong": "It is false. Avoiding that step is the whole purpose of the wrapper: `./gradlew` downloads the pinned Gradle version itself the first time it runs, so every developer and the CI server use the same version without installing anything but a JDK."
+  }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "peek",
+    "type": "numeric",
+    "prompt": "With the standard JDK library on Java 25 (OpenJDK), what does `lengthsBefore(List.of(\"a\", \"bb\", \"ccc\"))` return? Recall that it adds the lengths inside `peek` and then calls `count()`.",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Right. The list knows its size and `peek` cannot change the number of elements, so `count()` returns the size without running the pipeline. The lambda in `peek` never runs and the total stays at 0. The specification only permits this shortcut; the JDK takes it.",
+    "explain_wrong": "The sum of the lengths, 1 + 2 + 3 = 6, is what `lengthsAfter` returns. Since Java 9, `count()` may skip the pipeline when the source knows its size, and here it does, so the `peek` never runs and `lengthsBefore` returns 0."
+  },
+  {
+    "id": "q2",
+    "after_section": "peek",
+    "type": "tf",
+    "prompt": "True or false: on Java 8, `lengthsBefore` returned the correct total of the word lengths.",
+    "answer": true,
+    "explain_correct": "True. Java 8's `count()` always traversed the stream, so the `peek` ran for every element. The method broke silently when the code moved to Java 9 or later, which is exactly why work in `peek` is fragile.",
+    "explain_wrong": "It is true. Java 8's `count()` always traversed the stream, so the `peek` ran for every element and the total was right. Only from Java 9 on may `count()` compute the answer from the size of the source and skip the pipeline."
+  },
+  {
+    "id": "q3",
+    "after_section": "measured",
+    "type": "mcq",
+    "prompt": "`p` is a predicate that looks only at its argument. Which pair of pipelines returns the same list for every list of strings?",
+    "choices": [
+      "`sorted().filter(p).toList()` and `filter(p).sorted().toList()`",
+      "`sorted().limit(3).toList()` and `limit(3).sorted().toList()`",
+      "`map(String::strip).distinct().toList()` and `distinct().map(String::strip).toList()`",
+      "`skip(1).sorted().toList()` and `sorted().skip(1).toList()`"
+    ],
+    "answer": "`sorted().filter(p).toList()` and `filter(p).sorted().toList()`",
+    "explain_correct": "Right. A filter decides about each element on its own and keeps the survivors in order, so it gives the same survivors whether the stream is sorted before or after it. That is what makes sorting late safe.",
+    "explain_wrong": {
+      "`sorted().limit(3).toList()` and `limit(3).sorted().toList()`": "`limit` depends on position. Sorting first keeps the three smallest elements, while limiting first keeps the first three elements of the input, which need not be the smallest.",
+      "`map(String::strip).distinct().toList()` and `distinct().map(String::strip).toList()`": "The strings \" a\" and \"a\" are distinct before stripping and equal after it. Removing duplicates after `strip` leaves one \"a\", while removing them before leaves two.",
+      "`skip(1).sorted().toList()` and `sorted().skip(1).toList()`": "`skip(1)` before sorting drops the first element of the input, while after sorting it drops the smallest element. These are different elements in general."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "measured",
+    "type": "numeric",
+    "prompt": "`nestedBefore` runs on 2,000 words that have 20 distinct lengths. How many times is a word's length computed in total, counting both the first pass and the inner filters?",
+    "answer": 42000,
+    "tolerance": 0,
+    "explain_correct": "Right. The first pass computes 2,000 lengths, and each of the 20 inner streams computes 2,000 more, so the total is 2000 + 20 × 2000 = 42000. `groupingBy` would compute only 2,000.",
+    "explain_wrong": "Count both parts. The first pass computes one length per word. Then every distinct length starts a new stream over all the words, so the inner passes cost the number of distinct lengths times the number of words."
+  },
+  {
+    "id": "q5",
+    "after_section": "optional-get",
+    "type": "mcq",
+    "prompt": "`indexesBefore` is called on a `LinkedList` of n words. How does the number of link steps it takes grow with n?",
+    "choices": [
+      "Linearly, like n",
+      "Like n log n",
+      "Quadratically, like n squared",
+      "It stays constant"
+    ],
+    "answer": "Quadratically, like n squared",
+    "explain_correct": "Right. `get(i)` on a linked list walks from the nearer end, so it takes min(i, n − 1 − i) steps, and the whole list costs about n²/4 steps: 249,500 for 1,000 words. Streaming the elements takes one step each.",
+    "explain_wrong": {
+      "Linearly, like n": "That is the cost of `words.stream()`, which uses the list's iterator. Looking each element up by index on a linked list costs a walk per element, and the walks add up to about n²/4 steps.",
+      "Like n log n": "Nothing here halves the work. Each `get(i)` walks min(i, n − 1 − i) links, and those walks add up to about n²/4 steps.",
+      "It stays constant": "Even an array-backed list needs one step per element. A linked list needs a walk for each lookup, about n²/4 steps in total."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "boxing",
+    "type": "numeric",
+    "prompt": "`reduceListBefore` runs on a list of 100 integers. In total, how many elements does `new ArrayList<>(acc)` copy?",
+    "answer": 4950,
+    "tolerance": 0,
+    "explain_correct": "Right. Step i copies the i elements collected so far, so the copies add up to 0 + 1 + ... + 99 = 100 × 99 / 2 = 4950. The cost grows with the square of the input.",
+    "explain_wrong": "The first step copies the empty identity list, the second copies one element, the third copies two, and the last copies all but one. Add these copies up: the sum of the whole numbers below the list size."
+  },
+  {
+    "id": "q7",
+    "after_section": "proving",
+    "type": "mcq",
+    "prompt": "The property that `upperAfter(words)` equals `upperBefore(words)` passes on 1,000 generated lists. Which difference between the two methods can it still miss?",
+    "choices": [
+      "`upperAfter` returns an unmodifiable list",
+      "`upperAfter` drops the words of exactly four letters",
+      "`upperAfter` returns the words in reverse order",
+      "`upperAfter` throws an exception on an empty list"
+    ],
+    "answer": "`upperAfter` returns an unmodifiable list",
+    "explain_correct": "Right. `isEqualTo` compares the elements in order and nothing else. An unmodifiable list and an `ArrayList` with the same elements are equal, so only a caller that tries to add an element notices the difference.",
+    "explain_wrong": {
+      "`upperAfter` drops the words of exactly four letters": "The generator makes words of up to 9 letters, so many lists contain a four-letter word. The two results would then have different elements, and the property would fail.",
+      "`upperAfter` returns the words in reverse order": "List equality depends on order. Any generated list with two or more long words would give results that are not equal, and the property would fail.",
+      "`upperAfter` throws an exception on an empty list": "The generator allows lists of size 0, and jqwik tries such edge cases early. The exception would fail the property at once."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "loop-test",
+    "type": "mcq",
+    "prompt": "According to the loop test, which task is best written as a loop?",
+    "choices": [
+      "Group orders by customer and add up each customer's totals",
+      "Read files with `Files.readString` until one is too large, summing sizes",
+      "Keep the names of the active users, sorted",
+      "Check whether any order is overdue"
+    ],
+    "answer": "Read files with `Files.readString` until one is too large, summing sizes",
+    "explain_correct": "Right. It throws a checked exception (`IOException`), it stops early under a condition, and it carries a running total. Each of these is a reason on its own to prefer a loop.",
+    "explain_wrong": {
+      "Group orders by customer and add up each customer's totals": "This is a transformation of a collection into a result, which a `groupingBy` with a summing downstream collector expresses directly.",
+      "Keep the names of the active users, sorted": "Filter, map and sort with no state and no early exit: a stream fits this task well.",
+      "Check whether any order is overdue": "`anyMatch` answers this question and stops at the first overdue order, so a stream is the clear choice."
+    }
+  }
+]

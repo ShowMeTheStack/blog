@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "withers",
+  "type": "numeric",
+  "prompt": "`raiseStaff` computes the new salary as `salary * (100 + percent) / 100` with `int` arithmetic. What does an employee earning 6130 get from a 5 percent raise?",
+  "answer": 6436,
+  "tolerance": 0,
+  "explain_correct": "Right. The product is 6130 × 105 = 643650, and integer division by 100 gives 6436: the remainder 50, half a unit of salary, is thrown away.",
+  "explain_wrong": "Multiply first: 6130 × 105 = 643650, and 643650 / 100 is 6436 in integer arithmetic, because the remainder is discarded. Dividing first, as in `salary / 100 * 105`, would give 61 × 105 = 6405, which loses the 30 below the hundred before the multiplication."
+ },
+ {
+  "id": "q2",
+  "after_section": "coupled",
+  "type": "tf",
+  "prompt": "For `DateRange`, which rejects a range whose end is before its start, calling `withEnd` before `withStart` is safe for every move of a range.",
+  "answer": false,
+  "explain_correct": "Correct. Setting the end first works when the range moves later, but when it moves earlier the intermediate range keeps the old, later start with the new, earlier end, and the constructor rejects it. Only an operation that changes both ends at once, such as `shiftedBy`, is safe in both directions.",
+  "explain_wrong": "Move May back to March with the end set first: the intermediate range runs from the start of May to the end of March, and the constructor rejects it. No fixed order of single-component withers is safe in both directions; change coupled components together."
+ },
+ {
+  "id": "q3",
+  "after_section": "builders",
+  "type": "mcq",
+  "prompt": "When does `prod.with(b -> b.port(0).tls(false))` detect that port 0 is invalid?",
+  "choices": [
+   "Once, when `build` calls the canonical constructor after both changes",
+   "Immediately, inside the builder's `port` method",
+   "Twice, once after each setter call",
+   "Never, because the builder bypasses the record's constructor"
+  ],
+  "answer": "Once, when `build` calls the canonical constructor after both changes",
+  "explain_correct": "The builder's setters only store values. `with` copies the record into a builder, lets the lambda change it, and calls `build`, which calls the canonical constructor, so the whole record is checked once, after all changes.",
+  "explain_wrong": {
+   "Immediately, inside the builder's `port` method": "The setters of `ServerConfig.Builder` assign a field and return `this`; they check nothing. Half-set state is allowed in a builder because no invariant applies there.",
+   "Twice, once after each setter call": "Nothing is built between the setter calls. The constructor runs only once, in `build`.",
+   "Never, because the builder bypasses the record's constructor": "`build` calls `new ServerConfig(...)`, and every record instance is created by its canonical constructor, so the check cannot be skipped. The demo prints `rejected: port 0`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lenses",
+  "type": "mcq",
+  "prompt": "What does `MANAGER_CITY.set(research, \"Lyon\").staff() == research.staff()` evaluate to?",
+  "choices": [
+   "true",
+   "false",
+   "It does not compile",
+   "It throws an exception"
+  ],
+  "answer": "true",
+  "explain_correct": "The composed setter rebuilds only the department, the manager and the address. The new department gets the old staff list, and `List.copyOf` in its constructor returns a list made by `List.of` or `List.copyOf` unchanged in the JDK (an implementation note, not a guarantee), so both departments share one list object.",
+  "explain_wrong": {
+   "false": "A lens update copies only the records on its path. The staff list is not on the path from the department to the manager's city, so it is passed on as it is, and `List.copyOf` returns a list made by `List.of` or `List.copyOf` unchanged in the JDK (an implementation note, not a guarantee).",
+   "It does not compile": "`set` returns a `Department`, and `staff()` returns a `List<Employee>`; comparing two references with `==` compiles.",
+   "It throws an exception": "\"Lyon\" is not blank, so the `Address` constructor accepts it and every constructor on the path succeeds."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "laws",
+  "type": "mcq",
+  "prompt": "`Address` strips spaces from its components. For non-blank cities, which lens law can `CITY` break?",
+  "choices": [
+   "Set-get: reading back a city that was set may not give the same string",
+   "Get-set: setting the city that was read may change the address",
+   "Set-set: the first of two sets may win",
+   "None: a lens built from an accessor and a wither always obeys all three laws"
+  ],
+  "answer": "Set-get: reading back a city that was set may not give the same string",
+  "explain_correct": "Setting \" Lyon \" and reading back gives \"Lyon\". Set-get holds only for values that are already stripped and not blank; get-set and set-set still hold.",
+  "explain_wrong": {
+   "Get-set: setting the city that was read may change the address": "A city read from an address is already stripped, so setting it again rebuilds an equal address. Get-set holds.",
+   "Set-set: the first of two sets may win": "The second set replaces the city completely, whatever the first one stored, so both sides give the same address. Set-set holds (for cities the record accepts).",
+   "None: a lens built from an accessor and a wither always obeys all three laws": "The wither calls the constructor, which normalizes and validates. Setting \" Lyon \" reads back as \"Lyon\", which breaks set-get."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "derived",
+  "type": "mcq",
+  "prompt": "What is the status of the expression `home with { city = \"Lyon\"; }` in Java 25?",
+  "choices": [
+   "javac rejects it, with or without --enable-preview",
+   "It is a preview feature that compiles with --enable-preview",
+   "It is a final feature of Java 25",
+   "It compiles but throws an exception when it runs"
+  ],
+  "answer": "javac rejects it, with or without --enable-preview",
+  "explain_correct": "JEP 468, Derived Record Creation, is a candidate that no release targets. javac from Java 25 parses `with` as an identifier and reports `';' expected`, with or without preview features enabled.",
+  "explain_wrong": {
+   "It is a preview feature that compiles with --enable-preview": "A candidate JEP is a proposal on the backlog. It becomes a preview feature only when it is targeted to a release, and JEP 468 has not been. Enabling preview features does not change the error.",
+   "It is a final feature of Java 25": "Java 25 has no with expression. Records still need hand-written withers, builders or lenses.",
+   "It compiles but throws an exception when it runs": "The line never gets that far: it is a syntax error, and javac reports three errors for it."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "optics",
+  "type": "mcq",
+  "prompt": "What does `Payment.CARD.modify(new Payment.Cash(), mask)` return?",
+  "choices": [
+   "The `Cash` value it was given, unchanged",
+   "An empty `Optional`",
+   "A `Card` whose number is the masked empty string",
+   "Nothing, because it throws `NoSuchElementException`"
+  ],
+  "answer": "The `Cash` value it was given, unchanged",
+  "explain_correct": "The preview of a `Cash` payment is empty, so `map` does nothing and `orElse(whole)` returns the original payment. The demo prints `Cash[]`.",
+  "explain_wrong": {
+   "An empty `Optional`": "`preview` returns an `Optional`, but `modify` unwraps it with `orElse(whole)` and returns a `Payment`.",
+   "A `Card` whose number is the masked empty string": "`review` is called only when `preview` found a card number. For cash the mask is never applied.",
+   "Nothing, because it throws `NoSuchElementException`": "`modify` never calls `get` on the `Optional`; `orElse` supplies the fallback, so nothing is thrown."
+  }
+ }
+]

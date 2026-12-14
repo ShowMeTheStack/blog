@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "counting",
+  "type": "numeric",
+  "prompt": "Ignoring `null`, how many values does `record R(boolean a, Optional<Boolean> b)` have?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "`Optional<Boolean>` is empty, or holds `true` or `false`, so it has 1 + 2 = 3 values. A record multiplies the counts of its components: 2 × 3 = 6.",
+  "explain_wrong": "An optional value is a sum: the empty case plus the values it can hold, 1 + 2 = 3 for `Optional<Boolean>`. Forgetting the empty case gives 2 × 2 = 4, and adding instead of multiplying gives 2 + 3 = 5. A record has one value per combination, 2 × 3 = 6."
+ },
+ {
+  "id": "q2",
+  "after_section": "dop",
+  "type": "mcq",
+  "prompt": "With `MAX_ATTEMPTS` equal to 3, what does `next(new Connecting(3), new Fault(\"timeout\"))` return?",
+  "choices": [
+   "`Failed[error=timeout]`",
+   "`Connecting[attempt=4]`",
+   "`Connecting[attempt=3]`, unchanged",
+   "Nothing: it throws `MatchException`"
+  ],
+  "answer": "`Failed[error=timeout]`",
+  "explain_correct": "The guarded case needs `n < MAX_ATTEMPTS`, and 3 is not less than 3, so the guard fails. The next case, `Step(Connecting _, Fault(var message))`, matches and builds `new Failed(message)`.",
+  "explain_wrong": {
+   "`Connecting[attempt=4]`": "That would need the guarded case, whose guard `n < MAX_ATTEMPTS` is false for n = 3. Cases are tried from top to bottom, and the next one moves the connection to `Failed`.",
+   "`Connecting[attempt=3]`, unchanged": "The catch-all last case is reached only when no earlier case matches. A `Connecting` with a `Fault` always matches one of the two fault cases first.",
+   "Nothing: it throws `MatchException`": "The switch is exhaustive because its last case matches every pair, and a fault while connecting is handled by an earlier case anyway. Nothing is left unmatched."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "shapes",
+  "type": "mcq",
+  "prompt": "A caller builds a circle with radius `Double.NaN`. Which radius check rejects it?",
+  "choices": [
+   "`if (!(d > 0)) throw ...` only",
+   "`if (d <= 0) throw ...` only",
+   "Both checks",
+   "Neither check"
+  ],
+  "answer": "`if (!(d > 0)) throw ...` only",
+  "explain_correct": "Every comparison with `NaN` is false. `d > 0` is false, so `!(d > 0)` is true and the check throws; `d <= 0` is also false, so the second form lets `NaN` through.",
+  "explain_wrong": {
+   "`if (d <= 0) throw ...` only": "`NaN <= 0` is false, so this form does not throw. It is the natural-looking check that lets `NaN` slip in.",
+   "Both checks": "Only one of them throws. `NaN <= 0` is false, so the `d <= 0` form accepts `NaN`.",
+   "Neither check": "`NaN > 0` is false, so its negation is true and `!(d > 0)` rejects `NaN` together with zero and negative numbers."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "json",
+  "type": "mcq",
+  "prompt": "A seventh alternative, `JsonRaw`, is added to the sealed interface `Json`. Which method still compiles without any change?",
+  "choices": [
+   "`JsonQuery.child`, whose switch ends with `default`",
+   "`JsonPrinter.print`, whose switch lists the six cases",
+   "Both of them",
+   "Neither of them"
+  ],
+  "answer": "`JsonQuery.child`, whose switch ends with `default`",
+  "explain_correct": "`child` is exhaustive because of its `default`, so it compiles and silently treats `JsonRaw` as a leaf. `print` is exhaustive only by listing the cases, so the compiler rejects it until a `JsonRaw` case is added.",
+  "explain_wrong": {
+   "`JsonPrinter.print`, whose switch lists the six cases": "A switch expression that lists the cases of a sealed type stops compiling when a case is added: \"the switch expression does not cover all possible input values\".",
+   "Both of them": "Only the switch with a `default` still compiles. The printer's switch no longer covers every permitted subtype.",
+   "Neither of them": "The `default` in `child` covers every type it does not name, including the new one, so `child` compiles unchanged. That is exactly the danger of a `default`."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "order",
+  "type": "mcq",
+  "prompt": "Which two mechanisms stop code from cancelling a `Shipped` order?",
+  "choices": [
+   "`cancel` is declared only in `Cancellable`, and the `from` component of `Cancelled` has the type `Cancellable`",
+   "A run-time check inside `cancel`, and an exception from the constructor of `Cancelled`",
+   "A status field that `cancel` checks, and the exhaustive switch in `describe`",
+   "`Shipped` is a final class, and the constructor of `Cancelled` is private"
+  ],
+  "answer": "`cancel` is declared only in `Cancellable`, and the `from` component of `Cancelled` has the type `Cancellable`",
+  "explain_correct": "`Shipped` does not implement `Cancellable`, so `shipped.cancel(...)` fails with \"cannot find symbol\", and `new Cancelled(shipped, ...)` fails with \"Shipped cannot be converted to Cancellable\". Both are compile-time checks.",
+  "explain_wrong": {
+   "A run-time check inside `cancel`, and an exception from the constructor of `Cancelled`": "Neither method checks anything at run time. The mistakes are caught earlier, by the types, before the program runs.",
+   "A status field that `cancel` checks, and the exhaustive switch in `describe`": "The order types have no status field at all; the state is the type. `describe` reads orders and plays no part in creating them.",
+   "`Shipped` is a final class, and the constructor of `Cancelled` is private": "Records are implicitly final, but that is not what stops the call, and the canonical constructor of `Cancelled` is public. The component type `Cancellable` is what rejects a `Shipped`."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "expression-problem",
+  "type": "mcq",
+  "prompt": "A sealed `Message` type has five records for a network protocol that rarely changes, and the team adds a new operation on messages every few weeks. Which design keeps each of those changes in one place?",
+  "choices": [
+   "Functions outside the records, each an exhaustive `switch` over `Message`",
+   "One abstract method per operation in `Message`, implemented by every record",
+   "An open interface instead of a sealed one",
+   "A `default` branch in every operation's switch"
+  ],
+  "answer": "Functions outside the records, each an exhaustive `switch` over `Message`",
+  "explain_correct": "When the alternatives are stable and the operations grow, functions are organised by column: a new operation is one new function with all its cases, and nothing else changes.",
+  "explain_wrong": {
+   "One abstract method per operation in `Message`, implemented by every record": "Methods organise code by row. Each new operation would then touch all five records, which is the hard direction of the expression problem.",
+   "An open interface instead of a sealed one": "Opening the interface helps when outsiders add alternatives. Here the alternatives are fixed, and opening it would only cost the compiler's exhaustiveness check.",
+   "A `default` branch in every operation's switch": "A `default` saves nothing when operations are added, and it hides the cases that a future record would need. Listing the cases keeps the compiler's to-do list."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "recursive",
+  "type": "numeric",
+  "prompt": "The search tree is built from 50, 30, 70, 20, 40, 60 and 80, as in the chapter. How many new `Node` objects does `insert(tree, 65)` create?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "65 goes right of 50, left of 70 and right of 60. The three nodes on that path are copied and one node holds 65, so 3 + 1 = 4 nodes are new; the new node's two children are the existing `Leaf`.",
+  "explain_wrong": "Only the path from the root to the insertion point is rebuilt: 50, 70 and 60, plus one new node for 65. The subtree under 30 and the node holding 80 are shared, and `new Node(tree, x, tree)` reuses the leaf it was given."
+ },
+ {
+  "id": "q8",
+  "after_section": "algebra",
+  "type": "numeric",
+  "prompt": "Ignoring `null`, exceptions and side effects, how many different functions are there from `boolean` to an enum with three constants?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "A function chooses one of 3 results for each of the 2 arguments, so there are 3² = 9 functions, |B|^|A| with |A| = 2 and |B| = 3.",
+  "explain_wrong": "The exponent is the size of the argument type: one choice per argument. With 2 arguments and 3 possible results there are 3 × 3 = 9 functions. 2³ = 8 counts functions from the enum to `boolean`, and 2 × 3 = 6 counts pairs."
+ }
+]

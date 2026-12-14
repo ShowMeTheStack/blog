@@ -1,0 +1,115 @@
+[
+ {
+  "id": "q1",
+  "after_section": "method",
+  "type": "tf",
+  "prompt": "A characterization test asserts that the legacy code computes the right answer.",
+  "answer": false,
+  "explain_correct": "Right. A characterization test records what the legacy code does now, right or wrong. Its job is to detect any change during the refactoring; fixing a bug is a separate, deliberate change made before or after.",
+  "explain_wrong": "A characterization test makes no claim about correctness. It records what the legacy code does now, right or wrong, so that every refactoring step can be checked against that behaviour. If the legacy code has a bug, the test pins the bug too, and fixing it is a separate, deliberate change."
+ },
+ {
+  "id": "q2",
+  "after_section": "loops",
+  "type": "tf",
+  "prompt": "If the modern SKU method dropped the TreeMap::new factory and returned a HashMap, the property in this chapter would fail.",
+  "answer": false,
+  "explain_correct": "Right. isEqualTo uses Map.equals, which compares entries only, so a HashMap and a TreeMap with the same entries are equal. The lost ordering goes unnoticed unless the test also compares the order of the keys.",
+  "explain_wrong": "The property would still pass. Map.equals compares entries and ignores the map's class and iteration order, so a HashMap with the same totals equals the TreeMap. To protect the sorted order, the test has to compare the lists of keys as well."
+ },
+ {
+  "id": "q3",
+  "after_section": "nulls",
+  "type": "mcq",
+  "prompt": "Customer.address() is changed to return Optional<Address> instead of a nullable Address. Which call should replace .map(Customer::address) in the chain?",
+  "choices": [
+   "flatMap(Customer::address)",
+   "map(Customer::address), unchanged",
+   "filter(c -> c.address() != null)",
+   "or(Customer::address)"
+  ],
+  "answer": "flatMap(Customer::address)",
+  "explain_correct": "Right. map would wrap the returned Optional in another Optional, giving Optional<Optional<Address>>. flatMap uses the function's Optional as the result, so the chain keeps its shape.",
+  "explain_wrong": {
+   "map(Customer::address), unchanged": "With an Optional-returning getter, map produces Optional<Optional<Address>>, and the next map(Address::city) no longer type-checks. flatMap unwraps one level.",
+   "filter(c -> c.address() != null)": "filter keeps or drops the customer but does not move from customer to address, and an Optional address is never null anyway. The step that follows a getter returning Optional is flatMap.",
+   "or(Customer::address)": "or supplies an alternative Optional when this one is empty; it does not transform a present value. The step that follows a getter returning Optional is flatMap."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ladder",
+  "type": "mcq",
+  "prompt": "A fourth record, Triangle, is added to the permits clause of Shape, and the project is rebuilt. What happens to modern(Shape s)?",
+  "choices": [
+   "It no longer compiles: the switch is not exhaustive",
+   "It compiles and throws MatchException for a Triangle",
+   "It compiles and throws IllegalArgumentException for a Triangle",
+   "It compiles and returns 0.0 for a Triangle"
+  ],
+  "answer": "It no longer compiles: the switch is not exhaustive",
+  "explain_correct": "Right. A switch expression over a sealed type must cover every permitted subtype. With Triangle permitted and no case for it, the compiler rejects the switch and points at it, which is the guarantee that replaced the legacy throw.",
+  "explain_wrong": {
+   "It compiles and throws MatchException for a Triangle": "MatchException appears only when the switch was compiled against the old hierarchy and is not recompiled, so a Triangle arrives at run time. Rebuilding the project recompiles the switch, and the compiler then reports the missing case.",
+   "It compiles and throws IllegalArgumentException for a Triangle": "That was the legacy ladder's fallback. The pattern switch has no default branch, and over a sealed type the compiler demands a case for every permitted subtype, so the method stops compiling.",
+   "It compiles and returns 0.0 for a Triangle": "Nothing in the switch produces 0.0, and a switch expression must cover every permitted subtype of a sealed type. With Triangle uncovered, the method stops compiling."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "validation",
+  "type": "numeric",
+  "prompt": "A sign-up form has the name \"Ada\", the email \"ab\" and the age \"-3\". How many errors does the modern check report?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Right. The name is valid. The email has no @, which is one error. The age \"-3\" is a number, so the dependent check runs and finds it under 18, which is the second error. The legacy check would report only the email.",
+  "explain_wrong": "Check each field on its own, since map3 keeps the errors of all three. The name \"Ada\" is valid. The email \"ab\" has no @: one error. The age \"-3\" parses as a number, so flatMap runs the next check, and -3 is under 18: a second error. That makes two."
+ },
+ {
+  "id": "q6",
+  "after_section": "callbacks",
+  "type": "mcq",
+  "prompt": "In step 2, thenCombine runs findOrders and findDiscount concurrently, where the legacy code ran them one after the other. Why does the characterization test still pass?",
+  "choices": [
+   "The two calls are independent reads: neither needs the other's result or sees the other's effects",
+   "thenCombine runs its two futures one after the other, in the order written",
+   "CompletableFuture runs every stage on a single thread",
+   "The test compares only the successful summaries"
+  ],
+  "answer": "The two calls are independent reads: neither needs the other's result or sees the other's effects",
+  "explain_correct": "Right. Running two calls concurrently instead of in sequence is safe only when neither depends on the other's result and neither has a side effect the other could observe. Two reads of fake services that are pure functions of the user meet both conditions.",
+  "explain_wrong": {
+   "thenCombine runs its two futures one after the other, in the order written": "Both futures exist, and their calls have started, before thenCombine is called; it only waits for both and combines the results. The order of the two calls is not fixed, which is exactly why they must be independent.",
+   "CompletableFuture runs every stage on a single thread": "The callback client runs each call on its executor, so the two calls can run on different threads at the same time. The test passes because the calls are independent reads.",
+   "The test compares only the successful summaries": "It compares the three styles for every id from -2 to 60, including the ids that fail. It passes because the two concurrent calls are independent reads."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "context",
+  "type": "mcq",
+  "prompt": "The draft handle binds the user with ScopedValue.where(USER, user).call(...) even when user is null. What does a request with a null user to the path / produce?",
+  "choices": [
+   "null GET /; system cache /",
+   "anonymous GET /; system cache /",
+   "A NullPointerException from where",
+   "anonymous GET /; anonymous cache /"
+  ],
+  "answer": "null GET /; system cache /",
+  "explain_correct": "Right. ScopedValue.where accepts null, so USER is bound to null, and orElse(\"anonymous\") returns the bound null. The legacy ThreadLocal could not tell null from unset and printed anonymous, which is why the modern handle leaves USER unbound for a null user.",
+  "explain_wrong": {
+   "anonymous GET /; system cache /": "That is what the legacy code and the final modern handle produce. The draft binds null, and orElse returns a bound value even when it is null, so the first audit line starts with null.",
+   "A NullPointerException from where": "ScopedValue.where accepts a null value. The binding succeeds, and orElse then returns the bound null, so the line starts with null.",
+   "anonymous GET /; anonymous cache /": "The cache step always runs with USER rebound to \"system\", so the second part says system in every version. The first part is null in the draft, because the null binding is returned by orElse."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "windows",
+  "type": "tf",
+  "prompt": "The draft without the filter and the legacy index loop also disagree on an empty list of readings.",
+  "answer": false,
+  "explain_correct": "Right. windowSliding yields no window for an empty stream, and the index loop does not run, so both return an empty list. Only lists of one or two readings show the difference.",
+  "explain_wrong": "For an empty list both return an empty list: the loop body never runs, and windowSliding yields no window for an empty stream. The difference appears only for one or two readings, where windowSliding yields one short window and the loop yields nothing."
+ }
+]

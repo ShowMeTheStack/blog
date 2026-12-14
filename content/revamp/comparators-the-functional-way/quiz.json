@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "keys",
+    "type": "mcq",
+    "prompt": "In what order does `comparing(Person::city).thenComparing(Person::last)` put the five people? (First names are shown.)",
+    "choices": [
+      "Edward, Barbara, Ada, Alan, Grace",
+      "Barbara, Edward, Alan, Ada, Grace",
+      "Barbara, Edward, Ada, Alan, Grace",
+      "Grace, Ada, Alan, Edward, Barbara"
+    ],
+    "answer": "Edward, Barbara, Ada, Alan, Grace",
+    "explain_correct": "The city decides first: Boston, London, New York. Inside Boston, Hopper comes before Liskov, so Edward precedes Barbara; inside London, Lovelace comes before Turing, so Ada precedes Alan. Grace is alone in New York.",
+    "explain_wrong": {
+      "Barbara, Edward, Alan, Ada, Grace": "This is the order of byCityThenOldest, which breaks ties by age with the oldest first. Here the tie-breaker is the last name.",
+      "Barbara, Edward, Ada, Alan, Grace": "The cities are right, but inside Boston the tie is broken by last name, and Hopper (Edward) comes before Liskov (Barbara).",
+      "Grace, Ada, Alan, Edward, Barbara": "That is the input order. thenComparing only breaks ties of the first key; the city still sorts the list."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "reversed",
+    "type": "mcq",
+    "prompt": "In what order does `comparing(Person::city).reversed().thenComparingInt(Person::age)` put the five people?",
+    "choices": [
+      "Grace, Ada, Alan, Edward, Barbara",
+      "Grace, Alan, Ada, Barbara, Edward",
+      "Edward, Barbara, Ada, Alan, Grace",
+      "Barbara, Edward, Alan, Ada, Grace"
+    ],
+    "answer": "Grace, Ada, Alan, Edward, Barbara",
+    "explain_correct": "reversed() applies only to what comes before it, the city comparator, so the cities run New York, London, Boston. The age key is added after the reversal and is ascending: Ada (36) before Alan (41), Edward (40) before Barbara (86).",
+    "explain_wrong": {
+      "Grace, Alan, Ada, Barbara, Edward": "This reverses the ages as well. The age key is chained after reversed(), so it is not affected by it.",
+      "Edward, Barbara, Ada, Alan, Grace": "The cities are ascending here, but reversed() turns the city order around: New York comes first.",
+      "Barbara, Edward, Alan, Ada, Grace": "This is cities ascending with ages descending, the exact opposite of the comparator."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "inference",
+    "type": "mcq",
+    "prompt": "`Comparator<Person> c = comparing(p -> p.last());` compiles, but adding `.thenComparing(p -> p.first())` makes it fail. Why?",
+    "choices": [
+      "As the receiver of thenComparing, the comparing call gets no target type, so p is inferred as Object",
+      "thenComparing does not accept lambdas, only method references",
+      "The lambda p -> p.first() is ambiguous between the Comparator and Function overloads",
+      "A comparator chain may only be assigned to a variable declared with var"
+    ],
+    "answer": "As the receiver of thenComparing, the comparing call gets no target type, so p is inferred as Object",
+    "explain_correct": "Java infers the type arguments of a receiver from its own arguments only. An implicitly typed lambda gives no information, so T becomes Object and p.last() does not exist. A method reference, a typed lambda parameter or a type witness fixes it.",
+    "explain_wrong": {
+      "thenComparing does not accept lambdas, only method references": "thenComparing accepts lambdas. Once the receiver has the type Comparator<Person>, its lambda parameter is inferred as Person. The failure is in the first call.",
+      "The lambda p -> p.first() is ambiguous between the Comparator and Function overloads": "The overloads differ in arity: a Comparator takes two arguments and a Function one, so a one-parameter lambda picks the Function overload.",
+      "A comparator chain may only be assigned to a variable declared with var": "There is no such rule; the fixed chain assigns to Comparator<Person> without trouble."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "nulls",
+    "type": "tf",
+    "prompt": "Sorting the five people with `comparing(Person::nickname)` alone, without nullsFirst or nullsLast, throws a NullPointerException.",
+    "answer": true,
+    "explain_correct": "Ada and Edward have null nicknames. A sort must compare every element at least once, and comparing a null key calls compareTo on null, or passes null to compareTo, which throws.",
+    "explain_wrong": "Two of the nicknames are null, and the plain comparing comparator calls compareTo on the keys without any null handling, so the sort throws a NullPointerException."
+  },
+  {
+    "id": "q5",
+    "after_section": "stable",
+    "type": "mcq",
+    "prompt": "Which of these sorts is NOT guaranteed to keep equal elements in their input order?",
+    "choices": [
+      "list.sort(c) on an ArrayList",
+      "Collections.sort(list, c)",
+      "Arrays.sort(people, c) on an array of Person",
+      "set.stream().sorted(c) on a HashSet"
+    ],
+    "answer": "set.stream().sorted(c) on a HashSet",
+    "explain_correct": "Stream.sorted is stable only for ordered streams. The stream of a HashSet is unordered, and there is no input order to keep in the first place.",
+    "explain_wrong": {
+      "list.sort(c) on an ArrayList": "List.sort is documented as stable; it must not reorder equal elements.",
+      "Collections.sort(list, c)": "Collections.sort is guaranteed to be stable; it delegates to List.sort.",
+      "Arrays.sort(people, c) on an array of Person": "Arrays.sort for arrays of objects is a stable merge sort (TimSort). Only the primitive versions are unstable, and there it does not matter."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "subtraction",
+    "type": "numeric",
+    "prompt": "With the comparator `(a, b) -> a - b` on Integer values, what does `compare(Integer.MAX_VALUE, -2)` return?",
+    "answer": -2147483647,
+    "tolerance": 0,
+    "explain_correct": "The true difference is 2147483647 + 2 = 2147483649, which is larger than the largest int. It wraps around by 4294967296 to -2147483647, a negative number, so the comparator claims that MAX_VALUE comes before -2.",
+    "explain_wrong": "Compute 2147483647 - (-2) = 2147483649, then subtract 4294967296, because the result does not fit in an int: the comparator returns -2147483647."
+  },
+  {
+    "id": "q7",
+    "after_section": "equals",
+    "type": "numeric",
+    "prompt": "A TreeSet is built with `Comparator.comparingInt(String::length)`, and the words ant, bee, wasp, moth and fly are added in that order. How many elements does the set hold?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The set treats words of equal length as the same element. The lengths are 3, 3, 4, 4 and 3, so only the first word of each length stays: ant and wasp.",
+    "explain_wrong": "A TreeSet uses the comparator instead of equals. Words with the same length compare as 0, so bee and fly are dropped as duplicates of ant, and moth as a duplicate of wasp, leaving 2 elements."
+  },
+  {
+    "id": "q8",
+    "after_section": "sort-spec",
+    "type": "mcq",
+    "prompt": "Why does `parse(\"\")` leave the people in their input order?",
+    "choices": [
+      "reduce returns its identity (a, b) -> 0, every pair ties, and the stable sort keeps the input order",
+      "parse returns null for an empty specification, and sorted(null) does not sort",
+      "split on an empty string returns an empty array, so sorted is never called",
+      "Stream.sorted keeps the input order whenever its comparator is a lambda"
+    ],
+    "answer": "reduce returns its identity (a, b) -> 0, every pair ties, and the stable sort keeps the input order",
+    "explain_correct": "After filtering, the stream of keys is empty, so reduce returns the identity. Under that comparator all elements are equal, and a stable sort does not reorder equal elements.",
+    "explain_wrong": {
+      "parse returns null for an empty specification, and sorted(null) does not sort": "reduce with an identity never returns null: for an empty stream it returns the identity itself.",
+      "split on an empty string returns an empty array, so sorted is never called": "Splitting an empty string gives an array with one empty string, which the filter removes. sorted is still called, with the identity comparator.",
+      "Stream.sorted keeps the input order whenever its comparator is a lambda": "A lambda comparator sorts like any other. The input order survives here only because every pair ties."
+    }
+  }
+]

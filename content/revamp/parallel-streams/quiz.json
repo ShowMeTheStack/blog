@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "how-parallel",
+  "type": "tf",
+  "prompt": "A parallel stream started from `main` runs all of its pieces on worker threads of the common pool, while `main` waits for the result.",
+  "answer": false,
+  "explain_correct": "Right, the statement is false. The calling thread joins in and runs pieces of its own, which is why the thread names collected in the chapter include `main` next to the common-pool workers. This is also why the common pool has one thread fewer than there are processors.",
+  "explain_wrong": "The caller does not sit idle. While the pool's workers run some pieces, `main` runs others, so the set of thread names in the chapter's program contains `main` as well as the common-pool workers."
+ },
+ {
+  "id": "q2",
+  "after_section": "nq-model",
+  "type": "numeric",
+  "prompt": "In the model $T_{\\text{par}} = c + NQ/P$, take a fixed cost $c = 30$ µs and $P = 4$ threads. At what sequential time $NQ$, in microseconds, does the parallel run break even with the sequential one?",
+  "answer": 40,
+  "tolerance": 0.5,
+  "explain_correct": "Break-even means $NQ = c + NQ/P$, so $NQ(1 - 1/P) = c$ and $NQ = cP/(P-1) = 30 \\cdot 4/3 = 40$ µs. Below that, the fixed cost outweighs what the extra threads save.",
+  "explain_wrong": "Set the two times equal: $NQ = 30 + NQ/4$. Then $\\tfrac{3}{4} NQ = 30$, so $NQ = 40$ µs. A common slip is to stop at $c = 30$, forgetting that the parallel run still does a quarter of the work itself."
+ },
+ {
+  "id": "q3",
+  "after_section": "sources",
+  "type": "mcq",
+  "prompt": "The same CPU-heavy pipeline runs over a million elements from four sources. For which source is `parallel()` least likely to help?",
+  "choices": [
+   "`Stream.iterate(0, x -> x + 1).limit(1_000_000)`",
+   "an `ArrayList<Integer>` of the same numbers",
+   "`IntStream.range(0, 1_000_000)`",
+   "an `int[]` passed to `Arrays.stream`"
+  ],
+  "answer": "`Stream.iterate(0, x -> x + 1).limit(1_000_000)`",
+  "explain_correct": "Each element of `Stream.iterate` is computed from the previous one, so the stream cannot be cut in the middle. The JDK computes a prefix and copies it into an array to create a piece, and that copying costs about as much as the work it shares. The ordered `limit` adds a cost of its own. In the measurement in the chapter the parallel version was slower.",
+  "explain_wrong": {
+   "an `ArrayList<Integer>` of the same numbers": "An `ArrayList` is backed by an array, so its halves are index ranges found in constant time. It was about 4 times faster in parallel in the chapter's measurement.",
+   "`IntStream.range(0, 1_000_000)`": "A range splits perfectly: the middle of the range is computed, and every piece knows its exact size.",
+   "an `int[]` passed to `Arrays.stream`": "An array splits by index arithmetic in constant time, the best case of all."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ordering",
+  "type": "mcq",
+  "prompt": "Why can `limit(10)` be slower on an ordered parallel stream than on a sequential one?",
+  "choices": [
+   "It must return the first ten elements in encounter order, so it buffers results from pieces all over the source and discards most of that work",
+   "`limit` switches the whole pipeline back to sequential mode",
+   "A parallel stream cannot short-circuit, so it always processes every element",
+   "`limit` copies the entire source into an array before it starts"
+  ],
+  "answer": "It must return the first ten elements in encounter order, so it buffers results from pieces all over the source and discards most of that work",
+  "explain_correct": "A sequential stream stops after ten elements. In parallel, threads start on pieces everywhere, and the stream must still deliver exactly the first ten in encounter order, so it tracks the position of each piece and throws away what lies beyond the first ten. After `unordered()` any ten elements will do and the cost goes away.",
+  "explain_wrong": {
+   "`limit` switches the whole pipeline back to sequential mode": "The pipeline stays parallel. The cost comes from coordinating the pieces so that the first ten elements in encounter order are the ones returned.",
+   "A parallel stream cannot short-circuit, so it always processes every element": "Parallel streams do short-circuit: `findAny` and an unordered `limit` stop early. The problem is the ordered version's promise.",
+   "`limit` copies the entire source into an array before it starts": "No. Sources such as `Stream.iterate` copy batches of elements into arrays when they split, but `limit` itself buffers only what the pieces produce."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "shared-state",
+  "type": "numeric",
+  "prompt": "`IntStream.rangeClosed(1, 4).parallel().reduce(10, Integer::sum)` is split into four pieces of one element each. What does it return?",
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "Every piece starts from the identity argument, so each adds its own 10: $(10+1) + (10+2) + (10+3) + (10+4) = 50$. Sequentially the result would be $10 + 1 + 2 + 3 + 4 = 20$. The argument must be a true identity, 0 for a sum, for the two to agree.",
+  "explain_wrong": "The sequential answer is 20, but a parallel reduction starts every piece from the value passed as the identity. With four pieces, 10 is added four times: $4 \\cdot 10 + (1 + 2 + 3 + 4) = 50$."
+ },
+ {
+  "id": "q6",
+  "after_section": "mandelbrot",
+  "type": "numeric",
+  "prompt": "An image is split into four equal bands of rows that need 10, 40, 30 and 20 million iterations. If each of four threads renders one band, what is the largest possible speed-up over one thread?",
+  "answer": 2.5,
+  "tolerance": 0.01,
+  "explain_correct": "The run lasts as long as the most expensive band, 40 million iterations, while one thread does all 100 million. The speed-up is at most $100/40 = 2.5$, and more threads would not change that. Many small pieces with work stealing avoid this limit.",
+  "explain_wrong": "Four threads do not give a speed-up of 4 here. The total is $10 + 40 + 30 + 20 = 100$ million iterations, and the slowest band takes 40 million, so the best speed-up is $100/40 = 2.5$."
+ },
+ {
+  "id": "q7",
+  "after_section": "tuning",
+  "type": "mcq",
+  "prompt": "A web application calls `System.setProperty` in its startup code to set the common pool's parallelism, and the pool keeps its default size. Which explanation fits?",
+  "choices": [
+   "Some code had already used the common pool, which reads the property once, when the pool is created",
+   "The property is ignored unless its value is a power of two",
+   "System properties can only be set with `-D`, never from code",
+   "The property affects only `CompletableFuture`, never parallel streams"
+  ],
+  "answer": "Some code had already used the common pool, which reads the property once, when the pool is created",
+  "explain_correct": "The common pool reads its four properties when it is created. In an application with many libraries, something has usually touched `ForkJoinPool` before the startup code runs, so the property is too late. The fix is a `-D` option on the command line; another possible cause is an invalid value, which the pool silently replaces with its default.",
+  "explain_wrong": {
+   "The property is ignored unless its value is a power of two": "Any positive value works; the chapter's program sets 3.",
+   "System properties can only be set with `-D`, never from code": "Code can set them, as the chapter's program does on its first line. It only works if nothing has created the common pool yet.",
+   "The property affects only `CompletableFuture`, never parallel streams": "Both use the same common pool, so the property affects both."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "arrays",
+  "type": "mcq",
+  "prompt": "Which operator gives `Arrays.parallelPrefix` the same result as a sequential left-to-right loop for every input?",
+  "choices": [
+   "`Math::max`",
+   "`(a, b) -> a - b`",
+   "`(a, b) -> (a + b) / 2`",
+   "`(a, b) -> 2 * a + b`"
+  ],
+  "answer": "`Math::max`",
+  "explain_correct": "`max` is associative: $\\max(\\max(a, b), c) = \\max(a, \\max(b, c))$. `parallelPrefix` groups the operations differently from a loop, combining segment totals, and only an associative operator makes the grouping irrelevant.",
+  "explain_wrong": {
+   "`(a, b) -> a - b`": "Subtraction is not associative: $(10 - 5) - 2 = 3$ but $10 - (5 - 2) = 7$. The parallel scan regroups the operations, so its result differs without any error.",
+   "`(a, b) -> (a + b) / 2`": "Averaging two values is not associative: averaging 0 with 4 and then with 8 gives 5, while averaging 0 with the average of 4 and 8 gives 3.",
+   "`(a, b) -> 2 * a + b`": "This is not associative: grouping the first two gives $4a + 2b + c$, grouping the last two gives $2a + 2b + c$."
+  }
+ }
+]

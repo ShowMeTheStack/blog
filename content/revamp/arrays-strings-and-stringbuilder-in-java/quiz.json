@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q1",
+    "after_section": "arrays-class",
+    "type": "numeric",
+    "prompt": "What does `Arrays.binarySearch(new int[] {1, 3, 5, 7}, 4)` return?",
+    "answer": -3,
+    "tolerance": 0,
+    "explain_correct": "The value 4 is not in the array. It would go between 3 and 5, at index 2, so the insertion point is 2 and the method returns `-(2) - 1`, which is -3.",
+    "explain_wrong": "A key that is absent gives `-(insertion point) - 1`. The insertion point is the index the key would take in the sorted array: 4 belongs before 5, at index 2, so the result is -3. The -1 keeps the result negative even for an insertion point of 0."
+  },
+  {
+    "id": "q2",
+    "after_section": "pool",
+    "type": "mcq",
+    "prompt": "After `String s = \"ab\"; String t = \"a\";`, which expression is `true`?",
+    "choices": [
+      "`s == t + \"b\"`",
+      "`s == \"a\" + \"b\"`",
+      "`s == new String(\"ab\")`",
+      "`new String(\"ab\") == new String(\"ab\").intern()`"
+    ],
+    "answer": "`s == \"a\" + \"b\"`",
+    "explain_correct": "\"a\" + \"b\" is a compile-time constant expression. The compiler folds it into the literal \"ab\", which is the pooled object that s already refers to.",
+    "explain_wrong": {
+      "`s == t + \"b\"`": "t is an ordinary variable, so t + \"b\" is computed at run time and creates a new String object. Its text equals s, but == compares references. Declaring t as final would make the expression a constant.",
+      "`s == new String(\"ab\")`": "new always creates a new object, distinct from the pooled literal. s.equals(new String(\"ab\")) is true; == is not.",
+      "`new String(\"ab\") == new String(\"ab\").intern()`": "intern() returns the pooled \"ab\", the object s refers to. The new object on the left stays outside the pool, so the two references differ."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "comparing",
+    "type": "numeric",
+    "prompt": "What does `\"Dune\".compareTo(\"Dusk\")` return? (The character code of `n` is 110 and that of `s` is 115.)",
+    "answer": -5,
+    "tolerance": 0,
+    "explain_correct": "The strings agree on D and u and first differ at index 2, where n meets s. The result is the difference of those characters, 110 - 115 = -5.",
+    "explain_wrong": "compareTo returns the difference of the first pair of characters that differ, here n minus s at index 2, which is 110 - 115 = -5. The difference of the lengths is used only when one string is a prefix of the other, and these have the same length."
+  },
+  {
+    "id": "q4",
+    "after_section": "split",
+    "type": "numeric",
+    "prompt": "What is `\"a,,b,,\".split(\",\").length`?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The pieces are a, an empty string, b, and two more empty strings at the end. split without a limit drops trailing empty strings, so the result is [a, , b], three elements.",
+    "explain_wrong": "Count the pieces between the commas: a, empty, b, empty, empty. The empty piece in the middle stays, but the trailing empty pieces are removed, leaving 3. With `split(\",\", -1)` all 5 pieces would be kept."
+  },
+  {
+    "id": "q5",
+    "after_section": "stringbuilder",
+    "type": "mcq",
+    "prompt": "What is the text of the builder `new StringBuilder(\"Java\").append('!').reverse().deleteCharAt(0)`?",
+    "choices": [
+      "avaJ",
+      "!avaJ",
+      "avaJ!",
+      "Java"
+    ],
+    "answer": "avaJ",
+    "explain_correct": "append gives Java!, reverse gives !avaJ, and `deleteCharAt(0)` removes the exclamation mark, leaving avaJ. Each method changes the same builder and returns it, which is what makes the chain work.",
+    "explain_wrong": {
+      "!avaJ": "That is the builder after reverse(). `deleteCharAt(0)` then removes the character at index 0, which is the exclamation mark.",
+      "avaJ!": "reverse() moves the exclamation mark from the end to index 0, and `deleteCharAt(0)` removes it from there.",
+      "Java": "The calls modify the builder in place; nothing restores the original text. Only the exclamation mark is removed, after the text was reversed."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "stringbuffer",
+    "type": "mcq",
+    "prompt": "Two threads share an empty `StringBuffer buf`, and each runs `if (buf.length() == 0) buf.append(\"first\");`. What can `buf` contain after both finish?",
+    "choices": [
+      "first or firstfirst",
+      "always first, because StringBuffer is synchronized",
+      "always first, or a ConcurrentModificationException is thrown",
+      "anything, because StringBuffer is not thread-safe at all"
+    ],
+    "answer": "first or firstfirst",
+    "explain_correct": "length() and append() are each synchronized, so each call is atomic, but the check and the append are two separate calls. Both threads can see length 0 before either appends, and then both append.",
+    "explain_wrong": {
+      "always first, because StringBuffer is synchronized": "Synchronization makes each method call atomic, and the check and the append are still two calls. A lock held around both calls would give always first.",
+      "always first, or a ConcurrentModificationException is thrown": "ConcurrentModificationException comes from iterators over collections that change during iteration. StringBuffer never throws it, and the race simply produces firstfirst.",
+      "anything, because StringBuffer is not thread-safe at all": "Each single call is atomic, so the text of one append is never torn or mixed with the other. The only outcomes are first and firstfirst."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "regex",
+    "type": "mcq",
+    "prompt": "Which of these is `true`?",
+    "choices": [
+      "`\"id 42\".matches(\"\\\\d+\")`",
+      "`Pattern.compile(\"\\\\d+\").matcher(\"id 42\").find()`",
+      "`\"id 42\".matches(\"\\\\d+$\")`",
+      "`\"42 id\".matches(\"^\\\\d+\")`"
+    ],
+    "answer": "`Pattern.compile(\"\\\\d+\").matcher(\"id 42\").find()`",
+    "explain_correct": "find() looks for a match anywhere in the input, and `42` is one or more digits. The three matches calls require the whole string to consist of digits, and neither string does.",
+    "explain_wrong": {
+      "`\"id 42\".matches(\"\\\\d+\")`": "String.matches tests the whole string. `\"id 42\"` contains letters and a space, so the whole string is not one or more digits.",
+      "`\"id 42\".matches(\"\\\\d+$\")`": "The $ adds nothing: matches already requires the pattern to cover the whole string, from the first character to the last.",
+      "`\"42 id\".matches(\"^\\\\d+\")`": "The ^ anchors the start, but matches still needs the pattern to reach the end of the string, and \\d+ stops before the space."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "code-points",
+    "type": "numeric",
+    "prompt": "A string holds two grinning-face emoji, each the code point `U+1F600`, and nothing else. What does its `length()` return?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "`U+1F600` is above `U+FFFF`, so each emoji takes a surrogate pair of two chars. length() counts chars: 2 times 2 is 4. codePointCount would return 2.",
+    "explain_wrong": "length() counts UTF-16 code units. A code point above `U+FFFF` takes two chars, so two emoji give 4. The number of characters a reader sees, 2, is what codePointCount returns."
+  }
+]

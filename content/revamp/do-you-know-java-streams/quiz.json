@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "anatomy",
+    "type": "numeric",
+    "prompt": "How many lines does this statement print? `Stream.of(\"a\", \"b\").peek(System.out::println).map(String::trim);`",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Right. The statement builds a pipeline with two intermediate operations and no terminal operation, so no element is ever read and the action in peek never runs.",
+    "explain_wrong": "peek and map are both intermediate operations: they return a Stream and only record what should be done. Without a terminal operation such as toList or count, nothing is read from the source, so nothing is printed."
+  },
+  {
+    "id": "q2",
+    "after_section": "not-collections",
+    "type": "mcq",
+    "prompt": "Which statement about Java streams is false?",
+    "choices": [
+      "A stream stores the elements it has produced so far.",
+      "Calling list.stream().sorted() leaves list in its original order.",
+      "A stream can be infinite if an operation such as limit stops it.",
+      "A stream can be traversed only once."
+    ],
+    "answer": "A stream stores the elements it has produced so far.",
+    "explain_correct": "Right. A stream has no storage. It carries elements from its source through the pipeline; only the terminal operation (for example toList) builds a collection.",
+    "explain_wrong": {
+      "Calling list.stream().sorted() leaves list in its original order.": "This one is true. Stream operations never modify their source; sorted describes a sorted sequence and leaves the list alone.",
+      "A stream can be infinite if an operation such as limit stops it.": "This one is true. Stream.iterate and Stream.generate are infinite, and limit or a short-circuiting terminal operation stops them.",
+      "A stream can be traversed only once.": "This one is true. A second terminal operation on the same stream throws IllegalStateException."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "laziness",
+    "type": "numeric",
+    "prompt": "The stream below has a peek that prints \"saw\" and the element, then `.filter(s -> s.startsWith(\"c\")).findFirst()`. How many \"saw\" lines are printed? Source: `Stream.of(\"ant\", \"bee\", \"cat\", \"dog\")`",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Right. Elements go through the pipeline one at a time. ant and bee fail the filter, cat passes and reaches findFirst, which stops the stream, so dog is never read.",
+    "explain_wrong": "The stream is lazy and executes vertically: each element passes peek, then the filter, before the next one is read. findFirst stops pulling as soon as cat reaches it, so peek sees ant, bee and cat, and never dog."
+  },
+  {
+    "id": "q4",
+    "after_section": "laziness",
+    "type": "mcq",
+    "prompt": "A stream of 3, 1, 2 has a peek that prints \"a\" and the element, then sorted(), then a peek that prints \"b\" and the element, then findFirst(). What is printed?",
+    "choices": [
+      "a3 a1 a2 b1",
+      "a3 b3",
+      "a3 a1 a2 b1 b2 b3",
+      "a1 b1"
+    ],
+    "answer": "a3 a1 a2 b1",
+    "explain_correct": "Right. sorted cannot emit the smallest element before it has seen all of them, so all three pass the first peek in source order. Then sorted pushes 1 downstream, findFirst has its answer, and the stream stops.",
+    "explain_wrong": {
+      "a3 b3": "That would be vertical execution all the way through, but sorted is stateful: it must read every element before it can emit the smallest, so the first peek sees all three.",
+      "a3 a1 a2 b1 b2 b3": "sorted does collect all three, but after it emits 1 the short-circuiting findFirst is satisfied and the stream stops; 2 and 3 never reach the second peek.",
+      "a1 b1": "The first peek sits before sorted, so it sees the elements in source order, starting with 3, and it sees all of them because sorted must read everything first."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "one-shot",
+    "type": "mcq",
+    "prompt": "`Stream<String> s = list.stream();` is followed by `s.count();` and then `s.toList();`. What happens at the second call?",
+    "choices": [
+      "It throws IllegalStateException.",
+      "It returns the same elements again.",
+      "It returns an empty list, because the stream was used up.",
+      "It fails to compile."
+    ],
+    "answer": "It throws IllegalStateException.",
+    "explain_correct": "Right. A stream can be traversed once. Any further operation on the same stream object throws IllegalStateException with the message \"stream has already been operated upon or closed\". Create a new stream from list, or use a Supplier of streams.",
+    "explain_wrong": {
+      "It returns the same elements again.": "A stream promises nothing about reading its source again, because some sources cannot be read twice. The second call throws IllegalStateException.",
+      "It returns an empty list, because the stream was used up.": "The library does not hide the mistake behind an empty result; the second terminal operation throws IllegalStateException.",
+      "It fails to compile.": "The compiler sees two ordinary method calls on a Stream variable, so the code compiles. The failure comes at run time, as an IllegalStateException."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "encounter-order",
+    "type": "tf",
+    "prompt": "True or false: `Set.of(3, 1, 2).stream().findFirst()` returns the same element on every run of the program.",
+    "answer": false,
+    "explain_correct": "Right, it is false. A set made by Set.of has no encounter order, and its iteration order may change from one run of the JVM to the next. To get a defined first element, impose an order with sorted() or use a List or a TreeSet.",
+    "explain_wrong": "A set made by Set.of has no encounter order, and its iteration order may change from one run of the JVM to the next, so findFirst has no fixed element to return. Use sorted() or an ordered source when the position matters."
+  },
+  {
+    "id": "q7",
+    "after_section": "index",
+    "type": "mcq",
+    "prompt": "Two orders share the id o1. What do the loop that calls `index.put(o.id(), o)` and the pipeline `collect(Collectors.toMap(Order::id, o -> o))` do?",
+    "choices": [
+      "The loop keeps the last order with that id; toMap throws IllegalStateException.",
+      "Both keep the last order with that id.",
+      "Both keep the first order with that id.",
+      "The loop throws IllegalStateException; toMap keeps the last order."
+    ],
+    "answer": "The loop keeps the last order with that id; toMap throws IllegalStateException.",
+    "explain_correct": "Right. Map.put replaces the old value without a word, so the loop keeps the last order. toMap refuses duplicate keys and throws IllegalStateException unless you give it a merge function.",
+    "explain_wrong": {
+      "Both keep the last order with that id.": "That is true of the loop, because put replaces the old value. toMap without a merge function throws IllegalStateException on the duplicate key.",
+      "Both keep the first order with that id.": "Neither keeps the first. put replaces the old value, so the loop keeps the last order, and toMap throws IllegalStateException.",
+      "The loop throws IllegalStateException; toMap keeps the last order.": "It is the other way round. put replaces silently, and toMap throws IllegalStateException for the duplicate key."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "loop-stays",
+    "type": "mcq",
+    "prompt": "Which of these loops is the weakest candidate for conversion to a stream pipeline?",
+    "choices": [
+      "A loop that stops at the first day on which a running balance drops below zero.",
+      "A loop that adds up the amounts of the paid orders.",
+      "A loop that finds the first customer whose name starts with Z.",
+      "A loop over a list of lists that collects every element into one list."
+    ],
+    "answer": "A loop that stops at the first day on which a running balance drops below zero.",
+    "explain_correct": "Right. The running balance is state carried from one iteration to the next, and the stopping condition depends on it. Streams have no natural place for that state, so the loop stays clearer.",
+    "explain_wrong": {
+      "A loop that adds up the amounts of the paid orders.": "This is the accumulate pattern, which becomes filter, mapToInt and sum directly.",
+      "A loop that finds the first customer whose name starts with Z.": "This is the search pattern, which becomes filter and findFirst and stops at the first match just like the loop.",
+      "A loop over a list of lists that collects every element into one list.": "This is the nested-loop pattern, which flatMap(List::stream) followed by toList expresses in one line."
+    }
+  }
+]

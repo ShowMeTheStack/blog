@@ -1,0 +1,131 @@
+[
+  {
+    "id": "q1",
+    "after_section": "creating",
+    "type": "mcq",
+    "prompt": "Which of the three factory methods of `Optional` can throw an exception?",
+    "choices": [
+      "`Optional.of(x)`, when `x` is null",
+      "`Optional.ofNullable(x)`, when `x` is null",
+      "`Optional.empty()`, when the empty instance has already been created",
+      "None of them; they only create objects"
+    ],
+    "answer": "`Optional.of(x)`, when `x` is null",
+    "explain_correct": "Right. `Optional.of` is for values known to be present and checks its argument, so `Optional.of(null)` throws a `NullPointerException` at once. `ofNullable` turns `null` into the empty optional, and `empty()` never throws.",
+    "explain_wrong": {
+      "`Optional.ofNullable(x)`, when `x` is null": "`ofNullable` exists precisely to accept `null`: it returns the empty optional for it. It never throws.",
+      "`Optional.empty()`, when the empty instance has already been created": "`empty()` can be called any number of times. It returns an empty optional every time and never throws.",
+      "None of them; they only create objects": "`Optional.of` checks its argument: `Optional.of(null)` throws a `NullPointerException`, which is how it reports a wrong assumption early."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "transforming",
+    "type": "mcq",
+    "prompt": "What does `Optional.of(\"a\").map(s -> null)` return?",
+    "choices": ["`Optional.empty`", "`Optional[null]`", "It throws a `NullPointerException`", "`null`"],
+    "answer": "`Optional.empty`",
+    "explain_correct": "Right. When the function passed to `map` returns `null`, `map` returns an empty optional. `flatMap` is stricter: `Optional.of(\"a\").flatMap(s -> null)` throws a `NullPointerException`.",
+    "explain_wrong": {
+      "`Optional[null]`": "An `Optional` can never hold `null`. `map` wraps the result with `ofNullable`, so a `null` result becomes the empty optional.",
+      "It throws a `NullPointerException`": "That is what `flatMap` does when its function returns `null`. `map` treats a `null` result as absence and returns empty.",
+      "`null`": "`map` always returns an `Optional`, and a method whose return type is `Optional` should never return `null`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "orelse",
+    "type": "numeric",
+    "prompt": "A loop runs `cache.get(k).orElse(database.load(k))` for 10 keys, and 7 of them are in the cache. How many times does `database.load` run?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Right. The argument of `orElse` is evaluated before `orElse` is called, so the database is queried for every key, including the 7 cache hits. With `orElseGet(() -> database.load(k))` it would run only for the 3 misses.",
+    "explain_wrong": "Java evaluates a method's arguments before calling it, so `database.load(k)` runs on every one of the 10 calls, whether or not the cache has the key. Only `orElseGet` with a lambda limits the work to the 3 misses."
+  },
+  {
+    "id": "q4",
+    "after_section": "streams",
+    "type": "numeric",
+    "prompt": "`parseInt` returns an `Optional<Integer>`, empty for text that is not a number. A stream maps the texts \"1\", \"x\" and \"3\" through `parseInt`, applies `flatMap(Optional::stream)`, and sums the result. What is the sum?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. `flatMap(Optional::stream)` turns each present optional into a stream of one element and each empty one into an empty stream, so the \"x\" disappears and 1 + 3 = 4 remains.",
+    "explain_wrong": "`Optional::stream` gives a stream of one element for a present optional and an empty stream for an empty one. \"x\" does not parse, so only 1 and 3 reach the sum, which is 4."
+  },
+  {
+    "id": "q5",
+    "after_section": "primitive",
+    "type": "mcq",
+    "prompt": "`best` is an `OptionalInt`. Which expression compiles and gives an `Optional<String>`?",
+    "choices": [
+      "`best.stream().mapToObj(String::valueOf).findFirst()`",
+      "`best.map(String::valueOf)`",
+      "`best.boxed().map(String::valueOf)`",
+      "`best.getAsInt().map(String::valueOf)`"
+    ],
+    "answer": "`best.stream().mapToObj(String::valueOf).findFirst()`",
+    "explain_correct": "Right. The primitive optionals have no `map`, so the way through is `stream()`, which gives an `IntStream` of zero or one elements; `mapToObj` and `findFirst` bring the result back as an `Optional<String>`.",
+    "explain_wrong": {
+      "`best.map(String::valueOf)`": "`OptionalInt` has no `map`, `flatMap`, `filter` or `or`, so this fails with \"cannot find symbol\".",
+      "`best.boxed().map(String::valueOf)`": "`boxed()` belongs to `IntStream`. `OptionalInt` has no such method; go through `best.stream()` first.",
+      "`best.getAsInt().map(String::valueOf)`": "`getAsInt()` returns a plain `int`, which has no methods at all, and it throws on an empty optional."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "value-based",
+    "type": "mcq",
+    "prompt": "Why does `a instanceof Serializable` fail to compile for an `Optional<String> a`, when the same test compiles for a `List<String>`?",
+    "choices": [
+      "`Optional` is final and does not implement `Serializable`, so no object of that type can ever be serializable",
+      "`instanceof` cannot be used on a generic type such as `Optional<String>`",
+      "`Serializable` is a marker interface, and `instanceof` rejects marker interfaces",
+      "`instanceof` is forbidden on every value-based class"
+    ],
+    "answer": "`Optional` is final and does not implement `Serializable`, so no object of that type can ever be serializable",
+    "explain_correct": "Right. Because `Optional` is final, no subclass can add `Serializable`, so the test could never succeed and the compiler reports \"incompatible types\". `List` is an interface, and an implementing class such as `ArrayList` can be serializable, so that test is decided at run time.",
+    "explain_wrong": {
+      "`instanceof` cannot be used on a generic type such as `Optional<String>`": "The type on the left is fine; the same test compiles for a `List<String>`. The problem is that `Optional` is final and not `Serializable`.",
+      "`Serializable` is a marker interface, and `instanceof` rejects marker interfaces": "`x instanceof Serializable` is a common and legal test. It compiles for a `List<String>`; it fails here only because `Optional` is final and does not implement the interface.",
+      "`instanceof` is forbidden on every value-based class": "Value-based classes forbid relying on identity, such as `==` and locks, but `instanceof` is allowed. The compile error comes from `Optional` being final and not `Serializable`."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "api-design",
+    "type": "mcq",
+    "prompt": "In an interview you are asked which of these uses of `Optional` follows the JDK's own practice. Which one?",
+    "choices": [
+      "A lookup method that returns `Optional<Customer>`",
+      "A field `Optional<String> middleName` in an entity class",
+      "A public method with a parameter `Optional<Locale> locale`",
+      "A method that returns `Optional<List<Order>>`"
+    ],
+    "answer": "A lookup method that returns `Optional<Customer>`",
+    "explain_correct": "Right. `Optional` was designed for return values that may be absent in normal operation, such as lookups. The JDK uses it almost only in return types and never in a public field.",
+    "explain_wrong": {
+      "A field `Optional<String> middleName` in an entity class": "An optional field costs an object per instance, is not serializable and can itself be set to `null`. Keep the field nullable and private and return `Optional.ofNullable(field)` from the getter.",
+      "A public method with a parameter `Optional<Locale> locale`": "Every caller must wrap its argument, and a caller can still pass `null` for the optional itself. Overloads say the same thing more simply.",
+      "A method that returns `Optional<List<Order>>`": "A list can already be empty, so this type has two ways to say \"nothing\". Return an empty list instead."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "laws",
+    "type": "mcq",
+    "prompt": "Which statement about `Optional.map` and the functor composition law, `o.map(f).map(g)` equals `o.map(f.andThen(g))`, is true?",
+    "choices": [
+      "It holds whenever `f` never returns `null`",
+      "It always holds, because `map` is defined by composition",
+      "It fails for every pair of functions when `o` is empty",
+      "It holds for `map` but fails for every `flatMap` chain"
+    ],
+    "answer": "It holds whenever `f` never returns `null`",
+    "explain_correct": "Right. The law breaks only when `f` returns `null`: step by step, `map(f)` gives empty and `g` is skipped, while the composed function passes `null` to `g`, which may turn it into a value.",
+    "explain_wrong": {
+      "It always holds, because `map` is defined by composition": "`map` turns a `null` result into empty, and that breaks the law: with `f = s -> null` and a `g` that turns `null` into \"found\", the two sides give `Optional.empty` and `Optional[found]`.",
+      "It fails for every pair of functions when `o` is empty": "On an empty optional both sides are empty, because neither function runs, so the law holds there.",
+      "It holds for `map` but fails for every `flatMap` chain": "The monad laws for `flatMap` hold too, as long as the functions do not return `null`. The failure shown in the chapter is in `map`."
+    }
+  }
+]

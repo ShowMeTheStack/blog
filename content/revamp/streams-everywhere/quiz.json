@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "files",
+    "type": "mcq",
+    "prompt": "Why must a stream from `Files.lines(path)` be closed, while a stream from `list.stream()` need not be?",
+    "choices": [
+      "It holds an open file until it is closed, and a terminal operation does not close it",
+      "It reads the whole file into memory, and closing it frees that memory",
+      "Its terminal operation cannot start until the stream has been closed",
+      "Only file streams that run in parallel need to be closed"
+    ],
+    "answer": "It holds an open file until it is closed, and a terminal operation does not close it",
+    "explain_correct": "Files.lines reads lazily, so it must keep the file open while the pipeline runs. It registers an onClose action that closes the file, and that action runs only when the stream is closed, which try-with-resources does at the end of the block. A list's stream holds no resource.",
+    "explain_wrong": {
+      "It reads the whole file into memory, and closing it frees that memory": "Files.lines does the opposite: it reads lines on demand and never holds the whole file. What it holds is an open file handle.",
+      "Its terminal operation cannot start until the stream has been closed": "The terminal operation runs inside the try block, while the stream is open. A closed stream cannot be used at all.",
+      "Only file streams that run in parallel need to be closed": "Sequential and parallel file streams both hold the file open until the stream is closed. Every file stream from Files needs closing."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "text",
+    "type": "numeric",
+    "prompt": "How many elements does `Pattern.compile(\",\").splitAsStream(\",a,,b,,\")` produce?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The elements are an empty string, a, an empty string and b. The comma at the start produces an empty first field, and the empty field between the two middle commas is kept, but the empty fields at the end are dropped, exactly as with String.split.",
+    "explain_wrong": "Count the fields between commas: empty, a, empty, b, empty, empty. A separator at the start keeps its empty field; only the empty fields at the end are discarded, which leaves four."
+  },
+  {
+    "id": "q3",
+    "after_section": "generated",
+    "type": "numeric",
+    "prompt": "How many elements does `Stream.iterate(1, x -> x < 1000, x -> x * 2)` produce?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The three-argument iterate works like a for loop. It produces the powers of two from 1 up to 512, which is ten elements; the next value, 1024, fails the condition and ends the stream.",
+    "explain_wrong": "The condition is tested before each element, the seed included. The powers of two below 1000 are 1, 2, 4, 8, 16, 32, 64, 128, 256 and 512, and 1024 is never produced."
+  },
+  {
+    "id": "q4",
+    "after_section": "generated",
+    "type": "mcq",
+    "prompt": "What is wrong with `Stream.generate(() -> new Random().nextInt(100)).limit(5)`?",
+    "choices": [
+      "It creates a new generator for every element, and no seed can reproduce its output",
+      "Every element is the same number, because each new Random starts from the same seed",
+      "It never ends, because generate ignores limit",
+      "It does not compile, because a supplier may not create objects"
+    ],
+    "answer": "It creates a new generator for every element, and no seed can reproduce its output",
+    "explain_correct": "Each call of the lambda allocates and seeds a new Random. The numbers still look random, but the work is wasted and the run cannot be repeated. Create one generator outside the pipeline, or use random.ints(5, 0, 100).",
+    "explain_wrong": {
+      "Every element is the same number, because each new Random starts from the same seed": "The no-argument constructor seeds each generator with a value that is very likely to differ from every other one, so the numbers differ. The problems are waste and the lack of reproducibility.",
+      "It never ends, because generate ignores limit": "generate produces an infinite stream, and limit(5) stops it after five elements, as with any infinite stream.",
+      "It does not compile, because a supplier may not create objects": "A supplier may do anything that returns a value, including creating objects. The code compiles and runs."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "concat",
+    "type": "mcq",
+    "prompt": "A loop runs `s = Stream.concat(s, part)` once for each of many parts. What is the best fix?",
+    "choices": [
+      "Put the parts in one stream and flatten it with flatMap",
+      "Call parallel() on the result so that the levels are processed on several threads",
+      "Call concat with the arguments swapped, as concat(part, s)",
+      "Run the loop on a thread with a larger stack"
+    ],
+    "answer": "Put the parts in one stream and flatten it with flatMap",
+    "explain_correct": "Stream.of(parts...).flatMap(p -> p), or a list of parts streamed once, stays one level deep however many parts there are. Repeated concat builds a chain as deep as the number of calls.",
+    "explain_wrong": {
+      "Call parallel() on the result so that the levels are processed on several threads": "The chain is still as deep, so reading an element still recurses through every level, and building it still costs time quadratic in the number of parts.",
+      "Call concat with the arguments swapped, as concat(part, s)": "The chain then leans the other way, but it is exactly as deep.",
+      "Run the loop on a thread with a larger stack": "A larger stack only moves the overflow further out and leaves the quadratic building time; the structure itself is the problem."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "more",
+    "type": "mcq",
+    "prompt": "With a `RandomGenerator` named `random`, what does `random.ints(1, 5).distinct().limit(6).toList()` do?",
+    "choices": [
+      "It never returns, because only four distinct values exist and limit waits for six",
+      "It returns six numbers, some of them repeated",
+      "It returns the four numbers it can find and stops",
+      "It throws IllegalStateException when the values run out"
+    ],
+    "answer": "It never returns, because only four distinct values exist and limit waits for six",
+    "explain_correct": "ints(1, 5) is an endless stream of numbers from 1 to 4, since the bound is exclusive. distinct passes each value once, so after four elements nothing more ever reaches limit, and the pipeline keeps drawing forever.",
+    "explain_wrong": {
+      "It returns six numbers, some of them repeated": "distinct removes repeats before limit sees them, so a repeated number can never be among the results.",
+      "It returns the four numbers it can find and stops": "The source is infinite, and the stream cannot know that no fifth value will ever come, so it keeps drawing.",
+      "It throws IllegalStateException when the values run out": "The values never run out; the source keeps producing numbers, all of them repeats."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "bridge",
+    "type": "mcq",
+    "prompt": "Why is a stream built with `Spliterators.spliteratorUnknownSize` a poor source for a parallel stream?",
+    "choices": [
+      "It can split only by copying batches from the front of the iterator, and it cannot report how many elements remain",
+      "StreamSupport refuses to make a parallel stream from it",
+      "Iterators are not thread-safe, so a parallel stream over one gives wrong results",
+      "The stream reads the whole iterator eagerly before the pipeline starts"
+    ],
+    "answer": "It can split only by copying batches from the front of the iterator, and it cannot report how many elements remain",
+    "explain_correct": "An iterator can only be walked from the front. To give work to another thread, the spliterator copies a batch of elements into an array, and without a size the pieces cannot be balanced. The parallel stream works, but the splitting is slow and uneven.",
+    "explain_wrong": {
+      "StreamSupport refuses to make a parallel stream from it": "Passing true as the second argument gives a parallel stream; it is merely an inefficient one.",
+      "Iterators are not thread-safe, so a parallel stream over one gives wrong results": "The spliterator walks the iterator from one thread at a time and hands out copied batches, so the results are correct. The cost is in the splitting.",
+      "The stream reads the whole iterator eagerly before the pipeline starts": "The bridged stream is lazy: it reads from the iterator only as elements are needed, a batch at a time when it splits."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "processes",
+    "type": "mcq",
+    "prompt": "The parent starts Echo, then reads all of the child's output with `inputReader().lines().toList()` before it writes to the child and closes the writer. What happens?",
+    "choices": [
+      "Both processes wait forever for each other",
+      "The parent receives an empty list at once",
+      "The child exits with an error because its input is empty",
+      "toList() throws an IllegalStateException"
+    ],
+    "answer": "Both processes wait forever for each other",
+    "explain_correct": "The child's lines() stream ends only when its standard input is closed, and the parent's lines() stream ends only when the child's output is closed. The parent waits for the child's output before closing the child's input, so neither side can finish.",
+    "explain_wrong": {
+      "The parent receives an empty list at once": "Reading from a pipe blocks until data arrives or the other end closes. The child has neither written anything nor closed its output, so the parent blocks.",
+      "The child exits with an error because its input is empty": "An open pipe with no data yet is not the end of input. The child blocks waiting for its first line.",
+      "toList() throws an IllegalStateException": "Nothing is wrong with the stream itself; it simply never reaches its end."
+    }
+  }
+]

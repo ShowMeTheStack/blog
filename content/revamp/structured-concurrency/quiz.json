@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "unstructured",
+  "type": "mcq",
+  "prompt": "In the executor version, `page` fails while the orders task is still running. Which code finally waits for the orders task?",
+  "choices": [
+   "The executor's `close()` in `main`, only because `main` happens to own and close the executor",
+   "`page` itself, because `user.get()` throws only after `list.get()` has returned",
+   "Nobody: the orders task is cancelled as soon as `user.get()` throws",
+   "The garbage collector, once the orders future is unreachable"
+  ],
+  "answer": "The executor's `close()` in `main`, only because `main` happens to own and close the executor",
+  "explain_correct": "Right. Nothing ties the orders task to `page`. The try-with-resources block in `main` closes the executor, and `close()` waits for submitted tasks; with a shared executor in a server, nobody would wait and the orphan would run on.",
+  "explain_wrong": {
+   "`page` itself, because `user.get()` throws only after `list.get()` has returned": "`page` calls `user.get()` first, which throws an `ExecutionException` at once, so `list.get()` is never reached and `page` returns while the orders task runs.",
+   "Nobody: the orders task is cancelled as soon as `user.get()` throws": "An exception from one future cancels nothing. The output shows the orders task still running after `page` has failed.",
+   "The garbage collector, once the orders future is unreachable": "A running task is referenced by the thread executing it, so it is never collected, and collection would not stop a thread anyway."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "rules",
+  "type": "mcq",
+  "prompt": "A scope's block forks two subtasks and then throws `IllegalArgumentException` before it reaches `join`. What does the caller of the block see?",
+  "choices": [
+   "The `IllegalArgumentException`, after both subtasks were cancelled and awaited, with the scope's complaint attached as a suppressed exception",
+   "An `IllegalStateException` from `close` that replaces the `IllegalArgumentException`",
+   "The `IllegalArgumentException` at once, while the two subtasks keep running",
+   "A `FailedException` whose cause is the `IllegalArgumentException`"
+  ],
+  "answer": "The `IllegalArgumentException`, after both subtasks were cancelled and awaited, with the scope's complaint attached as a suppressed exception",
+  "explain_correct": "Right. try-with-resources still calls `close`, which cancels and waits for the subtasks. Its complaint that the owner did not join is added to the real exception with `addSuppressed`, so the caller sees the original failure and loses nothing.",
+  "explain_wrong": {
+   "An `IllegalStateException` from `close` that replaces the `IllegalArgumentException`": "try-with-resources never lets an exception from `close` replace the exception of the block. The exception from `close` becomes a suppressed exception of the block's exception.",
+   "The `IllegalArgumentException` at once, while the two subtasks keep running": "The block cannot be left until `close` has finished, and `close` interrupts and waits for every subtask. No subtask outlives the block.",
+   "A `FailedException` whose cause is the `IllegalArgumentException`": "`FailedException` is thrown by `join` when a subtask fails. Here the owner's own code threw, and `join` was never called."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "joiners",
+  "type": "mcq",
+  "prompt": "In `mirror`, suppose the fast mirror were forked first and finished, cancelling the scope, before the second `fork` ran. What would the second `fork` return?",
+  "choices": [
+   "A subtask in state `UNAVAILABLE`, and no thread is started for it",
+   "A subtask in state `FAILED`, holding an `InterruptedException`",
+   "Nothing: `fork` throws `IllegalStateException` because the scope is cancelled",
+   "A subtask in state `SUCCESS` that holds the fast mirror's result"
+  ],
+  "answer": "A subtask in state `UNAVAILABLE`, and no thread is started for it",
+  "explain_correct": "Right. Forking into a cancelled scope is allowed, but the subtask is not started; it stays `UNAVAILABLE`. That is why the demo forks the slow mirror first: both orders are correct, and this one prints the same line on every run.",
+  "explain_wrong": {
+   "A subtask in state `FAILED`, holding an `InterruptedException`": "The subtask never ran, so it cannot have failed. A subtask that never completed is `UNAVAILABLE`.",
+   "Nothing: `fork` throws `IllegalStateException` because the scope is cancelled": "`fork` throws `IllegalStateException` after `join` or after the scope is closed. Before `join`, forking into a cancelled scope returns a subtask that is never started.",
+   "A subtask in state `SUCCESS` that holds the fast mirror's result": "Each subtask has its own result. The result of the fast mirror comes back from `join`, and the second subtask never ran."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "custom-joiner",
+  "type": "tf",
+  "prompt": "In `Quorum`, once `onComplete` has returned `true`, the method `result()` can rely on the `results` queue holding exactly `needed` elements.",
+  "answer": false,
+  "explain_correct": "Correct. `onComplete` runs on the subtasks' own threads, so another subtask can add its result before the cancellation takes effect. That is why `result()` takes `limit(needed)` instead of returning the whole queue.",
+  "explain_wrong": "Cancellation is not instantaneous. Two subtasks can complete at almost the same moment on different threads, and both add to the queue before the scope stops reporting completions, so the queue can hold more than `needed` results."
+ },
+ {
+  "id": "q5",
+  "after_section": "cancellation",
+  "type": "mcq",
+  "prompt": "A subtask catches `InterruptedException` in a loop and keeps retrying. The scope's timeout expires. What does the owner experience?",
+  "choices": [
+   "`join` throws `TimeoutException`, and then the owner blocks in `close` until the subtask ends, possibly forever",
+   "`join` blocks forever and never throws",
+   "`close` gives up on the subtask after a grace period and returns",
+   "`join` returns normally, since the subtask never failed"
+  ],
+  "answer": "`join` throws `TimeoutException`, and then the owner blocks in `close` until the subtask ends, possibly forever",
+  "explain_correct": "Right. The timeout cancels the scope, which wakes the owner in `join` with a `TimeoutException`. Leaving the try block calls `close`, and `close` waits for every thread of the scope, so a subtask that swallows its interrupt keeps the owner waiting there.",
+  "explain_wrong": {
+   "`join` blocks forever and never throws": "Cancellation wakes the owner in `join` without waiting for the subtasks to end. The wait happens later, in `close`.",
+   "`close` gives up on the subtask after a grace period and returns": "`close` has no grace period. Returning while a subtask still runs would break the guarantee that no subtask outlives the block.",
+   "`join` returns normally, since the subtask never failed": "When a timeout cancels the scope, `join` throws `StructuredTaskScope.TimeoutException`, whatever the state of the subtasks."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "vs-cf",
+  "type": "mcq",
+  "prompt": "A `CompletableFuture` created with `supplyAsync` is blocked inside its supplier on a pool thread when you call `cancel(true)` on it. What happens?",
+  "choices": [
+   "The future completes with a `CancellationException`, and the supplier keeps running",
+   "The pool thread is interrupted and the supplier stops",
+   "`cancel` returns `false` because the task has already started",
+   "The call blocks until the supplier has finished"
+  ],
+  "answer": "The future completes with a `CancellationException`, and the supplier keeps running",
+  "explain_correct": "Right. A `CompletableFuture` is not connected to the thread that will complete it, so `mayInterruptIfRunning` has no effect. The future is cancelled; the work goes on, as the orders task did in the first demo.",
+  "explain_wrong": {
+   "The pool thread is interrupted and the supplier stops": "That is what a `FutureTask` from an executor does with `cancel(true)`. `CompletableFuture` ignores the flag.",
+   "`cancel` returns `false` because the task has already started": "`cancel` returns `false` only when the future has already completed in some other way. A future whose supplier is still running is not complete, so `cancel` succeeds and returns `true`.",
+   "The call blocks until the supplier has finished": "`cancel` never waits. It completes the future at once with a `CancellationException`."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "expression",
+  "type": "mcq",
+  "prompt": "For tasks `a` and `b` without side effects, which expression always has the same value as `Par.both(a, b, f)`?",
+  "choices": [
+   "`f.apply(a.call(), b.call())`",
+   "`a.call()`, since the first result wins",
+   "`f.apply(b.call(), a.call())`",
+   "The result of whichever task finishes first"
+  ],
+  "answer": "`f.apply(a.call(), b.call())`",
+  "explain_correct": "Right. `both` forks `a` and `b`, joins with the all-must-succeed policy and applies `f` to the two results in a fixed order. Running them at the same time changes when the work happens and leaves the value unchanged.",
+  "explain_wrong": {
+   "`a.call()`, since the first result wins": "That describes `anySuccessfulResultOrThrow`. `both` uses `open()`, which waits for both results and combines them.",
+   "`f.apply(b.call(), a.call())`": "The order of the arguments is fixed by the code: `f.apply(x.get(), y.get())` with `x` forked from `a`. Swapping them gives a different value for most functions `f`.",
+   "The result of whichever task finishes first": "The completion order does not matter: the handles `x` and `y` are read after `join`, so `f` always receives `a`'s value first."
+  }
+ }
+]

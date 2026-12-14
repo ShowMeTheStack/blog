@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lists",
+    "type": "mcq",
+    "prompt": "What does `list` hold after these two lines run?\n\n`List<Integer> list = new ArrayList<>(List.of(10, 20, 30));`\n`list.remove(1);`",
+    "choices": [
+      "[10, 30]",
+      "[20, 30]",
+      "[10, 20, 30]",
+      "The second line does not compile, because the call is ambiguous"
+    ],
+    "answer": "[10, 30]",
+    "explain_correct": "The argument is an int, so the compiler picks remove(int index), which needs no boxing. It removes the element at position 1, which is 20.",
+    "explain_wrong": {
+      "[20, 30]": "That would be the result of removing the element equal to 10. remove(1) removes by position, and position 1 holds 20.",
+      "[10, 20, 30]": "This is what remove(Integer.valueOf(1)) would leave, since no element equals 1. With a plain int argument the position version runs.",
+      "The second line does not compile, because the call is ambiguous": "Overload resolution first looks for a method that needs no boxing. remove(int) qualifies, so the call is not ambiguous."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "sets",
+    "type": "numeric",
+    "prompt": "A class `Isbn` overrides `equals` to compare its code string but does not override `hashCode`. A program creates two `Isbn` objects with the same code, checks that `a.equals(b)` is true, and adds both to a new `HashSet<Isbn>`. What does `size()` return in practice?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The inherited hashCode is based on object identity, so the two objects almost always get different hash codes. HashMap compares the stored hash before it calls equals, and calls equals only when the hashes match. So equals is never called, even when the two hashes happen to fall in the same bucket, and the set keeps both. Overriding hashCode with the same field fixes it.",
+    "explain_wrong": "The set calls equals only on an entry whose stored hash equals the new element's hash. Two different identity hash codes never match, whatever bucket they fall in, so the set keeps both and size() is 2."
+  },
+  {
+    "id": "q3",
+    "after_section": "comparing",
+    "type": "numeric",
+    "prompt": "A comparator for int catalog numbers is written as `(a, b) -> a - b`. What int does it return for a = 2000000000 and b = -2000000000?",
+    "answer": -294967296,
+    "tolerance": 0,
+    "explain_correct": "The true difference, 4000000000, does not fit in an int, whose largest value is 2147483647. The result wraps around by 4294967296 to -294967296, a negative number, so the comparator claims that 2000000000 comes before -2000000000. Integer.compare(a, b) has no such problem.",
+    "explain_wrong": "Compute the true difference, 4000000000, and subtract 4294967296 because int arithmetic wraps around. The result is -294967296, which has the wrong sign."
+  },
+  {
+    "id": "q4",
+    "after_section": "navigable",
+    "type": "mcq",
+    "prompt": "A `TreeSet<Integer>` holds 10, 20, 30 and 40. What do `set.headSet(30)` and `set.tailSet(20)` return?",
+    "choices": [
+      "[10, 20] and [20, 30, 40]",
+      "[10, 20, 30] and [20, 30, 40]",
+      "[10, 20] and [30, 40]",
+      "[10, 20, 30] and [30, 40]"
+    ],
+    "answer": "[10, 20] and [20, 30, 40]",
+    "explain_correct": "Range views include the lower bound and exclude the upper bound. headSet(30) has only an upper bound, so 30 is excluded; tailSet(20) has only a lower bound, so 20 is included.",
+    "explain_wrong": {
+      "[10, 20, 30] and [20, 30, 40]": "headSet(30) excludes its bound. headSet(30, true) would include 30.",
+      "[10, 20] and [30, 40]": "tailSet(20) includes its bound, so 20 is part of the view. tailSet(20, false) would leave it out.",
+      "[10, 20, 30] and [30, 40]": "This swaps the rule. The lower bound is the one included and the upper bound the one excluded."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "iterators",
+    "type": "mcq",
+    "prompt": "A program builds `List<String> list = new ArrayList<>(List.of(\"a\", \"b\", \"c\"));`, runs `for (String s : list) if (s.equals(\"b\")) list.remove(s);` and then prints `list`. What happens?",
+    "choices": [
+      "It prints [a, c] and no exception is thrown",
+      "It throws ConcurrentModificationException",
+      "It prints [a, b, c]",
+      "It prints [a] because the loop also removes c"
+    ],
+    "answer": "It prints [a, c] and no exception is thrown",
+    "explain_correct": "After next() returns \"b\", the iterator's cursor is 2. Removing \"b\" makes the size 2, so hasNext(), which compares the cursor with the size, returns false and the loop ends before next() can check the modification count. The loop never visits \"c\". Removing any other element would throw, which is why fail-fast checking is only best effort.",
+    "explain_wrong": {
+      "It throws ConcurrentModificationException": "The check happens in next(). Removing the second-to-last element makes hasNext() return false, so next() is never called again and nothing is thrown.",
+      "It prints [a, b, c]": "list.remove(s) does remove \"b\" from the list. The question is only whether the loop notices.",
+      "It prints [a] because the loop also removes c": "The condition removes only elements equal to \"b\", and the loop ends before it reaches \"c\" anyway."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "hashmap-internals",
+    "type": "numeric",
+    "prompt": "A program creates `new HashMap<String, Integer>()` and puts distinct keys into it one at a time. Counting the first `put` as number 1, which `put` makes the table grow from 16 to 32 buckets?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The threshold is the capacity times the load factor, 16 times 0.75, which is 12. The map resizes when its size goes above the threshold, which first happens when the 13th entry arrives.",
+    "explain_wrong": "Multiply the default capacity 16 by the default load factor 0.75 to get the threshold 12. Twelve entries fit; the 13th makes the size exceed the threshold and doubles the table."
+  },
+  {
+    "id": "q7",
+    "after_section": "big-o",
+    "type": "mcq",
+    "prompt": "A `PriorityQueue` holds n elements. Which operation costs O(n)?",
+    "choices": [
+      "remove(Object), which removes one given element",
+      "poll(), which removes the smallest element",
+      "offer(e), which inserts an element",
+      "peek(), which looks at the smallest element"
+    ],
+    "answer": "remove(Object), which removes one given element",
+    "explain_correct": "The heap keeps only the smallest element at a known place. Finding any other element means scanning the array, which is O(n), before an O(log n) repair.",
+    "explain_wrong": {
+      "poll(), which removes the smallest element": "poll takes the root, moves the last element to the root and sifts it down, which is O(log n).",
+      "offer(e), which inserts an element": "offer appends the element and sifts it up past at most log n parents, which is O(log n).",
+      "peek(), which looks at the smallest element": "The smallest element is always at index 0, so peek is O(1)."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "concurrent",
+    "type": "mcq",
+    "prompt": "Why does `ConcurrentHashMap` reject null keys and values, while `HashMap` accepts them?",
+    "choices": [
+      "In a shared map, a null from get could not tell a missing key from a key mapped to null, and a separate containsKey check could be out of date",
+      "Its compare-and-set instructions cannot store a null reference",
+      "Null keys would all hash to bucket 0 and make that bucket a bottleneck",
+      "It inherits the restriction from Hashtable, which it extends"
+    ],
+    "answer": "In a shared map, a null from get could not tell a missing key from a key mapped to null, and a separate containsKey check could be out of date",
+    "explain_correct": "In a single-threaded HashMap a caller can follow a null from get with containsKey. In a shared map another thread can change the map between the two calls, so the answer would be unreliable. Forbidding null makes a null result from get mean absent.",
+    "explain_wrong": {
+      "Its compare-and-set instructions cannot store a null reference": "A compare-and-set works on any reference, including null; the map itself uses null to mark empty buckets.",
+      "Null keys would all hash to bucket 0 and make that bucket a bottleneck": "There can be only one null key, so it could never crowd a bucket. HashMap does keep its null key in bucket 0 without trouble.",
+      "It inherits the restriction from Hashtable, which it extends": "ConcurrentHashMap extends AbstractMap and does not extend Hashtable. Hashtable rejects nulls too, but that is a separate legacy design."
+    }
+  }
+]

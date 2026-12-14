@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "blocking",
+  "type": "numeric",
+  "prompt": "A service receives 4,000 requests per second. Each request waits 25 ms for a remote call and runs on its own platform thread. On average, how many threads are parked waiting at any moment?",
+  "answer": 100,
+  "tolerance": 0,
+  "explain_correct": "Little's law: the number waiting is the arrival rate times the waiting time, 4000 × 0.025 = 100 threads.",
+  "explain_wrong": "Multiply the arrival rate by the waiting time in seconds: 25 ms is 0.025 s, so 4000 × 0.025 = 100 threads are waiting on average."
+ },
+ {
+  "id": "q2",
+  "after_section": "flow",
+  "type": "mcq",
+  "prompt": "Which statement describes backpressure in Reactive Streams?",
+  "choices": [
+   "The subscriber says with request(n) how many elements it can take, and the publisher never sends more than that.",
+   "The publisher buffers elements without limit until the subscriber catches up.",
+   "The subscriber blocks the publisher's thread inside onNext until it is ready for more.",
+   "The publisher sleeps between elements so that the subscriber can keep up."
+  ],
+  "answer": "The subscriber says with request(n) how many elements it can take, and the publisher never sends more than that.",
+  "explain_correct": "Demand flows upstream with request(n) and elements flow downstream, never more than the total requested. The subscriber sets the pace without blocking anyone.",
+  "explain_wrong": {
+   "The publisher buffers elements without limit until the subscriber catches up.": "An unbounded buffer is one of the bad choices that backpressure avoids: it grows until memory runs out.",
+   "The subscriber blocks the publisher's thread inside onNext until it is ready for more.": "Blocking inside the callback stalls the producer and everything its thread serves. Backpressure works by demand signals instead.",
+   "The publisher sleeps between elements so that the subscriber can keep up.": "A fixed delay guesses at the consumer's speed. With backpressure the consumer states exactly how much it can take."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "range-publisher",
+  "type": "mcq",
+  "prompt": "A TraceSubscriber with batches of 3 and a limit of 100 subscribes to `new RangePublisher(1, 5)`. What trace does it record?",
+  "choices": [
+   "`onSubscribe request(3) 1 2 3 request(3) 4 5 onComplete`",
+   "`onSubscribe request(3) 1 2 3 request(3) 4 5 request(3) onComplete`",
+   "`onSubscribe request(3) 1 2 3 4 5 onComplete`",
+   "`onSubscribe request(3) 1 2 3 request(3) 4 5`"
+  ],
+  "answer": "`onSubscribe request(3) 1 2 3 request(3) 4 5 onComplete`",
+  "explain_correct": "The first batch delivers three elements and triggers the next request. Only two elements remain, and after the last one the publisher completes without waiting for the unused demand.",
+  "explain_wrong": {
+   "`onSubscribe request(3) 1 2 3 request(3) 4 5 request(3) onComplete`": "The subscriber requests again only when its batch is used up. After the elements 4 and 5 one unit of demand is left, so it never sends a third request.",
+   "`onSubscribe request(3) 1 2 3 4 5 onComplete`": "The publisher may send only what was requested. After three elements the demand is zero until the subscriber requests again.",
+   "`onSubscribe request(3) 1 2 3 request(3) 4 5`": "Completion needs no demand. When the range is used up, the publisher calls onComplete even though one requested element was never sent."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "submit-offer",
+  "type": "numeric",
+  "prompt": "A SubmissionPublisher is created with a capacity of 5, and its one subscriber has requested nothing. The producer calls offer for ten elements with a handler that never retries. How many of the ten elements are dropped?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The capacity is rounded up to the next power of two, 8. The first eight offers are buffered and the last two are dropped.",
+  "explain_wrong": "The publisher rounds the capacity of 5 up to 8, a power of two. Eight elements fit in the buffer, so 10 − 8 = 2 are dropped, and each of those offers returns a negative number."
+ },
+ {
+  "id": "q5",
+  "after_section": "processors",
+  "type": "tf",
+  "prompt": "MapProcessor's function throws for the first element of a stream. If the sink requests more elements afterwards, it can still receive the later elements of that stream.",
+  "answer": false,
+  "explain_correct": "False. The processor cancels its upstream subscription and closes downstream exceptionally. onError is terminal, so nothing follows it; getting the remaining elements would need a new subscription.",
+  "explain_wrong": "onError ends the stream. The processor has cancelled upstream and closed downstream exceptionally, so no request can bring more elements; retrying means subscribing again."
+ },
+ {
+  "id": "q6",
+  "after_section": "hot-cold",
+  "type": "mcq",
+  "prompt": "Which of these publishers is cold?",
+  "choices": [
+   "A publisher that runs a database query each time someone subscribes",
+   "A SubmissionPublisher fed by a thread that reads a market-data feed",
+   "A publisher of the mouse clicks in a window",
+   "A publisher of readings from a sensor that is always on"
+  ],
+  "answer": "A publisher that runs a database query each time someone subscribes",
+  "explain_correct": "Each subscription runs the query again from the start, so every subscriber gets its own complete result. That is what makes a publisher cold.",
+  "explain_wrong": {
+   "A SubmissionPublisher fed by a thread that reads a market-data feed": "The feed runs whether anyone listens or not, and a late subscriber misses earlier prices. That is a hot publisher.",
+   "A publisher of the mouse clicks in a window": "Clicks happen once, live. A subscriber that arrives later never sees the earlier clicks, so the publisher is hot.",
+   "A publisher of readings from a sensor that is always on": "The sensor produces whether or not anyone subscribes, so a subscriber sees only readings made after it joined. It is hot."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "event-loop",
+  "type": "mcq",
+  "prompt": "With RxJava 3 and no subscribeOn or observeOn, which thread runs map and the subscriber in `Observable.just(1, 2, 3).map(f).subscribe(c)`?",
+  "choices": [
+   "On the thread that calls subscribe, before subscribe returns",
+   "On RxJava's single event-loop thread",
+   "On a computation scheduler thread, so subscribe returns at once",
+   "On a new thread for each element"
+  ],
+  "answer": "On the thread that calls subscribe, before subscribe returns",
+  "explain_correct": "Observable.just emits on the thread that subscribes, and every operator runs on the thread that delivers to it. The whole pipeline is synchronous.",
+  "explain_wrong": {
+   "On RxJava's single event-loop thread": "RxJava has no event loop of its own. Without a scheduler, the pipeline runs on the thread that emits, here the caller.",
+   "On a computation scheduler thread, so subscribe returns at once": "Only subscribeOn, observeOn or a timed source moves work to a scheduler. Without them, subscribe returns after the last element.",
+   "On a new thread for each element": "Nothing in this pipeline creates threads. Each element passes through map and the subscriber on the calling thread, one after another."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "virtual-threads",
+  "type": "mcq",
+  "prompt": "A service makes three blocking calls per request, to two other services and to a database over JDBC, and now must handle 5,000 concurrent requests. Which change scales it with the least change to its code?",
+  "choices": [
+   "Run each request on a virtual thread and keep the blocking code",
+   "Rewrite the service with Reactor and keep the JDBC calls inside the pipeline",
+   "Handle each request with a parallel stream",
+   "Raise the platform thread pool to the number of CPU cores"
+  ],
+  "answer": "Run each request on a virtual thread and keep the blocking code",
+  "explain_correct": "The requests spend their time waiting. A blocked virtual thread costs a little heap memory, so a thread per request is affordable and the direct-style code stays as it is.",
+  "explain_wrong": {
+   "Rewrite the service with Reactor and keep the JDBC calls inside the pipeline": "A rewrite changes all of the code, and JDBC still blocks: the calls would have to move to a separate pool, which keeps the waiting threads.",
+   "Handle each request with a parallel stream": "Parallel streams split CPU work over the cores. They do nothing for requests that are waiting on I/O.",
+   "Raise the platform thread pool to the number of CPU cores": "A pool sized to the cores suits CPU-bound work. Here almost every thread is waiting, so the pool would run out long before the CPU is busy."
+  }
+ }
+]

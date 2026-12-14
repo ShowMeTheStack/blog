@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "defaults",
+    "type": "mcq",
+    "prompt": "A class has a field `int copies;` and a method whose body is `int loans; System.out.println(copies + loans);`. What happens?",
+    "choices": [
+      "It prints 0, because both variables start at 0",
+      "It does not compile, because `loans` might not have been initialized",
+      "It does not compile, because `copies` was never assigned",
+      "It compiles, and reading `loans` throws an exception at run time"
+    ],
+    "answer": "It does not compile, because `loans` might not have been initialized",
+    "explain_correct": "Fields get default values, so `copies` is 0. Local variables get none, and definite assignment makes reading `loans` before any assignment a compile error.",
+    "explain_wrong": {
+      "It prints 0, because both variables start at 0": "Only fields and array elements start at a default value. A local variable has no value until the code assigns one, and the compiler rejects the read.",
+      "It does not compile, because `copies` was never assigned": "`copies` is a field, so it starts at 0 when the object is created and may be read without an assignment.",
+      "It compiles, and reading `loans` throws an exception at run time": "The check happens at compile time. Java never lets a program read an unassigned local variable, so no run-time check is needed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "default-constructor",
+    "type": "mcq",
+    "prompt": "Class `Patron` has the field `String name = \"none\";` and the declaration `void Patron() { name = \"set\"; }`. What does `System.out.println(new Patron().name);` print?",
+    "choices": [
+      "none",
+      "set",
+      "null",
+      "Nothing: the class does not compile"
+    ],
+    "answer": "none",
+    "explain_correct": "With a return type, `void Patron()` is an ordinary method that happens to share the class name. The class declares no constructor, so the compiler adds the default constructor, which runs the field initializer and nothing else.",
+    "explain_wrong": {
+      "set": "That would need a constructor. A constructor has no return type at all, so the `void` turns this declaration into a method, and `new` never calls methods.",
+      "null": "The field initializer `= \"none\"` runs as part of every constructor, the compiler-generated default constructor included.",
+      "Nothing: the class does not compile": "A method may have the same name as its class. It compiles, although it is confusing style and many IDEs warn about it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "resolution",
+    "type": "mcq",
+    "prompt": "A class declares `static void show(Object x)` and `static void show(String x)`. Which method does the call `show(null)` run?",
+    "choices": [
+      "show(String)",
+      "show(Object)",
+      "Neither: the call is ambiguous and does not compile",
+      "Neither: it compiles and throws a NullPointerException"
+    ],
+    "answer": "show(String)",
+    "explain_correct": "`null` fits both parameter types in Phase 1. `String` is more specific than `Object`, because a `String` can be passed wherever an `Object` is expected, so show(String) wins.",
+    "explain_wrong": {
+      "show(Object)": "Both methods apply, and the compiler then picks the most specific one. `String` is a subtype of `Object`, so show(String) is more specific.",
+      "Neither: the call is ambiguous and does not compile": "Ambiguity needs two candidates where neither is more specific. Here one parameter type is a subtype of the other. Adding a third method `show(Integer x)` would make the call ambiguous, because `String` and `Integer` are unrelated.",
+      "Neither: it compiles and throws a NullPointerException": "Passing `null` as an argument is legal. A NullPointerException would come only from calling a method on the null reference inside show."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "static",
+    "type": "mcq",
+    "prompt": "Class `Tally` has `static int total = 5;` and a static method `displayCount()` that prints \"Current count: \" + total. What do the statements `Tally c = null; c.displayCount();` do?",
+    "choices": [
+      "Print Current count: 5",
+      "Throw a NullPointerException",
+      "Fail to compile, because `c` is null",
+      "Print Current count: 0"
+    ],
+    "answer": "Print Current count: 5",
+    "explain_correct": "A static method is chosen from the declared type of the reference, `Tally`, and no object is involved, so the null value of `c` is never used. Calling it as `Tally.displayCount()` says the same thing without the confusion.",
+    "explain_wrong": {
+      "Throw a NullPointerException": "That would happen for an instance method, which needs an object. For a static method the compiler uses only the type of `c`.",
+      "Fail to compile, because `c` is null": "The compiler does not track null values. Calling a static method through a reference compiles; at most an IDE warns about the style.",
+      "Print Current count: 0": "The static field was initialized to 5 when the class was initialized, which happens before the call runs."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "static",
+    "type": "mcq",
+    "prompt": "Class `Shelf` declares the instance field `String label = \"A\";` and a static `main` whose only statement is `System.out.println(label);`. What happens?",
+    "choices": [
+      "It prints A",
+      "It prints null",
+      "It does not compile: an instance field cannot be referenced from a static context",
+      "It throws a NullPointerException, because no Shelf object exists"
+    ],
+    "answer": "It does not compile: an instance field cannot be referenced from a static context",
+    "explain_correct": "main is static, so it has no current object and no this. The simple name label would need one, and javac reports \"non-static variable label cannot be referenced from a static context\".",
+    "explain_wrong": {
+      "It prints A": "The initializer runs only when a Shelf object is created, and main never creates one. Without an object there is no label to read.",
+      "It prints null": "There is no object whose field could hold null. The compiler rejects the read before the program runs.",
+      "It throws a NullPointerException, because no Shelf object exists": "The error is found at compile time, so the program never runs."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "final",
+    "type": "mcq",
+    "prompt": "Given the field `final List<String> names = new ArrayList<>();`, which statement inside an instance method does not compile?",
+    "choices": [
+      "`names = new ArrayList<>();`",
+      "`names.add(\"Asha\");`",
+      "`names.clear();`",
+      "`names.remove(\"Asha\");`"
+    ],
+    "answer": "`names = new ArrayList<>();`",
+    "explain_correct": "`final` stops the variable from being assigned a second time. It says nothing about the list object, which stays mutable.",
+    "explain_wrong": {
+      "`names.add(\"Asha\");`": "add changes the list object and leaves the variable alone. A final reference can still be used to modify a mutable object.",
+      "`names.clear();`": "clear changes the contents of the same list. The reference in `names` is unchanged, so `final` is not violated.",
+      "`names.remove(\"Asha\");`": "remove changes the contents of the same list, which `final` allows."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "init-order",
+    "type": "numeric",
+    "prompt": "Class `Registry` declares, in this order, `static Registry instance = new Registry();` and `static int count = 0;`, and its constructor runs `count++`. What does `System.out.println(Registry.count);` print?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Class initialization runs the static initializers in source order. The first one calls the constructor, which raises count from its default 0 to 1. Then the second initializer sets count back to 0. Without the `= 0`, the program would print 1.",
+    "explain_wrong": "Follow the source order. count already exists with its default value 0 when the constructor runs, so count++ makes it 1. The initializer `count = 0` comes later in the text, so it runs afterwards and overwrites the 1 with 0."
+  },
+  {
+    "id": "q7",
+    "after_section": "object-methods",
+    "type": "tf",
+    "prompt": "A class `Reader` with fields `id` and `name` does not override `equals`. Then `new Reader(7, \"Asha\").equals(new Reader(7, \"Asha\"))` is true.",
+    "answer": false,
+    "explain_correct": "False. Without an override, equals is the version from Object, which tests identity like `==`. Two `new` expressions create two objects, so the result is false.",
+    "explain_wrong": "Equal field values do not make objects equal by default. The equals inherited from Object returns true only for the same object; a class must override equals (and hashCode with it) to compare field values, or be a record."
+  }
+]

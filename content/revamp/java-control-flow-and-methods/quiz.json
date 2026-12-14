@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "switch",
+    "type": "mcq",
+    "prompt": "A colon-form switch on `level` has three labels. `case 1:` prints A and has no `break`. `case 2:` prints B and then has `break;`. `default:` prints D. What does it print when `level` is 1?",
+    "choices": [
+      "A",
+      "AB",
+      "ABD",
+      "Nothing, because the code does not compile"
+    ],
+    "answer": "AB",
+    "explain_correct": "Control enters at case 1 and prints A. With no break, it falls through into the statements of case 2, prints B, and leaves at the break before reaching default.",
+    "explain_wrong": {
+      "A": "That would need a break after printing A. A case label only marks where execution enters; it does not stop execution that arrives from above.",
+      "ABD": "The break after B leaves the switch, so the statements under default never run.",
+      "Nothing, because the code does not compile": "Fall-through is legal Java. javac warns about it only when the fallthrough lint is turned on."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "switch-expressions",
+    "type": "mcq",
+    "prompt": "`n` is an `int`. Which of these switch expressions does not compile?",
+    "choices": [
+      "`int d = switch (n) { case 1 -> 10; case 2 -> 20; };`",
+      "`int d = switch (n) { case 1, 2 -> 10; default -> 0; };`",
+      "`int d = switch (n) { case 1 -> 10; default -> { yield 0; } };`",
+      "`int d = switch (n) { case 1 -> 10; default -> throw new Error(); };`"
+    ],
+    "answer": "`int d = switch (n) { case 1 -> 10; case 2 -> 20; };`",
+    "explain_correct": "A switch expression must produce a value for every possible selector value. An int can be far more than 1 or 2, and without a default arm javac reports that the switch expression does not cover all possible input values.",
+    "explain_wrong": {
+      "`int d = switch (n) { case 1, 2 -> 10; default -> 0; };`": "Several constants may share an arm, separated by commas, and the default arm makes the switch exhaustive.",
+      "`int d = switch (n) { case 1 -> 10; default -> { yield 0; } };`": "A block arm is allowed when it hands back its value with yield.",
+      "`int d = switch (n) { case 1 -> 10; default -> throw new Error(); };`": "An arm may throw instead of producing a value (Error is unchecked, so nothing has to declare it), and the default arm still covers every other value."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "labeled-jumps",
+    "type": "numeric",
+    "prompt": "`count` starts at 0. An outer loop labeled `outer:` is `for (int i = 0; i < 3; i++)`, and inside it runs `for (int j = 0; j < 3; j++)` with the body `if (j == 2) continue outer; if (i == 2) break outer; count++;`. What is `count` after the loops?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "For i = 0 the body counts j = 0 and j = 1, and at j = 2 continue outer moves on to i = 1, which counts two more. At i = 2 the first pass, with j = 0, reaches break outer before count++, so the loops end with count equal to 4.",
+    "explain_wrong": "Trace it row by row. continue outer starts the next value of i at once, skipping j = 2, and break outer leaves both loops as soon as i reaches 2, before anything is counted in that row."
+  },
+  {
+    "id": "q4",
+    "after_section": "pass-by-value",
+    "type": "mcq",
+    "prompt": "The method `static void reset(int[] counts)` has the body `counts[0] = 9; counts = new int[3];`. main declares `int[] counts = {1, 2, 3};`, calls `reset(counts)` and prints `counts[0]`. What does it print?",
+    "choices": [
+      "1",
+      "9",
+      "0",
+      "The call does not compile, because a parameter cannot be reassigned"
+    ],
+    "answer": "9",
+    "explain_correct": "reset gets a copy of the reference. counts[0] = 9 writes into the array that main also refers to. The next assignment points only the method's copy at a new array, which main never sees.",
+    "explain_wrong": {
+      "1": "The first statement changes the array object through the copied reference, so main does see that change. Only the reassignment of the parameter is invisible to main.",
+      "0": "The new array full of zeros is referred to only by the method's own copy of the reference; main's variable still refers to the original array.",
+      "The call does not compile, because a parameter cannot be reassigned": "A parameter is an ordinary local variable and may be reassigned unless it is declared final."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "varargs",
+    "type": "mcq",
+    "prompt": "A class has exactly two methods named `describe`: `describe(long n)` and `describe(int... n)`. Which one does the call `describe(7)` run?",
+    "choices": [
+      "`describe(long n)`",
+      "`describe(int... n)`",
+      "Neither: the call is ambiguous and does not compile",
+      "Neither: an int argument needs a method with an int parameter"
+    ],
+    "answer": "`describe(long n)`",
+    "explain_correct": "The compiler first looks for a method that fits without boxing or varargs, allowing widening. The int 7 widens to long, so describe(long) is found in that first phase, and varargs is never considered.",
+    "explain_wrong": {
+      "`describe(int... n)`": "The varargs method would fit, but varargs is the last resort. A method that fits by widening is chosen before it.",
+      "Neither: the call is ambiguous and does not compile": "The phases make the choice unambiguous: describe(long) is found before varargs is allowed.",
+      "Neither: an int argument needs a method with an int parameter": "Widening conversions such as int to long are allowed when an argument is passed."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "recursion",
+    "type": "numeric",
+    "prompt": "How many frames of `factorialRecursive` are on the stack at the deepest point of the call `factorialRecursive(6)`?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The calls go 6, 5, 4, 3, 2 and 1. The call with n = 1 is the base case and returns without recursing, so at that moment six frames of factorialRecursive are stacked, one for each value of n.",
+    "explain_wrong": "List the calls: each one with n of 2 or more makes one more call with n - 1, and the call with n equal to 1 returns 1 at once. Count one frame per call."
+  },
+  {
+    "id": "q7",
+    "after_section": "scanner",
+    "type": "mcq",
+    "prompt": "The input is `3` on the first line and `Dune` on the second. The program runs `int copies = in.nextInt();` and then `String title = in.nextLine();`. What is `title`?",
+    "choices": [
+      "\"Dune\"",
+      "\"\" (the empty string)",
+      "\"3\"",
+      "nextLine throws an InputMismatchException"
+    ],
+    "answer": "\"\" (the empty string)",
+    "explain_correct": "nextInt reads 3 and stops in front of the newline. nextLine returns the rest of the current line, which is empty, and consumes the newline. A second nextLine would return Dune.",
+    "explain_wrong": {
+      "\"Dune\"": "Only token methods skip a leading newline. nextLine reads from the current position, which is still on the first line.",
+      "\"3\"": "nextInt has already consumed the 3; nextLine starts right after it.",
+      "nextLine throws an InputMismatchException": "nextLine never converts anything, so it cannot throw InputMismatchException; it returns whatever is left of the line."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "printf",
+    "type": "mcq",
+    "prompt": "What happens when `System.out.printf(\"%d%n\", 2.5);` runs?",
+    "choices": [
+      "It prints 2",
+      "It prints 3",
+      "It does not compile",
+      "It throws IllegalFormatConversionException"
+    ],
+    "answer": "It throws IllegalFormatConversionException",
+    "explain_correct": "printf receives 2.5 as a Double through its Object... parameter, and checks each specifier against its argument at run time. %d accepts only integer types, so it throws IllegalFormatConversionException with the message d != java.lang.Double.",
+    "explain_wrong": {
+      "It prints 2": "printf never converts the argument to fit the specifier; a mismatch is an error.",
+      "It prints 3": "No rounding takes place either; %d rejects a Double outright.",
+      "It does not compile": "The compiler does not check format strings. The arguments are just Objects to it, so the mistake shows up only at run time."
+    }
+  }
+]

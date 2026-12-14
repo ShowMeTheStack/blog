@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "sources",
+  "type": "mcq",
+  "prompt": "What do `IntStream.range(5, 5).count()` and `IntStream.rangeClosed(5, 5).count()` return?",
+  "choices": [
+   "0 and 1",
+   "1 and 1",
+   "0 and 0",
+   "An IllegalArgumentException, then 1"
+  ],
+  "answer": "0 and 1",
+  "explain_correct": "`range` excludes its upper bound, so `range(5, 5)` is the empty interval from 5 up to but excluding 5, and its count is 0. `rangeClosed` includes the upper bound, so `rangeClosed(5, 5)` holds the single element 5.",
+  "explain_wrong": {
+   "1 and 1": "`range(a, b)` has b - a elements, and 5 - 5 is 0. Only the closed range includes the upper bound.",
+   "0 and 0": "`rangeClosed` includes its upper bound, so `rangeClosed(5, 5)` contains that bound itself: one element.",
+   "An IllegalArgumentException, then 1": "An empty or even backwards range is not an error. `range(a, b)` with a >= b is simply an empty stream."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "terminals",
+  "type": "mcq",
+  "prompt": "What does `IntStream.empty().summaryStatistics().getMin()` return?",
+  "choices": [
+   "Integer.MAX_VALUE",
+   "0",
+   "Integer.MIN_VALUE",
+   "It throws NoSuchElementException"
+  ],
+  "answer": "Integer.MAX_VALUE",
+  "explain_correct": "`IntSummaryStatistics` starts with min = `Integer.MAX_VALUE` and max = `Integer.MIN_VALUE`, so that the first element replaces both. With no elements nothing replaces them, and `getMin()` returns `Integer.MAX_VALUE`, a value that is not the minimum of anything. Check `getCount() > 0` first, or use `min()`, which returns an empty `OptionalInt`.",
+  "explain_wrong": {
+   "0": "Zero is the count and the sum of an empty stream, and the average is reported as zero too, but the minimum keeps its starting value, `Integer.MAX_VALUE`.",
+   "Integer.MIN_VALUE": "That is what getMax() returns for an empty stream. The minimum starts at the largest int so that any real element is smaller.",
+   "It throws NoSuchElementException": "IntSummaryStatistics never throws for an empty stream; it has no optional parts. It is OptionalInt.getAsInt() on the empty result of min() that throws."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "crossing",
+  "type": "mcq",
+  "prompt": "What happens with `IntStream.range(0, 3).collect(Collectors.toList())`?",
+  "choices": [
+   "It does not compile",
+   "It returns the list `[0, 1, 2]`",
+   "It returns an unmodifiable list",
+   "It throws ClassCastException"
+  ],
+  "answer": "It does not compile",
+  "explain_correct": "`IntStream` has no `collect(Collector)` method, because a `Collector` works on objects and a `List<int>` cannot exist. Its only `collect` takes a supplier, an `ObjIntConsumer` accumulator and a combiner. Write `range(0, 3).boxed().toList()`, or use `toArray()` for an `int[]`.",
+  "explain_wrong": {
+   "It returns the list `[0, 1, 2]`": "That would be the result after `boxed()`. Without it the call does not compile, because `IntStream.collect` takes three functions and no `Collector`.",
+   "It returns an unmodifiable list": "Neither `IntStream.toList()` nor `IntStream.collect(Collector)` exists. Box first with `boxed()`, then `toList()` gives an unmodifiable list.",
+   "It throws ClassCastException": "Nothing runs: the compiler finds no `collect` method on `IntStream` that accepts a `Collector`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "crossing",
+  "type": "numeric",
+  "prompt": "`IntStream.rangeClosed(1, n).map(i -> i * i)` computes every square correctly in `int` only up to some largest n. What is that n?",
+  "answer": 46340,
+  "tolerance": 0,
+  "explain_correct": "The largest `int` is 2147483647. 46340 squared is 2147395600, which fits, and 46341 squared is 2147488281, which does not, so from 46341 on the squares wrap around. Widen with `asLongStream()` before the `map` to avoid it.",
+  "explain_wrong": "Take the square root of the largest `int`, 2147483647, which is about 46340.95, and round down: 46340 squared is 2147395600, while 46341 squared, 2147488281, overflows."
+ },
+ {
+  "id": "q5",
+  "after_section": "text",
+  "type": "numeric",
+  "prompt": "How many elements does `\"Hi\\uD83D\\uDE00!\".chars()` produce? (The escapes encode one emoji.)",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "`chars()` streams UTF-16 code units: H, i, the high surrogate, the low surrogate and !, five in all. `codePoints()` would give 4, joining the two surrogates into the single code point of the emoji.",
+  "explain_wrong": "The emoji lies outside the Basic Multilingual Plane, so it takes two code units, and `chars()` returns each of them: H, i, two surrogates and !. `codePoints()` would count it once and give 4."
+ },
+ {
+  "id": "q6",
+  "after_section": "boxing",
+  "type": "tf",
+  "prompt": "`list.stream().map(x -> x * x).reduce(0, Integer::sum)` on a `List<Integer>` of numbers from 0 to 999 allocates a new `Integer` for almost every square.",
+  "answer": true,
+  "explain_correct": "`map` returns a `Stream<Integer>`, so every square is boxed. `Integer.valueOf` is guaranteed to reuse cached objects for -128 to 127, and by default for nothing else, which covers the squares of 0 to 11 and nothing larger, so almost every square is a new object, and `reduce` boxes each running total again. `mapToInt(x -> x * x).sum()` allocates nothing per element.",
+  "explain_wrong": "By default the cache saves you only for values from -128 to 127. The squares of 12 and above are larger, so `map` boxes each one into a new `Integer`, and `reduce` boxes each new running total too. That allocation is the main reason the boxed pipeline runs about twenty times slower than an `IntStream`."
+ },
+ {
+  "id": "q7",
+  "after_section": "idioms",
+  "type": "numeric",
+  "prompt": "For `int[] t = {5, 9, 9, 2}`, what index does `IntStream.range(0, 4).reduce((i, j) -> t[j] > t[i] ? j : i).getAsInt()` return?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "The reduction keeps index 0, moves to index 1 because `9 > 5`, stays there because `9 > 9` is false, and stays again because `2 > 9` is false. With the strict `>`, a tie keeps the earlier index; with `>=` the answer would be 2.",
+  "explain_wrong": "Trace it: start with index 0; `t[1]` is larger than `t[0]`, so index 1 takes over; `t[2]` equals `t[1]` and is not larger, so index 1 stays; `t[3]` is smaller. The strict `>` sends ties to the earlier index, so the answer is 1."
+ },
+ {
+  "id": "q8",
+  "after_section": "monte-carlo",
+  "type": "numeric",
+  "prompt": "A Monte Carlo estimate has a typical error of 0.008 with n samples. By what factor must n grow to bring the typical error down to about 0.0008?",
+  "answer": 100,
+  "tolerance": 0,
+  "explain_correct": "The error shrinks like 1 over the square root of n. Cutting it by a factor of 10 needs a square-root factor of 10, so n must grow by 10 squared, 100. That is the step from 10000 to 1000000 samples in the table.",
+  "explain_wrong": "The error is proportional to 1 over the square root of n. To make it 10 times smaller, the square root of n must be 10 times larger, so n itself must be 100 times larger."
+ }
+]

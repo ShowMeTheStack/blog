@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "status",
+  "type": "tf",
+  "prompt": "A class compiled by Java 25's `javac` with `--enable-preview` runs on a Java 26 JVM, as long as `java` is also started with `--enable-preview`.",
+  "answer": false,
+  "explain_correct": "A preview class file is tied to the one release whose previews it was compiled against. Its minor version is 65535 and its major version is that of Java 25, and only a Java 25 JVM with `--enable-preview` loads it. On Java 26 you recompile, and the code may need changes if the preview changed.",
+  "explain_wrong": "The flag enables the previews of the running release, which for a Java 26 JVM are the Java 26 previews. A class that depends on Java 25's previews is refused, because the feature it was compiled against may have changed or disappeared."
+ },
+ {
+  "id": "q2",
+  "after_section": "valhalla",
+  "type": "mcq",
+  "prompt": "In the preview of JEP 401, `Integer` is a value class. What would `big1 == big2` print there, for two `Integer` variables that both hold 128?",
+  "choices": [
+   "true",
+   "false",
+   "It depends on the Integer cache",
+   "It does not compile"
+  ],
+  "answer": "true",
+  "explain_correct": "`==` on two value objects compares their field values. Both objects hold 128, so the result is `true`, and the size-dependent behaviour of the Integer cache disappears together with identity.",
+  "explain_wrong": {
+   "false": "That is Java 25's answer, where autoboxing 128 creates two separate identity objects. Value objects have no identity, so `==` compares their contents.",
+   "It depends on the Integer cache": "The cache matters only while `==` compares identities. Once `Integer` is a value class, every `Integer` holding 128 is `==` to every other one, cached or not.",
+   "It does not compile": "Comparing two references with `==` stays legal; JEP 401 changes what the comparison means for value objects."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "valhalla",
+  "type": "numeric",
+  "prompt": "Using the layout of this section (12-byte header, two 4-byte `int` fields, padding to a multiple of 8 bytes, 4-byte references), how many megabytes do an array of 2,000,000 `Point` references and the points themselves occupy? Count 1 MB as 1,000,000 bytes and ignore the array's own header.",
+  "answer": 56,
+  "tolerance": 0.5,
+  "explain_correct": "Each object is 12 + 4 + 4 = 20 bytes, padded to 24, and the array holds a 4-byte reference to it, so each point costs 28 bytes. Two million points take 2,000,000 × 28 = 56,000,000 bytes, which is 56 MB. Flat values would need 2,000,000 × 8 bytes, which is 16 MB.",
+  "explain_wrong": "Add the padded object size and the reference: 24 + 4 = 28 bytes per point. Forgetting the padding gives 48 MB, forgetting the reference gives 48 MB as well, and counting only the fields gives 16 MB."
+ },
+ {
+  "id": "q4",
+  "after_section": "amber",
+  "type": "mcq",
+  "prompt": "Which of these compiles with Java 25's `javac` when `--release 25 --enable-preview` is given?",
+  "choices": [
+   "A pattern such as `d instanceof int i` with `d` a `double`",
+   "The expression `home with { city = \"Lyon\"; }`",
+   "The declaration `value class ValuePoint { ... }`",
+   "The template `STR.\"Hello, \\{name}!\"`"
+  ],
+  "answer": "A pattern such as `d instanceof int i` with `d` a `double`",
+  "explain_correct": "Primitive types in patterns are a preview feature in Java 25 (JEP 507), so they compile once preview features are enabled. The other three are not in Java 25 in any form.",
+  "explain_wrong": {
+   "The expression `home with { city = \"Lyon\"; }`": "Derived record creation (JEP 468) is a candidate that no release targets, so Java 25 rejects it even with preview features enabled.",
+   "The declaration `value class ValuePoint { ... }`": "Value classes (JEP 401) are not in Java 25, not even as a preview; `value` is not a modifier there, and `javac` expects a class, interface, enum or record.",
+   "The template `STR.\"Hello, \\{name}!\"`": "String templates were withdrawn and removed in Java 23, so in Java 25 the `\\{` is only an illegal escape character."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "templates",
+  "type": "mcq",
+  "prompt": "A project written for Java 21 used `STR.\"Total: \\{sum}\"` with `--enable-preview`. What is the right change when it moves to Java 25?",
+  "choices": [
+   "Rewrite it, for example as `\"Total: %d\".formatted(sum)`",
+   "Keep it and add `--enable-preview` to the Java 25 build",
+   "Add `import static java.lang.StringTemplate.STR;`",
+   "Keep it; Java 25 made string templates final"
+  ],
+  "answer": "Rewrite it, for example as `\"Total: %d\".formatted(sum)`",
+  "explain_correct": "String templates were previewed in Java 21 and 22 and then removed, so no Java 25 flag brings them back. Code that used them must be rewritten with the tools that remain: `String.formatted`, `String.format`, text blocks or `MessageFormat`.",
+  "explain_wrong": {
+   "Keep it and add `--enable-preview` to the Java 25 build": "The flag enables only the previews of the running release, and Java 25 has no string-template preview; `javac` reports an illegal escape character.",
+   "Add `import static java.lang.StringTemplate.STR;`": "`java.lang.StringTemplate` no longer exists in Java 25; the probe in this chapter reports it as absent.",
+   "Keep it; Java 25 made string templates final": "The feature was withdrawn in Java 23 and has not returned. A preview that runs for two releases can still be dropped."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "babylon",
+  "type": "mcq",
+  "prompt": "What would code reflection give a library that a lambda in Java 25 cannot?",
+  "choices": [
+   "A model of what the lambda's code does, which the library can analyse and translate",
+   "A faster way to call the lambda",
+   "The ability to change the variables the lambda captured",
+   "A lambda that can be compared with == by its code"
+  ],
+  "answer": "A model of what the lambda's code does, which the library can analyse and translate",
+  "explain_correct": "A Java 25 lambda is an opaque object of a hidden class: you can call it, but not inspect it. A code model is a symbolic description of the code that a library can read and turn into SQL, GPU code or a derivative.",
+  "explain_wrong": {
+   "A faster way to call the lambda": "Calling a lambda stays the same; the JIT already makes it cheap. Code reflection is about reading the code, and running it faster is the JIT's business.",
+   "The ability to change the variables the lambda captured": "Captured variables stay effectively final. Code reflection gives a read-only view of the code that a library can transform into new code.",
+   "A lambda that can be compared with == by its code": "Code reflection does not change how lambdas compare. It gives access to a model of their code."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "by-status",
+  "type": "numeric",
+  "prompt": "Structured concurrency was a preview in every release from Java 21 up to and including Java 27, before JEP 543 made it final for Java 28. How many preview rounds did it have?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The previews ran in Java 21, 22, 23, 24, 25, 26 and 27, which is 27 - 21 + 1 = 7 rounds (JEPs 453, 462, 480, 499, 505, 525 and 533), after two incubator rounds in Java 19 and 20.",
+  "explain_wrong": "Count the releases from 21 to 27 inclusive: 27 - 21 + 1 = 7. The two incubator rounds in Java 19 and 20 were not previews."
+ },
+ {
+  "id": "q8",
+  "after_section": "trying-preview",
+  "type": "mcq",
+  "prompt": "With the preview enabled, what does `describe(2147483647.0)` print, using the `describe` method of this section?",
+  "choices": [
+   "`2.147483647E9 is the int 2147483647`",
+   "`2.147483647E9 is not an int`",
+   "It throws an ArithmeticException",
+   "`2147483647.0 is the int 2147483647`"
+  ],
+  "answer": "`2.147483647E9 is the int 2147483647`",
+  "explain_correct": "2,147,483,647 is the largest `int`, and the `double` holds that whole number exactly, so the conversion loses nothing and the pattern matches. A `double` this large prints in scientific notation, as `2.147483647E9`. One more, 2,147,483,648, would not be an `int`.",
+  "explain_wrong": {
+   "`2.147483647E9 is not an int`": "The value is a whole number inside the range of `int` (it is exactly the maximum), so the conversion is exact and the pattern matches.",
+   "It throws an ArithmeticException": "A pattern never throws for a value that does not fit; it simply does not match. Here the value fits.",
+   "`2147483647.0 is the int 2147483647`": "`Double.toString` switches to scientific notation for values of 10 million and more, so the `double` prints as `2.147483647E9`."
+  }
+ }
+]

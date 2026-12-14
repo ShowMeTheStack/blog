@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "selector",
+    "type": "numeric",
+    "prompt": "A client `SocketChannel` is registered for `OP_CONNECT`. After `finishConnect()` succeeds, the code calls `key.interestOps(SelectionKey.OP_READ | SelectionKey.OP_WRITE)`. What number does `key.interestOps()` return now?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "`interestOps(int)` replaces the whole interest set, so the connect bit is gone. OP_READ is 1 and OP_WRITE is 4, and their bitwise OR is 1 + 4 = 5.",
+    "explain_wrong": "The call replaces the set; it does not add to it, so OP_CONNECT (8) is no longer included. The remaining bits are OP_READ (1) and OP_WRITE (4), which make 5."
+  },
+  {
+    "id": "q2",
+    "after_section": "selector",
+    "type": "mcq",
+    "prompt": "A reactor loop walks `selector.selectedKeys()` but never removes the keys it handles. The listening channel's key was selected once, when a client connected. Later a client sends data and `select()` returns. What happens on this pass?",
+    "choices": [
+      "The listening channel's key is still in the selected-key set, so the loop calls accept() again and gets null",
+      "select() clears the selected-key set before each selection, so only the client's key is handled",
+      "select() throws IllegalStateException because the selected-key set is not empty",
+      "The listening channel was deregistered after its first event, so its key is gone"
+    ],
+    "answer": "The listening channel's key is still in the selected-key set, so the loop calls accept() again and gets null",
+    "explain_correct": "The selector adds keys to the selected-key set and never removes a handled key. The stale key still reports OP_ACCEPT, so the loop calls accept() with nobody waiting, which returns null on a non-blocking channel. Code that registers the result without a null check fails with a NullPointerException.",
+    "explain_wrong": {
+      "select() clears the selected-key set before each selection, so only the client's key is handled": "The selector removes only cancelled keys from the selected-key set; it adds ready keys and adds ready bits to keys already there. Removing handled keys is the program's job.",
+      "select() throws IllegalStateException because the selected-key set is not empty": "A non-empty selected-key set is allowed. select() simply adds to it, which is why stale keys cause trouble silently.",
+      "The listening channel was deregistered after its first event, so its key is gone": "A key stays registered until it is cancelled or its channel is closed. Readiness events do not deregister anything."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "framing",
+    "type": "numeric",
+    "prompt": "Frames are a 4-byte length followed by the payload. After `flip()` the input buffer holds 20 bytes: a header saying 10, those 10 payload bytes, a header saying 7, and the first 2 bytes of that frame's payload. The server takes every complete frame and then calls `compact()`. How many bytes are left in the buffer?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The first frame is complete: 4 + 10 = 14 bytes. The second needs 4 + 7 = 11 bytes and only 20 - 14 = 6 are present, so the server stops. compact() keeps those 6 bytes, the header and 2 payload bytes, at the front of the buffer.",
+    "explain_wrong": "Count whole frames only. The first frame takes 4 + 10 = 14 bytes. The second needs 11 bytes and only 6 have arrived, so its header and its 2 payload bytes stay in the buffer. The header must stay too, because the server needs it to know how long the frame is."
+  },
+  {
+    "id": "q4",
+    "after_section": "op-write",
+    "type": "numeric",
+    "prompt": "An echo of 10,000 bytes must go to one client. Every time the server writes, the socket has room for exactly 4,096 bytes. As in EchoReactor, the first write happens in the read handler. How many times must the selector report the channel writable before the echo is completely written?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The write in the read handler takes 4,096 bytes and leaves 5,904, so the key switches to OP_WRITE. The first writable event takes 4,096 more and leaves 1,808; the second takes the last 1,808 bytes and the key switches back to OP_READ. Three writes in all, two of them after writable events.",
+    "explain_wrong": "Three writes are needed in total: 4,096 + 4,096 + 1,808 = 10,000 bytes. The first one happens directly in the read handler without any OP_WRITE event, so the selector has to report the channel writable only twice."
+  },
+  {
+    "id": "q5",
+    "after_section": "op-write",
+    "type": "mcq",
+    "prompt": "Why does a reactor watch OP_WRITE only while a connection has output waiting?",
+    "choices": [
+      "A socket is nearly always writable, so permanent OP_WRITE interest makes select() return at once on every pass and the loop spins",
+      "A channel can be registered for only one operation at a time",
+      "OP_WRITE readiness is reported only once per connection, so registering it early wastes it",
+      "Writes on a SocketChannel always block, so the selector cannot watch them"
+    ],
+    "answer": "A socket is nearly always writable, so permanent OP_WRITE interest makes select() return at once on every pass and the loop spins",
+    "explain_correct": "Writable means the send buffer has room, which is true almost all the time on an idle connection. Selectors are level-triggered, so such a key would be selected at every call and the loop would burn a core doing nothing. Watching OP_WRITE only while bytes are pending turns the readiness into useful news.",
+    "explain_wrong": {
+      "A channel can be registered for only one operation at a time": "The interest set is a bit mask; OP_READ | OP_WRITE is a valid interest set. EchoReactor watches one at a time for backpressure, by choice.",
+      "OP_WRITE readiness is reported only once per connection, so registering it early wastes it": "Java's selectors are level-triggered: a writable channel is reported at every selection while it stays writable. That is exactly the problem.",
+      "Writes on a SocketChannel always block, so the selector cannot watch them": "A SocketChannel in non-blocking mode writes what fits and returns at once, possibly with 0. OP_WRITE readiness is what tells the server when to try again."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "errors",
+    "type": "tf",
+    "prompt": "After `key.channel().close()` the program must also call `key.cancel()`, or the closed channel stays registered with the selector.",
+    "answer": false,
+    "explain_correct": "False. Closing a channel cancels all of its keys. Each key becomes invalid at once and is deregistered during the next selection, so an extra cancel() changes nothing.",
+    "explain_wrong": "Closing a channel already cancels every key it has; the key is invalid immediately and the next select() deregisters it. The reverse case is the one to watch: cancel() alone stops watching the channel but leaves the connection open."
+  },
+  {
+    "id": "q7",
+    "after_section": "shutdown",
+    "type": "tf",
+    "prompt": "If another thread calls `selector.wakeup()` while the selector thread is busy handling keys, outside `select()`, the wakeup is lost and the next `select()` can block.",
+    "answer": false,
+    "explain_correct": "False. When no selection is in progress, wakeup() makes the next select() return immediately. That is why the shutdown flag plus a wakeup cannot miss a loop that is between two selections.",
+    "explain_wrong": "A wakeup with no thread selecting is remembered: the next select() returns at once. Underneath, the JDK makes a descriptor of its own readable, and it stays readable until the next selection."
+  },
+  {
+    "id": "q8",
+    "after_section": "today",
+    "type": "mcq",
+    "prompt": "Team A keeps a million mostly idle client connections open and now and then pushes one message to all of them at once. Team B builds an API whose requests each run two blocking database queries. Which pairing fits the guidance of this chapter?",
+    "choices": [
+      "A selector-based reactor, or Netty, for team A; a virtual thread per connection for team B",
+      "A virtual thread per connection for team A; a hand-written reactor for team B",
+      "A platform thread per connection for both teams",
+      "A reactor for both teams, because virtual threads cannot perform socket I/O"
+    ],
+    "answer": "A selector-based reactor, or Netty, for team A; a virtual thread per connection for team B",
+    "explain_correct": "Team A has huge numbers of idle connections, where a few hundred bytes of state per connection and one thread that sees every connection pay off. Team B's requests block on a database, which virtual threads handle with plain sequential code.",
+    "explain_wrong": {
+      "A virtual thread per connection for team A; a hand-written reactor for team B": "This swaps the strengths. A reactor's handlers must never block, so team B's database calls would need a worker pool anyway, while team A gains most from a reactor's small per-connection state and its single view of all connections.",
+      "A platform thread per connection for both teams": "A million platform threads is far beyond what the kernel handles comfortably, so team A cannot work this way.",
+      "A reactor for both teams, because virtual threads cannot perform socket I/O": "Virtual threads do socket I/O; when a read would block, the JDK parks the virtual thread and watches the socket with its own poller."
+    }
+  }
+]

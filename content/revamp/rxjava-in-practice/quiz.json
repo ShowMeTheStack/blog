@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "stream-types",
+    "type": "numeric",
+    "prompt": "An `Observable` is built with `Observable.create`, and its lambda prints `connecting` before it emits anything. Three subscribers then call `subscribe` on it, one after another. How many times is `connecting` printed?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "An Observable made with create is cold: each subscription runs the creation lambda again. Three subscriptions mean three runs, so connecting is printed three times.",
+    "explain_wrong": "The lambda runs once per subscription, because the source is cold. Building the Observable runs nothing, and the subscribers do not share one run unless an operator such as share() connects them to a single subscription."
+  },
+  {
+    "id": "q2",
+    "after_section": "flatmap",
+    "type": "mcq",
+    "prompt": "A search box turns each query into a server call that returns an `Observable` of results. When the user types a new query, the results of the previous one should be thrown away. Which operator fits?",
+    "choices": [
+      "switchMap",
+      "flatMap",
+      "concatMap",
+      "map"
+    ],
+    "answer": "switchMap",
+    "explain_correct": "switchMap unsubscribes from the previous inner stream as soon as a new item arrives, which cancels the old request, so only the results for the latest query are shown.",
+    "explain_wrong": {
+      "flatMap": "flatMap keeps every inner stream running and merges their results, so results for an old query can arrive after those of a newer one and overwrite them.",
+      "concatMap": "concatMap runs the calls one after another in source order. Every old query is still answered, and the latest one waits behind them.",
+      "map": "map would turn each query into an Observable without subscribing to it, giving a stream of streams. No call would be made."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "testing",
+    "type": "numeric",
+    "prompt": "Keystrokes arrive at 0, 200, 600, 700 and 1200 ms and go through `debounce(300, MILLISECONDS)`. The stream stays open. How many items has debounce emitted by the time t = 2000 ms?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The gaps after each keystroke are 200, 400, 100 and 500 ms, and the last keystroke has no successor. The keystrokes at 200 and 700 are followed by gaps longer than 300 ms, so they are emitted at 500 and 1000. The one at 1200 is emitted at 1500, when its 300 ms pass with nothing newer. That makes 3 items.",
+    "explain_wrong": "debounce emits a keystroke only if 300 ms pass before the next one. The keystrokes at 0 and 600 are followed after 200 and 100 ms, so they are dropped; those at 200, 700 and 1200 survive, the last one at 1500."
+  },
+  {
+    "id": "q4",
+    "after_section": "subjects",
+    "type": "mcq",
+    "prompt": "A chat client keeps each user's status in a subject. A screen that opens later must show the current status at once and then every change. Which subject fits?",
+    "choices": [
+      "BehaviorSubject",
+      "PublishSubject",
+      "ReplaySubject created with create()",
+      "AsyncSubject"
+    ],
+    "answer": "BehaviorSubject",
+    "explain_correct": "A BehaviorSubject gives a new subscriber the most recent item, or its starting value, and then every later item. That is exactly a current state.",
+    "explain_wrong": {
+      "PublishSubject": "A PublishSubject gives a late subscriber only the items pushed after it subscribed, so the screen would show nothing until the status changed.",
+      "ReplaySubject created with create()": "An unbounded ReplaySubject replays the whole history, every status the user ever had, and keeps it in memory forever. A ReplaySubject bounded to one item would work, but a BehaviorSubject is the direct fit.",
+      "AsyncSubject": "An AsyncSubject emits only the last item, and only when the subject completes. A status stream never completes, so the screen would show nothing."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "schedulers",
+    "type": "mcq",
+    "prompt": "A chain starts with `fromCallable(this::readFile)`, then has `subscribeOn(Schedulers.io())`, then `map(this::parse)`, then `subscribeOn(Schedulers.computation())`, and is subscribed. On which threads does `readFile` run?",
+    "choices": [
+      "On an io thread",
+      "On a computation thread",
+      "On the thread that called subscribe",
+      "On a computation thread, and parse on an io thread"
+    ],
+    "answer": "On an io thread",
+    "explain_correct": "Subscription travels upstream, and each subscribeOn moves it to its scheduler. The computation thread subscribes first, and then the io subscribeOn, which is closer to the source, moves the subscription to an io thread. The source runs where the subscription reaches it, so the one closest to the source wins.",
+    "explain_wrong": {
+      "On a computation thread": "The computation subscribeOn acts first, but it only hands the subscription on. The io subscribeOn, closer to the source, moves it again, and the source runs there.",
+      "On the thread that called subscribe": "That would be true with no subscribeOn at all. Here the subscription is moved to another thread before it reaches the source.",
+      "On a computation thread, and parse on an io thread": "subscribeOn does not split a chain between threads; observeOn does. With no observeOn, readFile and parse both run on the thread that made the subscription to the source, an io thread."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "main-wait",
+    "type": "mcq",
+    "prompt": "A `main` method subscribes to `Observable.interval(1, TimeUnit.SECONDS)` with a lambda that prints each tick, and then returns. What happens?",
+    "choices": [
+      "The program ends almost at once and prints nothing",
+      "It prints a tick every second until it is killed",
+      "It prints one tick, then ends",
+      "It throws an exception because the Disposable was not kept"
+    ],
+    "answer": "The program ends almost at once and prints nothing",
+    "explain_correct": "interval runs on the computation scheduler, whose threads are daemon threads. When main returns, no non-daemon thread is left, so the JVM exits before the first tick at one second.",
+    "explain_wrong": {
+      "It prints a tick every second until it is killed": "That would happen if the ticks ran on a non-daemon thread, or if main waited with blockingSubscribe or a latch. RxJava's scheduler threads are daemons and do not keep the JVM alive.",
+      "It prints one tick, then ends": "The first tick is due one second after subscribing, but the JVM exits right after main returns, long before that.",
+      "It throws an exception because the Disposable was not kept": "Ignoring the returned Disposable is allowed; it only means the subscription cannot be cancelled later. No exception is thrown."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "backpressure",
+    "type": "mcq",
+    "prompt": "An `Observable` that pushes 1 to 10 at once is converted with `toFlowable(BackpressureStrategy.LATEST)`. The subscriber requests 2 items, and after all 10 have been pushed it requests 3 more. What does it receive?",
+    "choices": [
+      "1, 2, 10",
+      "1, 2, 3, 4, 5",
+      "1, 2",
+      "1, 2, then MissingBackpressureException"
+    ],
+    "answer": "1, 2, 10",
+    "explain_correct": "LATEST delivers the 2 requested items, then keeps only the newest item that arrives without demand, overwriting the older ones. When 3 more are requested, only 10 is waiting, so the subscriber gets 1, 2 and 10, and the stream completes.",
+    "explain_wrong": {
+      "1, 2, 3, 4, 5": "That is what BUFFER would give, since it queues every unrequested item and delivers them in order on the next request.",
+      "1, 2": "That is what DROP would give: unrequested items are thrown away, and nothing is left when the subscriber asks for more.",
+      "1, 2, then MissingBackpressureException": "That is the ERROR strategy, which fails as soon as an item arrives without demand."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "errors",
+    "type": "tf",
+    "prompt": "True or false: in `Observable.just(1, 2, 0, 4).map(n -> 12 / n).onErrorReturnItem(-1)`, the subscriber receives 12, 6, -1 and then 3, because onErrorReturnItem lets the stream continue after the error.",
+    "answer": false,
+    "explain_correct": "False. The division by zero ends the original stream with onError. onErrorReturnItem replaces that error with -1 and completes, so the subscriber receives 12, 6 and -1, and the item 4 is never processed.",
+    "explain_wrong": "An error is terminal: after onError the original stream delivers nothing more. Fallback operators replace the failed stream with an item or another stream; they cannot resume it, so 3 never appears."
+  }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "overriding",
+    "type": "mcq",
+    "prompt": "`LibraryItem` declares a package-private method `LibraryItem copy()`. Which declaration in its subclass `Book`, in the same package, overrides it?",
+    "choices": [
+      "`Book copy()`",
+      "`Object copy()`",
+      "`private LibraryItem copy()`",
+      "`LibraryItem copy(int times)`"
+    ],
+    "answer": "`Book copy()`",
+    "explain_correct": "The signature is the same (name and no parameters), and Book is a subtype of LibraryItem, so this is an override with a covariant return type. Callers holding a Book reference get a Book back without a cast.",
+    "explain_wrong": {
+      "`Object copy()`": "This does not compile. An overriding method may return the same reference type or a subtype; Object is a supertype of LibraryItem, so javac reports that the return type is not compatible.",
+      "`private LibraryItem copy()`": "This does not compile. Overriding may not weaken access, and private is weaker than package-private; a caller with a LibraryItem reference could no longer call the method.",
+      "`LibraryItem copy(int times)`": "This compiles, but the parameter list differs, so it declares an overload next to the inherited copy() and overrides nothing."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "dispatch",
+    "type": "mcq",
+    "prompt": "With the classes of the Zoo program (Puppy extends Dog, Dog extends Animal, and only Animal, Dog and Cat declare `sound()`), which statement about `Animal a = new Puppy();` is true?",
+    "choices": [
+      "`a.sound()` prints \"The dog barks\"",
+      "`a.sound()` prints \"Some generic animal sound\", because `a` is declared as `Animal`",
+      "`a.sound()` does not compile, because `Puppy` declares no `sound()`",
+      "`a.weep()` compiles and prints \"The puppy weeps\""
+    ],
+    "answer": "`a.sound()` prints \"The dog barks\"",
+    "explain_correct": "The compiler accepts the call because Animal declares sound(). At run time the search starts in Puppy, the object's class, finds no sound() there, moves to Dog and runs Dog's version.",
+    "explain_wrong": {
+      "`a.sound()` prints \"Some generic animal sound\", because `a` is declared as `Animal`": "The declared type decides only whether the call compiles. The body is chosen from the object's class, and the search reaches Dog before Animal.",
+      "`a.sound()` does not compile, because `Puppy` declares no `sound()`": "The compiler checks the declared type Animal, which has sound(). Puppy inherits sound() from Dog in any case.",
+      "`a.weep()` compiles and prints \"The puppy weeps\"": "The compiler looks for weep() in Animal, the declared type, and finds none, so the call does not compile although the object is a Puppy. A cast to Puppy would be needed."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "binding",
+    "type": "mcq",
+    "prompt": "`Printer` declares `print(Object)` and `print(String)`. Its subclass `MonoPrinter` overrides only `print(String)`. After `Printer p = new MonoPrinter();` and `Object memo = \"memo\";`, which method body runs for `p.print(memo)`?",
+    "choices": [
+      "`Printer`'s `print(Object)`",
+      "`MonoPrinter`'s `print(String)`, because the object is a `MonoPrinter` and `memo` holds a String",
+      "`Printer`'s `print(String)`",
+      "None: the call is ambiguous and does not compile"
+    ],
+    "answer": "`Printer`'s `print(Object)`",
+    "explain_correct": "The compiler sees memo declared as Object, so it picks the signature print(Object). At run time that signature is dispatched on the MonoPrinter object, which does not override print(Object), so Printer's body runs.",
+    "explain_wrong": {
+      "`MonoPrinter`'s `print(String)`, because the object is a `MonoPrinter` and `memo` holds a String": "Overload selection uses declared types only. The String inside memo is never consulted, so print(String) is not even a candidate for this call.",
+      "`Printer`'s `print(String)`": "That would need the compiler to choose print(String), which it cannot do for an argument declared as Object.",
+      "None: the call is ambiguous and does not compile": "Only print(Object) accepts an argument of declared type Object, so there is exactly one candidate and no ambiguity."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "binding",
+    "type": "tf",
+    "prompt": "Declaring a field `final` in a superclass stops a subclass from hiding it with a field of the same name.",
+    "answer": false,
+    "explain_correct": "False. In the Binding program both name fields are final, and ColorPrinter's field still hides Printer's: p.name reads Printer's field through a Printer reference. final only forbids reassigning the field.",
+    "explain_wrong": "final forbids reassignment and has nothing to do with hiding. The Binding program declares both name fields final, and the subclass field hides the superclass field just the same."
+  },
+  {
+    "id": "q5",
+    "after_section": "constructors",
+    "type": "mcq",
+    "prompt": "In class `Dvd`, the constructor `Dvd()` calls `this(96)` and the constructor `Dvd(int minutes)` calls `this()`. What happens?",
+    "choices": [
+      "The class does not compile: javac reports a recursive constructor invocation",
+      "It compiles, and `new Dvd()` throws a StackOverflowError",
+      "It compiles, and the JVM breaks the cycle after one round",
+      "It compiles if one of the two constructors also calls `super()`"
+    ],
+    "answer": "The class does not compile: javac reports a recursive constructor invocation",
+    "explain_correct": "The compiler follows the this(...) calls between constructors of a class, and a cycle means no constructor ever reaches a superclass constructor. It rejects the class with \"recursive constructor invocation\".",
+    "explain_wrong": {
+      "It compiles, and `new Dvd()` throws a StackOverflowError": "That would happen with two ordinary methods calling each other. A cycle of constructor calls is detected at compile time and never runs.",
+      "It compiles, and the JVM breaks the cycle after one round": "The class never compiles, and the JVM has no rule that stops a cycle of calls.",
+      "It compiles if one of the two constructors also calls `super()`": "A constructor may contain only one explicit constructor call, this(...) or super(...). Replacing one of the this(...) calls with super() would remove the cycle, but adding a second call is an error."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "constructor-calls",
+    "type": "numeric",
+    "prompt": "The constructor of `Shelf` calls `show()`, which prints \"shelf\". `BookShelf extends Shelf` declares `private int capacity = 40;` and overrides `show()` to print `capacity`. What number is printed first by `BookShelf shelf = new BookShelf();` followed by `shelf.show();`?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "The Shelf constructor runs before BookShelf's field initializers, and dispatch already sends show() to BookShelf's override, which reads capacity while it still has its default value 0. The second call, after construction, prints 40.",
+    "explain_wrong": "The first output comes from inside the Shelf constructor, which runs before capacity = 40 is executed. The field still holds the default 0, and the override prints that; 40 appears only on the second call."
+  },
+  {
+    "id": "q7",
+    "after_section": "casting",
+    "type": "mcq",
+    "prompt": "After `LibraryItem item = new Book();`, where Book and Dvd both extend LibraryItem, which statement compiles but throws a ClassCastException when it runs?",
+    "choices": [
+      "`Dvd d = (Dvd) item;`",
+      "`Book b = (Book) item;`",
+      "`Dvd d = (Dvd) new Book();`",
+      "`LibraryItem i = (LibraryItem) item;`"
+    ],
+    "answer": "`Dvd d = (Dvd) item;`",
+    "explain_correct": "A LibraryItem reference might refer to a Dvd, so the downcast compiles. The JVM checks it at run time, finds a Book, and throws a ClassCastException.",
+    "explain_wrong": {
+      "`Book b = (Book) item;`": "The object is a Book, so the run-time check passes and b refers to it.",
+      "`Dvd d = (Dvd) new Book();`": "Here the compiler knows the expression is a Book, and no Book can be a Dvd, so the cast is rejected at compile time with an incompatible-types error.",
+      "`LibraryItem i = (LibraryItem) item;`": "Casting to the type the reference already has is legal and always succeeds."
+    }
+  }
+]

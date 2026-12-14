@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sockets",
+    "type": "mcq",
+    "prompt": "A server creates its socket with `new DatagramSocket(0, InetAddress.getLoopbackAddress())`. What does the 0 do?",
+    "choices": [
+      "It asks the operating system for any free ephemeral port, and `getLocalPort()` then reports which one",
+      "It binds the socket to port 0, the reserved port for system services",
+      "It binds the socket to every port of the loopback address at once",
+      "It leaves the socket unbound until `bind()` is called"
+    ],
+    "answer": "It asks the operating system for any free ephemeral port, and `getLocalPort()` then reports which one",
+    "explain_correct": "Port 0 in a bind is a request: the operating system picks a free port from its ephemeral range. Programs that bind to port 0 never collide with each other over a fixed port number.",
+    "explain_wrong": {
+      "It binds the socket to port 0, the reserved port for system services": "Port 0 is reserved in the sense that no datagram is ever sent to it. In a bind it means 'choose any free port', and the socket ends up on some other, ephemeral port.",
+      "It binds the socket to every port of the loopback address at once": "A socket is bound to exactly one port. The 0 only lets the operating system choose which one.",
+      "It leaves the socket unbound until `bind()` is called": "This constructor binds immediately. The socket is already on its ephemeral port when the constructor returns, and `getLocalPort()` reports it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "tcp-udp",
+    "type": "tf",
+    "prompt": "True or false: TCP guarantees that every byte a program writes reaches the application at the other end.",
+    "answer": false,
+    "explain_correct": "False. TCP guarantees that what it delivers arrives in order, without gaps or duplicates, or else the connection fails with an error. If the network breaks, nothing can be delivered, and a successful write only means that the bytes reached the sender's own buffer.",
+    "explain_wrong": "TCP retransmits lost segments, but it cannot deliver across a broken network. Its real promise is in-order delivery without gaps or duplicates, or an error; a successful write only means that the bytes are in the sending machine's buffer."
+  },
+  {
+    "id": "q3",
+    "after_section": "binding",
+    "type": "mcq",
+    "prompt": "A UDP server is bound to the loopback address. A program on another computer sends a datagram to the same port at the server machine's network address. What happens?",
+    "choices": [
+      "The datagram never reaches the server's socket",
+      "The sender gets a `ConnectException`, because the connection is refused",
+      "The server receives it, because the port number matches",
+      "The server's `receive()` throws an exception"
+    ],
+    "answer": "The datagram never reaches the server's socket",
+    "explain_correct": "A socket receives only datagrams addressed to its own address and port. No socket is bound to that port on the machine's network address, so the operating system drops the datagram (and usually answers with an ICMP port unreachable message to the sender).",
+    "explain_wrong": {
+      "The sender gets a `ConnectException`, because the connection is refused": "UDP has no connections to refuse, and sending a datagram never throws `ConnectException`. At most, a connected sender may later see a `PortUnreachableException`.",
+      "The server receives it, because the port number matches": "The address must match too. A socket bound to loopback receives only datagrams sent to the loopback address, which other computers cannot reach.",
+      "The server's `receive()` throws an exception": "The server never hears about the datagram at all; its `receive()` keeps waiting."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "limits",
+    "type": "numeric",
+    "prompt": "A sensor protocol over IPv6 puts a 32-byte header in each datagram, followed by readings of 40 bytes each. Every datagram must cross any IPv6 link without fragmentation. How many readings fit in one datagram?",
+    "answer": 30,
+    "tolerance": 0,
+    "explain_correct": "Every IPv6 link carries at least 1,280 bytes. Subtracting the 40-byte IPv6 header and the 8-byte UDP header leaves 1,232 bytes, the header takes 32 of them, and 1,200 / 40 = 30 readings.",
+    "explain_wrong": "Start from the minimum IPv6 MTU, 1,280 bytes, and subtract the 40-byte IPv6 header and the 8-byte UDP header to get 1,232 bytes of payload. Then subtract the 32-byte protocol header and divide by 40."
+  },
+  {
+    "id": "q5",
+    "after_section": "retries",
+    "type": "mcq",
+    "prompt": "A UDP client sends request A, times out, gives up on A and sends request B. It takes the next datagram that arrives as the reply to B. What can go wrong?",
+    "choices": [
+      "The late reply to A arrives and is taken as the reply to B, and every later answer is off by one",
+      "Nothing, because UDP delivers replies in the order the requests were sent",
+      "The server refuses B until the client acknowledges the reply to A",
+      "The socket is closed by the timeout, so B cannot be sent"
+    ],
+    "answer": "The late reply to A arrives and is taken as the reply to B, and every later answer is off by one",
+    "explain_correct": "A timeout does not mean the request failed: the server may have been slow, and its reply may still come. Request ids copied into the replies let the client discard every reply that is not for the request it is waiting on.",
+    "explain_wrong": {
+      "Nothing, because UDP delivers replies in the order the requests were sent": "UDP promises no order at all, and even in order, the reply to A comes before the reply to B, which is exactly the problem.",
+      "The server refuses B until the client acknowledges the reply to A": "A UDP server keeps no such state unless its protocol says so; this one answers every request it receives.",
+      "The socket is closed by the timeout, so B cannot be sent": "After a `SocketTimeoutException` the socket stays open and can send and receive again."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "chat",
+    "type": "numeric",
+    "prompt": "In the chat server of this chapter, a room has 5 members and one of them sends `MSG hello`. How many datagrams does the server send because of it?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "`handle` calls `sendToAll(null, ...)`, which sends one datagram to every member, the sender included. The sender's copy doubles as the reply that tells it the message arrived.",
+    "explain_wrong": "Unicast fan-out sends one datagram per member. Check whether `sendToAll` excludes anybody in the MSG case: it is called with null, so the sender gets a copy too."
+  },
+  {
+    "id": "q7",
+    "after_section": "keepalive",
+    "type": "numeric",
+    "prompt": "A chat server removes members that have been silent for more than 45 seconds and sweeps every 10 seconds. Clients ping every 15 seconds. At most how many seconds pass between a crashed client's last datagram and its removal?",
+    "answer": 55,
+    "tolerance": 0,
+    "explain_correct": "The silence exceeds 45 seconds just after the 45-second mark, and the next sweep may come up to 10 seconds later, so removal happens at most 45 + 10 = 55 seconds after the last datagram.",
+    "explain_wrong": "Measure from the last datagram: the member becomes removable once its silence passes the timeout, and is removed at the next sweep. The ping interval affects how soon a lost ping matters, but not this bound."
+  },
+  {
+    "id": "q8",
+    "after_section": "stop-and-wait",
+    "type": "mcq",
+    "prompt": "In stop-and-wait, why must every ACK carry the sequence number of the packet it acknowledges?",
+    "choices": [
+      "A delayed duplicate ACK could otherwise be taken as the ACK of the next packet, hiding its loss",
+      "So that the receiver can recognise duplicate DATA packets",
+      "Because UDP drops datagrams that carry no sequence number",
+      "So that the sender can put ACKs that arrive out of order back in order"
+    ],
+    "answer": "A delayed duplicate ACK could otherwise be taken as the ACK of the next packet, hiding its loss",
+    "explain_correct": "When an ACK is late, the sender resends and two ACKs for the same packet come back. Without a number, the second one would acknowledge the next packet even if that packet was lost, and the sender would never resend it, so the transfer would stall.",
+    "explain_wrong": {
+      "So that the receiver can recognise duplicate DATA packets": "That is the job of the sequence number in the DATA packet. The question is about the number in the ACK, which protects the sender.",
+      "Because UDP drops datagrams that carry no sequence number": "UDP knows nothing about sequence numbers; they are part of the application's own protocol.",
+      "So that the sender can put ACKs that arrive out of order back in order": "A stop-and-wait sender waits for one specific ACK and ignores the rest, so it never reorders ACKs."
+    }
+  }
+]

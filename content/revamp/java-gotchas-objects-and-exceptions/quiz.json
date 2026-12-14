@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "initialization",
+    "type": "mcq",
+    "prompt": "A method declares `int overdue;` and then prints `fines + overdue`, where `fines` is an `int` field of the class that was never assigned. What happens?",
+    "choices": [
+      "It prints 0, because both variables start at 0",
+      "It does not compile: variable overdue might not have been initialized",
+      "It prints whatever value happens to be left in memory",
+      "It compiles and throws a NullPointerException"
+    ],
+    "answer": "It does not compile: variable overdue might not have been initialized",
+    "explain_correct": "Fields get default values (0 for an int), but local variables get none. The compiler checks that every local is definitely assigned before it is read, and `overdue` is not, so javac refuses the program.",
+    "explain_wrong": {
+      "It prints 0, because both variables start at 0": "Only the field starts at 0. A local variable has no default value, and reading it before assigning it is a compile error.",
+      "It prints whatever value happens to be left in memory": "That is what C may do with an uninitialized local. Java rules it out at compile time with the definite-assignment check.",
+      "It compiles and throws a NullPointerException": "An int can never be null, and the program does not get as far as running: javac rejects the read of an unassigned local."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "initialization",
+    "type": "tf",
+    "prompt": "After `final StringBuilder note = new StringBuilder(\"due\");` the statement `note.append(\" today\");` compiles and changes the object that `note` refers to.",
+    "answer": true,
+    "explain_correct": "`final` applies to the variable: it can never be made to refer to another object, so `note = new StringBuilder();` would not compile. The StringBuilder itself stays mutable, and `append` changes it. A final reference to a mutable object is not an immutable object.",
+    "explain_wrong": "The statement does compile. `final` forbids assigning a new reference to `note`; it says nothing about the state of the object it refers to, and `append` changes that object."
+  },
+  {
+    "id": "q3",
+    "after_section": "overloading",
+    "type": "mcq",
+    "prompt": "Take the classes of Problem 7, but declare the variable as `ColorPrinter printer = new ColorPrinter();` and call `printer.print(null);`. What happens?",
+    "choices": [
+      "It prints `Printer: String`",
+      "It prints `ColorPrinter: Integer`",
+      "It prints `ColorPrinter: Object`",
+      "It does not compile: the reference to print is ambiguous"
+    ],
+    "answer": "It does not compile: the reference to print is ambiguous",
+    "explain_correct": "Through a ColorPrinter reference there are three candidates, and null fits all of them. `print(String)` and `print(Integer)` are both more specific than `print(Object)`, but neither is more specific than the other, so javac reports that both `print(String)` in Printer and `print(Integer)` in ColorPrinter match.",
+    "explain_wrong": {
+      "It prints `Printer: String`": "That is the answer through a Printer reference, where print(Integer) is invisible. Through a ColorPrinter reference, print(Integer) competes with print(String) and neither wins.",
+      "It prints `ColorPrinter: Integer`": "print(Integer) is a candidate, but so is print(String), and neither parameter type is a subtype of the other, so the compiler cannot choose.",
+      "It prints `ColorPrinter: Object`": "print(Object) is the least specific candidate and loses to the other two. The problem is that those two tie, and the call does not compile."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "hiding",
+    "type": "mcq",
+    "prompt": "Inside `public static void main`, the statement `loans++;` uses `loans`, an instance field of the same class. What happens?",
+    "choices": [
+      "It prints 1 when the field is printed afterwards",
+      "It does not compile: non-static variable loans cannot be referenced from a static context",
+      "It compiles and throws a NullPointerException, because no object exists",
+      "It increments a copy of the field shared by all objects"
+    ],
+    "answer": "It does not compile: non-static variable loans cannot be referenced from a static context",
+    "explain_correct": "An instance field exists once per object, and a static method runs without any object, so there is no `this` whose `loans` it could mean. javac rejects the access; create an object and use `member.loans`, or make the field static if it really belongs to the class.",
+    "explain_wrong": {
+      "It prints 1 when the field is printed afterwards": "The program never runs. Using an instance field from a static method is a compile error.",
+      "It compiles and throws a NullPointerException, because no object exists": "The missing object is detected at compile time, so there is no run-time failure. javac reports the static-context error.",
+      "It increments a copy of the field shared by all objects": "That would be a static field. An instance field has one copy per object, and the static method has no object to pick one from."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "hiding",
+    "type": "tf",
+    "prompt": "A class keeps every Loan it creates in a `private static List<Loan>`. Once no other variable refers to those Loan objects, calling `System.gc()` lets the garbage collector reclaim them.",
+    "answer": false,
+    "explain_correct": "The statement is false. A static field stays reachable for as long as its class is loaded, so the list is reachable and so is every object in it. `System.gc()` is only a request, and even a full collection frees nothing that is reachable. A static collection that only grows is the classic Java memory leak; remove entries when they are no longer needed.",
+    "explain_wrong": "The objects are still reachable: the class refers to the list through its static field, and the list refers to every Loan. The garbage collector frees only unreachable objects, whatever `System.gc()` asks for."
+  },
+  {
+    "id": "q6",
+    "after_section": "equals",
+    "type": "numeric",
+    "prompt": "Using the corrected Book of Problem 12, which overrides both `equals(Object)` and `hashCode()`, a program adds three books with catalog numbers 101, 101 and 102 to one HashSet. What does `size()` return?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The two books numbered 101 are equal and have equal hash codes, so the set stores only the first of them. The book numbered 102 is different, which gives 2 elements.",
+    "explain_wrong": "Count distinct catalog numbers. With equals and hashCode both based on the catalog number, the second 101 is a duplicate and is not added, and 102 is a new element: 2 in total."
+  },
+  {
+    "id": "q7",
+    "after_section": "access",
+    "type": "mcq",
+    "prompt": "The public class Person in package `library` has `public String id`, `protected String phone`, `String name` with no modifier and `private int age`. A class in package `library.ui` that does not extend Person holds a Person `p`. Which access compiles there?",
+    "choices": [
+      "`p.id`",
+      "`p.phone`",
+      "`p.name`",
+      "`p.age`"
+    ],
+    "answer": "`p.id`",
+    "explain_correct": "`library.ui` is a different package from `library`; a package's subpackages get no special access. Outside the package, a class that is not a subclass can use only public members.",
+    "explain_wrong": {
+      "`p.phone`": "Protected members are visible inside their package and, through their own type, in subclasses. This class is neither in `library` nor a subclass.",
+      "`p.name`": "A member with no modifier is package-private: only classes in `library` itself can use it. `library.ui` counts as another package.",
+      "`p.age`": "A private member is accessible only inside the class Person (and the classes nested in it)."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exceptions",
+    "type": "numeric",
+    "prompt": "A method sets `int copies = 4;`, then runs `try { copies += 1; return copies; }` followed by `finally { copies *= 10; }`. What does the method return?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The try block raises copies to 5, and `return copies` saves that value before finally runs. Finally multiplies the variable by 10, but the saved return value is 5 and is not affected.",
+    "explain_wrong": "The return value is evaluated and saved when the return statement runs, which happens before finally. Finally changes only the local variable afterwards, so the method returns 5. Only a return statement inside finally could replace it."
+  }
+]

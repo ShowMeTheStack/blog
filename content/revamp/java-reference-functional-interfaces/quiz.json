@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "by-shape",
+    "type": "mcq",
+    "prompt": "A method should accept a lambda that takes a `String` and an `int` and returns nothing, without boxing the `int`. Which parameter type fits?",
+    "choices": [
+      "BiConsumer<String, Integer>",
+      "ObjIntConsumer<String>",
+      "IntConsumer",
+      "ToIntFunction<String>"
+    ],
+    "answer": "ObjIntConsumer<String>",
+    "explain_correct": "Right. ObjIntConsumer<T> has the method void accept(T, int): an object and a primitive int in, nothing out.",
+    "explain_wrong": {
+      "BiConsumer<String, Integer>": "It has the right shape, but its second argument is an Integer, so every int is boxed on the way in. ObjIntConsumer<String> takes the int as it is.",
+      "IntConsumer": "IntConsumer takes a single int and nothing else, so there is no place for the String.",
+      "ToIntFunction<String>": "ToIntFunction<String> takes a String and returns an int. The lambda here takes an int and returns nothing."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "functions",
+    "type": "mcq",
+    "prompt": "Which of these interfaces declares a default method?",
+    "choices": [
+      "ToIntFunction<T>",
+      "IntFunction<R>",
+      "BiFunction<T, U, R>",
+      "IntToLongFunction"
+    ],
+    "answer": "BiFunction<T, U, R>",
+    "explain_correct": "Right. BiFunction declares andThen, which applies a Function to its result. It has no compose, because one result cannot fill two parameters.",
+    "explain_wrong": {
+      "ToIntFunction<T>": "None of the fifteen primitive forms of Function has a combinator. ToIntFunction consists of applyAsInt alone.",
+      "IntFunction<R>": "IntFunction has no andThen or compose; only Function and BiFunction in this family declare default methods.",
+      "IntToLongFunction": "IntToLongFunction consists of applyAsLong alone. A combinator would need a partner interface for every other primitive type."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "operators",
+    "type": "mcq",
+    "prompt": "Given `UnaryOperator<String> trim = String::strip;`, what is the type of `trim.andThen(trim)`?",
+    "choices": [
+      "UnaryOperator<String>",
+      "Function<String, String>",
+      "BinaryOperator<String>",
+      "It does not compile, because UnaryOperator has no andThen"
+    ],
+    "answer": "Function<String, String>",
+    "explain_correct": "Right. UnaryOperator inherits andThen from Function, and Function declares it to return a Function. Assigning the result to a UnaryOperator<String> variable is a compile error.",
+    "explain_wrong": {
+      "UnaryOperator<String>": "UnaryOperator declares no andThen of its own. The inherited Function.andThen returns a Function<String, String>, which is not a UnaryOperator, so this assignment does not compile.",
+      "BinaryOperator<String>": "A BinaryOperator takes two arguments. Joining two one-argument operators still gives a one-argument function, typed as Function<String, String>.",
+      "It does not compile, because UnaryOperator has no andThen": "UnaryOperator extends Function<T, T> and inherits its andThen, so the call compiles. Only the result type is a surprise."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "predicates",
+    "type": "mcq",
+    "prompt": "Why does `filter(Predicate.not(String::isBlank))` compile while `filter(String::isBlank.negate())` does not?",
+    "choices": [
+      "A method reference has no type until it meets a target type, so you cannot call negate() on it directly",
+      "negate() is deprecated since Java 11 and was replaced by not()",
+      "negate() works only on the primitive predicates such as IntPredicate",
+      "not() short-circuits and negate() does not"
+    ],
+    "answer": "A method reference has no type until it meets a target type, so you cannot call negate() on it directly",
+    "explain_correct": "Right. String::isBlank becomes a Predicate only when the compiler knows the target type. As the argument of not(Predicate), it has one; as the receiver of .negate(), it has none, and javac reports an unexpected method reference.",
+    "explain_wrong": {
+      "negate() is deprecated since Java 11 and was replaced by not()": "negate() is not deprecated. It works on any Predicate object, for example a variable; not() was added in Java 11 for method references and lambdas that have no type yet.",
+      "negate() works only on the primitive predicates such as IntPredicate": "Every predicate interface, Predicate included, has negate(). The problem is that String::isBlank is not yet an object of any interface.",
+      "not() short-circuits and negate() does not": "Negation evaluates its predicate exactly once, so there is nothing to short-circuit. The difference is about typing: a method reference needs a target type."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "defaults",
+    "type": "mcq",
+    "prompt": "Given `IntUnaryOperator inc = n -> n + 1;`, which line compiles?",
+    "choices": [
+      "Function<Integer, Integer> f = inc;",
+      "IntFunction<Integer> f = inc;",
+      "IntUnaryOperator g = inc.andThen(inc);",
+      "UnaryOperator<Integer> u = inc;"
+    ],
+    "answer": "IntUnaryOperator g = inc.andThen(inc);",
+    "explain_correct": "Right. The primitive unary operators declare andThen and compose, which take and return the same interface, so the result is an IntUnaryOperator.",
+    "explain_wrong": {
+      "Function<Integer, Integer> f = inc;": "IntUnaryOperator extends nothing, so it is not a Function<Integer, Integer>. An adapter such as inc::applyAsInt converts it.",
+      "IntFunction<Integer> f = inc;": "IntFunction<R> is a separate interface with the method apply(int). An IntUnaryOperator object is not an IntFunction, even though the shapes are close.",
+      "UnaryOperator<Integer> u = inc;": "UnaryOperator<Integer> extends Function<Integer, Integer>, and IntUnaryOperator is related to neither. The primitive forms stand alone."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "unannotated",
+    "type": "mcq",
+    "prompt": "Which of these interfaces cannot be implemented with a lambda?",
+    "choices": [
+      "Comparator<T>",
+      "Iterable<T>",
+      "Iterator<E>",
+      "AutoCloseable"
+    ],
+    "answer": "Iterator<E>",
+    "explain_correct": "Right. Iterator has two abstract methods, hasNext and next, so it is not functional. Its remove and forEachRemaining methods are defaults.",
+    "explain_wrong": {
+      "Comparator<T>": "Comparator declares equals(Object) as well as compare, but equals is a public method of Object and does not count. Its one abstract method is compare.",
+      "Iterable<T>": "Iterable has one abstract method, iterator(), so a lambda such as () -> list.iterator() implements it, although the JDK does not annotate it.",
+      "AutoCloseable": "AutoCloseable has one abstract method, close(), so () -> { } implements it. It is unannotated because it describes what an object is."
+    }
+  }
+]

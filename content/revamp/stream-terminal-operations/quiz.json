@@ -1,0 +1,106 @@
+[
+ {
+  "id": "q1",
+  "after_section": "matching",
+  "type": "tf",
+  "prompt": "`Stream.<Integer>empty().allMatch(n -> n > 100)` returns true.",
+  "answer": true,
+  "explain_correct": "A claim about every element can only be refuted by an element that fails the test, and an empty stream has none. allMatch on an empty stream is therefore true whatever the predicate, which keeps the identity allMatch(p) == !anyMatch(p.negate()) valid: anyMatch on an empty stream is false, so its negation is true.",
+  "explain_wrong": "allMatch looks for a counterexample. With no elements there is no counterexample, so the answer is true (vacuous truth). It is anyMatch that returns false on an empty stream, because no element matches. This is why a validation written with allMatch accepts an empty list unless you check for emptiness separately."
+ },
+ {
+  "id": "q2",
+  "after_section": "finding",
+  "type": "tf",
+  "prompt": "On a sequential stream, `findAny()` is guaranteed to return the first element in encounter order.",
+  "answer": false,
+  "explain_correct": "The specification lets findAny return any element, sequential or parallel. A sequential stream usually returns the first element in practice, but code that relies on that relies on an implementation detail. Use findFirst when position matters.",
+  "explain_wrong": "findAny promises only some element. On a sequential stream the JDK happens to return the first one, but the contract does not say so, and on a parallel stream it returns whichever match a thread finds first. Only findFirst guarantees the first element in encounter order."
+ },
+ {
+  "id": "q3",
+  "after_section": "count",
+  "type": "mcq",
+  "prompt": "What does this print in Java 25?\n\n`List.of(\"a\", \"b\", \"c\").stream().peek(System.out::println).count();`",
+  "choices": [
+   "Nothing",
+   "a, b and c, one per line",
+   "Only a",
+   "It does not compile"
+  ],
+  "answer": "Nothing",
+  "explain_correct": "A list knows its size and peek cannot change the number of elements, so the stream knows its exact size and count answers from the source. Since Java 9 the specification allows count to skip the pipeline in that case, and the JDK does, so peek never runs.",
+  "explain_wrong": {
+   "a, b and c, one per line": "That was the behaviour of Java 8. Since Java 9, count may compute the result from a sized source without running the pipeline, and with only peek in between the size is known, so no element passes through peek.",
+   "Only a": "count does not short-circuit after one element. Here it reads no element at all: the size of the list is known and peek preserves it, so count returns 3 straight from the source.",
+   "It does not compile": "The statement compiles: peek takes a Consumer, System.out::println fits, and the long that count returns may be ignored. The surprise is at run time, where peek never runs."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "tolist",
+  "type": "mcq",
+  "prompt": "Old code builds a list with `collect(Collectors.toList())` and later calls `add` on it. You replace the collect call with `toList()`. What happens?",
+  "choices": [
+   "It compiles, and the add throws UnsupportedOperationException at run time",
+   "It no longer compiles",
+   "It works exactly as before",
+   "The add silently does nothing"
+  ],
+  "answer": "It compiles, and the add throws UnsupportedOperationException at run time",
+  "explain_correct": "Both calls return List<String>, so the compiler sees no difference. Stream.toList() returns an unmodifiable list, and its add method throws UnsupportedOperationException. Collectors.toList() happens to return an ArrayList today, which is why the old code worked.",
+  "explain_wrong": {
+   "It no longer compiles": "The static type is List in both cases, and List has an add method, so the code compiles. The difference shows up only when add runs on the unmodifiable list.",
+   "It works exactly as before": "Stream.toList() returns an unmodifiable list. The old code worked only because Collectors.toList() returns an ArrayList in the current JDK, which its specification does not promise.",
+   "The add silently does nothing": "Unmodifiable collections in Java fail loudly: add throws UnsupportedOperationException rather than ignoring the call."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "laws",
+  "type": "numeric",
+  "prompt": "A parallel stream of 1, 2, 3, 4 runs `reduce(0, (a, b) -> a - b)` and splits the elements into the chunks 1, 2 and 3, 4. Each chunk is reduced from the identity and the two partial results are combined with the same operator. What is the result?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The first chunk gives 0 - 1 - 2 = -3 and the second gives 0 - 3 - 4 = -7. Combining with subtraction gives -3 - (-7) = 4. Sequentially the answer would be 0 - 1 - 2 - 3 - 4 = -10. The results differ because subtraction is not associative.",
+  "explain_wrong": "Reduce each chunk from 0 first: 0 - 1 - 2 = -3 and 0 - 3 - 4 = -7. Then combine the partial results with the same operator, left minus right: -3 - (-7) = 4. If you got -10, you computed the sequential answer, which the parallel stream does not reproduce because subtraction is not associative."
+ },
+ {
+  "id": "q6",
+  "after_section": "cookbook",
+  "type": "mcq",
+  "prompt": "Which of these operators is not associative, and so cannot be used safely with `reduce` on a parallel stream?",
+  "choices": [
+   "(a, b) -> a * 2 + b",
+   "String::concat",
+   "Math::max",
+   "Integer::sum"
+  ],
+  "answer": "(a, b) -> a * 2 + b",
+  "explain_correct": "For a ⊕ b = 2a + b, (a ⊕ b) ⊕ c = 2(2a + b) + c = 4a + 2b + c, while a ⊕ (b ⊕ c) = 2a + 2b + c. The two groupings differ whenever a is not 0, so a parallel reduction can give a different answer from a sequential one.",
+  "explain_wrong": {
+   "String::concat": "Concatenation is associative: (a + b) + c and a + (b + c) are the same string. It is not commutative, but reduce on an ordered stream combines partial results in encounter order, so it is safe in parallel.",
+   "Math::max": "max is associative: the largest of three values does not depend on which two you compare first. Its identity over int is Integer.MIN_VALUE, but the one-argument reduce is usually better because it reports an empty stream as Optional.empty instead of returning MIN_VALUE.",
+   "Integer::sum": "Addition is associative and has the identity 0, so integers with + form a monoid and reduce(0, Integer::sum) is safe in parallel (ignoring overflow, which wraps the same way in any grouping)."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "infinite",
+  "type": "mcq",
+  "prompt": "What does `Stream.iterate(1, n -> n * 2).allMatch(n -> n > 0)` do?",
+  "choices": [
+   "Returns false after 32 elements",
+   "Never returns",
+   "Returns true",
+   "Throws ArithmeticException on overflow"
+  ],
+  "answer": "Returns false after 32 elements",
+  "explain_correct": "The elements are ints: 1, 2, 4 and so on, doubling up to 1073741824 as the 31st element. Doubling that overflows to -2147483648, the 32nd element, which is not positive, so allMatch stops there and returns false.",
+  "explain_wrong": {
+   "Never returns": "It would never return if every element were positive, but int arithmetic wraps around. The 32nd element is 2147483648 computed in int, which is -2147483648, and allMatch stops at that first counterexample.",
+   "Returns true": "allMatch can return true on an infinite stream only by reading every element, which would take forever. Here it returns false, because the doubling overflows to a negative number after 31 positive elements.",
+   "Throws ArithmeticException on overflow": "Java int arithmetic wraps around silently; only methods such as Math.multiplyExact throw on overflow. The 32nd element is simply -2147483648."
+  }
+ }
+]

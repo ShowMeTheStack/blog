@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "removeif-cost",
+    "type": "numeric",
+    "prompt": "An `ArrayList` holds 10 elements. A loop with `Iterator.remove` removes every second one, the elements at indices 1, 3, 5, 7 and 9. How many element moves do the five removals cause in total?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "When the k-th removal happens, k - 1 elements are gone, so the element sits at index k of a list of 11 - k elements and 10 - 2k elements move. The five removals move 8, 6, 4, 2 and 0 elements, 20 in all. removeIf would move only the 4 survivors after index 1, once each.",
+    "explain_wrong": "Count the elements after the removed one at the moment it is removed: the list has already shrunk by the earlier removals. The five removals move 8, 6, 4, 2 and 0 elements, 20 in all."
+  },
+  {
+    "id": "q2",
+    "after_section": "modifying-while-iterating",
+    "type": "mcq",
+    "prompt": "A for-each loop over an `ArrayList` holding [1, 2, 3, 4] calls `numbers.remove(n)` when `n == 3`. What happens?",
+    "choices": [
+      "The loop ends without an exception, and 4 is never visited",
+      "ConcurrentModificationException is thrown on the next step",
+      "3 is removed and the loop goes on to visit 4",
+      "The loop never ends"
+    ],
+    "answer": "The loop ends without an exception, and 4 is never visited",
+    "explain_correct": "After the removal the list is [1, 2, 4] and the iterator's cursor is 3. hasNext() only asks whether the cursor differs from the size, and both are 3, so the loop stops before next() could detect the change. Fail-fast detection is best-effort.",
+    "explain_wrong": {
+      "ConcurrentModificationException is thrown on the next step": "That happens when an element further from the end is removed, for example 2. Here hasNext() already returns false, so next(), which does the check, is never called.",
+      "3 is removed and the loop goes on to visit 4": "The removal shifts 4 into index 2, which the cursor has already passed. The loop ends with 4 unvisited.",
+      "The loop never ends": "The cursor equals the new size, so hasNext() returns false and the loop ends at once."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "nulls",
+    "type": "mcq",
+    "prompt": "A `HashMap<String, Integer>` maps \"a\" to `null`. What does `m.merge(\"a\", 1, Integer::sum)` return?",
+    "choices": [
+      "1",
+      "null",
+      "It throws NullPointerException",
+      "2"
+    ],
+    "answer": "1",
+    "explain_correct": "merge treats a key mapped to null as absent, so it stores the given value 1 without calling the function, and returns the value now stored, 1.",
+    "explain_wrong": {
+      "null": "null is what getOrDefault(\"a\", 0) returns, because it checks containsKey. merge treats the null value as absent and stores 1.",
+      "It throws NullPointerException": "merge throws only when the value argument is null. Here the value is 1, and the stored null just means absent.",
+      "2": "Integer::sum is not called, because the key counts as absent. There is no old count to add 1 to."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "putifabsent-vs-computeifabsent",
+    "type": "tf",
+    "prompt": "`groups.putIfAbsent(key, new ArrayList<>()).add(value)` builds a multimap correctly.",
+    "answer": false,
+    "explain_correct": "putIfAbsent returns the previous value, which is null whenever it inserts, so the first add for every key throws NullPointerException. computeIfAbsent returns the list now in the map and is the right method.",
+    "explain_wrong": "putIfAbsent returns the previous value, which is null when the key was new, so the chained add throws NullPointerException on the first value of every key. It also creates a new ArrayList on every call, even when the key exists."
+  },
+  {
+    "id": "q5",
+    "after_section": "atomicity",
+    "type": "mcq",
+    "prompt": "A recursive Fibonacci method caches its results with `cache.computeIfAbsent(n, k -> fib(k - 1) + fib(k - 2))`, where `cache` is a `ConcurrentHashMap`. What does `fib(30)` do?",
+    "choices": [
+      "It throws IllegalStateException: Recursive update",
+      "It throws ConcurrentModificationException",
+      "It returns the right value, because ConcurrentHashMap is thread-safe",
+      "It returns a wrong value without an exception"
+    ],
+    "answer": "It throws IllegalStateException: Recursive update",
+    "explain_correct": "The function changes the map while the outer computeIfAbsent is still running. ConcurrentHashMap notices when the recursion reaches the part of the table that the outer call holds and throws IllegalStateException with the message Recursive update.",
+    "explain_wrong": {
+      "It throws ConcurrentModificationException": "That is what HashMap (since Java 9) and TreeMap (since Java 15) throw. ConcurrentHashMap throws IllegalStateException instead.",
+      "It returns the right value, because ConcurrentHashMap is thread-safe": "Thread safety does not allow the function to modify the map; that rule applies to every Map. For fib(30) the recursion reaches the part of the table that the outer call holds, so ConcurrentHashMap throws. With a smaller n it may never reach that part and returns normally, which still does not make the code correct.",
+      "It returns a wrong value without an exception": "Silent corruption was possible with the HashMap of Java 8. For fib(30), the recursion reaches the part of the table that the outer call holds, and ConcurrentHashMap throws."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "idioms",
+    "type": "numeric",
+    "prompt": "The cart `TreeMap` holds {apple=2, pear=1}. With `sumOrRemove` as the merge function, the program calls `merge(\"apple\", -2, ...)`, `merge(\"kiwi\", 3, ...)` and `merge(\"pear\", 1, ...)`. How many entries does the cart hold afterwards?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Apple reaches 2 - 2 = 0, so sumOrRemove returns null and apple is removed. Kiwi is absent, so merge stores 3 without calling the function. Pear becomes 1 + 1 = 2. The cart is {kiwi=3, pear=2}, 2 entries.",
+    "explain_wrong": "Go through the three calls: apple's sum is 0, so the null result removes it; kiwi is absent and is stored with 3; pear becomes 2. That leaves kiwi and pear, 2 entries."
+  },
+  {
+    "id": "q7",
+    "after_section": "sequenced",
+    "type": "mcq",
+    "prompt": "A `TreeSet<Integer>` is built from 3, 1 and 2. What does `set.reversed().getFirst()` return?",
+    "choices": [
+      "3",
+      "1",
+      "2",
+      "It throws UnsupportedOperationException"
+    ],
+    "answer": "3",
+    "explain_correct": "The set is sorted as [1, 2, 3], so its reversed view is [3, 2, 1], and the first element of the view is 3. Reading the ends of a sorted set is allowed; only addFirst and addLast throw.",
+    "explain_wrong": {
+      "1": "1 is the first element of the set itself. The reversed view starts at the other end.",
+      "2": "2 would come first if the input 3, 1, 2 were simply reversed to 2, 1, 3. A TreeSet ignores the order of insertion and keeps its elements sorted.",
+      "It throws UnsupportedOperationException": "That is what addFirst does on a sorted set, because the comparator decides positions. getFirst only reads, and works."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "in-place-or-stream",
+    "type": "mcq",
+    "prompt": "A method receives a `List<String>` from its caller and must return the length of each string. Which tool fits?",
+    "choices": [
+      "A stream with map(String::length) and toList()",
+      "names.replaceAll(String::length)",
+      "names.removeIf, then names.replaceAll",
+      "computeIfAbsent on a map from string to length"
+    ],
+    "answer": "A stream with map(String::length) and toList()",
+    "explain_correct": "The result has a different element type, and the source belongs to the caller. Both point to a stream, which leaves the source unchanged and returns a new list of Integer.",
+    "explain_wrong": {
+      "names.replaceAll(String::length)": "replaceAll takes a UnaryOperator<String>, which must return a String, so this does not compile. It would also change the caller's list.",
+      "names.removeIf, then names.replaceAll": "Nothing needs removing, replaceAll cannot change the element type, and both would modify a list the method does not own.",
+      "computeIfAbsent on a map from string to length": "A map loses duplicates and order and is not a list of lengths. map on a stream gives exactly one length per element, in order."
+    }
+  }
+]

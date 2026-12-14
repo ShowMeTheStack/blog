@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "literals",
+    "type": "mcq",
+    "prompt": "What does `System.out.println('a' + 'b');` print?",
+    "choices": ["ab", "195", "a+b", "Nothing: the line does not compile."],
+    "answer": "195",
+    "explain_correct": "Both operands are char, so binary numeric promotion turns them into int before the addition: 'a' is 97 and 'b' is 98, and the sum is the int 195. The + operator concatenates only when one operand is a String.",
+    "explain_wrong": {
+      "ab": "That would need string concatenation, which happens only when one operand is a String. Two char values are added as numbers. Writing \"\" + 'a' + 'b' would print ab.",
+      "a+b": "The + is an operator, so it never appears in the output. The two char values are promoted to int and added.",
+      "Nothing: the line does not compile.": "Arithmetic on char is legal; the operands are promoted to int, and println has an overload for int."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "widening",
+    "type": "tf",
+    "prompt": "True or false: every widening primitive conversion keeps the exact value.",
+    "answer": false,
+    "explain_correct": "False. Widening never loses the range, but int to float, long to float and long to double can round. The int 16777217 becomes the float 16777216.0, because a float keeps only 24 bits of significand.",
+    "explain_wrong": "Widening keeps the range of the value, but it does not always keep its last digits. A float has 24 bits of significand, so the int 16777217 becomes 16777216.0, and some long values round when they become a double."
+  },
+  {
+    "id": "q3",
+    "after_section": "narrowing",
+    "type": "numeric",
+    "prompt": "What is the value of `(byte) 400`?",
+    "answer": -112,
+    "tolerance": 0,
+    "explain_correct": "A narrowing cast between integer types keeps the low 8 bits. 400 is 256 + 144, so the low 8 bits are 144, which is 10010000 in binary. The top bit is 1, so as a signed byte those bits mean 144 - 256 = -112.",
+    "explain_wrong": "Java does not stop at 127 when it narrows between integer types, and taking away 256 once is not the whole story. It keeps the low 8 bits (144 here), and a byte whose top bit is 1 is negative: 144 - 256 = -112. Stopping at the limit happens only when a floating-point value is converted to int or long."
+  },
+  {
+    "id": "q4",
+    "after_section": "promotion",
+    "type": "mcq",
+    "prompt": "After `byte b = 10;` and `char ch = 'A';`, which declaration compiles?",
+    "choices": ["byte c = b * 2;", "byte d = 10 * 2;", "char next = ch + 1;", "short s = b + b;"],
+    "answer": "byte d = 10 * 2;",
+    "explain_correct": "10 * 2 is a constant expression with the value 20, which fits in a byte, so Java narrows it on assignment. Every other line has a variable in the expression, so its int result needs a cast.",
+    "explain_wrong": {
+      "byte c = b * 2;": "b * 2 is an int, because binary numeric promotion turns the byte into an int, and b is a variable, so the constant rule does not apply. You need (byte) (b * 2).",
+      "char next = ch + 1;": "ch + 1 is an int, and int to char is a narrowing conversion. Write (char) (ch + 1).",
+      "short s = b + b;": "Adding two bytes gives an int, and an int variable expression is not narrowed to short without a cast."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "definite-assignment",
+    "type": "mcq",
+    "prompt": "A method declares `int count;`, assigns it only inside `if (args.length > 0) { ... }` with no else, and then prints `count`. What happens?",
+    "choices": ["It prints 0 when there are no arguments.", "It prints an unpredictable value, as C would.", "It does not compile.", "It throws an exception when there are no arguments."],
+    "answer": "It does not compile.",
+    "explain_correct": "count is not definitely assigned on the path where the if condition is false, so javac reports that the variable might not have been initialized. Local variables have no default value.",
+    "explain_wrong": {
+      "It prints 0 when there are no arguments.": "Only fields and array elements start at 0. A local variable has no default, and the compiler refuses to read it before it is assigned on every path.",
+      "It prints an unpredictable value, as C would.": "That is C's behaviour. Java's definite assignment analysis rejects the program at compile time.",
+      "It throws an exception when there are no arguments.": "The program never runs: the error is found by javac, before there is any run time."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "references",
+    "type": "numeric",
+    "prompt": "After `int[] a = {1, 2, 3}; int[] b = a; b[0] = 9;` and then `a = new int[] {4, 5};`, what is `b[0] + a[0]`?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "b = a copies the reference, so b[0] = 9 changes the one shared array. The last statement makes a refer to a new array and leaves b where it was. So b[0] is 9, a[0] is 4, and the sum is 13.",
+    "explain_wrong": "Draw the arrows. After b = a both variables lead to {1, 2, 3}, and b[0] = 9 changes that array to {9, 2, 3}. Giving a a new array {4, 5} does not move b. So b[0] + a[0] = 9 + 4 = 13."
+  },
+  {
+    "id": "q7",
+    "after_section": "gc",
+    "type": "mcq",
+    "prompt": "Which object can the garbage collector reclaim?",
+    "choices": [
+      "An array that only a static field refers to, which the program never reads again.",
+      "Two objects that refer to each other, when no local variable or static field leads to either.",
+      "An object that a running method will still read later through one of its local variables.",
+      "Any object, as soon as the program calls System.gc()."
+    ],
+    "answer": "Two objects that refer to each other, when no local variable or static field leads to either.",
+    "explain_correct": "The collector traces from the roots (locals of running methods and static fields). The two objects in the cycle cannot be reached from any root, so they are garbage even though each still refers to the other.",
+    "explain_wrong": {
+      "An array that only a static field refers to, which the program never reads again.": "A static field is a root, so the array stays reachable and is never reclaimed. This is the usual shape of a Java memory leak.",
+      "An object that a running method will still read later through one of its local variables.": "The method still uses that object, so it is reachable and must stay.",
+      "Any object, as soon as the program calls System.gc().": "System.gc() is only a hint, and even a full collection reclaims only unreachable objects."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "integer-cache",
+    "type": "mcq",
+    "prompt": "On a JVM with default settings, after `Integer x = 1000, y = 1000;`, what does `System.out.println((x == y) + \" \" + x.equals(y));` print?",
+    "choices": ["true true", "false true", "true false", "false false"],
+    "answer": "false true",
+    "explain_correct": "1000 is outside the cache of -128 to 127, so each boxing creates a new Integer and == compares two different references. equals compares the values, which are equal. The language guarantees shared objects only for -128 to 127; for 1000 the result of == is not specified, and a default JVM prints false.",
+    "explain_wrong": {
+      "true true": "That would be right for a value from -128 to 127, where both boxings return the same cached object. 1000 is outside the cache.",
+      "true false": "equals compares the int values inside the objects, and they are equal. It is == that compares references.",
+      "false false": "== is false here, but equals compares values, and both objects hold 1000."
+    }
+  }
+]

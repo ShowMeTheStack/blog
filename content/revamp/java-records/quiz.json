@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "anatomy",
+  "type": "mcq",
+  "prompt": "Which of these members does the compiler generate for `record Book(String title, int pages) {}`?",
+  "choices": [
+   "A public method `title()` that returns the title",
+   "A public method `getTitle()` that returns the title",
+   "A public constructor without parameters",
+   "A public method `setPages(int)`"
+  ],
+  "answer": "A public method `title()` that returns the title",
+  "explain_correct": "Each component gets a private final field and a public accessor with exactly the component's name, so the title is read with `title()`.",
+  "explain_wrong": {
+   "A public method `getTitle()` that returns the title": "Records do not follow the JavaBeans naming scheme. The accessor has the component's name with no `get` prefix.",
+   "A public constructor without parameters": "The only generated constructor is the canonical one, whose parameters match the components in order: `Book(String title, int pages)`.",
+   "A public method `setPages(int)`": "Record fields are final, so there are no setters. A changed book is a new record."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "normalize",
+  "type": "tf",
+  "prompt": "Inside the compact constructor of `record Email(String address)`, the statement `this.address = address.strip();` compiles.",
+  "answer": false,
+  "explain_correct": "Correct. The compiler adds `this.address = address;` at the end of a compact constructor, and a final field may be assigned only once, so javac reports that it cannot assign a value to the final variable. The fix is `address = address.strip();`, which changes the parameter that the generated assignment then stores.",
+  "explain_wrong": "In a compact constructor the field assignments belong to the compiler, which appends them after the body. Assigning the field yourself would assign a final field twice, so it is a compile-time error. Reassign the parameter instead."
+ },
+ {
+  "id": "q3",
+  "after_section": "equality",
+  "type": "mcq",
+  "prompt": "Given `record R(double d) {}`, what do `new R(0.0).equals(new R(-0.0))` and `0.0 == -0.0` return?",
+  "choices": [
+   "false and true",
+   "true and true",
+   "false and false",
+   "true and false"
+  ],
+  "answer": "false and true",
+  "explain_correct": "Record equality compares a `double` component as `Double.compare` does, which treats positive and negative zero as different. The `==` operator follows IEEE 754, where the two zeros are equal.",
+  "explain_wrong": {
+   "true and true": "The `==` result is right, but record equality does not use `==` on primitive components. It uses the wrapper's `compare`, and `Double.compare(0.0, -0.0)` is not 0.",
+   "false and false": "The record result is right, but `==` on `double` values follows IEEE 754, where `0.0 == -0.0` is true.",
+   "true and false": "Both answers are reversed. Records compare like `Double.compare` (the zeros differ), while `==` follows IEEE 754 (the zeros are equal)."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "mutable",
+  "type": "numeric",
+  "prompt": "The record `record Crew(List<String> names) {}` has no compact constructor. A program puts two names into an `ArrayList` called `names`, creates `var crew = new Crew(names);`, and then calls `names.add(\"Grace\")`. What does `crew.names().size()` return?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Without a defensive copy the record's field refers to the caller's list, so the name added through `names` is visible through the record. The field is final, but the list it refers to is mutable: records are only shallowly immutable.",
+  "explain_wrong": "The answer is 3. A record without a copy in its constructor stores the caller's list itself, so later changes to that list show through the accessor. `names = List.copyOf(names);` in a compact constructor would have kept the size at 2."
+ },
+ {
+  "id": "q5",
+  "after_section": "local",
+  "type": "tf",
+  "prompt": "A local record declared inside a method can read an effectively final local variable of that method.",
+  "answer": false,
+  "explain_correct": "Correct. Local records are implicitly static, so they capture nothing from the enclosing method. Everything a local record needs must come in through its components. A local class, by contrast, can capture effectively final locals.",
+  "explain_wrong": "That is true of a local class, which captures effectively final locals. A local record is implicitly static and cannot refer to the enclosing method's local variables at all; pass the value in as a component instead."
+ },
+ {
+  "id": "q6",
+  "after_section": "restrictions",
+  "type": "mcq",
+  "prompt": "An interviewer asks how records relate to inheritance. Which statement is true?",
+  "choices": [
+   "A record can implement interfaces, but it cannot extend a class and no class can extend it",
+   "A record can extend another record that has the same components",
+   "A record can extend an abstract class that declares no fields",
+   "A class can extend a record if its constructor calls the canonical constructor"
+  ],
+  "answer": "A record can implement interfaces, but it cannot extend a class and no class can extend it",
+  "explain_correct": "Every record already extends `java.lang.Record` and is implicitly final. It may implement any number of interfaces, which is how records become the alternatives of a sealed interface.",
+  "explain_wrong": {
+   "A record can extend another record that has the same components": "A record header has no `extends` clause at all; `record Point3D(...) extends Point` is a syntax error. Records are also final, so nothing can extend them.",
+   "A record can extend an abstract class that declares no fields": "The direct superclass of a record is always `java.lang.Record`. Shared behaviour for records comes from interfaces, for example default methods.",
+   "A class can extend a record if its constructor calls the canonical constructor": "A record is implicitly final, so `class C extends SomeRecord` is rejected with \"cannot inherit from final\", whatever the constructor does."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "serialization",
+  "type": "mcq",
+  "prompt": "A `Serializable` record's compact constructor rejects `lo > hi`. An attacker edits a serialized stream so that it holds `lo = 5` and `hi = 1`. What happens when the stream is deserialized?",
+  "choices": [
+   "readObject throws InvalidObjectException carrying the constructor's message",
+   "A record with `lo = 5` and `hi = 1` is created, because deserialization skips constructors",
+   "The record's own readObject method runs and may repair the values",
+   "Deserialization fails only because the serialVersionUID no longer matches"
+  ],
+  "answer": "readObject throws InvalidObjectException carrying the constructor's message",
+  "explain_correct": "A record is read back by calling its canonical constructor with the values from the stream. The constructor throws, and the stream wraps that exception in an `InvalidObjectException` with the constructor's message.",
+  "explain_wrong": {
+   "A record with `lo = 5` and `hi = 1` is created, because deserialization skips constructors": "That is what happens with an ordinary serializable class. Records are the exception: their canonical constructor runs on every deserialization.",
+   "The record's own readObject method runs and may repair the values": "Records ignore `readObject`, `writeObject`, `readObjectNoData` and `serialPersistentFields`. Only `writeReplace` and `readResolve` still apply.",
+   "Deserialization fails only because the serialVersionUID no longer matches": "Editing two field values does not touch the class descriptor, and for records the serial version UID match is waived anyway. The constructor's validation is what rejects the stream."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "compiled",
+  "type": "mcq",
+  "prompt": "What does the class file of `record Point(int x, int y)` contain as the body of its generated `hashCode`?",
+  "choices": [
+   "One invokedynamic call (after loading this, before the return), linked on first use by ObjectMethods.bootstrap",
+   "Bytecode written out by javac that combines the two fields",
+   "A call to `Objects.hash(x, y)`",
+   "No body at all; the JVM adds the method when it loads the class"
+  ],
+  "answer": "One invokedynamic call (after loading this, before the return), linked on first use by ObjectMethods.bootstrap",
+  "explain_correct": "javap shows `aload_0`, one `invokedynamic` and a return. The first call runs `ObjectMethods.bootstrap`, which builds a method handle from the record class, the component names and the field handles; later calls use that handle directly.",
+  "explain_wrong": {
+   "Bytecode written out by javac that combines the two fields": "javac emits the fields, constructor and accessors as ordinary bytecode, but the three Object methods are only an invokedynamic call site. The combining code is built at run time.",
+   "A call to `Objects.hash(x, y)`": "That is how hand-written classes often do it, and it is slower because varargs allocate an array and box the ints. The record links its own implementation through invokedynamic.",
+   "No body at all; the JVM adds the method when it loads the class": "The method is declared in the class file with a short body. Linking happens on the first call of that body; loading the class does not link it."
+  }
+ }
+]

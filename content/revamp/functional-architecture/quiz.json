@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "purity",
+  "type": "mcq",
+  "prompt": "Which of these methods is pure?",
+  "choices": [
+   "A method that copies its list argument into a local ArrayList, sorts the copy and returns it",
+   "A method that returns `LocalDate.now().getYear() - birthYear`",
+   "A method that returns `a + b` and appends both arguments to a log file",
+   "A method that returns `count++`, where `count` is a static field"
+  ],
+  "answer": "A method that copies its list argument into a local ArrayList, sorts the copy and returns it",
+  "explain_correct": "The local list is mutated, but nobody outside the method can see it, and the argument is left alone. Equal arguments give equal results and nothing observable changes, so the method is pure.",
+  "explain_wrong": {
+   "A method that returns `LocalDate.now().getYear() - birthYear`": "The clock is a hidden input. The same `birthYear` gives a different result after New Year, so the call cannot be replaced by its value.",
+   "A method that returns `a + b` and appends both arguments to a log file": "The result is deterministic, but writing to a file is a side effect that others can observe, so the method is impure in the strict sense.",
+   "A method that returns `count++`, where `count` is a static field": "The method reads and changes shared state. Two calls with no arguments return different values, which is the opposite of referential transparency."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "core-shell",
+  "type": "numeric",
+  "prompt": "A bill of 40.25 is overdue. What fee does `Reminders.fee` return for it (rate 0.02, two decimal places, `HALF_EVEN`)?",
+  "answer": 0.80,
+  "tolerance": 0,
+  "explain_correct": "The exact product is 40.25 × 0.02 = 0.8050, which lies exactly halfway between 0.80 and 0.81. `HALF_EVEN` breaks such a tie towards the even last digit, so the fee is 0.80. `HALF_UP` would give 0.81.",
+  "explain_wrong": "Multiply first: 40.25 × 0.02 = 0.8050. Rounding to two places is then a tie between 0.80 and 0.81, and `HALF_EVEN` picks the neighbour whose last digit is even, which is 0.80."
+ },
+ {
+  "id": "q3",
+  "after_section": "di",
+  "type": "mcq",
+  "prompt": "Which record declaration compiles?",
+  "choices": [
+   "`record Job(Runnable equals) { }`",
+   "`record Job(Runnable wait) { }`",
+   "`record Job(Runnable hashCode) { }`",
+   "`record Job(Runnable getClass) { }`"
+  ],
+  "answer": "`record Job(Runnable equals) { }`",
+  "explain_correct": "The accessor `equals()` takes no parameter, while `Object.equals(Object)` takes one, so the two are separate overloads and the name is allowed.",
+  "explain_wrong": {
+   "`record Job(Runnable wait) { }`": "`wait()` is a parameterless method of `Object`, so a component with that name is forbidden.",
+   "`record Job(Runnable hashCode) { }`": "The accessor `hashCode()` would collide with `Object.hashCode()`, which also takes no parameter, so the name is forbidden.",
+   "`record Job(Runnable getClass) { }`": "`getClass()` is a parameterless (and final) method of `Object`, so a component with that name is forbidden."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "event-sourcing",
+  "type": "numeric",
+  "prompt": "A new wallet receives these commands, each decided against the replayed store: Open(\"Bo\"), Deposit 200.00, Withdraw 250.00, Withdraw 80.00, Close. How many events does the store hold at the end?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "Open gives Opened and Deposit gives Deposited. Withdraw 250.00 is refused because only 200.00 is there, so it adds nothing. Withdraw 80.00 gives Withdrawn and leaves 120.00. Close with money left gives two events, Withdrawn(120.00) and Closed. That is 1 + 1 + 0 + 1 + 2 = 5 events.",
+  "explain_wrong": "Count per command: Open 1, Deposit 1, the refused withdrawal 0, the accepted withdrawal 1, and Close 2, because a wallet that still holds 120.00 is paid out before it is closed. The total is 5."
+ },
+ {
+  "id": "q5",
+  "after_section": "event-sourcing",
+  "type": "mcq",
+  "prompt": "Suppose the Close case tested `b.equals(BigDecimal.ZERO)` instead of `b.signum() == 0`. A wallet is opened, receives Deposit 120.00 and then Withdraw 120.00. What does Close produce?",
+  "choices": [
+   "`[Withdrawn[amount=0.00], Closed[]]`",
+   "`[Closed[]]`",
+   "It is refused with an IllegalStateException",
+   "`[Withdrawn[amount=120.00], Closed[]]`"
+  ],
+  "answer": "`[Withdrawn[amount=0.00], Closed[]]`",
+  "explain_correct": "The balance is 120.00 − 120.00 = 0.00, with scale 2. `BigDecimal.ZERO` has scale 0, and `equals` compares scales, so the test is false and the code pays out a pointless withdrawal of 0.00 before closing.",
+  "explain_wrong": {
+   "`[Closed[]]`": "That is what the real code produces, because `signum()` ignores the scale. With `equals`, 0.00 and 0 are different, so the payout branch runs.",
+   "It is refused with an IllegalStateException": "The wallet is active, so the Close case matches; only the test inside it changes.",
+   "`[Withdrawn[amount=120.00], Closed[]]`": "The withdrawal of 120.00 already happened; the balance at closing time is 0.00, and that is what a payout would carry."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "event-sourcing",
+  "type": "tf",
+  "prompt": "A snapshot is safe only if `evolve` is associative.",
+  "answer": false,
+  "explain_correct": "Correct, it is false. The law fold(xs ++ ys, s) = fold(ys, fold(xs, s)) holds for every left fold: after xs the loop variable holds fold(xs, s), and the rest of the loop is a fold of ys from there. It needs `evolve` to be a pure function and nothing more.",
+  "explain_wrong": "Associativity matters for `Stream.reduce` and parallel folds, which combine partial results. A snapshot only continues a sequential fold from where an earlier one stopped, and that works for any pure step function."
+ },
+ {
+  "id": "q7",
+  "after_section": "two-shells",
+  "type": "mcq",
+  "prompt": "Why may the HTTP shell's `apply` call `TallyApp.handle` more than once for one request?",
+  "choices": [
+   "`handle` is pure, so an extra call has no effect beyond its result",
+   "`compareAndSet` locks the reference until `handle` returns",
+   "The journal removes duplicate entries",
+   "Each virtual thread works on its own copy of the ledger"
+  ],
+  "answer": "`handle` is pure, so an extra call has no effect beyond its result",
+  "explain_correct": "A request that loses the race throws its result away and runs the core again on the newer ledger. Because the core changes nothing, the discarded run leaves no trace, and the only effect, the journal write, happens once after a successful compare-and-set.",
+  "explain_wrong": {
+   "`compareAndSet` locks the reference until `handle` returns": "Compare-and-set takes no lock. It installs the new value only if the reference still holds the expected one, and the caller retries otherwise.",
+   "The journal removes duplicate entries": "The journal is a plain consumer that appends whatever it is given. It stays correct because it is called only after the compare-and-set succeeds.",
+   "Each virtual thread works on its own copy of the ledger": "All requests share one `AtomicReference<Ledger>`. The ledger is immutable, so sharing is safe, but there is only one current value."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "frameworks",
+  "type": "mcq",
+  "prompt": "A Spring application with a functional core stores wallets with JPA. Where does the JPA entity class belong?",
+  "choices": [
+   "In the persistence adapter, mapped to and from the core's records",
+   "In the core, as a record annotated with `@Entity`",
+   "In the core, as the state type that `decide` and `evolve` use",
+   "In the controller, next to the request mapping"
+  ],
+  "answer": "In the persistence adapter, mapped to and from the core's records",
+  "explain_correct": "An entity is a framework type, and the core imports no framework types. The adapter converts between entities and the core's records, so a change of persistence technology touches only the adapter.",
+  "explain_wrong": {
+   "In the core, as a record annotated with `@Entity`": "A JPA entity must be a class that is not final and has a no-argument constructor, and a record is final. The annotation would also bring a framework type into the core.",
+   "In the core, as the state type that `decide` and `evolve` use": "That would make the pure core depend on the persistence framework, which is the dependency the architecture is meant to avoid.",
+   "In the controller, next to the request mapping": "A controller is an adapter for HTTP. Persistence is a separate driven port with its own adapter."
+  }
+ }
+]

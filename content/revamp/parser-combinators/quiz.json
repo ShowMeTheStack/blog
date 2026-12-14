@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "choice",
+  "type": "mcq",
+  "prompt": "What does `string(\"ab\").or(string(\"ac\")).parse(\"ac\", 0)` return?",
+  "choices": [
+   "A Success with the value \"ac\" and next position 2",
+   "A Failure at position 1 that expected 'b'",
+   "A Failure at position 0 that expected 'ab' or 'ac'",
+   "It throws an exception, because both alternatives start with the same letter"
+  ],
+  "answer": "A Success with the value \"ac\" and next position 2",
+  "explain_correct": "`string` is a primitive, and primitives are atomic: `string(\"ab\")` tests `startsWith(\"ab\", 0)`, which is false, so it fails at position 0 without consuming anything. The failure is not committed, `or` tries `string(\"ac\")`, and that matches both characters.",
+  "explain_wrong": {
+   "A Failure at position 1 that expected 'b'": "That is what `ch('a').then(ch('b')).or(...)` does, because the sequence consumes the `a` before it fails. A single `string` either matches completely or fails where it started.",
+   "A Failure at position 0 that expected 'ab' or 'ac'": "Merged failures appear only when both alternatives fail at the start. Here the second alternative matches the whole input.",
+   "It throws an exception, because both alternatives start with the same letter": "Parsers report failures as values and never throw for a mismatch. A shared first letter is a problem only for alternatives that consume it before failing."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "errors",
+  "type": "tf",
+  "prompt": "`SLOT.parseAll(\"12:30-09:00\")` returns a Failure whose message is the `Slot` constructor's message.",
+  "answer": false,
+  "explain_correct": "Correct. `SLOT` combines the times with `and(TIME, Slot::new)`, and `and` calls the function directly. The constructor's `IllegalArgumentException` leaves `parse` and reaches the caller. Only `CHECKED_SLOT`, which builds the slot through `tryMap`, turns the exception into a Failure with the constructor's message.",
+  "explain_wrong": "`map`, `and` and `flatMap` do not catch exceptions. The constructor throws, the exception escapes the parser, and the caller sees an `IllegalArgumentException`. `tryMap` is the combinator that converts an exception into a Failure."
+ },
+ {
+  "id": "q3",
+  "after_section": "recursion",
+  "type": "mcq",
+  "prompt": "In `Calc`, the static field `FACTOR` must refer to `EXPR`, which is declared after it. Which way of writing that reference compiles and parses correctly?",
+  "choices": [
+   "`lazy(Calc::expr)`, where the method `expr()` returns `EXPR`",
+   "`EXPR`, the field by its simple name",
+   "`lazy(() -> EXPR)`, a lambda that reads the field by its simple name",
+   "`Calc.EXPR`, the field qualified with the class name"
+  ],
+  "answer": "`lazy(Calc::expr)`, where the method `expr()` returns `EXPR`",
+  "explain_correct": "The method reference is stored while `EXPR` is still null and called only when parsing starts. By then the class is initialized and `expr()` returns the finished parser. A method body is no field initializer, so the forward-reference rule does not apply to it.",
+  "explain_wrong": {
+   "`EXPR`, the field by its simple name": "Using the simple name of a static field declared later, inside a static field initializer, is an illegal forward reference, and `javac` rejects it.",
+   "`lazy(() -> EXPR)`, a lambda that reads the field by its simple name": "The rule is about where the name appears in the source. A lambda body inside a field initializer still counts, so `javac` reports an illegal forward reference (or a self-reference in the field's own initializer).",
+   "`Calc.EXPR`, the field qualified with the class name": "A qualified name compiles, but it is read while the class is being initialized, when the field is still null. The `NullPointerException` becomes an `ExceptionInInitializerError`, and every later use of the class throws `NoClassDefFoundError`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "recursion",
+  "type": "numeric",
+  "prompt": "What value does `Calc.eval(\"20 - 6 - 4 * 2\")` produce?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "`*` lives one level deeper, so `4 * 2` becomes 8 first. `chainLeft` then folds the terms from the left: (20 - 6) - 8 = 14 - 8 = 6.",
+  "explain_wrong": "Multiplication binds tighter, which gives 20 - 6 - 8, and subtraction groups to the left: (20 - 6) - 8 = 6. Grouping to the right would give 20 - (6 - 8) = 22, and ignoring precedence would give (20 - 6 - 4) * 2 = 20."
+ },
+ {
+  "id": "q5",
+  "after_section": "json",
+  "type": "mcq",
+  "prompt": "For the input `[1, 2 3]` the JSON parser reports \"expected ']'\". Which other token would have been accepted at that position, and why is it missing from the message?",
+  "choices": [
+   "A comma: `sepBy` succeeded after the 2, and the failure that expected a comma was discarded with that success",
+   "A comma: `or` merges only the first two alternatives",
+   "A digit: the number token could have continued with 3",
+   "None: after a value inside an array only ']' is allowed"
+  ],
+  "answer": "A comma: `sepBy` succeeded after the 2, and the failure that expected a comma was discarded with that success",
+  "explain_correct": "`sepBy` parsed 1 and 2, looked for a comma at the 3, did not find one, and stopped successfully. Only the closing bracket's failure is left to report. Keeping such expectations as hints inside each Success would let the message say \"expected ',' or ']'\".",
+  "explain_wrong": {
+   "A comma: `or` merges only the first two alternatives": "`or` merges the expected sets of every alternative that fails at the start; the first JSON error lists all seven. The comma is lost because `sepBy` succeeded, so its inner failure never reached a merge.",
+   "A digit: the number token could have continued with 3": "The number token stopped at the space after 2, and whitespace ends a token. A space followed by 3 cannot continue the number 2.",
+   "None: after a value inside an array only ']' is allowed": "A comma followed by another value is also allowed there; that is how `[1, 2, 3]` continues. The message is incomplete, which is the point of the question."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "json",
+  "type": "numeric",
+  "prompt": "`JsonParser.parse(\"[true, nul]\")` fails. At which column does the message place the error?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "After `[true, ` the parser is at offset 7, the `n`. `string(\"null\")` is atomic, so it fails there without consuming, and so do the other six alternatives. The merged failure is at offset 7, which is column 8 because columns count from 1. The message lists all seven alternatives and says it found 'n'.",
+  "explain_wrong": "Count the offset of the first character that cannot start a value: `[` is 0, `true` is 1 to 4, the comma 5, the space 6, and `n` is 7. `string(\"null\")` fails at its start without consuming `nul`, so the error stays at offset 7, and columns start at 1, giving column 8."
+ },
+ {
+  "id": "q7",
+  "after_section": "performance",
+  "type": "mcq",
+  "prompt": "A team must parse a large, published SQL dialect, with left-recursive rules taken straight from its specification. Which approach fits best?",
+  "choices": [
+   "A parser generator such as ANTLR",
+   "Parser combinators, writing the left-recursive rules exactly as specified",
+   "Regular expressions and `String.split`",
+   "A combinator grammar with `attempt` around every alternative"
+  ],
+  "answer": "A parser generator such as ANTLR",
+  "explain_correct": "A large published grammar is what generators are for: the grammar stays a document close to the specification, ANTLR 4 rewrites directly left-recursive rules for you, and the build step pays for itself.",
+  "explain_wrong": {
+   "Parser combinators, writing the left-recursive rules exactly as specified": "A left-recursive rule written as a combinator calls itself at the same position before consuming anything and recurses until the stack overflows. Every such rule would have to be rewritten with `chainLeft`.",
+   "Regular expressions and `String.split`": "SQL nests (subqueries, parenthesized expressions), and regular expressions cannot match arbitrarily nested structure.",
+   "A combinator grammar with `attempt` around every alternative": "`attempt` everywhere turns the parser into a backtracking one, with repeated work and poor messages, and it still does not fix left recursion."
+  }
+ }
+]

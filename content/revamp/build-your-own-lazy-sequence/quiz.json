@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "promise",
+    "type": "numeric",
+    "prompt": "A program runs `LazySeq<Integer> naturals = LazySeq.iterate(1, n -> n + 1);` and nothing else. How many `LazySeq` cells exist for this sequence afterwards?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Right. `iterate` builds one cell, with head 1 and a supplier as its tail. Every further cell is created only when someone calls `tail()`.",
+    "explain_wrong": "`iterate` calls `cons` once: the head is the seed and the tail is a promise. No code has called `tail()`, so only that first cell exists."
+  },
+  {
+    "id": "q2",
+    "after_section": "operations",
+    "type": "mcq",
+    "prompt": "What happens when a program executes `LazySeq.iterate(1, n -> n + 1).filter(n -> n < 0)` and does nothing else with the result?",
+    "choices": [
+      "The call never returns: `filter` keeps searching for a first match",
+      "It returns at once, because nothing has asked for an element yet",
+      "It returns the empty sequence",
+      "It throws `NoSuchElementException`"
+    ],
+    "answer": "The call never returns: `filter` keeps searching for a first match",
+    "explain_correct": "Right. `filter` must know the head of its first cell before it can build it, so its loop runs inside the call. On an infinite sequence with no match the loop never ends.",
+    "explain_wrong": {
+      "It returns at once, because nothing has asked for an element yet": "That is how `map` and `take` behave, but `filter` searches for its first match at once, before it builds any cell.",
+      "It returns the empty sequence": "`filter` returns the empty sequence only when it reaches the end of its input, and an infinite sequence has no end.",
+      "It throws `NoSuchElementException`": "That exception comes from `head()` or `tail()` of the empty sequence. Here the input never ends, so `filter` keeps calling `tail()` successfully."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "in-action",
+    "type": "numeric",
+    "prompt": "In the squares-of-odds program, both `take(5)` calls are changed to `take(3)`. What does the last line print as the count, with the memoizing `LazySeq`?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. Creating the mapped sequence computes the square of 1. The first traversal computes the squares of 3 and 5, and ending it forces one more cell, the square of 7. The second traversal finds every cell memoized and adds nothing.",
+    "explain_wrong": "Count the head computed when `map` creates the sequence, then two more squares for the second and third elements, then one extra square that is computed when the walk asks whether the sequence goes on after the third element. The second traversal reuses the memoized cells."
+  },
+  {
+    "id": "q4",
+    "after_section": "infinite",
+    "type": "mcq",
+    "prompt": "The primes program prints the first fifteen primes, ending with 47. What is the largest prime that the program computes?",
+    "choices": [
+      "47",
+      "53",
+      "59",
+      "It computes every prime below 100"
+    ],
+    "answer": "53",
+    "explain_correct": "Right. After adding 47, `toList` asks for one more tail. That forces the tail of the sieve cell for 47, and the filters run until they find the next prime, 53, before `take(0)` ends the sequence.",
+    "explain_wrong": {
+      "47": "The head-strict design computes one element more than it returns, just as the squares program computed the square of 11. Ending the walk forces the tail of the cell for 47.",
+      "59": "Only one extra tail is forced, so only one prime beyond 47 is found, and the next prime after 47 is 53.",
+      "It computes every prime below 100": "Nothing asks for elements beyond the sixteenth cell, so no later prime is computed."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "iterators",
+    "type": "mcq",
+    "prompt": "A hand-written filtering iterator reads one element from its source every time `hasNext()` is called, and keeps a match only until the next call. What goes wrong?",
+    "choices": [
+      "Calling `hasNext()` twice before `next()` skips an element",
+      "Nothing: `hasNext()` is allowed to consume elements",
+      "A loop that calls `hasNext()` once before each `next()` never ends",
+      "`next()` returns elements in reverse order"
+    ],
+    "answer": "Calling `hasNext()` twice before `next()` skips an element",
+    "explain_correct": "Right. The `Iterator` contract expects `hasNext()` to be idempotent. The chapter's filter searches only while `ready` is false, so repeated calls return the same answer and lose nothing.",
+    "explain_wrong": {
+      "Nothing: `hasNext()` is allowed to consume elements": "`hasNext()` may read ahead, but it must keep what it read until `next()` returns it, and a second call must not read again. Otherwise callers that check twice lose elements.",
+      "`next()` returns elements in reverse order": "The order is unchanged; the problem is elements that disappear when `hasNext()` is called more than once.",
+      "A loop that calls `hasNext()` once before each `next()` never ends": "That loop sees each element once and stops when the source runs out, so it may even seem to work. The bug shows only when some caller calls `hasNext()` twice."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "sinks",
+    "type": "mcq",
+    "prompt": "In the push pipeline, suppose the source loop never asked `cancellationRequested()`. What would the program print?",
+    "choices": [
+      "push one, push two, push three, push four, then [THREE]",
+      "push one, push two, push three, then [THREE]",
+      "push one, push two, push three, push four, then [THREE, FOUR]",
+      "It would throw an exception when limit is exceeded"
+    ],
+    "answer": "push one, push two, push three, push four, then [THREE]",
+    "explain_correct": "Right. The limit stage still drops FOUR, because `seen++ < n` is false, so the list is the same. The difference is wasted work: four is pushed through filter and map for nothing, and with an infinite source the loop would never end.",
+    "explain_wrong": {
+      "push one, push two, push three, then [THREE]": "That is the real program. Without the check, nothing stops the loop before four, so push four is printed too.",
+      "push one, push two, push three, push four, then [THREE, FOUR]": "The limit stage counts what it has seen and passes an element on only while the count is below its limit, so FOUR never reaches the list.",
+      "It would throw an exception when limit is exceeded": "The limit stage simply ignores elements beyond its limit. Nothing in the chain throws."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "strict-lazy",
+    "type": "mcq",
+    "prompt": "Which of the three designs lets two parts of a program read the same sequence one after the other without computing any element twice?",
+    "choices": [
+      "The lazy list",
+      "Chained iterators",
+      "The sink chain",
+      "All three"
+    ],
+    "answer": "The lazy list",
+    "explain_correct": "Right. The lazy list is a value: its cells are memoized, so a second reader walks cells that already exist. An iterator is drained once, and a sink chain runs once per push from the source, like a stream that throws on a second terminal operation.",
+    "explain_wrong": {
+      "Chained iterators": "An iterator can be drained only once. A second reader needs a new chain, which computes every element again.",
+      "The sink chain": "A sink chain keeps nothing: the source pushes each element through once. Reading again means running the source again, as with a stream.",
+      "All three": "Only the lazy list stores its elements. The other two designs allocate nothing per element, which is why they cannot be read again."
+    }
+  }
+]

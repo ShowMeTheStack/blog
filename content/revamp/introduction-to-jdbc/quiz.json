@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "finding-a-driver",
+  "type": "tf",
+  "prompt": "The H2 jar is on the class path. Before `DriverManager.getConnection(\"jdbc:h2:mem:library\")` can succeed, the program must call `Class.forName(\"org.h2.Driver\")`.",
+  "answer": false,
+  "explain_correct": "Since JDBC 4.0 (Java 6), DriverManager finds drivers with ServiceLoader, which reads the file META-INF/services/java.sql.Driver in each jar on the class path. The H2 jar names org.h2.Driver there, so the driver is registered without any code in the program.",
+  "explain_wrong": "That was true before JDBC 4.0. Today DriverManager loads every driver listed in META-INF/services/java.sql.Driver of the jars on the class path, so the call is unnecessary. It is still needed for old drivers without that file, or when the driver jar was not visible to the class loader DriverManager used for its one-time scan, as can happen inside an application server."
+ },
+ {
+  "id": "q2",
+  "after_section": "h2-urls",
+  "type": "mcq",
+  "prompt": "A program connects to `jdbc:h2:mem:shop`, creates a table `books`, inserts one row and closes the connection. No other connection is open. It then connects again with the same URL and runs `SELECT COUNT(*) FROM books`. What happens?",
+  "choices": [
+   "The query fails because the table does not exist",
+   "The query returns 1",
+   "The query returns 0, because the table survives but its rows do not",
+   "The second connection fails because the database was closed"
+  ],
+  "answer": "The query fails because the table does not exist",
+  "explain_correct": "A named in-memory database lives only while at least one connection to it is open. Closing the last connection discarded it, and the new connection created a new, empty database, so the table is missing. Adding DB_CLOSE_DELAY=-1 to the URL keeps it until the JVM exits.",
+  "explain_wrong": {
+   "The query returns 1": "That would need the database to survive the close, which takes DB_CLOSE_DELAY=-1 in the URL or a second connection held open.",
+   "The query returns 0, because the table survives but its rows do not": "H2 discards the whole database, table definitions included, when the last connection to it closes.",
+   "The second connection fails because the database was closed": "Connecting to an in-memory URL creates the database if it does not exist, so the connection succeeds; only the query fails."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "statement",
+  "type": "numeric",
+  "prompt": "A table `books` holds four rows whose `copies` values are 4, 0, 1 and 2. What does `st.executeUpdate(\"DELETE FROM books WHERE copies < 2\")` return?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "executeUpdate returns the number of rows the statement changed. Only the rows with 0 and 1 copies satisfy copies < 2, so 2 rows are deleted and the method returns 2.",
+  "explain_wrong": "executeUpdate returns the number of rows affected, here the rows with copies 0 and 1. It returns 0 only for DDL or when no row matches, and it does not return the number of rows left in the table."
+ },
+ {
+  "id": "q4",
+  "after_section": "resultset",
+  "type": "mcq",
+  "prompt": "In the current row of a result set, the column `copies` holds SQL NULL. What does `rs.getInt(\"copies\")` do?",
+  "choices": [
+   "It returns 0, and a call to `rs.wasNull()` right after it returns true",
+   "It returns null",
+   "It throws a NullPointerException",
+   "It throws an SQLException"
+  ],
+  "answer": "It returns 0, and a call to `rs.wasNull()` right after it returns true",
+  "explain_correct": "getInt returns a primitive int, which cannot be null, so JDBC returns 0 for SQL NULL. wasNull() reports whether the last column read was NULL; alternatively getObject(\"copies\", Integer.class) returns null.",
+  "explain_wrong": {
+   "It returns null": "The return type of getInt is int, a primitive, so it cannot return null. getObject with Integer.class can.",
+   "It throws a NullPointerException": "No unboxing happens inside getInt; the driver simply returns 0 for NULL.",
+   "It throws an SQLException": "Reading a NULL column is legal. getInt throws for a bad column index, a closed result set or a cursor that is not on a row."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "prepared",
+  "type": "mcq",
+  "prompt": "Which of these parts of a query cannot be supplied through a `?` placeholder of a PreparedStatement?",
+  "choices": [
+   "The table name after FROM",
+   "The title in `WHERE title = ...`",
+   "The search pattern in `WHERE title LIKE ...`",
+   "The number in `WHERE copies > ...`"
+  ],
+  "answer": "The table name after FROM",
+  "explain_correct": "Placeholders stand only for values. Table and column names and keywords such as ASC or DESC change the structure of the statement, which must be fixed when it is prepared. When such a part must vary, pick it from a fixed list in the code.",
+  "explain_wrong": {
+   "The title in `WHERE title = ...`": "A value compared with a column is exactly what a placeholder is for: setString(1, title).",
+   "The search pattern in `WHERE title LIKE ...`": "The pattern is a value too, for example setString(1, \"%\" + term + \"%\"). Wildcards typed by the user then act as wildcards, but they cannot inject SQL.",
+   "The number in `WHERE copies > ...`": "Numbers are values and are bound with setInt or setLong."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "transactions",
+  "type": "numeric",
+  "prompt": "Accounts hold asha 800 and ravi 100, with `CHECK (balance >= 0)`. In autocommit mode, the `move` method of this chapter tries to move 900 from asha to ravi: it credits ravi, then the debit of asha fails. What is the total of the two balances afterwards?",
+  "answer": 1800,
+  "tolerance": 0,
+  "explain_correct": "In autocommit mode the credit is committed as soon as it runs, so ravi has 100 + 900 = 1000. The debit fails and changes nothing, so asha still has 800. The total is 800 + 1000 = 1800, although the bank held only 900.",
+  "explain_wrong": "The credit is committed on its own and nothing undoes it when the debit fails. Ravi ends with 1000 and asha keeps 800. Inside a transaction, rollback would have restored the total of 900."
+ },
+ {
+  "id": "q7",
+  "after_section": "transactions",
+  "type": "mcq",
+  "prompt": "A transaction runs at the isolation level READ_COMMITTED. Which anomaly can it still see?",
+  "choices": [
+   "A non-repeatable read",
+   "A dirty read",
+   "A committed change that disappears after a crash",
+   "None; READ_COMMITTED behaves like SERIALIZABLE"
+  ],
+  "answer": "A non-repeatable read",
+  "explain_correct": "READ_COMMITTED shows only committed data, so dirty reads are prevented. But another transaction may commit between two reads of the same row, so the second read can return a different value. REPEATABLE_READ prevents that.",
+  "explain_wrong": {
+   "A dirty read": "Preventing dirty reads is exactly what READ_COMMITTED guarantees: it never shows another transaction's uncommitted changes.",
+   "A committed change that disappears after a crash": "That would break durability, the D of ACID, which does not depend on the isolation level.",
+   "None; READ_COMMITTED behaves like SERIALIZABLE": "It is two levels weaker: non-repeatable reads and phantoms are both possible."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "datasource",
+  "type": "mcq",
+  "prompt": "An application gets its connections from a connection pool. What does `conn.close()` do on such a connection?",
+  "choices": [
+   "It returns the physical connection to the pool, where the next borrower can use it",
+   "It closes the network connection to the database",
+   "Nothing; connections from a pool must never be closed",
+   "It shuts the pool down"
+  ],
+  "answer": "It returns the physical connection to the pool, where the next borrower can use it",
+  "explain_correct": "The pool hands out a wrapper whose close() gives the underlying connection back instead of closing it. That is why pooled code still uses try-with-resources: a connection that is never closed is never returned, and the pool eventually runs dry.",
+  "explain_wrong": {
+   "It closes the network connection to the database": "That would defeat the pool, whose purpose is to avoid opening and closing physical connections. The physical connection stays open.",
+   "Nothing; connections from a pool must never be closed": "Not closing is the classic pool leak. Each borrowed connection must be closed so the pool gets it back.",
+   "It shuts the pool down": "Closing one borrowed connection leaves the pool running. The pool has its own method for shutting down (dispose in H2, close in HikariCP)."
+  }
+ }
+]

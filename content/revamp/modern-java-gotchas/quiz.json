@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "capture-puzzles",
+    "type": "mcq",
+    "prompt": "A method contains `String missing = null;` followed by `Supplier<Integer> size = missing::length;` and nothing else. What happens when it runs?",
+    "choices": [
+      "A NullPointerException is thrown at the line that creates the method reference",
+      "Nothing; a NullPointerException would come only when `size.get()` is called",
+      "It does not compile, because the receiver could be null",
+      "`size` is created and `size.get()` would return 0"
+    ],
+    "answer": "A NullPointerException is thrown at the line that creates the method reference",
+    "explain_correct": "A bound method reference evaluates its receiver when it is created, and javac adds a null check at that point. The lambda `() -> missing.length()` would be created without complaint and fail only when `get` runs, because a lambda evaluates its body each time it is called.",
+    "explain_wrong": {
+      "Nothing; a NullPointerException would come only when `size.get()` is called": "That is how the lambda `() -> missing.length()` behaves. A bound method reference evaluates its receiver once, at creation, and checks it for null right there.",
+      "It does not compile, because the receiver could be null": "The compiler does not track whether a reference is null. The code compiles, and the null check happens at run time when the reference is created.",
+      "`size` is created and `size.get()` would return 0": "Java never treats a null string as empty. The receiver is checked for null when the reference is created, and the check throws."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "overload-puzzles",
+    "type": "mcq",
+    "prompt": "Which overload does `pool.submit(() -> { throw new Exception(\"x\"); })` choose on an `ExecutorService`?",
+    "choices": [
+      "`submit(Callable<T>)`",
+      "`submit(Runnable)`",
+      "Neither: the call is ambiguous and does not compile",
+      "Neither: a lambda that throws a checked exception never compiles"
+    ],
+    "answer": "`submit(Callable<T>)`",
+    "explain_correct": "A body that only throws fits both interfaces. A lambda with no parameters counts as explicitly typed, so the compiler prefers the overload whose method returns a value, which is `Callable.call`. It may throw `Exception`, so the checked exception is allowed.",
+    "explain_wrong": {
+      "`submit(Runnable)`": "The body fits `Runnable` too, but in this tie the compiler prefers the value-returning `Callable`. `Runnable.run` could not throw the checked `Exception` anyway.",
+      "Neither: the call is ambiguous and does not compile": "The tie is broken by a rule: for an explicitly typed lambda, and a lambda without parameters counts as one, the overload whose method returns a value wins.",
+      "Neither: a lambda that throws a checked exception never compiles": "A lambda may throw the checked exceptions that its target's method declares, and `Callable.call` declares `throws Exception`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "comparator-puzzles",
+    "type": "numeric",
+    "prompt": "With `Comparator<Integer> c = (a, b) -> a - b;`, what does `c.compare(Integer.MAX_VALUE, -1)` return?",
+    "answer": -2147483648,
+    "tolerance": 0,
+    "explain_correct": "The true difference is 2147483647 + 1 = 2147483648, one more than the largest int. It wraps around to the smallest int, -2147483648, so the comparator claims that the largest int is smaller than -1.",
+    "explain_wrong": "The mathematical answer, 2147483648, does not fit in an int. Subtract 4294967296 to bring it into the int range: the result is -2147483648, a negative number, so the comparator orders the two values the wrong way round."
+  },
+  {
+    "id": "q4",
+    "after_section": "stream-puzzles",
+    "type": "tf",
+    "prompt": "True or false: `List.of(\"map\", \"fold\").removeIf(String::isEmpty)` returns false without throwing, because no element matches.",
+    "answer": false,
+    "explain_correct": "False. The lists made by `List.of` are unmodifiable, and their `removeIf` throws `UnsupportedOperationException` whether or not an element matches. The fixed-size list from `Arrays.asList` behaves the way the statement describes: with no match it returns false, and it throws only when it actually tries to remove.",
+    "explain_wrong": "The statement describes `Arrays.asList`, whose `removeIf` throws only when it finds a match. `List.of` gives an unmodifiable list, and every mutator on it, `removeIf` included, throws `UnsupportedOperationException` even when nothing would change."
+  },
+  {
+    "id": "q5",
+    "after_section": "gallery-puzzles",
+    "type": "numeric",
+    "prompt": "A list holds 8 words, and only the third and the sixth are longer than 6 letters. How many words does `anyMatch(w -> w.length() > 6)` test before it returns true?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "`anyMatch` short-circuits: it tests the first, second and third words, finds a match at the third and stops, so it tests 3 words. The version with `filter` and `count() > 0` tests all 8.",
+    "explain_wrong": "`anyMatch` stops at the first word that matches, which is the third. Counting every word, 8, describes the `count() > 0` version, and 2 counts the matches instead of the words tested."
+  },
+  {
+    "id": "q6",
+    "after_section": "record-puzzles",
+    "type": "mcq",
+    "prompt": "Which change to `record Loan(String member, List<String> books)` stops later changes to the caller's list from showing up in the record?",
+    "choices": [
+      "A compact constructor containing `books = List.copyOf(books);`",
+      "Declaring the record `final`",
+      "Overriding `equals` and `hashCode` in the record",
+      "Writing the component as `final List<String> books`"
+    ],
+    "answer": "A compact constructor containing `books = List.copyOf(books);`",
+    "explain_correct": "The record stores whatever list the caller passes. `List.copyOf` makes an unmodifiable copy, so the record no longer shares the caller's list, and nobody can change the copy through the accessor either.",
+    "explain_wrong": {
+      "Declaring the record `final`": "Records are already final classes. Being final stops subclassing; it says nothing about the objects the record refers to.",
+      "Overriding `equals` and `hashCode` in the record": "That changes how records compare and leaves what they hold alone. The record would still share the caller's list.",
+      "Writing the component as `final List<String> books`": "Record components may not carry a `final` modifier, and the field behind each component is already final. A final field fixes the reference, while the list it points to can still change."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "volatile-puzzle",
+    "type": "mcq",
+    "prompt": "Three threads each run `visits++` once on `static volatile int visits = 0;`, with no other synchronization. After all three are joined, which values can `visits` hold?",
+    "choices": [
+      "1, 2 or 3",
+      "Only 3",
+      "2 or 3",
+      "0, 1, 2 or 3"
+    ],
+    "answer": "1, 2 or 3",
+    "explain_correct": "Each increment is a read followed by a write. If all three threads read 0 before anyone writes, the result is 1; if two of them overlap, it is 2; if they run one after another, it is 3. Every thread writes a value at least 1, so 0 is impossible.",
+    "explain_wrong": {
+      "Only 3": "`volatile` makes every read see the latest write, but a thread can still read before another thread's write and then overwrite it. The increment is not atomic.",
+      "2 or 3": "All three threads can read 0 before any of them writes. Then all three write 1, and two increments are lost.",
+      "0, 1, 2 or 3": "Every thread writes the value it read plus one, so the last write is at least 1. The final value cannot be 0."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "deadlock-puzzle",
+    "type": "mcq",
+    "prompt": "Locking the account with the smaller id first in every transfer prevents deadlock by removing which necessary condition?",
+    "choices": [
+      "Circular wait",
+      "Mutual exclusion",
+      "Hold and wait",
+      "No preemption"
+    ],
+    "answer": "Circular wait",
+    "explain_correct": "With one global order, every thread waits only for locks above all the locks it holds, so the waits can never close a cycle. Each clerk still holds a lock while it waits for another, and monitors are still exclusive and never taken away.",
+    "explain_wrong": {
+      "Mutual exclusion": "Each monitor still admits one thread at a time; the ordering does not change that.",
+      "Hold and wait": "A clerk still holds the lower account while it waits for the higher one. What the order rules out is a cycle of such waits.",
+      "No preemption": "The JVM still never takes a monitor away from a thread. The ordering works by making a cycle of waits impossible."
+    }
+  }
+]

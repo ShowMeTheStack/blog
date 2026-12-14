@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "defaults",
+    "type": "numeric",
+    "prompt": "A program runs `Optional.of(user).orElse(loadGuest())` three times in a loop, and `user` is never null. How many times does `loadGuest()` run?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Right. Java evaluates every argument before the call, so `loadGuest()` runs on each of the three iterations even though `orElse` never uses its result. With `orElseGet(() -> loadGuest())` it would run 0 times.",
+    "explain_wrong": "The `Optional` is full, so `orElse` returns `user`, but its argument was already computed before `orElse` was called. That happens once per iteration, three times in all. Only `orElseGet` with a supplier would skip the work."
+  },
+  {
+    "id": "q2",
+    "after_section": "memoizing-supplier",
+    "type": "mcq",
+    "prompt": "In `Lazy.get()`, suppose the two writes inside the lock were swapped, so that `done = true` comes before `value = source.get()`. What can go wrong?",
+    "choices": [
+      "Another thread can read `done` as true before `value` is set, and return null",
+      "Nothing, because both writes happen inside the synchronized block",
+      "The source would run twice on the same thread",
+      "The program would deadlock on the private lock"
+    ],
+    "answer": "Another thread can read `done` as true before `value` is set, and return null",
+    "explain_correct": "Right. The fast path reads `done` without taking the lock. Once `done` is true, a thread on the fast path returns `value` at once, and with the swapped order the source may still be running, so it sees null. The volatile write must come last so that it publishes `value`.",
+    "explain_wrong": {
+      "Nothing, because both writes happen inside the synchronized block": "The lock protects only threads that take it. The first check reads `done` outside the lock, so a thread can see the new `done` while the source is still computing `value`.",
+      "The source would run twice on the same thread": "The order of the writes does not change how often one thread calls the source. The danger is a reader on another thread that takes the fast path too early.",
+      "The program would deadlock on the private lock": "The lock is taken and released once by the computing thread, and nothing else waits in a cycle. The real danger is a reader that skips the lock and sees `done` before `value`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "memoizing-supplier",
+    "type": "tf",
+    "prompt": "True or false: `Lazy` stays correct if `done` is declared as a plain `boolean` instead of `volatile`, because the inner check already runs inside `synchronized`.",
+    "answer": false,
+    "explain_correct": "Right, it is false. The first check runs outside the lock. Without `volatile`, a thread that reads `done` as true on that path has no happens-before edge with the writer, so it may see a stale `value`, such as null. This is the classic broken double-checked locking.",
+    "explain_wrong": "The synchronized block protects only the threads that enter it. A thread that finds `done` true on the fast path outside the lock never synchronizes with the writer, so without `volatile` nothing guarantees that it sees the value written before `done`."
+  },
+  {
+    "id": "q4",
+    "after_section": "memoizing-function",
+    "type": "numeric",
+    "prompt": "The naive Fibonacci function `fib(n) = n < 2 ? n : fib(n - 1) + fib(n - 2)` is called as `fib(5)`. How many calls of `fib` happen in total, counting the first one?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "Right. Each call of `fib(n)` is one call plus all the calls made by `fib(n - 1)` and `fib(n - 2)`. Starting from one call each for n = 0 and n = 1, the totals for n = 2 to 5 are 3, 5, 9 and 15.",
+    "explain_wrong": "Build the counts up from the bottom. `fib(0)` and `fib(1)` make one call each, and each larger count is one more than the two before it added together: 3, 5, 9 and finally 1 + 9 + 5 = 15."
+  },
+  {
+    "id": "q5",
+    "after_section": "memoizing-function",
+    "type": "numeric",
+    "prompt": "A function memoized with `memoize` (a `ConcurrentHashMap` and `computeIfAbsent`) returns `null` for the key `\"x\"`. The memoized function is then called with `\"x\"` three times. How many times does the underlying function run?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Right. When the mapping function returns null, `computeIfAbsent` records no mapping, so the key stays absent and every call runs the function again. `Lazy` uses a separate `done` flag precisely so that null can be memoized.",
+    "explain_wrong": "`ConcurrentHashMap` does not store null values. A null result means no entry is added, so the next call finds the key missing again and computes once more, three runs for three calls."
+  },
+  {
+    "id": "q6",
+    "after_section": "holder",
+    "type": "mcq",
+    "prompt": "Why is the holder idiom thread-safe although its code contains neither `volatile` nor `synchronized`?",
+    "choices": [
+      "The JVM initializes a class once, under a lock, and makes the results visible to every thread that uses the class later",
+      "A `static final` field is always written before any thread starts",
+      "The nested class is initialized when the outer class is loaded, before any code runs",
+      "The JIT compiler adds a lock around every read of `Holder.INSTANCE`"
+    ],
+    "answer": "The JVM initializes a class once, under a lock, and makes the results visible to every thread that uses the class later",
+    "explain_correct": "Right. The Java Language Specification requires class initialization to run exactly once under a per-class lock, with its writes visible to every thread that afterwards uses the class. The idiom borrows that guarantee.",
+    "explain_wrong": {
+      "A `static final` field is always written before any thread starts": "Static fields are written when their class is initialized, which can happen at any time, on any thread. Here it happens on the first call of `instance()`.",
+      "The nested class is initialized when the outer class is loaded, before any code runs": "Then the idiom would not be lazy. `Holder` is initialized only on its first active use, the read of `Holder.INSTANCE`; calling `Registry.version()` does not touch it.",
+      "The JIT compiler adds a lock around every read of `Holder.INSTANCE`": "After initialization a read of `Holder.INSTANCE` takes no lock at all; the JIT (in HotSpot) can even treat the field as a constant. The safety comes from the one-time initialization lock."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "stable-values",
+    "type": "tf",
+    "prompt": "True or false: a program that uses `StableValue` compiles with a plain `javac` on JDK 25, because stable values are final in Java 25.",
+    "answer": false,
+    "explain_correct": "Right, it is false. Stable values are a preview API in Java 25 (JEP 502). Without `--enable-preview` the code does not compile, and JDK 26 changed the API again under the name `LazyConstant`.",
+    "explain_wrong": "Stable values are a preview API in Java 25. Code that uses them compiles and runs only with `--enable-preview`, and the API was renamed and narrowed in JDK 26."
+  },
+  {
+    "id": "q8",
+    "after_section": "infinite",
+    "type": "numeric",
+    "prompt": "After the infinite-list demo has taken five, five and then seven squares, the program calls `squares.take(10)`. How many more times does the squaring function run?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Right. The first seven squares are memoized in the list's cells, so `take(10)` computes only the eighth, ninth and tenth.",
+    "explain_wrong": "The lazy list remembers every cell it has computed. Seven squares exist already, so ten requires only 10 - 7 = 3 new ones."
+  }
+]

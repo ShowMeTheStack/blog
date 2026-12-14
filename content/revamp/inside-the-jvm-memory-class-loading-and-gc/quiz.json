@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q1",
+    "after_section": "data-areas",
+    "type": "mcq",
+    "prompt": "Inside a method, `int[] counts = new int[4];` runs. Where is the array object itself?",
+    "choices": ["In the method's frame on the JVM stack", "On the heap", "In metaspace", "In the code cache"],
+    "answer": "On the heap",
+    "explain_correct": "Every object and every array is allocated on the heap. The frame holds only the local variable counts, which is a reference to the array.",
+    "explain_wrong": {
+      "In the method's frame on the JVM stack": "The frame holds the local variable counts, but that is only a reference. The array it refers to is an object, and objects live on the heap.",
+      "In metaspace": "Metaspace holds class metadata: field and method descriptions, bytecode and constant pools. Arrays created by the program are heap objects.",
+      "In the code cache": "The code cache holds machine code produced by the JIT compiler. Data the program creates never goes there."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "class-loading",
+    "type": "numeric",
+    "prompt": "A class declares, in this order, `static int a = peek();`, then `static int b = 9;`, then `static int peek() { return b + 1; }`. What is the value of `a` after the class is initialized?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Preparation sets b to its default 0. Initialization then runs the static initializers in source order: a = peek() reads b while it is still 0 and gets 0 + 1 = 1. Only afterwards is b set to 9.",
+    "explain_wrong": "The static initializers run in source order, and before that preparation has set every static field to its default value. When peek() runs, b still holds 0, so a becomes 1. The answer 10 would need b to be initialized first."
+  },
+  {
+    "id": "q3",
+    "after_section": "roots",
+    "type": "numeric",
+    "prompt": "`Book` has a field `Book next`. In `main` these statements run in order: `Book x = new Book(1);`, `Book y = new Book(2);`, `x.next = y;`, `y.next = new Book(3);` and `y = null;`. How many `Book` objects are reachable from the roots afterwards?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "x is a root and leads to book 1. Book 1's next leads to book 2, and book 2's next leads to book 3. Setting y to null removes only one of the two paths to book 2, so all three books stay reachable.",
+    "explain_wrong": "Count the paths from the local variables. x leads to book 1, book 1 to book 2 through next, and book 2 to book 3. Clearing y does not make book 2 unreachable, because book 1 still refers to it. All 3 books are reachable."
+  },
+  {
+    "id": "q4",
+    "after_section": "generations",
+    "type": "numeric",
+    "prompt": "An application allocates 64 MB per second and its eden holds 256 MB. How many minor collections happen per minute?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "Eden fills in 256 / 64 = 4 seconds, so a minor collection happens every 4 seconds, and 60 / 4 = 15 per minute.",
+    "explain_wrong": "A minor collection happens each time eden fills. Eden fills in 256 / 64 = 4 seconds, and a minute holds 60 / 4 = 15 such intervals."
+  },
+  {
+    "id": "q5",
+    "after_section": "collectors",
+    "type": "mcq",
+    "prompt": "A trading service has a 64 GB heap, and every pause longer than a millisecond breaks its latency target. Which JDK 25 collector fits best?",
+    "choices": ["Serial", "Parallel", "G1", "ZGC"],
+    "answer": "ZGC",
+    "explain_correct": "ZGC relocates objects concurrently behind load barriers, so its pauses stay under a millisecond whatever the heap size. It pays for this with some CPU time, which a latency-bound service accepts.",
+    "explain_wrong": {
+      "Serial": "Serial stops the application and collects with one thread. On a 64 GB heap its pauses would last seconds.",
+      "Parallel": "Parallel gives the best throughput, but its collections stop the application, and on a large heap a full collection lasts far longer than a millisecond.",
+      "G1": "G1 is a good general-purpose default, but its pause-time goal is 200 ms, and its evacuation pauses on a 64 GB heap are usually several milliseconds or more."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "references",
+    "type": "tf",
+    "prompt": "True or false: after `ref = new WeakReference<>(book); book = null; System.gc();` the Java specification guarantees that `ref.get()` returns null.",
+    "answer": false,
+    "explain_correct": "False. System.gc() is only a request; the collector may do nothing, or collect only part of the heap. The specification guarantees only the other direction: while book is strongly reachable, the weak reference is never cleared.",
+    "explain_wrong": "The specification never promises that System.gc() collects anything. A weak reference is cleared at the first collection that finds its referent only weakly reachable, but when that collection happens is up to the JVM."
+  },
+  {
+    "id": "q7",
+    "after_section": "errors",
+    "type": "mcq",
+    "prompt": "A server starts a new platform thread for every request and never ends them. After many thousands of requests it fails although the heap is mostly empty. Which message does the OutOfMemoryError most likely carry?",
+    "choices": ["Java heap space", "Metaspace", "unable to create native thread", "Direct buffer memory"],
+    "answer": "unable to create native thread",
+    "explain_correct": "Each platform thread is an operating-system thread with its own stack outside the heap. When the operating system refuses another one, because of a process limit or because there is no memory left for stacks, the JVM reports unable to create native thread.",
+    "explain_wrong": {
+      "Java heap space": "The heap is mostly empty in this scenario. Thread stacks are not part of the heap, so filling them does not produce this message.",
+      "Metaspace": "Metaspace fills with class metadata. Starting threads loads no new classes.",
+      "Direct buffer memory": "That message comes from direct ByteBuffers exceeding their limit. Nothing here allocates direct buffers."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "leaks",
+    "type": "tf",
+    "prompt": "True or false: a cache kept in a static HashMap that never removes entries can make a program fail with OutOfMemoryError even though the garbage collector works correctly.",
+    "answer": true,
+    "explain_correct": "True. Every entry is reachable from a static field, which is a GC root, so the collector must keep it. The collector reclaims only unreachable objects; it cannot know that the program will never read an entry again.",
+    "explain_wrong": "The collector frees only unreachable objects. Entries of a static map stay reachable from a GC root however old they are, so a map that only grows is a leak, and it ends in Java heap space."
+  }
+]

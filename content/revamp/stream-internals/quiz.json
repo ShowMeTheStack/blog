@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "spliterators",
+    "type": "numeric",
+    "prompt": "The logging wrapper streams the list 1, 2, 3, 4, 5, 6 through `filter(x -> x > 3)` into `findFirst()`. How many `tryAdvance` lines does it print?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. `findFirst` makes the pipeline short-circuiting, so the stream pushes one element per `tryAdvance`. The filter rejects 1, 2 and 3, the 4 reaches `findFirst`, and the next `cancellationRequested()` returns true before another element is pushed.",
+    "explain_wrong": "Count the elements pushed up to and including the first one that passes. 1, 2 and 3 fail the test x > 3 and 4 passes, so 4 elements are pushed, one `tryAdvance` each. Without a short-circuiting operation the wrapper would print a single `forEachRemaining` instead."
+  },
+  {
+    "id": "q2",
+    "after_section": "characteristics",
+    "type": "mcq",
+    "prompt": "Why does the spliterator of a `HashSet` report `SIZED` but not `SUBSIZED`?",
+    "choices": [
+      "It splits by ranges of hash buckets, and nobody knows how many elements a range holds",
+      "Its size can change while the stream traverses it",
+      "It has no encounter order, and `SUBSIZED` requires one",
+      "It may contain a null element, which cannot be counted"
+    ],
+    "answer": "It splits by ranges of hash buckets, and nobody knows how many elements a range holds",
+    "explain_correct": "Right. The set knows its total size, but `trySplit` divides the bucket table, and the pieces get only an estimate of their size. `SUBSIZED` would promise exact sizes for every piece.",
+    "explain_wrong": {
+      "Its size can change while the stream traverses it": "Changing a `HashSet` during traversal is an error (the spliterator is fail-fast), and that has nothing to do with `SUBSIZED`. The set knows its total size exactly; its pieces do not.",
+      "It has no encounter order, and `SUBSIZED` requires one": "`SUBSIZED` is about the sizes of split pieces and does not depend on order. The reason is that a range of hash buckets holds an unknown number of elements.",
+      "It may contain a null element, which cannot be counted": "A null element is counted like any other, and a `HashSet` without nulls reports the same characteristics. The pieces made by splitting the bucket table have only estimated sizes."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "flags",
+    "type": "numeric",
+    "prompt": "A `TreeSet` holds the six counting words pear, apple, fig, plum, kiwi and date. How many times does `treeSet.stream().sorted(Comparator.reverseOrder()).toList()` call `compareTo`?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Right. The `SORTED` flag stands only for natural order, so `sorted(comparator)` always runs. Under the reverse comparator the six words, delivered in ascending order, form one descending run. The sort detects it with one comparison per neighbouring pair, 5 in all, and reverses it.",
+    "explain_wrong": "0 would mean that the sort was skipped, but only `sorted()` on naturally sorted input is skipped. `sorted(comparator)` always sorts. Here the input is one run in the comparator's descending direction, which the sort finds with 5 comparisons of neighbours and then reverses, so no further comparison is needed."
+  },
+  {
+    "id": "q4",
+    "after_section": "paged",
+    "type": "numeric",
+    "prompt": "In the paged demonstration (5 pages of 3 numbers, 0 to 14, keep the odd ones), `limit(3)` is changed to `limit(5)`. How many pages are fetched?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. The odd numbers arrive as 1 (page 0), 3 and 5 (page 1), 7 (page 2), and 9 and 11 (page 3). The fifth one, 9, is on page 3, so pages 0, 1, 2 and 3 are fetched, and the limit stops the stream before 11 is pushed.",
+    "explain_wrong": "List the odd numbers page by page: page 0 holds 0, 1, 2; page 1 holds 3, 4, 5; page 2 holds 6, 7, 8; page 3 holds 9, 10, 11. The fifth odd number is 9, on page 3, and the stream stops right after it, so 4 pages are fetched, counting page 0."
+  },
+  {
+    "id": "q5",
+    "after_section": "trace",
+    "type": "mcq",
+    "prompt": "A sized source of three strings goes through `sorted()` into `toList()` in a sequential stream. What receives the sorted elements at the end of the chain?",
+    "choices": [
+      "A `FixedNodeBuilder`, because `sorted` keeps `SIZED`",
+      "A `SpinedNodeBuilder`, because `sorted` is stateful",
+      "Nothing: the sorting sink's own array becomes the list",
+      "A `SpinedNodeBuilder`, because `sorted` calls `begin(-1)` downstream"
+    ],
+    "answer": "A `FixedNodeBuilder`, because `sorted` keeps `SIZED`",
+    "explain_correct": "Right. `sorted` sets `SORTED` and clears nothing, so the output size is known and step 2 chooses a fixed-size array. In `end` the sorting sink calls the builder's `begin` with the number of elements it holds, which matches.",
+    "explain_wrong": {
+      "A `SpinedNodeBuilder`, because `sorted` is stateful": "Being stateful does not decide the builder. The flags do: `sorted` keeps `SIZED`, so the output size is known and the builder is a fixed-size array.",
+      "Nothing: the sorting sink's own array becomes the list": "The sorting sink pushes its sorted elements downstream in `end`, so they are copied into the node builder. That builder is a `FixedNodeBuilder`, since `sorted` keeps `SIZED`.",
+      "A `SpinedNodeBuilder`, because `sorted` calls `begin(-1)` downstream": "That is what `distinct` does. The sorting sink calls the downstream `begin` with the exact count it holds, and `sorted` keeps `SIZED`, so the builder is a fixed-size array."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "lying-size",
+    "type": "mcq",
+    "prompt": "A source delivers three elements but reports `SIZED` with a size of five. Which terminal operation notices the lie and throws?",
+    "choices": [
+      "`count()`",
+      "`filter(s -> true).count()`",
+      "`forEach(System.out::println)`",
+      "`map(String::toUpperCase).toList()`"
+    ],
+    "answer": "`map(String::toUpperCase).toList()`",
+    "explain_correct": "Right. `map` keeps `SIZED`, so `toList` collects into a `FixedNodeBuilder` of length five, and its `end` finds only three elements filled.",
+    "explain_wrong": {
+      "`count()`": "`count()` on a `SIZED` pipeline returns the size without traversing, so it returns the lie, 5, and never sees the elements.",
+      "`filter(s -> true).count()`": "`filter` clears `SIZED`, so `count()` must walk the elements. It counts the three that exist and returns 3 without noticing anything.",
+      "`forEach(System.out::println)`": "The sink of `forEach` ignores the size passed to `begin` and prints the three elements it receives. Only a fixed-size node builder checks the size."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "parallel",
+    "type": "numeric",
+    "prompt": "The leaf probe, which splits in exact halves, runs a parallel sum over 1,000,000 elements in a pool of 3. How many leaves does the task tree have?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "Right. The target size is 1,000,000 / 12, which is 83,333 in integer division. Pieces of 500,000, 250,000 and 125,000 are all larger and are split; 62,500 is not, so four rounds of halving give 16 leaves of 62,500 and 15 combines.",
+    "explain_wrong": "12 would be right only if halving landed exactly on the target, as it does for pools of 1, 2, 4 and 8. With p = 3 the target is 1,000,000 / 12 = 83,333. Halving gives 500,000, 250,000, 125,000 and then 62,500, the first size not greater than the target, after four rounds: 16 leaves."
+  },
+  {
+    "id": "q8",
+    "after_section": "primitive",
+    "type": "tf",
+    "prompt": "`IntStream.range(0, 5).boxed()` keeps the `SORTED` flag, while `mapToObj(i -> i)` on the same stream clears it.",
+    "answer": true,
+    "explain_correct": "True. Both create the same kind of stage, but `boxed()` declares no flag changes, because boxing keeps sorted elements sorted and distinct ones distinct. `mapToObj` must assume an arbitrary function and clears `SORTED` and `DISTINCT`.",
+    "explain_wrong": "It is true. `boxed()` is `mapToObj(Integer::valueOf)` with different flags: boxing cannot reorder elements or make them equal, so it preserves `SORTED` and `DISTINCT`, while `mapToObj` with an arbitrary function clears both."
+  }
+]

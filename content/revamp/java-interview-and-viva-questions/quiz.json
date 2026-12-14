@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "types",
+    "type": "mcq",
+    "prompt": "A caller passes an array holding the fines 40 and 25 to a method whose body is `fines = new int[3]; fines[0] = 0;` where `fines` is the parameter. What does the caller's array hold afterwards?",
+    "choices": [
+      "40 and 25",
+      "0, 0 and 0",
+      "0 and 25",
+      "It depends on whether the JIT compiler inlines the method"
+    ],
+    "answer": "40 and 25",
+    "explain_correct": "The parameter is a copy of the caller's reference. The first statement points that copy at a new array, so the store into element 0 changes the new array, and the caller's array is untouched.",
+    "explain_wrong": {
+      "0, 0 and 0": "That would need the caller's variable to be replaced by the new array. Java passes the reference by value, so assigning to the parameter cannot change the caller's variable.",
+      "0 and 25": "Writing `fines[0] = 0;` before the reassignment would give this result. After `fines = new int[3];` the parameter refers to a different array.",
+      "It depends on whether the JIT compiler inlines the method": "Compiler optimisations do not change the meaning of a program. The language defines the result, and it is the same with or without inlining."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "oop",
+    "type": "numeric",
+    "prompt": "A class `Book` overrides `hashCode()` to return the hash code of its ISBN string, but it does not override `equals`. Two separate objects created with `new Book(\"978-1\")` are added to an empty `HashSet<Book>`. What is the size of the set?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Both books land in the same bucket and have equal hash codes, so the set calls `equals`. Without an override, `equals` is identity, the two objects are different, and the set keeps both. The contract needs both methods to agree.",
+    "explain_wrong": "Equal hash codes only bring the two books into the same bucket. Whether the second is a duplicate is decided by `equals`, which here is the identity test inherited from `Object`, so the set keeps 2 entries."
+  },
+  {
+    "id": "q3",
+    "after_section": "interfaces",
+    "type": "mcq",
+    "prompt": "In `class Dvd extends Item implements Lendable`, the class `Item` has a concrete method `public String describe()`, `Lendable` has a default method with the same signature, and `Dvd` declares none. What happens with `new Dvd().describe()`?",
+    "choices": [
+      "It compiles and runs the method from Item",
+      "It compiles and runs the default method from Lendable",
+      "It does not compile until Dvd overrides describe()",
+      "It compiles but throws an exception for the ambiguous call"
+    ],
+    "answer": "It compiles and runs the method from Item",
+    "explain_correct": "A method inherited from a class always wins over an interface default method. This rule lets an interface add a default method without changing classes that already had a method of that signature. (The class method must be public, because it implements the interface method.)",
+    "explain_wrong": {
+      "It compiles and runs the default method from Lendable": "Defaults are used only when no class in the superclass chain provides the method. Here Item does.",
+      "It does not compile until Dvd overrides describe()": "That is the rule for two interface defaults of the same signature. A class method against a default is not a conflict: the class method wins.",
+      "It compiles but throws an exception for the ambiguous call": "Java settles default-method conflicts at compile time. There is no run-time ambiguity error for this case."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "strings",
+    "type": "numeric",
+    "prompt": "What is the scale of the result of `new BigDecimal(\"1.10\").add(new BigDecimal(\"2.205\"))`?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The scale of a sum is the larger of the two scales. The operands have scales 2 and 3, so the result is 3.305, with scale 3.",
+    "explain_wrong": "The scale is the number of digits after the decimal point that the value keeps. Addition keeps the larger scale of its operands, 2 and 3, and the result 3.305 has scale 3."
+  },
+  {
+    "id": "q5",
+    "after_section": "collections",
+    "type": "numeric",
+    "prompt": "A `HashMap` is created with the default constructor, and distinct keys are put into it one at a time. Which `put` (counting from 1) makes the table resize from 16 to 32 buckets?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The threshold is 16 × 0.75 = 12. The map resizes when the size exceeds the threshold, which first happens when the 13th entry makes the size 13.",
+    "explain_wrong": "Compute the threshold, capacity times load factor: 16 × 0.75 = 12. A table of 16 buckets holds 12 entries; the resize happens when the size exceeds 12, on put number 13."
+  },
+  {
+    "id": "q6",
+    "after_section": "threads",
+    "type": "tf",
+    "prompt": "Declaring a counter field `volatile` makes `count++` safe from lost updates when two threads increment it at the same time.",
+    "answer": false,
+    "explain_correct": "`volatile` gives visibility and ordering but no atomicity. `count++` is a read, an addition and a write, and two threads can read the same value and both write the same result. Use `AtomicInteger`, `LongAdder` or a lock.",
+    "explain_wrong": "Each thread does see the latest written value, but the increment is three steps. Between one thread's read and its write, the other thread can read the same old value, so one update is lost."
+  },
+  {
+    "id": "q7",
+    "after_section": "threads",
+    "type": "numeric",
+    "prompt": "A server has 4 cores. Its tasks wait 30 ms on a database for every 10 ms of computing, and the target CPU utilisation is 1. How many threads does the sizing estimate suggest?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "The ratio of waiting to computing is 30 / 10 = 3, so the estimate is 4 × 1 × (1 + 3) = 16 threads.",
+    "explain_wrong": "Use cores × utilisation × (1 + wait / compute). The wait-to-compute ratio is 30 / 10 = 3, so the estimate is 4 × 1 × (1 + 3) = 16."
+  },
+  {
+    "id": "q8",
+    "after_section": "jvm",
+    "type": "numeric",
+    "prompt": "These statements run in `main`: `Book a = new Book(101);`, `Book b = new Book(102);`, `Book c = a;`, `a = b;`, `c = null;`. Afterwards, how many of the Book objects are unreachable?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Book 101 was referenced by a and c. After `a = b;` and `c = null;` nothing refers to it, so it is unreachable. Book 102 is still referenced by both a and b.",
+    "explain_wrong": "Track each object's references. Book 101 loses a when `a = b;` runs and c when `c = null;` runs, so it is unreachable. Book 102 gains a and keeps b, so it is live. Only 1 object is garbage."
+  }
+]

@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "after_section": "enum-type",
+    "type": "tf",
+    "prompt": "If `Shelf` is an ordinary class that is not final, the declaration `enum Genre extends Shelf { FICTION }` compiles.",
+    "answer": false,
+    "explain_correct": "Correct. Every enum already extends java.lang.Enum, and a Java class has exactly one superclass. The grammar of an enum declaration has no extends clause at all, so javac stops at the keyword with \"'{' expected\". An enum can implement interfaces instead.",
+    "explain_wrong": "An enum's superclass is fixed: the compiler makes it extend java.lang.Enum, and a class has only one superclass. javac rejects the extends clause with \"'{' expected\". Implementing interfaces is allowed."
+  },
+  {
+    "id": "q2",
+    "after_section": "built-ins",
+    "type": "mcq",
+    "prompt": "With `enum Genre { FICTION, SCIENCE, HISTORY }`, what happens when the program calls `Genre.valueOf(\"unknown\")`?",
+    "choices": [
+      "It returns null",
+      "It throws IllegalArgumentException",
+      "It returns FICTION, the first constant",
+      "It does not compile, because the string is not a constant name"
+    ],
+    "answer": "It throws IllegalArgumentException",
+    "explain_correct": "valueOf compares the argument with the constant names exactly, including case. When no name matches, it throws IllegalArgumentException with the message \"No enum constant Genre.unknown\". A null argument gives NullPointerException instead.",
+    "explain_wrong": {
+      "It returns null": "valueOf never returns null. A string that names no constant is reported with an IllegalArgumentException, so a caller cannot forget to check.",
+      "It returns FICTION, the first constant": "There is no fallback constant. valueOf either finds an exact name match or throws IllegalArgumentException.",
+      "It does not compile, because the string is not a constant name": "The compiler does not look inside the string: valueOf takes any String, and the check happens at run time, where it throws IllegalArgumentException."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "built-ins",
+    "type": "numeric",
+    "prompt": "A program saves `genre.ordinal()` in a database, with `enum Genre { FICTION, SCIENCE, HISTORY }`. Later a programmer changes the declaration to `enum Genre { FICTION, POETRY, SCIENCE, HISTORY }`. What does `Genre.HISTORY.ordinal()` return now?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Ordinals count positions from 0, so HISTORY moved from position 2 to position 3. Every history book saved earlier as 2 is now read back as SCIENCE, which is why ordinals should not be stored; store name() or a code field instead.",
+    "explain_wrong": "Count the positions from 0 in the new declaration: FICTION 0, POETRY 1, SCIENCE 2, HISTORY 3. The ordinal follows the declaration, so inserting POETRY shifts every constant after it by one."
+  },
+  {
+    "id": "q4",
+    "after_section": "enum-switch",
+    "type": "mcq",
+    "prompt": "A class `Shelf` with an exhaustive enum switch expression (no default) was compiled when `Genre` had FICTION and SCIENCE. POETRY is added and only `Genre` is recompiled. What does the old switch expression do when it receives POETRY?",
+    "choices": [
+      "It returns null",
+      "It runs the arm of the last constant, SCIENCE",
+      "It throws MatchException from a default arm that javac inserted",
+      "The JVM refuses to load Shelf because it was compiled against another version of Genre"
+    ],
+    "answer": "It throws MatchException from a default arm that javac inserted",
+    "explain_correct": "The compiler checked exhaustiveness against the enum it saw. Because a switch expression must produce a value, javac also inserted a hidden default arm that throws, and at run time it throws java.lang.MatchException for the unknown constant. A switch statement in the same class would simply do nothing for POETRY.",
+    "explain_wrong": {
+      "It returns null": "A switch expression never invents a value. The hidden default arm that javac inserted throws MatchException.",
+      "It runs the arm of the last constant, SCIENCE": "Arms are matched by constant, and POETRY matches none of them. The hidden default arm throws MatchException.",
+      "The JVM refuses to load Shelf because it was compiled against another version of Genre": "Adding a constant is a binary-compatible change, so Shelf loads and runs normally until the switch meets POETRY, where the hidden default arm throws MatchException."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "enumset-enummap",
+    "type": "mcq",
+    "prompt": "With `enum Genre { FICTION, POETRY, SCIENCE, HISTORY, REFERENCE }`, what does `EnumSet.range(Genre.SCIENCE, Genre.REFERENCE)` print?",
+    "choices": [
+      "[SCIENCE, HISTORY, REFERENCE]",
+      "[SCIENCE, HISTORY]",
+      "[REFERENCE, HISTORY, SCIENCE]",
+      "[FICTION, POETRY]"
+    ],
+    "answer": "[SCIENCE, HISTORY, REFERENCE]",
+    "explain_correct": "range includes both end points and takes every constant between them in declaration order, so it holds ordinals 2, 3 and 4. An EnumSet always prints in declaration order.",
+    "explain_wrong": {
+      "[SCIENCE, HISTORY]": "Unlike many range methods in Java, EnumSet.range includes its second argument, so REFERENCE is in the set.",
+      "[REFERENCE, HISTORY, SCIENCE]": "An EnumSet iterates in declaration order, from the smallest ordinal up, whatever order the elements were added in.",
+      "[FICTION, POETRY]": "That is the complement of the range. range(from, to) holds the constants from SCIENCE through REFERENCE."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "enumset-enummap",
+    "type": "mcq",
+    "prompt": "Why is `EnumMap<Genre, Integer>` usually a better choice than `HashMap<Genre, Integer>`?",
+    "choices": [
+      "It stores values in an array indexed by ordinal, so it computes no hash codes and iterates in declaration order",
+      "It allows null keys, which HashMap does not",
+      "It is synchronized, so several threads can update it safely",
+      "It sorts the keys alphabetically by name"
+    ],
+    "answer": "It stores values in an array indexed by ordinal, so it computes no hash codes and iterates in declaration order",
+    "explain_correct": "An EnumMap is an array with one slot per constant. get and put index the array by ordinal, the map is compact, and iteration follows declaration order. A HashMap with enum keys hashes identity hash codes, so its iteration order is unspecified.",
+    "explain_wrong": {
+      "It allows null keys, which HashMap does not": "It is the other way round: HashMap allows one null key, and EnumMap refuses null keys with a NullPointerException.",
+      "It is synchronized, so several threads can update it safely": "EnumMap is not synchronized, just like HashMap. Its advantage is the array representation indexed by ordinal.",
+      "It sorts the keys alphabetically by name": "EnumMap orders keys by ordinal, which is declaration order. Alphabetical order would need a TreeMap with a comparator on name()."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "constant-bodies",
+    "type": "tf",
+    "prompt": "In the chapter's `LoanStatus`, where every constant has its own class body, `LoanStatus.OVERDUE.getClass() == LoanStatus.class` is true.",
+    "answer": false,
+    "explain_correct": "Correct. A constant with a class body is an object of an anonymous subclass, here LoanStatus$3, so getClass() returns that subclass. getDeclaringClass() returns LoanStatus for every constant and is the method to use when you need the enum type.",
+    "explain_wrong": "A constant with a class body is an instance of an anonymous subclass that javac generates, LoanStatus$3 for OVERDUE. getClass() returns that subclass; getDeclaringClass() returns LoanStatus."
+  },
+  {
+    "id": "q8",
+    "after_section": "singleton",
+    "type": "mcq",
+    "prompt": "Why can reflection not create a second instance of a singleton written as `enum Catalog { INSTANCE }`?",
+    "choices": [
+      "Constructor.newInstance refuses enum classes and throws IllegalArgumentException",
+      "The enum's constructor is private, and setAccessible(true) cannot be called on private constructors",
+      "Enums have no constructor at all, so there is nothing to call",
+      "Reflection would succeed, but the new object is garbage collected at once"
+    ],
+    "answer": "Constructor.newInstance refuses enum classes and throws IllegalArgumentException",
+    "explain_correct": "The JDK checks for enum classes in Constructor.newInstance and throws IllegalArgumentException with \"Cannot reflectively create enum objects\". The classic singleton has no such protection: setAccessible(true) on its private constructor makes a second object.",
+    "explain_wrong": {
+      "The enum's constructor is private, and setAccessible(true) cannot be called on private constructors": "setAccessible(true) works on private constructors of ordinary classes; that is exactly how reflection breaks the classic singleton. For enums the refusal comes from Constructor.newInstance itself.",
+      "Enums have no constructor at all, so there is nothing to call": "Every enum has a private constructor, which also receives the constant's name and ordinal; getDeclaredConstructor(String.class, int.class) finds it. Calling it through newInstance is what fails.",
+      "Reflection would succeed, but the new object is garbage collected at once": "No second object is ever made. newInstance throws IllegalArgumentException before any constructor runs."
+    }
+  }
+]
