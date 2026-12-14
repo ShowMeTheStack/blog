@@ -1,0 +1,80 @@
+[
+  {
+    "id": "q1",
+    "after_section": "method",
+    "type": "tf",
+    "prompt": "True or false: under SRTF, a process can have a response time larger than its waiting time.",
+    "answer": false,
+    "explain_correct": "Correct. Response time is the wait before the first run, and that wait is part of the total waiting time. Waiting can only add later waits on top, so response is at most waiting, with equality when the process is never pushed back into the ready queue after it starts.",
+    "explain_wrong": "The statement is false. Response time counts the time from arrival to the first run, and that interval is already included in the waiting time. Any later preemption only adds more waiting, so response can never exceed waiting."
+  },
+  {
+    "id": "q2",
+    "after_section": "classic-rr",
+    "type": "numeric",
+    "prompt": "Go back to the SRTF exercise of the classic six (P2 arrives at 1, and the CPU is idle from 0 to 1). How many context switches does its chart contain if the change from idle to a process and from the last process back to idle are counted as well?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The chart is idle 0-1, P2, P1, P5, P3, P2, P4, then idle after 21. There are 5 switches between processes, plus idle to P2 at 1 and P4 to idle at 21, which makes 7.",
+    "explain_wrong": "List the blocks in order with idle at both ends: idle, P2, P1, P5, P3, P2, P4, idle. Every change between neighbours counts once under this convention. That gives 5 changes between processes and 2 involving idle, 7 in all; 5 is the count between processes only."
+  },
+  {
+    "id": "q3",
+    "after_section": "aging",
+    "type": "numeric",
+    "prompt": "In the aging problem, age faster: every waiting process's number drops by 1 for each unit it has waited, down to 0. Ties still go to the process that entered the ready queue first. At what time does P2 first run?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "At 4, P2 has waited 4 units and stands at 6 - 4 = 2, while P3 has waited 1 unit and stands at 1, so P3 runs 4-8. At 8, P2 has reached 0 and P4, which waited 2 units, has also reached 0. They tie, and P2 entered the queue at 0, long before P4 at 6, so P2 runs at 8.",
+    "explain_wrong": "Age every waiting process, then compare at each decision. At 4, P3 (2 - 1 = 1) beats P2 (6 - 4 = 2). At 8, P2 and P4 are both at 0, and the tie goes to P2, which has been in the queue since 0. The answer 12 is the one for the slower aging rate of the problem."
+  },
+  {
+    "id": "q4",
+    "after_section": "switch-overhead",
+    "type": "numeric",
+    "prompt": "Redo the switch-overhead problem (round robin, q = 3; P1 and P2 arrive at 0 with bursts 5 and 2; P3 arrives at 1 with burst 8) with a switch cost of 2 units instead of 1. What percentage of the schedule is spent switching?",
+    "answer": 34.78,
+    "tolerance": 0.1,
+    "explain_correct": "The chart becomes P1 0-3, switch 3-5, P2 5-7, switch 7-9, P3 9-12, switch 12-14, P1 14-16, switch 16-18, P3 18-23. The four real switches cost 8 of 23 units, about 34.8 percent.",
+    "explain_wrong": "Count the same four real switches as before (none at 0, none when P3 continues after its quantum, none after the end) and charge 2 units each. The schedule then ends at 23, so the share is 8/23, about 34.8 percent. Dividing by the old length 19, or counting a switch at 0, gives a different number."
+  },
+  {
+    "id": "q5",
+    "after_section": "exp-avg-forget",
+    "type": "numeric",
+    "prompt": "Exponential averaging with alpha = 0.5 and a first guess of 10. The measured bursts are 6, 4 and 6. What is the prediction for the next burst after these three?",
+    "answer": 6,
+    "tolerance": 0.001,
+    "explain_correct": "Each step averages the last burst with the last prediction: (6 + 10)/2 = 8, then (4 + 8)/2 = 6, then (6 + 6)/2 = 6.",
+    "explain_wrong": "Apply the formula one burst at a time, starting from the first guess 10: 0.5 x 6 + 0.5 x 10 = 8, then 0.5 x 4 + 0.5 x 8 = 6, then 0.5 x 6 + 0.5 x 6 = 6. The plain average of the bursts, 16/3, ignores the first guess and the weighting."
+  },
+  {
+    "id": "q6",
+    "after_section": "lottery-odds",
+    "type": "numeric",
+    "prompt": "In the lottery problem (A 50 tickets, B 30, C 20), A blocks on I/O for the next two slices. What is the probability that C runs at least once in those two slices?",
+    "answer": 0.64,
+    "tolerance": 0.001,
+    "explain_correct": "A blocked process is not in the draw, so C wins a slice with probability 20/50 = 0.4. It loses both slices with probability 0.6 x 0.6 = 0.36, so it runs at least once with probability 1 - 0.36 = 0.64.",
+    "explain_wrong": "Leave A's tickets out of the draw, because a blocked process cannot run: C's chance per slice is 20/50 = 0.4. Then use the complement, 1 - 0.6^2 = 0.64. Keeping A's tickets gives 0.36, and adding the chances gives 0.8."
+  },
+  {
+    "id": "q7",
+    "after_section": "utilisation",
+    "type": "numeric",
+    "prompt": "In the utilization problem, shorten P3's I/O burst from 6 to 3 (P3's bursts become 3, 3, 2) and keep everything else. What is the device utilization, in percent?",
+    "answer": 70.59,
+    "tolerance": 0.1,
+    "explain_correct": "The chart up to 12 is unchanged. P3 now holds the device 12-15 and runs 15-17, so the schedule ends at 17. The device is busy 4 + 5 + 3 = 12 units, and 12/17 is about 70.6 percent.",
+    "explain_wrong": "The device is busy for the sum of the I/O bursts, 4 + 5 + 3 = 12 units, but the schedule is shorter too. P3 returns at 15 and finishes at 17, so divide by 17, which gives about 70.6 percent. Dividing by the old length 20 gives 60 percent."
+  },
+  {
+    "id": "q8",
+    "after_section": "only-one",
+    "type": "tf",
+    "prompt": "True or false: with FCFS and one shared I/O device, giving the machine a second CPU cannot make any single process finish later.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. In the one-CPU-against-two problem, P1 finishes at 9 with one CPU and at 11 with two, because the second CPU lets P2 reach the device first and P1 then waits in the device queue.",
+    "explain_wrong": "The statement is false. A second CPU can change the order in which processes reach a shared device. In the one-CPU-against-two problem, P2 gets the device at 2 instead of 7, and P1 finishes at 11 instead of 9."
+  }
+]

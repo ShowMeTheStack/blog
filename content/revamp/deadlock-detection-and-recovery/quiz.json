@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cycle-search",
+  "type": "mcq",
+  "prompt": "In the wait-for graph of Figure 1 (P5 → P1 → P2, and the cycle P2 → P3 → P4 → P2), the system may terminate exactly one process. Which choice lets every remaining process finish?",
+  "choices": [
+   "Terminate P1",
+   "Terminate P5",
+   "Terminate P3",
+   "No single process will do; two must be terminated"
+  ],
+  "answer": "Terminate P3",
+  "explain_correct": "P3 is on the cycle. When it is terminated, R3 becomes free, P2 gets it and finishes, which frees R2 for P4 and P1, and then R1 for P5. Terminating P2 or P4 works for the same reason.",
+  "explain_wrong": {
+   "Terminate P1": "P1 waits on the cycle without being part of it. Terminating it frees R1, so P5 can continue, but P2, P3 and P4 still wait for each other.",
+   "Terminate P5": "Nobody waits for R5, the resource P5 holds, so terminating P5 changes nothing for the others. The cycle P2 → P3 → P4 → P2 remains.",
+   "No single process will do; two must be terminated": "One process is enough if it lies on the cycle. Terminating P2, P3 or P4 breaks the only cycle, and the processes waiting on it, P1 and P5, can then continue."
+  },
+  "figure": "figures/wait-for-graph.svg"
+ },
+ {
+  "id": "q2",
+  "after_section": "detection-code",
+  "type": "tf",
+  "prompt": "The detection algorithm marks a process as finished at the start whenever its Request row is all zeros.",
+  "answer": false,
+  "explain_correct": "Step 1 looks at Allocation. A process that holds nothing starts as finished, because nobody can be waiting for it. A process with a zero Request but some Allocation starts as unfinished and is marked finished in the loop, when it adds its Allocation to Work, as P0 and P2 do in the textbook trace.",
+  "explain_wrong": "Step 1 tests Allocation and ignores Request. A process that is not waiting (zero Request) still holds instances that must be added to Work, so it is handled in the loop, where it always fits. Only a process with Allocation_i = 0 starts as finished."
+ },
+ {
+  "id": "q3",
+  "after_section": "graph-as-matrices",
+  "type": "mcq",
+  "prompt": "The Banker's safety algorithm reports that the current state is unsafe. What follows?",
+  "choices": [
+   "Some processes are deadlocked right now.",
+   "The detection algorithm run on the same state will also report deadlocked processes.",
+   "A deadlock can occur if the processes ask for their maximum needs; whether anyone is stuck now depends on the current Requests.",
+   "The system must abort a process to return to a safe state."
+  ],
+  "answer": "A deadlock can occur if the processes ask for their maximum needs; whether anyone is stuck now depends on the current Requests.",
+  "explain_correct": "The safety algorithm tests Need, the most each process may still ask for. Detection tests Request, what each process waits for now. The state that the Banker refused for P0's (0,2,0) is unsafe, yet with every Request zero the detection algorithm finds no deadlock: Work grows from (2,1,0) to (10,5,7).",
+  "explain_wrong": {
+   "Some processes are deadlocked right now.": "Unsafe is a statement about possible futures under the worst case. In the chapter's example the unsafe state has no deadlocked process at all, because nobody is waiting.",
+   "The detection algorithm run on the same state will also report deadlocked processes.": "Detection uses Request, which can be much smaller than Need. On the unsafe state of the example with zero Requests, every process finishes and the final Work is (10,5,7).",
+   "The system must abort a process to return to a safe state.": "Nothing needs to be aborted, because nobody may be stuck. An avoidance system would simply have refused the request that led here; a detection system waits until detection actually finds a deadlock."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "process-termination",
+  "type": "numeric",
+  "prompt": "Same deadlock as Figure 1, with new costs: P1 5, P2 30, P3 20, P4 25, P5 8. The system repeatedly aborts the cheapest process that detection reports as deadlocked and then runs detection again. What is the total cost of the aborts?",
+  "answer": 25,
+  "tolerance": 0,
+  "explain_correct": "Detection first reports all five processes, and P1 (5) is the cheapest. Aborting P1 frees R1, so P5 gets it and is no longer blocked. Detection then reports only the cycle P2, P3, P4, and the cheapest of these is P3 (20). Aborting P3 breaks the cycle. Total 5 + 20 = 25. Aborting P3 alone would have cost 20.",
+  "explain_wrong": "Rerun detection after every abort. After P1 is aborted, P5 receives R1 and can finish, so it drops out of the deadlocked set and is never aborted; adding its 8 gives the wrong total 33. The next victim is the cheapest process on the cycle, P3 at 20, so the total is 5 + 20 = 25."
+ },
+ {
+  "id": "q5",
+  "after_section": "rollback",
+  "type": "mcq",
+  "prompt": "A system recovers from deadlocks by preempting resources and always picks the victim with the lowest cost. One process is chosen as the victim again and again and never finishes. What is the standard fix?",
+  "choices": [
+   "Run detection more often",
+   "Include the number of times a process has been rolled back in its cost",
+   "Always use total rollback instead of partial rollback",
+   "Pick the victim at random among all processes"
+  ],
+  "answer": "Include the number of times a process has been rolled back in its cost",
+  "explain_correct": "This is starvation. Adding the rollback count to the cost makes a repeated victim more expensive each time, so eventually another process is chosen. The resource manager in the chapter shows the effect: under the fewest-jobs policy one worker was rolled back 44 times, and counting rollbacks spread the cost much more evenly.",
+  "explain_wrong": {
+   "Run detection more often": "Frequency changes how long a deadlock lasts and leaves the choice of victim unchanged. The same cheapest process would still be the victim every time.",
+   "Always use total rollback instead of partial rollback": "Total rollback loses more work and does nothing about the choice of victim, so the same process can still be chosen every time.",
+   "Pick the victim at random among all processes": "A process that is not deadlocked cannot break the deadlock when it is rolled back. Choosing among the deadlocked processes with a cost that grows with each rollback is the standard rule."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "hung-program",
+  "type": "mcq",
+  "prompt": "Two threads of a user program are deadlocked on two pthread mutexes. Why does the Linux hung-task watchdog never report them?",
+  "choices": [
+   "The watchdog only checks kernel threads.",
+   "The threads sleep in state S on a futex, and the watchdog examines only tasks in state D.",
+   "The watchdog checks only every 120 seconds, and the threads keep waking up in between.",
+   "The C library detects the deadlock first and hides it from the kernel."
+  ],
+  "answer": "The threads sleep in state S on a futex, and the watchdog examines only tasks in state D.",
+  "explain_correct": "A blocked mutex lock ends in a futex wait, an interruptible sleep (S in ps). The hung-task watchdog looks only at uninterruptible sleeps (D), which usually mean a stuck I/O. To the kernel, the deadlocked threads are simply waiting.",
+  "explain_wrong": {
+   "The watchdog only checks kernel threads.": "It checks all tasks, including user threads, but only those in state D, the uninterruptible sleep.",
+   "The watchdog checks only every 120 seconds, and the threads keep waking up in between.": "Deadlocked threads never wake up. The reason is their state: they sleep in S, and the watchdog skips tasks in S however long they sleep.",
+   "The C library detects the deadlock first and hides it from the kernel.": "The C library does not detect deadlocks between ordinary mutexes; the program simply hangs. Detecting them is left to tools such as ThreadSanitizer."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "lockdep",
+  "type": "tf",
+  "prompt": "lockdep reports a possible deadlock only after kernel threads have actually hung on the locks involved.",
+  "answer": false,
+  "explain_correct": "lockdep records an edge X → Y whenever a lock of class Y is taken while one of class X is held. The first time an edge would close a cycle in that graph, it reports \"possible circular locking dependency detected\", even if the two code paths ran at different times and nothing hung.",
+  "explain_wrong": "lockdep checks the order in which locks are taken and does not wait for a hang. Path 1 taking X then Y and, at another time, path 2 taking Y then X is enough for a report, because the opposite orders could deadlock with different timing."
+ },
+ {
+  "id": "q8",
+  "after_section": "robust-mutex",
+  "type": "mcq",
+  "prompt": "A thread locks a robust mutex and receives EOWNERDEAD. It repairs the data but releases the mutex without calling pthread_mutex_consistent. What does the next pthread_mutex_lock on that mutex return?",
+  "choices": [
+   "0, because the mutex was released normally",
+   "EOWNERDEAD again",
+   "ENOTRECOVERABLE",
+   "It blocks forever"
+  ],
+  "answer": "ENOTRECOVERABLE",
+  "explain_correct": "Releasing an inconsistent robust mutex without pthread_mutex_consistent makes it permanently unusable, and every later lock call returns ENOTRECOVERABLE. On the test machine, a program that did this got ENOTRECOVERABLE on both of its later lock calls.",
+  "explain_wrong": {
+   "0, because the mutex was released normally": "After EOWNERDEAD the mutex is inconsistent. Only pthread_mutex_consistent makes it normal again; releasing it without that call leaves it unusable.",
+   "EOWNERDEAD again": "EOWNERDEAD is returned once, to the first locker after the owner died. Once that locker releases without marking the mutex consistent, the state becomes not recoverable.",
+   "It blocks forever": "Waiting forever is what a default (stalled) mutex does when its owner dies. A robust mutex reports the problem instead, here with ENOTRECOVERABLE."
+  }
+ }
+]

@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import Progress from '../../components/Progress.astro';
+import { getSite, fmtDate, seriesEntries, type Series } from '../../lib/content';
+import { seriesHue } from '../../lib/site';
+export async function getStaticPaths() {
+  const site = await getSite();
+  return site.series.map((s) => ({ params: { series: s.slug }, props: { s } }));
+}
+const { s } = Astro.props as { s: Series };
+const hue = seriesHue(s.slug);
+const minutes = s.chapters.reduce((n, c) => n + c.readingMinutes, 0);
+const questions = s.chapters.reduce((n, c) => n + c.quizzes.length, 0);
+const firstOpen = s.chapters[0];
+---
+<Base title={s.name} description={s.description || `Chapters in the ${s.name} series.`} nav="/series/">
+  <div class="wrap-narrow">
+    <header class="series-hero" style={`--hue:${hue}`}>
+      <div class="crumbs"><a href="/series/">Series</a></div>
+      <h1>{s.name}</h1>
+      <p>{s.description}</p>
+      <div class="chapter-meta" style="border:0;padding:0;margin-top:1rem">
+        <span><Icon name="book" />{s.chapters.length} chapter{s.chapters.length > 1 ? 's' : ''}{s.planned.length ? ` published, ${s.planned.length} planned` : ''}</span><span class="sep"></span>
+        <span><Icon name="clock" />about {minutes} min</span>
+        {questions > 0 && <><span class="sep"></span><span><Icon name="quiz" />{questions} questions</span></>}
+      </div>
+      <Progress slugs={s.chapters.map((c) => c.slug)} hue={hue} />
+      {firstOpen && <p style="margin-top:1.3rem"><a class="btn btn-primary" href={`/${firstOpen.slug}/`} data-continue><span>Start with chapter {firstOpen.seriesOrder}</span> <Icon name="arrowr" /></a></p>}
+    </header>
+    <ol class="chapter-steps">
+      {seriesEntries(s).map((e) => e.chapter ? (
+        <li data-done-slug={e.slug} data-slug={e.slug} data-order={e.order}>
+          <span class="step-dot"><span class="n">{e.order}</span></span>
+          <a class="step-card" href={`/${e.slug}/`}>
+            <span class="t">{e.title}</span>
+            <p class="d">{e.chapter.description}</p>
+            <span class="m"><span>{e.chapter.readingMinutes} min read</span>{e.chapter.quizzes.length > 0 && <span>{e.chapter.quizzes.length} questions</span>}<span>Updated {fmtDate(e.chapter.updated)}</span>{!e.chapter.certified && !e.chapter.fixture && <span class="badge-draft">Draft</span>}</span>
+          </a>
+        </li>
+      ) : (
+        <li class="is-planned"><span class="step-dot"><span class="n">{e.order}</span></span><div class="step-card"><span class="t">{e.title}</span><span class="m" style="margin-top:.25rem">Being revised · coming soon</span></div></li>
+      ))}
+    </ol>
+  </div>
+  <script>
+    import { paintProgress, isDone } from '../../scripts/progress';
+    paintProgress();
+    // "continue" button: point at the first chapter not yet completed
+    const items = [...document.querySelectorAll<HTMLElement>('.chapter-steps li[data-slug]')];
+    const btn = document.querySelector<HTMLAnchorElement>('[data-continue]');
+    if (btn && items.some((li) => isDone(li.dataset.slug!))) {
+      const next = items.find((li) => !isDone(li.dataset.slug!));
+      const label = btn.querySelector('span')!;
+      if (next) { btn.href = `/${next.dataset.slug}/`; label.textContent = `Continue with chapter ${next.dataset.order}`; }
+      else label.textContent = 'Series complete: start again';
+    }
+  </script>
+</Base>

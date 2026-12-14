@@ -1,0 +1,91 @@
+[
+  {
+    "id": "q1",
+    "after_section": "layers",
+    "type": "numeric",
+    "prompt": "Blocks are 4096 bytes and sectors are 512 bytes, and block 0 starts at sector 0. The basic file system asks for block 300. Which sector holds the first byte of block 300?",
+    "answer": 2400,
+    "tolerance": 0,
+    "explain_correct": "A block spans 4096 / 512 = 8 sectors, so block 300 starts at sector 300 × 8 = 2400 and occupies sectors 2400 to 2407. Converting blocks to sectors is the job of the lowest layer, I/O control.",
+    "explain_wrong": "Multiply the block number by the sectors per block, 4096 / 512 = 8. If you answered 2407, that is the last sector of the block. If you answered 300, you treated a block as one sector; if you answered 37 or 38, you divided by 8 instead of multiplying."
+  },
+  {
+    "id": "q2",
+    "after_section": "inode-lookup",
+    "type": "numeric",
+    "prompt": "On the example volume (256-byte inodes, 4096-byte blocks, 25600 inodes per group, numbering from 1, group 0's inode table at blocks 30 to 1629 and group 1's at 1630 to 3229), in which block is inode 25601?",
+    "answer": 1630,
+    "tolerance": 0,
+    "explain_correct": "Subtract 1 first: 25601 − 1 = 25600 = 1 × 25600 + 0. So inode 25601 is entry 0 of group 1, at offset 0 of the first block of group 1's table, block 1630.",
+    "explain_wrong": "Inode numbers start at 1, so the index is 25601 − 1 = 25600, which is entry 0 of group 1, and group 1's table starts at block 1630. If you answered 1629, you put it at the end of group 0's table, where inode 25600 (index 25599) lives. Forgetting the −1 happens to give the same block here, but offset 256 instead of 0, which is the slot of inode 25602."
+  },
+  {
+    "id": "q3",
+    "after_section": "open-reads",
+    "type": "tf",
+    "prompt": "Two processes have note.txt open. When one of them calls close, the kernel writes the file's FCB back to disk and removes it from the system-wide open-file table.",
+    "answer": false,
+    "explain_correct": "The close removes only that process's entry and lowers the count in the system-wide entry from 2 to 1. The FCB copy stays in the system-wide table, and it is written back (if it changed) and removed only when the count reaches 0.",
+    "explain_wrong": "The system-wide entry is shared, and its count records how many processes still have the file open. The first close lowers the count from 2 to 1; the second process still needs the in-memory FCB, so nothing is written back or removed until the last close brings the count to 0."
+  },
+  {
+    "id": "q4",
+    "after_section": "hash-table",
+    "type": "numeric",
+    "prompt": "A directory is stored as an unsorted linear list of 900 entries, 64 entries per block. How many block reads does creating a new name take, before the new entry is written?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "900 / 64 ≈ 14.06, so the list occupies 15 blocks. Before a name can be added, the system must make sure it does not exist yet, and a failed search reads every block: 15 reads.",
+    "explain_wrong": "Create must prove the name is absent, so it reads the whole list. If you answered 14, you rounded 14.06 down; the last 4 entries need a 15th block. If you answered 7 or 8, you used the average cost of finding an existing name, which stops about halfway."
+  },
+  {
+    "id": "q5",
+    "after_section": "linked",
+    "type": "numeric",
+    "prompt": "Linked allocation uses 1024-byte blocks with a 4-byte pointer in each block. How many blocks does a file of exactly 5100 bytes need?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Each block carries 1024 − 4 = 1020 bytes of data, and 5 × 1020 = 5100 exactly, so 5 blocks hold the file with no space left over.",
+    "explain_wrong": "The pointer is stored inside each block, so a block carries 1020 bytes of data, and 5100 / 1020 = 5 exactly. If you answered 6, you rounded up a quotient that has no remainder or added a block for the pointers, which already sit inside the 5 blocks. Dividing by 1024 also gives 5 here (5100 / 1024 ≈ 4.98, rounded up), but only by luck: the 5 blocks are completely full, with no byte to spare."
+  },
+  {
+    "id": "q6",
+    "after_section": "large-index",
+    "type": "numeric",
+    "prompt": "Index blocks are chained, each with 511 data pointers and one link to the next index block. The FCB in memory holds the address of the first index block, and nothing else is cached. How many disk reads does it take to read logical block 1600?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "1600 = 3 × 511 + 67, so counting from 0 the pointer is entry 67 of the fourth index block. The first three index blocks must be read to learn each next address, then the fourth, then the data block: 3 + 1 + 1 = 5 reads.",
+    "explain_wrong": "Each index block holds 511 data pointers, so block 1600 is in index block ⌊1600/511⌋ = 3 counting from 0, the fourth. Its address is stored only in the third, so all four index blocks are read, plus the data block. If you answered 4, you left out either the data block or one of the index blocks (all four must be read, because each one holds the next one's address). Dividing by 512 picks the same fourth index block but the wrong entry, 64 instead of 67. If you answered 2, you treated the scheme as a single index block."
+  },
+  {
+    "id": "q7",
+    "after_section": "index-block-count",
+    "type": "numeric",
+    "prompt": "A Unix-style inode has 12 direct, 1 single, 1 double and 1 triple indirect pointer. Blocks are 1 KB and pointers 4 bytes. How many index (indirect) blocks does a file of exactly 3 MB use?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The file has 3 MB / 1 KB = 3072 data blocks and a block holds 256 pointers. After the 12 direct blocks and the 256 single-indirect blocks, 3072 − 268 = 2804 remain under the double indirect pointer. They need ⌈2804/256⌉ = 11 second-level blocks plus the double indirect block itself. In all: 1 + 1 + 11 = 13.",
+    "explain_wrong": "Count level by level with 256 pointers per block: the single indirect block (1), the double indirect block (1) and the second-level blocks under it, ⌈2804/256⌉ = 11. If you answered 12, you forgot the double indirect block itself. If you answered 7, you used 512 pointers per block, which is the count for 2 KB blocks."
+  },
+  {
+    "id": "q8",
+    "after_section": "sparse-files",
+    "type": "mcq",
+    "prompt": "An ext4 file has four extents, all inside its inode. The program writes a block that needs a fifth extent. What changes on disk?",
+    "choices": [
+      "A new leaf block is allocated; all five extents go into it, and the inode keeps a header of depth 1 with one index entry pointing to the leaf",
+      "The inode grows from 256 to 512 bytes so that its block area can hold more extents",
+      "The fifth extent is stored in the inode's single indirect pointer, as in ext2",
+      "ext4 merges two of the existing extents so that four still fit in the inode"
+    ],
+    "answer": "A new leaf block is allocated; all five extents go into it, and the inode keeps a header of depth 1 with one index entry pointing to the leaf",
+    "explain_correct": "The inode's 60-byte block area holds a 12-byte header and four 12-byte entries. For a fifth extent, ext4 allocates a leaf block (room for 340 extents in 4 KB), moves the extents there and turns the inode's entries into a single index entry, with depth 1 in the header. That is why the five-extent file g5 above occupies one block more than its data.",
+    "explain_wrong": {
+      "The inode grows from 256 to 512 bytes so that its block area can hold more extents": "The inode size is fixed when the volume is made. The extent area stays 60 bytes; extra extents go into a tree block outside the inode.",
+      "The fifth extent is stored in the inode's single indirect pointer, as in ext2": "In an extent-mapped inode the 60 bytes hold an extent header and four entries; the 15 ext2 pointers do not exist there. ext4 grows the extent tree by one level instead.",
+      "ext4 merges two of the existing extents so that four still fit in the inode": "Extents can be merged only when they are contiguous both logically and physically. Here the written blocks are separated by holes, so each needs its own extent."
+    },
+    "figure": "figures/extent-tree.svg"
+  }
+]

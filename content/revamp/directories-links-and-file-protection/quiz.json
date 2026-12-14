@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "tree",
+  "type": "mcq",
+  "prompt": "A process's current directory is /usr/lib. Which relative path names the directory /usr/share/doc?",
+  "choices": [
+   "../share/doc",
+   "share/doc",
+   "../../share/doc",
+   "./share/doc"
+  ],
+  "answer": "../share/doc",
+  "explain_correct": "A relative path starts at the current directory, /usr/lib. The entry .. leads to its parent, /usr, and from there share/doc leads to /usr/share/doc.",
+  "explain_wrong": {
+   "share/doc": "This is looked up inside the current directory, so it names /usr/lib/share/doc. You first have to go up one level with .. to reach /usr.",
+   "../../share/doc": "Two .. steps go from /usr/lib to /usr and then to the root, so this names /share/doc. One step up is enough.",
+   "./share/doc": "The entry . is the current directory itself, so this is the same as share/doc and names /usr/lib/share/doc."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "linux-cycles",
+  "type": "mcq",
+  "prompt": "Why does Linux refuse to make a hard link to a directory?",
+  "choices": [
+   "A hard link to a directory could close a cycle: a traversal could loop forever, and the link counts inside the cycle would never reach 0.",
+   "A directory has no inode, so a second entry would have nothing to point to.",
+   "A directory may be a mount point, and hard links cannot cross file systems.",
+   "Two parents would need two copies of the directory's entries, which could drift apart."
+  ],
+  "answer": "A hard link to a directory could close a cycle: a traversal could loop forever, and the link counts inside the cycle would never reach 0.",
+  "explain_correct": "With hard links to directories the graph could contain cycles. A search or backup could then walk round a cycle forever, and a cycle cut off from the root would keep its own counts above zero, so it could be freed only by garbage collection over the whole disk. Forbidding such links keeps the directory graph a tree, apart from the . and .. entries that the file system itself makes.",
+  "explain_wrong": {
+   "A directory has no inode, so a second entry would have nothing to point to.": "Every directory has an inode, just like a file; a directory is a file whose content is a list of names and inode numbers.",
+   "A directory may be a mount point, and hard links cannot cross file systems.": "Hard links indeed cannot cross file systems, but that is a separate rule. link() on a directory fails with EPERM even when both names are in the same file system.",
+   "Two parents would need two copies of the directory's entries, which could drift apart.": "A hard link is a second entry for the same inode, so there is only one copy of the directory's contents. Copies drifting apart is the problem with copying entries, which links avoid."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "deleting-shared-files",
+  "type": "mcq",
+  "prompt": "s is a symbolic link to /data/x. The file /data/x is deleted, and then a different file is created under the same name /data/x. What does cat s print now?",
+  "choices": [
+   "The contents of the new file",
+   "The contents of the old file, which s kept alive",
+   "No such file or directory, because s is dangling for good",
+   "An error, because the new file has a different inode number"
+  ],
+  "answer": "The contents of the new file",
+  "explain_correct": "A symbolic link stores a path, and the kernel looks that path up again on every open. The name /data/x exists again, so s reaches whatever file has that name now. This is the same effect as mv c a bringing cat s back in the six-command example.",
+  "explain_wrong": {
+   "The contents of the old file, which s kept alive": "A symbolic link adds nothing to the target's link count, so it cannot keep a file alive. Only hard links and open file descriptors do that.",
+   "No such file or directory, because s is dangling for good": "s was dangling only while no file had the name /data/x. Since it stores a name, it works again as soon as that name exists.",
+   "An error, because the new file has a different inode number": "A symbolic link does not record an inode number at all; it records the path /data/x. A hard link is the kind of name that is tied to one inode."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "directory-link-counts",
+  "type": "numeric",
+  "prompt": "A directory contains 4 subdirectories and 6 ordinary files. What is its link count on a file system that keeps the classic Unix count?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The names of the directory are its entry in its parent (1), its own . entry (1), and the .. entry inside each of the 4 subdirectories, so the count is 2 + 4 = 6. Files have no .. entry and add nothing.",
+  "explain_wrong": "Count only names that lead to this directory: the entry in its parent, its own ., and one .. per subdirectory. If you answered 12, you also counted the 6 files, which have no .. entry. If you answered 4 or 5, you left out the parent's entry or the directory's own . entry. If you answered 10, you added files and subdirectories together."
+ },
+ {
+  "id": "q5",
+  "after_section": "first-matching-class",
+  "type": "tf",
+  "prompt": "A file has mode 604 and group dev. Bob is a member of dev but is not the owner. Bob can read the file.",
+  "answer": false,
+  "explain_correct": "Bob is not the owner, but he is in the file's group, so the group class is the one that applies. Its digit is 0, so he is refused. The other digit, 4, would allow reading, but it is never checked for him, because only the first matching class counts.",
+  "explain_wrong": "The bits are not combined. The check picks one class, the first that matches: owner, then group, then other. Bob matches the group class, whose digit in 604 is 0, so he gets nothing, although a stranger in the other class may read the file."
+ },
+ {
+  "id": "q6",
+  "after_section": "directory-permissions",
+  "type": "mcq",
+  "prompt": "Directory d has mode 711, and bob is in the other class for d. Inside it, notes.txt has mode 644. Which statement is true for bob?",
+  "choices": [
+   "ls d fails, but cat d/notes.txt works",
+   "Both ls d and cat d/notes.txt fail",
+   "Both ls d and cat d/notes.txt work",
+   "ls d works, but cat d/notes.txt fails"
+  ],
+  "answer": "ls d fails, but cat d/notes.txt works",
+  "explain_correct": "Other has only x on d (the last digit 1). Listing the names needs r, so ls d fails. Opening d/notes.txt needs x on d to go from the name to the inode, plus r on the file, which 644 gives to other, so cat works for anyone who knows the name.",
+  "explain_wrong": {
+   "Both ls d and cat d/notes.txt fail": "x on a directory is enough to look up a name you already know. Only listing needs r.",
+   "Both ls d and cat d/notes.txt work": "ls needs r on the directory to read its list of names, and other has only x on d.",
+   "ls d works, but cat d/notes.txt fails": "This has the two bits swapped. r on a directory lists names; x is what lets a lookup pass through it, and other has x on d."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "umask",
+  "type": "mcq",
+  "prompt": "A process with umask 077 creates a file, asking for mode 666, and a directory, asking for mode 777. Which modes do they get?",
+  "choices": [
+   "600 and 700",
+   "567 and 700",
+   "077 and 077",
+   "666 and 777"
+  ],
+  "answer": "600 and 700",
+  "explain_correct": "The mode is the requested mode AND NOT the umask. NOT 077 keeps only the owner's three bits, so 666 becomes 600 and 777 becomes 700: the owner keeps what was asked for, and group and other lose everything.",
+  "explain_wrong": {
+   "567 and 700": "567 comes from subtracting 666 - 077 in octal. A umask is not subtracted; it switches bits off. Subtraction can even switch on bits that were never requested: 567 is r-xrw-rwx, with execute bits that 666 did not ask for.",
+   "077 and 077": "The umask lists the bits to switch off; it is not the resulting mode. Here it removes everything from group and other.",
+   "666 and 777": "The umask applies exactly when a file or directory is created, so it changes these modes. It is a later chmod with an octal mode that it does not affect."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "special-bits",
+  "type": "tf",
+  "prompt": "/tmp has mode 1777. Bob may remove a file in /tmp that alice created, because he has write and execute permission on /tmp.",
+  "answer": false,
+  "explain_correct": "The leading 1 is the sticky bit. In a sticky directory a name can be removed only by the file's owner, the directory's owner or root. Bob is none of these, so rm fails with Operation not permitted.",
+  "explain_wrong": "Without the sticky bit, w and x on the directory would indeed be enough to remove any name in it. The 1 in front of 777 is the sticky bit, which adds the condition that only the file's owner, the directory's owner or root may remove or rename the entry."
+ }
+]

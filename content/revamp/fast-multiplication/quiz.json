@@ -1,0 +1,84 @@
+[
+  {
+    "id": "q1",
+    "after_section": "bit-pair-table",
+    "type": "mcq",
+    "prompt": "In bit-pair recoding, the multiplier bits at positions i+1, i and i−1 read 101. Which multiple of M is added at position i?",
+    "choices": ["+M", "−M", "+2M", "−2M", "0"],
+    "answer": "−M",
+    "explain_correct": "The value is −2·1 + 0 + 1 = −1. In Booth digits the pair is (−1, +1), and −2 + 1 = −1, so −M is added at position i.",
+    "explain_wrong": {
+      "+M": "The top bit weighs −2, so a 1 there pulls the value down: −2 + 0 + 1 = −1.",
+      "+2M": "+2M comes from 011, where the top bit is 0 and both lower bits are 1.",
+      "−2M": "−2M comes from 100. Here the bit at i−1 is also 1, which adds 1: −2 + 1 = −1.",
+      "0": "Only 000 and 111 select 0. In 101 a run of 1s ends at bit i−1 and another starts at bit i+1."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "n-over-2",
+    "type": "mcq",
+    "prompt": "Bit-pair recode the 8-bit multiplier 11010110 (−42). Which digits are selected at positions 6, 4, 2 and 0?",
+    "choices": ["−1, +1, +2, −2", "−1, +2, +1, −2", "+1, −1, +2, −2", "−1, +1, +1, −2"],
+    "answer": "−1, +1, +2, −2",
+    "explain_correct": "With the implied 0, the triplets from the right are 100, 011, 010 and 110, which give −2, +2, +1 and −1 at positions 0, 2, 4 and 6. Check: −64 + 16 + 8 − 2 = −42.",
+    "explain_wrong": {
+      "−1, +2, +1, −2": "This swaps positions 4 and 2. Position 2 reads bits 3, 2, 1 = 011, which is +2; position 4 reads bits 5, 4, 3 = 010, which is +1.",
+      "+1, −1, +2, −2": "Position 6 reads bits 7, 6, 5 = 110, and a 1 in the top bit weighs −2, so the digit is −2 + 1 + 0 = −1.",
+      "−1, +1, +1, −2": "This cuts the multiplier into pairs without reading the overlapping bit to the right. Position 2 then misses bit 1, which is 1, and gives +1 in place of +2. Each triplet must include the bit just below its pair."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "n-over-2",
+    "type": "tf",
+    "prompt": "True or false: Booth recoding never produces more summands than plain shift-and-add, which adds one summand per 1 bit of the multiplier.",
+    "answer": false,
+    "explain_correct": "False. The multiplier 01010101 has four 1 bits, so shift-and-add needs 4 summands, but its value changes at every bit, so all 8 Booth digits are nonzero. Bit-pair recoding fixes this: at most n/2 summands for every multiplier.",
+    "explain_wrong": "Booth helps with long runs of 1s, but alternating bits make every Booth digit nonzero: 01010101 gives 8 Booth summands against 4 for shift-and-add."
+  },
+  {
+    "id": "q4",
+    "after_section": "carry-save-addition",
+    "type": "numeric",
+    "prompt": "A carry-save adder adds 5, 6 and 12. Its sum vector S is 15. What is the value of its carry vector C?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Only column 2 holds three 1s (5 = 0101, 6 = 0110, 12 = 1100 all have bit 2 set), so its carry goes to column 3: C = 1000 = 8. Check: 15 + 8 = 23 = 5 + 6 + 12.",
+    "explain_wrong": "S + C must equal 5 + 6 + 12 = 23, so C = 23 − 15 = 8. Column by column, only column 2 has two or more 1s, and its carry lands in column 3."
+  },
+  {
+    "id": "q5",
+    "after_section": "tree-levels",
+    "type": "numeric",
+    "prompt": "How many levels of 3-2 reducers (carry-save adders) bring 9 summands down to 2 vectors?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "9 → 6 (three groups), 6 → 4, 4 → 3 (one group and one left over), 3 → 2: four levels.",
+    "explain_wrong": "Apply 2⌊k/3⌋ + (k mod 3) at each level: 9 → 6 → 4 → 3 → 2, which is four levels. Leftover summands wait for the next level."
+  },
+  {
+    "id": "q6",
+    "after_section": "four-two-reducer",
+    "type": "mcq",
+    "prompt": "A 4-2 cell that sets cout = 1 when two or more of w, x, y, z are 1 receives w, x, y, z = 1, 0, 1, 1 and cin = 0. What are s, c and cout?",
+    "choices": ["s = 1, c = 0, cout = 1", "s = 1, c = 1, cout = 0", "s = 0, c = 1, cout = 1", "s = 1, c = 1, cout = 1"],
+    "answer": "s = 1, c = 0, cout = 1",
+    "explain_correct": "Three of the four bits are 1, so cout = 1. The total is 3, and s + 2(c + cout) = 3 with cout = 1 leaves s = 1 and c = 0.",
+    "explain_wrong": {
+      "s = 1, c = 1, cout = 0": "This is what a plain count would give, but the rule fixes cout = 1 because at least two inputs are 1, so c must be 0 to keep the total at 3.",
+      "s = 0, c = 1, cout = 1": "That totals 0 + 2(1 + 1) = 4, but the inputs add to 3.",
+      "s = 1, c = 1, cout = 1": "That totals 1 + 2(1 + 1) = 5, which needs all four bits and cin to be 1."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "delay-comparison",
+    "type": "numeric",
+    "prompt": "A multiplier uses bit-pair recoding and a 3-2 carry-save tree. If the operands grow from 32 to 64 bits, how many more 3-2 levels does the tree need?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "32-bit operands give 16 summands, which need 6 levels (16 → 11 → 8 → 6 → 4 → 3 → 2). 64-bit operands give 32 summands, which need 8 levels. Doubling the width adds 2 levels, about 4 gate delays, while a ripple-carry array would roughly double its delay.",
+    "explain_wrong": "Count both trees: 16 summands need 6 levels and 32 summands need 8 (32 → 22 → 15 → 10 → 7 → 5 → 4 → 3 → 2), so the difference is 2. The level count grows with the logarithm of the summand count."
+  }
+]

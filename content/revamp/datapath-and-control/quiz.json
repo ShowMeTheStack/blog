@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "buses",
+  "type": "mcq",
+  "prompt": "Why must every register reach a shared bus through a three-state driver rather than an ordinary logic output?",
+  "choices": [
+   "An ordinary logic output is always driven to 0 or 1, so two registers on one line would fight; a three-state driver can disconnect itself",
+   "A three-state driver amplifies the signal so that it can travel the length of the bus",
+   "A three-state driver lets two registers put their values on the same line in one cycle",
+   "A three-state driver stores the bit, so the register can be read after it is cleared"
+  ],
+  "answer": "An ordinary logic output is always driven to 0 or 1, so two registers on one line would fight; a three-state driver can disconnect itself",
+  "explain_correct": "Many registers share each bus line, and at most one may drive it in a cycle. An ordinary output cannot stop driving, so a register holding 1 and one holding 0 would short the line. A three-state driver outputs 0 or 1 when enabled and is electrically disconnected when its enable (Rout) is 0.",
+  "explain_wrong": {
+   "A three-state driver amplifies the signal so that it can travel the length of the bus": "Drivers do supply current, but the third state, disconnected, is the reason for the three-state design: it lets every register except one stay off the line.",
+   "A three-state driver lets two registers put their values on the same line in one cycle": "This is exactly what must never happen. Only one driver per bus may be on in a cycle; the others must be disconnected.",
+   "A three-state driver stores the bit, so the register can be read after it is cleared": "The bit is stored in the flip-flop. The driver only connects the flip-flop's output Q to the bus when Rout is 1."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "buses",
+  "type": "mcq",
+  "prompt": "On three buses, R5 holds 25 and R6 holds 17. In one step R5 goes over bus A, R6 over bus B, and the ALU's sum goes over bus C into R5. What does bus A carry during the step, and what does R5 hold after the edge that ends it?",
+  "choices": [
+   "Bus A carries 25; R5 holds 42",
+   "Bus A carries 42; R5 holds 42",
+   "Bus A carries 25 at first and then 42; R5 holds 59",
+   "Bus A carries 25; R5 still holds 25, because a register cannot be read and written in one step"
+  ],
+  "answer": "Bus A carries 25; R5 holds 42",
+  "explain_correct": "The registers are edge-triggered. During the whole cycle R5's output Q shows its old value 25, so bus A carries 25 and the ALU produces 42. R5 loads 42 once, at the edge that ends the cycle.",
+  "explain_wrong": {
+   "Bus A carries 42; R5 holds 42": "R5 does not change until the edge at the end of the cycle, so bus A carries the old value 25 for the whole cycle.",
+   "Bus A carries 25 at first and then 42; R5 holds 59": "That would happen only if R5 changed during the cycle and the new value went round the ALU again. An edge-triggered register changes only at the edge, so 17 is added once: 25 + 17 = 42.",
+   "Bus A carries 25; R5 still holds 25, because a register cannot be read and written in one step": "An edge-triggered register can be read and loaded in the same step: the read sees the old value, and the new value enters at the edge."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "one-bus",
+  "type": "mcq",
+  "prompt": "On the one-bus machine, why can R6 ← [R4] + [R5] not be done in a single step?",
+  "choices": [
+   "The bus carries one value per cycle, so one operand must first be parked in Y, and the result must wait in Z until the bus is free",
+   "The register file can be written only once per instruction",
+   "The ALU needs a full cycle to decode its function before it can add",
+   "R4 and R5 must first be copied into MAR and MDR"
+  ],
+  "answer": "The bus carries one value per cycle, so one operand must first be parked in Y, and the result must wait in Z until the bus is free",
+  "explain_correct": "With one bus, R4 and R5 cannot both travel to the ALU in the same cycle, and the sum cannot travel to R6 in a cycle in which an operand is on the bus. So: R4out, Yin; then R5out, SelectY, Add, Zin; then Zout, R6in. Three cycles where three buses need one.",
+  "explain_wrong": {
+   "The register file can be written only once per instruction": "A register can be loaded in any step whose Rin is 1; the limit is the single bus, which carries one value per cycle.",
+   "The ALU needs a full cycle to decode its function before it can add": "The ALU is combinational: Add is applied in the same step as the operands. The limit is getting both operands, and then the result, across one bus.",
+   "R4 and R5 must first be copied into MAR and MDR": "MAR and MDR are used only for memory accesses. Register operands go to the ALU through Y and the bus."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "memory-operand",
+  "type": "numeric",
+  "prompt": "On the three-bus machine of Figure 2, how many memory accesses does Add (R13), R10 make? It adds R10 to the word whose address is in R13 and writes the sum back to that word.",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "One access fetches the OP-code word, one reads the word at [R13] into Temp1, and one writes the sum back to [R13]: 3 accesses in 5 steps (fetch, decode, read, add, write).",
+  "explain_wrong": "A memory destination needs both a read and a write, on top of the fetch of the OP-code word. If you answered 2, you treated it like Add R10, (R13), whose destination is a register. If you answered 4, you counted a second instruction word; this instruction has no X, so it is one word long."
+ },
+ {
+  "id": "q5",
+  "after_section": "microprogrammed",
+  "type": "numeric",
+  "prompt": "With the control store of Figure 4 and the microroutine of Add R2, LOC at words 60 to 62, a program runs Add R2, LOC and then Add R5, R6. Every memory step takes 3 cycles and every other step 1. How many clock cycles does the program take?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "The micro PC visits 0, 1, 60, 61, 62, then 0, 1, 20: 8 microinstructions. The memory steps are the fetch, the read of LOC and the read of the operand in Add R2, LOC, and the fetch of Add R5, R6: 4 steps, each 2 cycles longer. So 8 + 4 × 2 = 16 cycles.",
+  "explain_wrong": "Count the microinstructions first (fetch and decode for each instruction, plus each microroutine), then add 2 extra cycles for every step that waits for MFC, because WMFC holds the micro PC. If you answered 8, you counted only microinstructions. If you answered 14, you missed the fetch of the second instruction or a read of Add R2, LOC. If you answered 20, you charged 3 extra cycles instead of 2 for each memory step."
+ },
+ {
+  "id": "q6",
+  "after_section": "horizontal-vertical",
+  "type": "mcq",
+  "prompt": "Which statement about horizontal and encoded (vertical) microinstructions is correct?",
+  "choices": [
+   "Encoding mutually exclusive signals into fields shortens the word, but adds decoder delay and forbids two signals of one field in the same step",
+   "Vertical microcode is more flexible than horizontal microcode, because a vertical word can be changed after manufacture",
+   "Horizontal microinstructions need a decoder for every signal",
+   "Encoding the bus-driver signals is impossible, because several registers must drive the bus at once"
+  ],
+  "answer": "Encoding mutually exclusive signals into fields shortens the word, but adds decoder delay and forbids two signals of one field in the same step",
+  "explain_correct": "In the chapter's example, 32 horizontal bits become 18 encoded bits. The price is a decoder on each field, which adds delay, and the rule that one field turns on at most one signal per step; a step that needs two signals of one field must be split.",
+  "explain_wrong": {
+   "Vertical microcode is more flexible than horizontal microcode, because a vertical word can be changed after manufacture": "Both formats are stored words, so both are changed the same way. The real difference is width against parallelism and speed.",
+   "Horizontal microinstructions need a decoder for every signal": "A horizontal word has one bit per signal, and each bit drives its signal directly; it needs no decoders.",
+   "Encoding the bus-driver signals is impossible, because several registers must drive the bus at once": "Only one register may drive a bus in a cycle, which is why the bus drivers are the textbook example of signals that can share one encoded field."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "hardwired-vs-microprogrammed",
+  "type": "numeric",
+  "prompt": "A microprogrammed processor reads a microinstruction in 1.2 ns. Afterwards, a step does at most one of: a cache access (2.0 ns), generating a starting address (1.8 ns) or an ALU operation (2.6 ns). What is the minimum clock period in ns?",
+  "answer": 3.8,
+  "tolerance": 0.001,
+  "explain_correct": "Each step first reads its microinstruction and then does its work. The steps take 1.2 + 2.0 = 3.2 ns (cache), 1.2 + 1.8 = 3.0 ns (decode) and 1.2 + 2.6 = 3.8 ns (ALU). The clock must fit the longest step: 3.8 ns.",
+  "explain_wrong": "The step time is the control-store read plus the slowest work done in that step. If you answered 2.6, you left out the microinstruction read that comes before every step. If you answered 7.6, you added every delay, but no step does all of that work."
+ },
+ {
+  "id": "q8",
+  "after_section": "hardwired-vs-microprogrammed",
+  "type": "tf",
+  "prompt": "Current x86-64 processors produce the control for every instruction by reading microinstructions from a control store.",
+  "answer": false,
+  "explain_correct": "They decode most instructions with hardwired decoders into micro-operations, and use a microcode ROM only for a few complex instructions. Microcode updates loaded at boot can still correct errors in parts of the processor's behaviour.",
+  "explain_wrong": "Reading a control store in every step would make the common, simple instructions slow. Hardwired decoders handle most instructions; the microcode ROM supplies the sequences of a few complex ones."
+ }
+]

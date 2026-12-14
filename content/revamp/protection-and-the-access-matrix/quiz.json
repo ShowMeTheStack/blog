@@ -1,0 +1,91 @@
+[
+ {
+  "id": "q1",
+  "after_section": "principles",
+  "type": "numeric",
+  "prompt": "800 attacks arrive at two layers of defense. Each layer lets 1 attack in 4 through, and the layers fail independently. How many attacks get past both layers?",
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "The first layer lets 800 / 4 = 200 through, and the second lets 200 / 4 = 50 of those through. For independent layers the pass rates multiply: 800 × 1/4 × 1/4 = 50.",
+  "explain_wrong": "Independent layers multiply. If you answered 200, you stopped after the first layer. If you answered 400, you added the two pass rates (1/4 + 1/4 = 1/2) instead of multiplying them. If you answered 0, you assumed a second layer stops everything the first one missed; it stops only 3 in 4 of them."
+ },
+ {
+  "id": "q2",
+  "after_section": "rings",
+  "type": "mcq",
+  "prompt": "On a 64-bit ARMv8 processor, where does a hypervisor run, and which exception level is the most privileged?",
+  "choices": [
+   "The hypervisor runs at EL2, and EL3 is the most privileged",
+   "The hypervisor runs at EL2, and EL0 is the most privileged",
+   "The hypervisor runs at EL1, and EL3 is the most privileged",
+   "The hypervisor runs at EL3, and EL0 is the most privileged"
+  ],
+  "answer": "The hypervisor runs at EL2, and EL3 is the most privileged",
+  "explain_correct": "ARMv8 runs applications at EL0, the kernel at EL1, a hypervisor at EL2 and the secure monitor at EL3. On ARM a higher exception level means more privilege, so EL3 is the top.",
+  "explain_wrong": {
+   "The hypervisor runs at EL2, and EL0 is the most privileged": "EL2 is right for the hypervisor, but the numbering runs opposite to x86 rings. On x86 a lower ring number means more privilege; on ARM a higher exception level does, and EL0 is where applications run.",
+   "The hypervisor runs at EL1, and EL3 is the most privileged": "EL1 is the kernel's level. The hypervisor sits one level above, at EL2, so that it can control the guest kernels.",
+   "The hypervisor runs at EL3, and EL0 is the most privileged": "EL3 belongs to the secure monitor, which serves TrustZone's secure world, and EL0 holds applications, the least privileged code."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "unix-domains",
+  "type": "mcq",
+  "prompt": "alice (uid 1001) runs a program owned by carol (uid 1003) whose mode is 4711. alice is not in carol's group. What are the real and effective uids of the new process?",
+  "choices": [
+   "real 1001, effective 1003",
+   "real 1003, effective 1003",
+   "real 1001, effective 1001",
+   "real 1001, effective 0",
+   "the program cannot run"
+  ],
+  "answer": "real 1001, effective 1003",
+  "explain_correct": "Mode 4711 has the setuid bit (the leading 4) and gives others execute (the final 1), so alice may run it. setuid sets the effective uid to the file's owner, carol, while the real uid stays alice's.",
+  "explain_wrong": {
+   "real 1003, effective 1003": "setuid changes only the effective uid. The real uid still records who started the program, alice.",
+   "real 1001, effective 1001": "That would be right without the setuid bit. The leading 4 in 4711 is setuid, so the effective uid becomes the owner's.",
+   "real 1001, effective 0": "setuid gives the identity of the file's owner, which is root only when root owns the file. Here carol owns it.",
+   "the program cannot run": "The last octal digit, 1, gives others execute permission, and alice is an other for this file. Compare mode 4700, which gives others nothing."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "matrix-code",
+  "type": "mcq",
+  "prompt": "The cell (D3, D1) holds control, and the cell (D1, F2) holds read. D3 holds no other rights. Which operation may a process in D3 perform?",
+  "choices": [
+   "Remove read from (D1, F2)",
+   "Add write to (D1, F2)",
+   "Remove read from (D2, F2)",
+   "Copy read into (D1, F3)"
+  ],
+  "answer": "Remove read from (D1, F2)",
+  "explain_correct": "Control over D1 lets D3 remove any right from row D1, and read on F2 is in that row.",
+  "explain_wrong": {
+   "Add write to (D1, F2)": "Control only removes. Adding a right to column F2 needs owner on F2, or a copyable write* on F2 that D3 does not hold.",
+   "Remove read from (D2, F2)": "Control over D1 covers row D1 only. Row D2 is out of reach unless D3 owns F2 or controls D2.",
+   "Copy read into (D1, F3)": "Copying needs R* in the same column, here read* on F3, and D3 holds nothing on F3. Control does not let a domain add rights at all."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "storing",
+  "type": "numeric",
+  "prompt": "A system has 1000 domains and 5000 objects, and a domain holds rights on 20 objects on average. What percentage of the access matrix's cells are filled?",
+  "answer": 0.4,
+  "tolerance": 0.001,
+  "explain_correct": "The matrix has 1000 × 5000 = 5000000 cells, and 1000 × 20 = 20000 of them are filled. 20000 / 5000000 = 0.004, which is 0.4 percent.",
+  "explain_wrong": "Count the cells as domains × objects = 5000000 and the filled cells as domains × average objects per domain = 20000, then divide. If you answered 0.004, you gave the fraction instead of the percentage. If you answered 0.0004 or 4, a factor of 10 slipped in the division. If you answered 2, you divided 20000 by 1000000 instead of 5000000."
+ },
+ {
+  "id": "q6",
+  "after_section": "revocation",
+  "type": "numeric",
+  "prompt": "A capability system uses reacquisition and purges every capability every 15 seconds, at 0, 15, 30 and so on. The owner revokes a right at second 50. For how many seconds after the revocation can the old capability still be used?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "The purges fall at 45 and 60. The revocation at 50 takes effect at the next purge, 60, when the capability is removed; a new request after that is refused. The old capability works for 60 - 50 = 10 more seconds.",
+  "explain_wrong": "Find the first purge after the revocation: 50 / 15 is 3 with remainder 5, so the next purge is (3 + 1) × 15 = 60. If you answered 15, you took the full purge period, which is only the worst case. If you answered 5, you measured from the previous purge at 45. If you answered 0, you assumed revocation is immediate, which reacquisition never guarantees."
+ }
+]

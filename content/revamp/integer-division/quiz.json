@@ -1,0 +1,129 @@
+[
+  {
+    "id": "q1",
+    "after_section": "longhand",
+    "type": "numeric",
+    "prompt": "A divider with n = 8 divides 203 (11001011) by 9. How many trial subtractions does it make?",
+    "choices": [],
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The circuit makes one trial per dividend bit, 8 in all. The first three trials (1, 11 and 110) fail and give the leading zeros of the quotient 00010110.",
+    "explain_wrong": "A person starts at 1100 and makes 5 trials, but the circuit tries every one of the 8 dividend bits, including the three that give leading zeros."
+  },
+  {
+    "id": "q2",
+    "after_section": "restoring-trace",
+    "type": "mcq",
+    "prompt": "Restoring division with n = 4: the dividend is 1001 (9) and the divisor is 2. What does A hold at the end of cycle 1?",
+    "choices": [
+      "00001",
+      "11111",
+      "00000",
+      "00010"
+    ],
+    "answer": "00001",
+    "explain_correct": "The shift brings the top dividend bit 1 into A, giving 00001. Subtracting 00010 gives 11111 (−1), which is negative, so q0 = 0 and the restore adds M back: A = 00001.",
+    "explain_wrong": {
+      "11111": "That is A just after the subtraction. The result is negative, so step 3 adds M back before the cycle ends.",
+      "00000": "The shift has already brought the dividend bit 1 into A, and the restore returns A to that value, 1.",
+      "00010": "00010 is the divisor M. A holds the part of the dividend brought down so far, which is 1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "restoring-practice",
+    "type": "mcq",
+    "prompt": "In cycle 3 of 11 ÷ 5 the subtraction gives exactly 00000. Suppose the control logic wrongly treats a zero result as \"does not fit\" and restores. What quotient and remainder does the faulty divider produce?",
+    "choices": [
+      "quotient 0001, remainder 6",
+      "quotient 0010, remainder 1",
+      "quotient 0011, remainder 1",
+      "quotient 0001, remainder 1"
+    ],
+    "answer": "quotient 0001, remainder 6",
+    "explain_correct": "Restoring in cycle 3 leaves A = 00101 and q0 = 0. In cycle 4 the shift gives 01011 (11), the subtraction leaves 6, and q0 = 1. The result, quotient 1 and remainder 6, is impossible, because a remainder must be smaller than the divisor 5.",
+    "explain_wrong": {
+      "quotient 0010, remainder 1": "That is the correct answer, which needs the zero result to count as non-negative (sign bit 0). The faulty logic restores in cycle 3 instead.",
+      "quotient 0011, remainder 1": "3 × 5 + 1 = 16, which is too large. Trace cycle 4 after the faulty restore: A becomes 01011 (11), and 11 − 5 = 6.",
+      "quotient 0001, remainder 1": "1 × 5 + 1 = 6 falls short of the dividend 11. The faulty restore keeps 5 in A, so cycle 4 starts from a larger value and ends with remainder 6."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "no-correction",
+    "type": "mcq",
+    "prompt": "Non-restoring division with M = 00011. After some cycle A = 11110, and the next dividend bit is 0. What are A and q0 after the next cycle?",
+    "choices": [
+      "A = 11111, q0 = 0",
+      "A = 11001, q0 = 0",
+      "A = 00001, q0 = 1",
+      "A = 11100, q0 = 0"
+    ],
+    "answer": "A = 11111, q0 = 0",
+    "explain_correct": "A is negative, so the cycle shifts and adds. The shift gives 2 × (−2) + 0 = −4 = 11100, and adding 3 gives −1 = 11111. The sign is 1, so q0 = 0.",
+    "explain_wrong": {
+      "A = 11001, q0 = 0": "That subtracts M after the shift (−4 − 3 = −7). With a negative A, non-restoring division adds M.",
+      "A = 00001, q0 = 1": "That restores A first, as restoring division would. Non-restoring keeps the negative A and adds M in the next cycle.",
+      "A = 11100, q0 = 0": "11100 is A after the shift only. Every cycle also adds or subtracts M."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "no-correction",
+    "type": "tf",
+    "prompt": "Non-restoring division of 15 by 4 with n = 4 needs the Stage 2 correction.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "15 = 3 × 4 + 3. The quotient 3 is odd, so its last bit q0 is 1, which means A was non-negative after the last cycle. Stage 2 runs only when the quotient is even.",
+    "explain_wrong": "Stage 2 runs exactly when A is negative after the last cycle, which is when the last quotient bit is 0. The quotient here is 3, which is odd, so no correction is needed."
+  },
+  {
+    "id": "q6",
+    "after_section": "comparison",
+    "type": "numeric",
+    "prompt": "With n = 8, how many additions and subtractions does restoring division make to divide 200 by 7? Count every subtraction and every restore.",
+    "choices": [],
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The 8-bit quotient of 200 ÷ 7 is 00011100 (28). There are 8 subtractions and one restore for each of the 5 zeros, so 8 + 5 = 13. Non-restoring division needs 9.",
+    "explain_wrong": "Count the zeros of the full 8-bit quotient 00011100, leading zeros included: there are 5. Each costs a restore on top of the 8 subtractions."
+  },
+  {
+    "id": "q7",
+    "after_section": "division-instructions",
+    "type": "mcq",
+    "prompt": "In C, what are the values of 23 / -5 and 23 % -5?",
+    "choices": [
+      "−4 and 3",
+      "−4 and −3",
+      "−5 and −2",
+      "−5 and 2"
+    ],
+    "answer": "−4 and 3",
+    "explain_correct": "C truncates the quotient toward zero, so 23 / −5 = −4.6 becomes −4, and the remainder takes the sign of the dividend: 23 − (−4)(−5) = 3.",
+    "explain_wrong": {
+      "−4 and −3": "The remainder follows the dividend, which is positive here. Check: (−4)(−5) + (−3) = 17, which misses the dividend 23.",
+      "−5 and −2": "That is floor division, as in Python's // and %. C truncates toward zero.",
+      "−5 and 2": "With a quotient of −5 the remainder would have to be −2 to give back 23; in any case C truncates to −4."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "division-instructions",
+    "type": "mcq",
+    "prompt": "On RV32, a0 = 7 and a1 = 0. What do div a2, a0, a1 and rem a3, a0, a1 leave in a2 and a3?",
+    "choices": [
+      "a2 = −1 (all ones), a3 = 7",
+      "a trap is raised",
+      "a2 = 0, a3 = 0",
+      "a2 = 0, a3 = 7"
+    ],
+    "answer": "a2 = −1 (all ones), a3 = 7",
+    "explain_correct": "RISC-V division never traps. Division by zero gives a quotient of all ones and a remainder equal to the dividend, exactly what a restoring divider produces when every trial subtraction of 0 succeeds.",
+    "explain_wrong": {
+      "a trap is raised": "x86's idiv traps on division by zero, but RISC-V defines a result instead; software tests the divisor with a branch if it needs to.",
+      "a2 = 0, a3 = 0": "RISC-V fixes the results: the quotient is all ones and the remainder is the dividend.",
+      "a2 = 0, a3 = 7": "The remainder is right, but subtracting 0 always succeeds, so every quotient bit is 1: the quotient is all ones, which is −1 as a signed number."
+    }
+  }
+]

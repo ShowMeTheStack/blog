@@ -1,0 +1,25 @@
+{
+ "lab": "sync",
+ "setup": {
+  "source": "c",
+  "src": "#include <pthread.h>\n\nint a = 100, b = 100;\npthread_mutex_t lockA = PTHREAD_MUTEX_INITIALIZER;\npthread_mutex_t lockB = PTHREAD_MUTEX_INITIALIZER;\n\nvoid *pay(void *arg) {\n    pthread_mutex_lock(&lockA);\n    pthread_mutex_lock(&lockB);\n    a -= 10;\n    b += 10;\n    pthread_mutex_unlock(&lockB);\n    pthread_mutex_unlock(&lockA);\n    return NULL;\n}\n\nvoid *refund(void *arg) {\n    pthread_mutex_lock(&lockB);\n    pthread_mutex_lock(&lockA);\n    b -= 5;\n    a += 5;\n    pthread_mutex_unlock(&lockA);\n    pthread_mutex_unlock(&lockB);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t p, r;\n    pthread_create(&p, NULL, pay, NULL);\n    pthread_create(&r, NULL, refund, NULL);\n    pthread_join(p, NULL);\n    pthread_join(r, NULL);\n    return 0;\n}\n",
+  "spec": [
+   {
+    "kind": "deadlock",
+    "what": ""
+   },
+   {
+    "kind": "always",
+    "what": "a + b == 200 || in(pay) + in(refund) > 0"
+   },
+   {
+    "kind": "end",
+    "what": "a == 95 && b == 105"
+   }
+  ],
+  "gran": "statement",
+  "mode": "check",
+  "sched": ""
+ },
+ "seed": 1
+}

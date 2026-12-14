@@ -1,0 +1,16 @@
+{
+ "lab": "sync",
+ "setup": {
+  "source": "c",
+  "src": "#include <pthread.h>\n#include <semaphore.h>\n#include <assert.h>\n\nint p1_flag = 0, p2_flag = 0, p3_flag = 0;\nsem_t p1_done, p23_done;\n\nvoid *p1(void *arg) {\n    p1_flag = 1;\n    sem_post(&p1_done);\n    sem_post(&p1_done);\n    return NULL;\n}\n\nvoid *p2(void *arg) {\n    sem_wait(&p1_done);\n    assert(p1_flag);\n    p2_flag = 1;\n    sem_post(&p23_done);\n    return NULL;\n}\n\nvoid *p3(void *arg) {\n    sem_wait(&p1_done);\n    assert(p1_flag);\n    p3_flag = 1;\n    sem_post(&p23_done);\n    return NULL;\n}\n\nvoid *p4(void *arg) {\n    sem_wait(&p23_done);\n    sem_wait(&p23_done);\n    assert(p2_flag && p3_flag);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t t1, t2, t3, t4;\n    sem_init(&p1_done, 0, 0);\n    sem_init(&p23_done, 0, 0);\n    pthread_create(&t4, NULL, p4, NULL);\n    pthread_create(&t3, NULL, p3, NULL);\n    pthread_create(&t2, NULL, p2, NULL);\n    pthread_create(&t1, NULL, p1, NULL);\n    pthread_join(t1, NULL);\n    pthread_join(t2, NULL);\n    pthread_join(t3, NULL);\n    pthread_join(t4, NULL);\n    return 0;\n}\n",
+  "spec": [
+   {
+    "kind": "deadlock",
+    "what": ""
+   }
+  ],
+  "gran": "statement",
+  "mode": "check"
+ },
+ "seed": 1
+}

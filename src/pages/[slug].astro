@@ -1,0 +1,145 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Toc from '../components/Toc.astro';
+import SeriesNav from '../components/SeriesNav.astro';
+import { getSite, seriesNeighbours, usedNext, related, fmtDate, conceptLabel, tagLabel, seriesTotal, type Chapter } from '../lib/content';
+import { SITE } from '../lib/site';
+import 'katex/dist/katex.min.css';
+
+export async function getStaticPaths() {
+  const site = await getSite();
+  return [
+    ...site.chapters.map((c) => ({ params: { slug: c.slug }, props: { slug: c.slug } })),
+  ]; // redirect pages for old slugs are written by the integration in astro.config.mjs
+}
+const site = await getSite();
+const { slug } = Astro.props as { slug: string };
+const c = site.bySlug.get(slug)!;
+
+const nb = seriesNeighbours(site, c);
+const next = c ? usedNext(site, c) : [];
+const rel = c ? related(site, c, [nb?.prev, nb?.next, ...next.map((n) => n.chapter)].filter(Boolean) as Chapter[]) : [];
+const jsonld = c ? {
+  '@context': 'https://schema.org', '@type': 'TechArticle', headline: c.title, description: c.description,
+  datePublished: c.date.toISOString(), dateModified: c.updated.toISOString(),
+  author: { '@type': 'Person', name: SITE.author, url: SITE.links.home }, image: new URL(`/og/${c.slug}.png`, SITE.url).href,
+  mainEntityOfPage: new URL(`/${c.slug}/`, SITE.url).href, keywords: c.tags.join(', '),
+  ...(nb?.series ? { isPartOf: { '@type': 'CreativeWorkSeries', name: nb.series.name, url: new URL(`/series/${nb.series.slug}/`, SITE.url).href } } : {}),
+  teaches: c.teaches.map(conceptLabel),
+} : undefined;
+---
+<Base title={c.title} description={c.description} image={`/og/${c.slug}.png`} type="article" published={c.date} modified={c.updated} tags={c.tags} jsonld={jsonld} progress>
+  <div class="chapter-shell">
+    <aside class="chapter-aside" aria-label="Chapter navigation">
+      <div class="sticky">
+        {nb?.series && <div class="aside-block"><SeriesNav s={nb.series} current={c} /></div>}
+        <div class="aside-block"><p class="aside-title">On this page</p><Toc items={c.toc} /></div>
+      </div>
+    </aside>
+
+    <article data-chapter={c.slug}>
+      <header class="chapter-head">
+        <div class="crumbs">
+          {nb?.series ? <><a href="/series/">Series</a><span aria-hidden="true">/</span><a href={`/series/${nb.series.slug}/`}>{nb.series.name}</a></> : <a href="/archive/">Archive</a>}
+          {nb?.series && <span>· Chapter {c.seriesOrder} of {seriesTotal(nb.series)}</span>}
+        </div>
+        <h1>{c.title}</h1>
+        {c.description && <p class="dek">{c.description}</p>}
+        <div class="chapter-meta">
+          <span><Icon name="calendar" />Updated <time datetime={c.updated.toISOString()}>{fmtDate(c.updated)}</time></span>
+          <span class="sep"></span>
+          <span><Icon name="clock" />{c.readingMinutes} min read</span>
+          {c.quizzes.length > 0 && <><span class="sep"></span><a href="#score" style="color:inherit;text-decoration:none"><Icon name="quiz" />{c.quizzes.length} questions</a></>}
+          {!c.certified && !c.fixture && <span class="badge-draft" title="This chapter is a draft">Draft</span>}
+        </div>
+        {nb?.series && (
+          <div class="series-progress">
+            <span>Your progress in <a href={`/series/${nb.series.slug}/`}>{nb.series.name}</a>{nb.series.planned.length > 0 && ` · ${nb.series.chapters.length} of ${seriesTotal(nb.series)} chapters published`}</span>
+            <div class="segs">
+              {nb.series.chapters.map((s) => <a href={`/${s.slug}/`} data-done-slug={s.slug} aria-current={s === c ? 'page' : undefined} aria-label={`Chapter ${s.seriesOrder}: ${s.title}`} title={s.title}></a>)}
+            </div>
+          </div>
+        )}
+        {!c.certified && !c.fixture && <p class="draft-banner">Preview: this chapter is a draft and may still change.</p>}
+        {c.toc.length > 0 && (
+          <details class="toc-inline">
+            <summary>On this page <span style="font-weight:500;color:var(--text-3);margin-left:auto;margin-right:.6rem">{c.toc.filter((t) => t.depth === 2).length} sections</span></summary>
+            <Toc items={c.toc} />
+          </details>
+        )}
+      </header>
+
+      <div class="chapter-mobilebar">
+        <button type="button" data-drawer="drawer-toc" aria-haspopup="dialog"><Icon name="list" /><span class="cur">Contents</span></button>
+        {nb?.series && <button type="button" data-drawer="drawer-series" aria-haspopup="dialog" style="flex:0 0 auto"><Icon name="layers" />Series</button>}
+      </div>
+
+      <div class="prose" set:html={c.html} />
+
+      {c.quizzes.length > 0 && (
+        <section class="score-panel" id="score" aria-labelledby="score-title">
+          <p class="eyebrow">Your results</p>
+          <h2 id="score-title">How did you do?</h2>
+          <div class="score-body" aria-live="polite"><p style="color:var(--text-3)">Answer the questions above to see your score here. Progress is saved in this browser only.</p></div>
+          <div class="score-actions"><a class="btn btn-ghost" href={`#quiz-${c.quizzes[0].id}`}>First question</a><button type="button" class="btn btn-ghost score-reset">Clear my answers</button></div>
+        </section>
+      )}
+
+      <footer class="chapter-end">
+        {nb?.series && (nb.prev || nb.next) && (
+          <nav class="pager" aria-label="Chapter navigation">
+            {nb.prev && <a class="prev" href={`/${nb.prev.slug}/`} rel="prev"><span class="dir">← Previous chapter</span><span class="t">{nb.prev.title}</span></a>}
+            {nb.next && <a class="next" href={`/${nb.next.slug}/`} rel="next"><span class="dir">Next chapter →</span><span class="t">{nb.next.title}</span></a>}
+          </nav>
+        )}
+        {nb?.series && !nb.next && (
+          <p class="prereq-box">You have reached the last published chapter of <a href={`/series/${nb.series.slug}/`}>{nb.series.name}</a>.{nb.series.planned.length > 0 && ` ${nb.series.planned.length} more ${nb.series.planned.length > 1 ? 'are' : 'is'} planned.`}</p>
+        )}
+        {next.length > 0 && (
+          <section class="end-block">
+            <h2>Where these ideas are used next</h2>
+            <ul class="used-next">
+              {next.map((n) => <li><a href={`/${n.chapter.slug}/`}>{n.chapter.title}<span class="why">{n.prereq ? 'Builds directly on this chapter' : ''}{n.prereq && n.concepts.length ? ' · ' : ''}{n.concepts.length ? `uses ${n.concepts.map(conceptLabel).join(', ')}` : ''}</span></a></li>)}
+            </ul>
+          </section>
+        )}
+        {rel.length > 0 && (
+          <section class="end-block">
+            <h2>Related chapters</h2>
+            <ul class="used-next">{rel.map((r) => <li><a href={`/${r.slug}/`}>{r.title}<span class="why">{r.series ?? r.tags.slice(0, 3).map(tagLabel).join(', ')}</span></a></li>)}</ul>
+          </section>
+        )}
+        {c.teaches.length > 0 && (
+          <section class="concepts">
+            <h2>Concepts taught here</h2>
+            <ul class="chip-row">{c.teaches.map((t) => <li><button type="button" class="chip" data-open-search data-query={t.replace(/-/g, ' ')}>{conceptLabel(t)}</button></li>)}</ul>
+          </section>
+        )}
+        {c.tags.length > 0 && (
+          <section class="concepts">
+            <h2>Topics</h2>
+            <ul class="chip-row">{c.tags.map((t) => <li><a class="chip" href={`/tags/${t}/`}>#{t}</a></li>)}</ul>
+          </section>
+        )}
+      </footer>
+    </article>
+    <div class="chapter-gutter" aria-hidden="true"></div>
+  </div>
+
+  <dialog class="drawer" id="drawer-toc" aria-labelledby="drawer-toc-title">
+    <div class="drawer-head"><h2 id="drawer-toc-title">Contents</h2><button class="icon-btn" type="button" data-close aria-label="Close"><Icon name="close" /></button></div>
+    <div class="drawer-body"><Toc items={c.toc} /></div>
+  </dialog>
+  {nb?.series && (
+    <dialog class="drawer left" id="drawer-series" aria-labelledby="drawer-series-title">
+      <div class="drawer-head"><h2 id="drawer-series-title">Series</h2><button class="icon-btn" type="button" data-close aria-label="Close"><Icon name="close" /></button></div>
+      <div class="drawer-body"><SeriesNav s={nb.series} current={c} /></div>
+    </dialog>
+  )}
+  <button class="back-top" type="button" aria-label="Back to top"><Icon name="up" /></button>
+  <script>
+    import '../scripts/chapter';
+    import '../scripts/quiz';
+  </script>
+</Base>

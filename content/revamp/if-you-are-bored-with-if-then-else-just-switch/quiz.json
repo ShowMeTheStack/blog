@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q1",
+    "after_section": "braces",
+    "type": "mcq",
+    "prompt": "`x` is -4 and `count` is 0. The code is `if (x > 0)` followed, with no braces, by two lines indented to the same depth: `printf(\"positive\\n\");` and `count = count + 1;`. The program then prints `count`. What appears?",
+    "choices": {
+      "A": "`positive` and then `count = 1`",
+      "B": "Only `count = 1`",
+      "C": "Only `count = 0`",
+      "D": "Nothing, because the program does not compile"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Without braces an `if` controls exactly one statement, the `printf`. The condition is false, so the `printf` is skipped, but `count = count + 1;` is the next statement after the `if` and always runs. gcc's `-Wmisleading-indentation` flags this layout.",
+    "explain_wrong": {
+      "A": "The condition `-4 > 0` is false, so the statement the `if` controls, the `printf`, does not run.",
+      "C": "The indentation suggests that the increment belongs to the `if`, but the compiler ignores indentation. Only the first statement is controlled; the increment runs unconditionally.",
+      "D": "The code is valid C. Indentation has no meaning to the compiler, so the program compiles, with at most a warning about misleading indentation."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "else-if",
+    "type": "numeric",
+    "prompt": "`int x = -5;` What is the value of the expression `0 <= x <= 100`?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Correct. The expression groups as `(0 <= x) <= 100`. `0 <= -5` is false, which is the int 0, and `0 <= 100` is true, which is 1. Since the inner comparison is always 0 or 1, the whole expression is 1 for every x. The range test must be written `0 <= x && x <= 100`.",
+    "explain_wrong": "Relational operators group left to right, so the expression is `(0 <= x) <= 100`. The inner part gives 0 for x = -5, and `0 <= 100` gives 1. It is not a mathematical range check, and it is true for any x."
+  },
+  {
+    "id": "q3",
+    "after_section": "dangling-else",
+    "type": "mcq",
+    "prompt": "In `dangling.c`, change the first line of `main` to `int a = 1, b = 0;` and leave everything else as it is. What does the program print?",
+    "choices": {
+      "A": "Only `done`",
+      "B": "`a is not 1` and then `done`",
+      "C": "`a and b are 1` and then `done`",
+      "D": "The output depends on the compiler, because the else is ambiguous"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The `else` belongs to the nearest unmatched `if`, which is `if (b == 1)`. Now `a == 1` is true, so the inner `if`-`else` runs; `b == 1` is false, so its `else` prints `a is not 1`, a message that is plainly wrong for a = 1. Then `done` is printed.",
+    "explain_wrong": {
+      "A": "With a = 1 the outer condition is true, so the inner `if`-`else` runs, and one of its two branches must print something.",
+      "C": "`b` is 0, so `b == 1` is false and the inner `if` takes its `else` branch.",
+      "D": "The grammar is ambiguous on paper, but the C standard resolves it: an `else` belongs to the nearest preceding `if` that has no `else`. Every conforming compiler produces the same result."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "assignment-in-condition",
+    "type": "numeric",
+    "prompt": "`int x = 0; if (x = 0) x = 10; else x = 20;` What is the value of `x` afterwards?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "Correct. `x = 0` is an assignment. It stores 0, and the value of the assignment expression is the value stored, 0, which counts as false. So the `else` branch runs and sets x to 20. The programmer presumably meant `x == 0`, which would have been true and given 10.",
+    "explain_wrong": "The condition is the assignment `x = 0`, which differs from the comparison `x == 0`. Its value is 0, so it is false and the `else` branch stores 20."
+  },
+  {
+    "id": "q5",
+    "after_section": "case-labels",
+    "type": "mcq",
+    "prompt": "Which of these is a valid case label in standard C17? Assume `const int k = 3;` and `int n = 3;` are declared before the switch.",
+    "choices": {
+      "A": "`case k:`",
+      "B": "`case 2.0:`",
+      "C": "`case 'A' + 1:`",
+      "D": "`case n:`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. A case value must be an integer constant expression. `'A' + 1` is a character constant, which has type int, plus an integer constant, so the compiler can compute it (66 in ASCII).",
+    "explain_wrong": {
+      "A": "In C a `const` variable is a read-only object, and its value is not an integer constant expression. gcc rejects `case k:` because the label does not reduce to an integer constant. C++ and clang (as an extension) accept it, and C23's `constexpr int k = 3;` makes it valid.",
+      "B": "Case values must have integer type. A floating constant is not allowed, and neither is a switch on a floating-point expression.",
+      "D": "An ordinary variable's value is known only at run time, so it cannot be a case value. Use an else-if ladder to compare with variables."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "fall-through",
+    "type": "numeric",
+    "prompt": "A switch on `choice` has `case 1:` and `case 2:` stacked above `printf(\"one or two\\n\");` with no break, then `case 3:` with `printf(\"three\\n\");` and no break, then `default:` with `printf(\"default\\n\"); break;`. How many lines does it print when `choice` is 2?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. Control jumps to `case 2:` and prints `one or two`. There is no break, so it falls into the code after `case 3:` and prints `three`, then falls into `default:` and prints `default`. The default code runs here even though a case matched.",
+    "explain_wrong": "Labels are entry points into one block, and only `break` (or another jump) leaves it. Entering at `case 2:`, control runs the code for case 2, then case 3, then default, three lines in all."
+  },
+  {
+    "id": "q7",
+    "after_section": "enum-values",
+    "type": "numeric",
+    "prompt": "`enum color { RED = 3, GREEN, BLUE = GREEN * 2, ALPHA };` What is the value of `ALPHA`?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Correct. RED is 3, GREEN follows it and is 4, BLUE is given as `GREEN * 2`, which is 8 (an earlier constant may appear in an integer constant expression), and ALPHA follows BLUE, so it is 9.",
+    "explain_wrong": "Work through the list: RED = 3; GREEN has no value, so it is 3 + 1 = 4; BLUE = GREEN * 2 = 8; ALPHA has no value, so it is BLUE + 1 = 9."
+  },
+  {
+    "id": "q8",
+    "after_section": "enum-switch",
+    "type": "mcq",
+    "prompt": "A switch on an `enum day` variable has a case for each of SUN to SAT and no `default`. A colleague adds a new constant `HOL` to the enumeration and recompiles with `-Wall`. What happens?",
+    "choices": {
+      "A": "Compilation fails, because the switch is no longer complete.",
+      "B": "gcc warns that the enumeration value HOL is not handled in the switch, and the program still compiles.",
+      "C": "Nothing is reported, because a switch does not need to handle every value.",
+      "D": "gcc warns only if the switch has a `default` label."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `-Wswitch`, part of `-Wall`, compares the case labels of an enumeration switch without `default` against the constants of the enumeration and names each missing one. If the program runs with `HOL`, no label matches and nothing in the switch runs.",
+    "explain_wrong": {
+      "A": "A switch that does not cover every value is legal C; values without a label simply skip the body. The compiler reports a warning and the program still compiles.",
+      "C": "That would be true for a switch on a plain int. For a switch whose controlling expression has an enumeration type and no `default`, `-Wswitch` checks the cases against the enumeration.",
+      "D": "It is the other way round. A `default` label tells gcc that the remaining values are handled, which silences `-Wswitch`; only `-Wswitch-enum` still warns in that case."
+    }
+  }
+]

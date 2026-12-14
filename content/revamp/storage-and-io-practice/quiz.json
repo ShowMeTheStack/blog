@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "conventions",
+    "type": "numeric",
+    "prompt": "In Figure 1 the head starts at cylinder 50, moving up, on a disk with cylinders 0 to 199, and the requests are 35, 90, 130, 15 and 145. How many cylinders does SCAN move the head in total?",
+    "answer": 333,
+    "tolerance": 0,
+    "explain_correct": "SCAN serves 90, 130 and 145 and goes on to the end at 199, which is 199 - 50 = 149 cylinders. It then turns and serves 35 and 15 on the way down, which is 199 - 15 = 184. The total is 149 + 184 = 333.",
+    "explain_wrong": "Trace the path in Figure 1: up from 50 to the end of the disk at 199 (149 cylinders), then down to the lowest request, 15 (184 cylinders). Turning at 145 instead is LOOK, which gives 225, and stopping the count at 35 forgets the last request.",
+    "figure": "figures/sweeps.svg"
+  },
+  {
+    "id": "q2",
+    "after_section": "conventions",
+    "type": "mcq",
+    "prompt": "For the same queue (head at 50 moving up, requests 35, 90, 130, 15 and 145, cylinders 0 to 199), what is the C-LOOK total head movement with the return jump counted?",
+    "choices": ["245", "115", "383", "225"],
+    "answer": "245",
+    "explain_correct": "C-LOOK climbs to its highest request, 145 (95 cylinders), jumps to the lowest pending request, 15 (130 cylinders), and climbs to 35 (20 cylinders): 95 + 130 + 20 = 245.",
+    "explain_wrong": {
+      "115": "That is the total without the 130-cylinder jump. The rules of this chapter count the jump unless a problem says otherwise, because the arm really travels it.",
+      "383": "That is C-SCAN, which goes on to 199, jumps the full 199 cylinders to 0 and climbs to 35: 149 + 199 + 35. C-LOOK turns at its last request and jumps only to the lowest pending request.",
+      "225": "That is LOOK, which turns at 145 and serves 35 and 15 on the way down. C-LOOK keeps its direction: after the jump to 15 it moves up to 35."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "forward",
+    "type": "tf",
+    "prompt": "For the same queue and starting direction, LOOK always moves the head strictly fewer cylinders than SCAN.",
+    "answer": false,
+    "explain_correct": "LOOK never moves more than SCAN, because it skips only the empty travel beyond the last request. When a request sits at the end of the disk, as in Problem 6 with requests at 0 and 499, there is no empty travel, the paths coincide and both totals are 768.",
+    "explain_wrong": "The saving of LOOK is the stretch between the last request and the end of the disk. In Problem 6 a request sits at 499, so LOOK and SCAN take the same path and both move 768 cylinders. The statement fails because of the word strictly."
+  },
+  {
+    "id": "q4",
+    "after_section": "disk-timing",
+    "type": "numeric",
+    "prompt": "A 7200 rpm disk has a 4 ms average seek and 500 sectors per track. What is the average access time, in ms, for one random 4 KiB read (8 sectors)? Give two decimals.",
+    "answer": 8.3,
+    "tolerance": 0.01,
+    "explain_correct": "A revolution takes 60000 / 7200 = 8.333 ms, so the average rotational latency is 4.167 ms. The transfer is 8/500 of a revolution, 0.133 ms. Access time = 4 + 4.167 + 0.133 = 8.30 ms, almost all of it positioning.",
+    "explain_wrong": "Add the three parts: seek 4 ms, half a revolution of latency (60000 / 7200 / 2 = 4.167 ms) and the transfer of 8 of the 500 sectors (8/500 x 8.333 = 0.133 ms). Using a full revolution for latency gives 12.47 ms; leaving out the latency gives 4.13 ms."
+  },
+  {
+    "id": "q5",
+    "after_section": "ssd",
+    "type": "numeric",
+    "prompt": "A program keeps exactly 16 random 4 KiB reads in flight on an SSD, and each read takes 100 microseconds on average from submission to completion. By Little's law, how many reads per second complete?",
+    "answer": 160000,
+    "tolerance": 0,
+    "explain_correct": "Little's law gives X = L / W = 16 / 100 microseconds = 160,000 reads per second.",
+    "explain_wrong": "Use L = X x W with L = 16 requests in the system and W = 100 microseconds = 0.0001 s, so X = 16 / 0.0001 = 160,000 per second. Multiplying instead of dividing, or forgetting to convert microseconds to seconds, gives the wrong order of magnitude."
+  },
+  {
+    "id": "q6",
+    "after_section": "raid",
+    "type": "mcq",
+    "prompt": "A RAID 5 array has 8 disks, so each stripe holds 7 data chunks and one parity chunk. A write changes 5 of the 7 data chunks of one stripe, and no old data is in memory. What is the smallest number of disk I/Os that can complete it?",
+    "choices": ["8", "12", "6", "10"],
+    "answer": "8",
+    "explain_correct": "Reconstruct-write reads the 2 chunks that are not changing, computes the new P from them and the 5 new chunks, and writes the 5 chunks and P: 2 + 6 = 8. Read-modify-write would need 2 x (5 + 1) = 12.",
+    "explain_wrong": {
+      "12": "That is read-modify-write: read the 5 old chunks and the old P, then write 5 chunks and P. When a write covers most of a stripe, reading the untouched chunks is cheaper.",
+      "6": "Six writes are needed, but P cannot be computed without reading something, because 2 data chunks of the stripe are not part of the write. Only a full-stripe write needs no reads.",
+      "10": "Count both parts of reconstruct-write: read the 2 untouched data chunks, then write the 5 new chunks and the new P. That is 2 + 6 = 8."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "io",
+    "type": "tf",
+    "prompt": "With one printer serving jobs first come first served, spooling makes the last page of a batch of jobs come out sooner than printing without spooling.",
+    "answer": false,
+    "explain_correct": "The printer prints the same pages in the same order at the same speed either way; in Problem 44 the last page comes out at 26 s in both cases. Spooling frees the submitting processes at once, at the cost of disk space for the spool files.",
+    "explain_wrong": "Spooling changes who waits; the printer works at the same speed. In Problem 44 the processes are blocked for 61 s in total without spooling and return at once with it, but the last page still comes out at 26 s."
+  },
+  {
+    "id": "q8",
+    "after_section": "d-backups",
+    "type": "mcq",
+    "prompt": "A consumer NVMe SSD completes about 168,000 random 4 KiB writes per second at queue depth 32, yet a log writer that appends 8 KiB and calls fdatasync after each append manages only about 500 appends per second. What is the main reason?",
+    "choices": [
+      "Each fdatasync makes the drive empty its volatile write cache to flash, which takes about 2 ms",
+      "fdatasync copies the data through the page cache twice",
+      "Each sync forces the SSD to erase a whole flash block before writing",
+      "The 168,000 figure includes reads as well as writes"
+    ],
+    "answer": "Each fdatasync makes the drive empty its volatile write cache to flash, which takes about 2 ms",
+    "explain_correct": "The fast random writes are acknowledged from the drive's volatile cache. A flush must put that cache on flash before fdatasync returns, about 2 ms on this drive, so one writer that syncs every append gets about 1/2 ms = 500 per second. Group commit shares one flush among many commits.",
+    "explain_wrong": {
+      "fdatasync copies the data through the page cache twice": "The write already sits in the page cache; fdatasync writes it to the device once and then flushes the drive's cache. The cost is the flush to flash, about 2 ms.",
+      "Each sync forces the SSD to erase a whole flash block before writing": "Erasing is done in the background by garbage collection on blocks that are already invalid; a write goes to an already erased page. The time goes to emptying the volatile write cache.",
+      "The 168,000 figure includes reads as well as writes": "The figure is for random writes alone. They are fast because the drive acknowledges them from its volatile cache, which is exactly what a flush cannot do."
+    }
+  }
+]

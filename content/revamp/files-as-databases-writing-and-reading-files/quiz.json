@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "fopen",
+    "type": "mcq",
+    "prompt": "A program must open an existing file of records, read some of them and overwrite one in place, keeping every other byte. Which mode does it pass to `fopen`?",
+    "choices": {
+      "A": "`\"w+b\"`",
+      "B": "`\"a+b\"`",
+      "C": "`\"r+b\"`",
+      "D": "`\"rb\"`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `\"r+b\"` opens an existing file for both reading and writing, keeps its contents and starts at position 0, so the program can seek to any record and overwrite it.",
+    "explain_wrong": {
+      "A": "`\"w+b\"` empties the file to length 0 as soon as `fopen` succeeds, so every record would be lost before the program reads anything.",
+      "B": "In append mode every write goes to the end of the file whatever the position is, so the changed record would be added as a new record instead of replacing the old one.",
+      "D": "`\"rb\"` opens the file for reading only; a call to `fwrite` on that stream fails."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "int-for-eof",
+    "type": "mcq",
+    "prompt": "A file holds the three bytes 0x41, 0xFF, 0x42. On a machine where plain `char` is signed, how many times does the body of `char c; while ((c = fgetc(f)) != EOF) n++;` run?",
+    "choices": {
+      "A": "3",
+      "B": "1",
+      "C": "2",
+      "D": "It never stops"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The first byte, 0x41, is counted. The second, 255, is stored in a signed `char` as -1, which compares equal to `EOF`, so the loop stops after one byte. An `int` would keep 255 and `EOF` apart.",
+    "explain_wrong": {
+      "A": "That is what an `int` variable gives. In a signed `char`, the byte 255 becomes -1 and is mistaken for `EOF`.",
+      "C": "The loop stops at the byte 255 itself, before counting it, because the comparison with `EOF` happens before the body runs.",
+      "D": "That is the unsigned-`char` failure: `EOF` stored in an unsigned `char` becomes 255 and never equals -1. With a signed `char` the loop stops too early instead."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "text-vs-binary",
+    "type": "tf",
+    "prompt": "True or false: on Linux, reading a file through a stream opened with `\"r\"` and through one opened with `\"rb\"` gives exactly the same bytes.",
+    "answer": true,
+    "explain_correct": "Correct. On Linux and other POSIX systems text and binary streams are identical; the `b` is accepted and ignored. The difference appears on Windows, where text mode turns CR LF into `'\\n'` on input and `'\\n'` into CR LF on output.",
+    "explain_wrong": "Linux ends lines with a single LF byte, which is what C's `'\\n'` already is, so text mode has nothing to translate and the two modes behave identically. The `b` matters on systems such as Windows."
+  },
+  {
+    "id": "q4",
+    "after_section": "feof-ferror",
+    "type": "mcq",
+    "prompt": "A file contains the two lines `alpha` and `beta`, each ending in a newline. What does `while (!feof(f)) { fgets(line, sizeof line, f); fputs(line, stdout); }` print?",
+    "choices": {
+      "A": "alpha, beta",
+      "B": "alpha, beta, beta",
+      "C": "alpha only",
+      "D": "alpha, beta and an empty line"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. After `beta` has been read, no read has yet gone past the end, so `feof` is still false. The third `fgets` fails, returns `NULL` and leaves `line` holding `beta`, which is printed again. Loop on the return value of `fgets` instead.",
+    "explain_wrong": {
+      "A": "That is what `while (fgets(line, sizeof line, in) != NULL)` prints. `feof` becomes true only after a read has tried to go past the end, so this loop runs one extra time.",
+      "C": "Reading the first line does not set the end-of-file flag, so the loop continues and reads `beta` as well, and then runs once more.",
+      "D": "The failed `fgets` does not change `line`, so nothing is emptied; the old contents, `beta`, are printed a second time."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "fread-fwrite",
+    "type": "numeric",
+    "prompt": "130 bytes remain in a file. What does `fread(buf, 40, 5, f)` return?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. `fread` returns the number of complete elements read. 130 bytes hold three complete 40-byte elements (120 bytes); the last 10 bytes do not form a fourth, so the return value is 3.",
+    "explain_wrong": "`fread` counts elements of the given size, here 40 bytes, and only complete ones: 130 = 3 × 40 + 10, so it returns 3. It does not return the byte count (130) or the requested count (5)."
+  },
+  {
+    "id": "q6",
+    "after_section": "fseek-ftell",
+    "type": "numeric",
+    "prompt": "A file holds 40-byte records numbered from 0. At which byte offset does record 4 start, the offset to pass to `fseek` with `SEEK_SET`?",
+    "answer": 160,
+    "tolerance": 0,
+    "explain_correct": "Correct. Record k starts at k times the record size, so record 4 starts at 4 × 40 = 160. Records 0 to 3 occupy bytes 0 to 159.",
+    "explain_wrong": "Records are numbered from 0, so record 4 is the fifth record and is preceded by four records of 40 bytes: 4 × 40 = 160. Using 5 × 40 = 200 skips to record 5."
+  },
+  {
+    "id": "q7",
+    "after_section": "append-update",
+    "type": "mcq",
+    "prompt": "A 120-byte file of three 40-byte records is opened with `\"a+b\"`. The program reads record 0, changes it, calls `fseek(f, 0, SEEK_SET)` and writes the 40-byte record with `fwrite`. What is in the file afterwards?",
+    "choices": {
+      "A": "Three records, with record 0 changed",
+      "B": "Four records: the original three, then the changed record at offset 120",
+      "C": "Nothing changes, because `fwrite` fails in append mode",
+      "D": "Only the changed record, because seeking to 0 empties the file"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. In append mode every write goes to the end of the file regardless of the position, so the changed record is appended and the file grows to 160 bytes. Updating in place needs `\"r+b\"`.",
+    "explain_wrong": {
+      "A": "That is what `\"r+b\"` does. In `\"a+b\"` the `fseek` affects reads only; writes always go to the end.",
+      "C": "Append mode allows writing; that is its purpose. The write succeeds, but it lands at the end of the file.",
+      "D": "Only `\"w\"` and `\"w+\"` empty a file, and they do it when the file is opened. `fseek` never changes a file's contents."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "caesar",
+    "type": "numeric",
+    "prompt": "A cipher decrypts capital letters with `(ch + shift - 'A') % 26 + 'A'`, passing `shift = -3` for key 3. With `'A'` = 65, what character code does it produce for `ch = 'A'`?",
+    "answer": 62,
+    "tolerance": 0,
+    "explain_correct": "Correct. (65 - 3 - 65) % 26 is -3 % 26, and C's remainder takes the sign of the dividend, so it is -3. Adding 65 gives 62, the character '>'. Reducing the key to 0 to 25 first, and decrypting with 26 - k, keeps every operand non-negative.",
+    "explain_wrong": "In C, integer division truncates toward zero, so -3 / 26 is 0 and -3 % 26 is -3 (a mathematical modulo would give 23). The result is -3 + 65 = 62, which is '>' instead of 'X' (88)."
+  }
+]

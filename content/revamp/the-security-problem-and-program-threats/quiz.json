@@ -1,0 +1,88 @@
+[
+ {
+  "id": "q1",
+  "after_section": "breach-types",
+  "type": "mcq",
+  "prompt": "A flood of fake requests keeps students out of the results portal. The marks database itself is untouched. In the five-way classification of breaches, which kind is this?",
+  "choices": [
+   "Breach of confidentiality",
+   "Breach of availability",
+   "Theft of service",
+   "Denial of service"
+  ],
+  "answer": "Denial of service",
+  "explain_correct": "Legitimate users are prevented from using the system while the data stays intact. In this classification, availability means that data was destroyed, so the flood is denial of service.",
+  "explain_wrong": {
+   "Breach of confidentiality": "Nothing was read without permission. Confidentiality is about data being disclosed.",
+   "Breach of availability": "This is the usual trap. In this five-way list a breach of availability means unauthorised destruction of data, and here no data was destroyed. Keeping users out is denial of service.",
+   "Theft of service": "Theft of service means someone uses the system's resources for their own purposes, such as mining on the lab's servers. Here the attacker only blocks access."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "path-trojan",
+  "type": "mcq",
+  "prompt": "PATH is /usr/bin:/bin:. and the current directory contains a trojan called ls. The real ls is in /usr/bin. Which file runs when the user types ls?",
+  "choices": [
+   "/usr/bin/ls",
+   "./ls, the trojan",
+   "Both, one after the other",
+   "Neither; the shell reports an ambiguity"
+  ],
+  "answer": "/usr/bin/ls",
+  "explain_correct": "The shell tries the PATH entries from left to right and runs the first match. /usr/bin comes first and has ls, so the search stops there. Only names found nowhere earlier, such as a mistyped sl, reach the current directory at the end.",
+  "explain_wrong": {
+   "./ls, the trojan": "That would happen with . first in PATH. Here . is last, so /usr/bin/ls is found first.",
+   "Both, one after the other": "The shell runs only the first file it finds and stops searching.",
+   "Neither; the shell reports an ambiguity": "PATH order resolves every name; the first match wins and there is no ambiguity."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "buffer-overflow",
+  "type": "numeric",
+  "prompt": "On x86-64, buf has 24 bytes, directly above it is the 8-byte saved rbp, and above that the return address. There is no padding and no canary. What is the longest string (in characters) that strcpy can copy into buf without touching the return address?",
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "The return address starts at offset 24 + 8 = 32. strcpy writes the characters and a NUL, so the last byte written must be at offset 31: 32 bytes, which is 31 characters plus the NUL.",
+  "explain_wrong": "The return address begins at 24 + 8 = 32, and strcpy writes one byte more than the string length. 32 forgets the NUL: 32 characters write 33 bytes and the NUL lands on offset 32, the return address. 23 is the limit for keeping the saved rbp intact, and 39 uses the 32-byte frame of the chapter."
+ },
+ {
+  "id": "q4",
+  "after_section": "canary",
+  "type": "tf",
+  "prompt": "A server forks a new worker process for each client and never calls exec. Each worker therefore has a different stack canary, so a guess that fails in one worker tells the attacker nothing about the next.",
+  "answer": false,
+  "explain_correct": "fork copies the parent, canary included, so every worker has the parent's secret. A failed guess crashes one worker, and the next worker has the same canary, so the attacker can keep guessing against one fixed value, even one byte at a time: overwrite only the next unknown byte and watch whether the worker survives. Only exec chooses a new canary.",
+  "explain_wrong": "fork does not choose a new canary. The child is a copy of the parent, so all workers share one secret, and only an exec picks a fresh one. This is why the chapter lists fork without exec among the canary's blind spots."
+ },
+ {
+  "id": "q5",
+  "after_section": "aslr",
+  "type": "numeric",
+  "prompt": "A forking server keeps the same layout in every child. ASLR gives the library 12 random bits, and each wrong guess crashes one child. At 50 guesses per second, how many seconds does an average search take?",
+  "answer": 40.96,
+  "tolerance": 0.01,
+  "explain_correct": "12 bits give 2^12 = 4096 places. The layout stays fixed, so wrong places are crossed off and the average search covers half: 2048 guesses, and 2048 / 50 = 40.96 seconds.",
+  "explain_wrong": "The search space is 2^12 = 4096 places, and against a fixed layout the average is half of it, 2048 guesses; at 50 per second that is 40.96 seconds. 81.92 counts the whole space, which is the average only if every attempt meets a fresh layout."
+ },
+ {
+  "id": "q6",
+  "after_section": "defense-table",
+  "type": "mcq",
+  "prompt": "A machine has NX and ASLR. A program built without PIE and without a canary has a stack overflow, and the attacker overwrites the return address with the address of a function inside that program. Which single change would have stopped this attack?",
+  "choices": [
+   "Building the program as PIE",
+   "Making the heap non-executable as well",
+   "Adding more random bits to the library addresses",
+   "Nothing; no defense can stop it"
+  ],
+  "answer": "Building the program as PIE",
+  "explain_correct": "The target is executable code at a fixed address. NX does not object, because the code was always executable, and ASLR does not move the code of a non-PIE program. PIE puts the program's code at a random base, so the attacker no longer knows the address. A canary or a bounded copy would also have stopped it.",
+  "explain_wrong": {
+   "Making the heap non-executable as well": "NX already stops code on the stack and heap. This attack jumps into existing, executable code, which NX allows.",
+   "Adding more random bits to the library addresses": "The target is in the program itself, which is not randomised at all without PIE; the library's randomness does not matter.",
+   "Nothing; no defense can stop it": "PIE, a canary or a bounded copy each stop it. Only NX and ASLR, the two layers present, are blind to it."
+  }
+ }
+]

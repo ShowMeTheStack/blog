@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "wall-vs-cpu",
+    "type": "numeric",
+    "prompt": "A single-threaded program waits 3 s for the user to type a line and then computes for 0.5 s. It reads `clock()` at the very start and at the very end. On Linux, how many seconds of processor time does the difference correspond to?",
+    "choices": null,
+    "answer": 0.5,
+    "tolerance": 0.05,
+    "explain_correct": "Correct. `clock()` measures processor time. While the program waits for input it uses almost none, so only the 0.5 s of computation counts. The wall-clock time would be about 3.5 s.",
+    "explain_wrong": "`clock()` counts the time the processor spends running the program. Waiting for the keyboard uses almost no processor time, so the 3 s of waiting adds nearly nothing; only the 0.5 s of computation counts. An answer of 3.5 would be the wall-clock time."
+  },
+  {
+    "id": "q2",
+    "after_section": "timespec-get",
+    "type": "mcq",
+    "prompt": "A server measures how long each request takes. A time-synchronisation service may adjust the system's calendar time at any moment. Which call should the server use to read the start and end times?",
+    "choices": {
+      "A": "`clock_gettime(CLOCK_REALTIME, &ts)`",
+      "B": "`timespec_get(&ts, TIME_UTC)`",
+      "C": "`clock_gettime(CLOCK_MONOTONIC, &ts)`",
+      "D": "`clock()`"
+    },
+    "answer": "C",
+    "tolerance": 0,
+    "explain_correct": "Correct. `CLOCK_MONOTONIC` counts from an unspecified starting point and only moves forward, so setting the calendar time cannot make an interval negative or too long.",
+    "explain_wrong": {
+      "A": "`CLOCK_REALTIME` is calendar time. If the time is set forward or back during a request, the measured interval is wrong and can even be negative.",
+      "B": "`TIME_UTC` is calendar time, like `CLOCK_REALTIME`, so it jumps when the system time is set. C23 adds an optional `TIME_MONOTONIC` base, but `TIME_UTC` is the wrong choice here.",
+      "D": "`clock()` measures processor time on Linux. A request that waits for a disk or a network uses little processor time, so `clock()` would understate how long the client waited."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "benchmark-pitfalls",
+    "type": "mcq",
+    "prompt": "A student times a loop that adds a billion numbers into a local variable `sum` and prints only the elapsed time. Built with `-O0` the time is clearly measurable; built with `-O2` it is 0.000 s. What is the most likely explanation?",
+    "choices": {
+      "A": "At `-O2` the processor executes the billion additions in parallel, which takes less than a millisecond.",
+      "B": "The compiler removed the loop, because `sum` never affects the program's output.",
+      "C": "`clock_gettime` stops counting while optimised code runs.",
+      "D": "The loop overflows `sum`, and the overflow makes the compiler skip it."
+    },
+    "answer": "B",
+    "tolerance": 0,
+    "explain_correct": "Correct. Under the as-if rule the compiler only has to preserve observable behaviour. Elapsed time is not observable behaviour, and `sum` never reaches any output, so the whole loop is dead code. Printing `sum` or storing it in a `volatile` sink keeps the result, but the compiler may still compute it another way. For this loop clang folds it into a closed-form constant, so a benchmark also needs work that the compiler cannot shortcut.",
+    "explain_wrong": {
+      "A": "Even with vector instructions, a billion additions take a noticeable fraction of a second. A time of zero means the work is not being done at all.",
+      "C": "The clock keeps running regardless of how the code was compiled. What changed is the code between the two calls: the loop is gone.",
+      "D": "With a 64-bit `long long` the sum of 0 to 999999999 does not overflow. The loop disappears because its result is never used."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "perf",
+    "type": "mcq",
+    "prompt": "`prime_sum.c` is built with `-O2 -pg`. The gprof flat profile lists `sum_primes` with 100% of the time and does not list `is_prime` at all, although `sum_primes` calls it for every number. Why?",
+    "choices": {
+      "A": "gprof lists only the function with the most samples.",
+      "B": "`is_prime` runs too briefly for any sample to land in it.",
+      "C": "gcc inlined `is_prime` into `sum_primes`, so there is no separate function to sample or count, and its time is charged to `sum_primes`.",
+      "D": "`-pg` works only at `-O0`."
+    },
+    "answer": "C",
+    "tolerance": 0,
+    "explain_correct": "Correct. At `-O2` gcc copies the body of a small function into its caller. Building with `-fno-inline` (or marking the function `__attribute__((noinline))`) keeps it separate, and the profile then shows `is_prime` with its 1999999 calls.",
+    "explain_wrong": {
+      "A": "The flat profile lists every profiled function that was called or sampled. With inlining turned off, both `is_prime` and `sum_primes` appear.",
+      "B": "Each call is short, but the program makes about two million of them, and together they take essentially all of the run time. Samples would land in `is_prime` if it existed as a separate function.",
+      "D": "`-pg` works at every optimisation level. The difference at `-O2` comes from inlining, which `-fno-inline` turns off."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "predictor",
+    "type": "numeric",
+    "prompt": "A loop executes 200 million conditional branches. A quarter of them are mispredicted, each misprediction costs 20 cycles, and the processor runs at 4 GHz. How many seconds do the mispredictions cost?",
+    "choices": null,
+    "answer": 0.25,
+    "tolerance": 0.005,
+    "explain_correct": "Correct. There are 2 × 10^8 × 0.25 = 5 × 10^7 mispredictions, costing 5 × 10^7 × 20 = 10^9 cycles, and 10^9 cycles at 4 × 10^9 cycles per second take 0.25 s.",
+    "explain_wrong": "Count the mispredictions first: 2 × 10^8 × 0.25 = 5 × 10^7. Each costs 20 cycles, giving 10^9 cycles. Divide by the clock rate, 4 × 10^9 cycles per second, to get 0.25 s."
+  },
+  {
+    "id": "q6",
+    "after_section": "builtin-expect",
+    "type": "mcq",
+    "prompt": "Why do the usual `LIKELY(x)` and `UNLIKELY(x)` macros pass `!!(x)` to `__builtin_expect` instead of `x`?",
+    "choices": {
+      "A": "`__builtin_expect` compares its first argument with the expected value as an integer, so a true condition such as `flags & 4` (value 4) or a pointer would not match the expected 1; `!!` turns every nonzero value into 1.",
+      "B": "`!!` makes the compiler evaluate `x` twice, which warms up the branch predictor.",
+      "C": "`!!` prevents `x` from being evaluated at all when the hint is wrong.",
+      "D": "Without `!!`, `__builtin_expect` would return 1 or 0 instead of the value of `x`."
+    },
+    "answer": "A",
+    "tolerance": 0,
+    "explain_correct": "Correct. The hint says that the expression is expected to equal the second argument. `!!x` is 1 for every nonzero `x` and 0 for zero, so the comparison with 1 or 0 means what the programmer intends.",
+    "explain_wrong": {
+      "B": "`!!x` evaluates `x` once and applies logical negation twice. The hardware predictor is not involved: the hint only affects how the compiler lays out the code.",
+      "C": "`x` is always evaluated; `__builtin_expect` returns its value. A wrong hint can only make the code slower, never change what it computes.",
+      "D": "`__builtin_expect` always returns the value of its first argument. With `!!` that value is already 0 or 1, which is why the hint comparison works."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "register",
+    "type": "mcq",
+    "prompt": "Inside a function, `register int r = 5;` is declared. Which of the following is valid C?",
+    "choices": {
+      "A": "`int *p = &r;`",
+      "B": "`size_t n = sizeof r;`",
+      "C": "`static register int s = 0;`",
+      "D": "Writing `register int g = 0;` at file scope, outside every function."
+    },
+    "answer": "B",
+    "tolerance": 0,
+    "explain_correct": "Correct. `sizeof` needs only the type of `r`, not its address, so it works on a `register` variable and gives `sizeof(int)`.",
+    "explain_wrong": {
+      "A": "The C standard forbids applying `&` to an object declared `register`, and gcc and clang both reject it. This rule holds even though optimising compilers ignore the keyword when allocating registers.",
+      "C": "Before C23, a declaration may have only one storage-class specifier (apart from `_Thread_local` with `static` or `extern`). C23 also allows `auto` and `constexpr` alongside `register`, but `static register` stays invalid in every version.",
+      "D": "`register` is allowed only for block-scope variables and function parameters. At file scope gcc and clang reject it."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "volatile-limits",
+    "type": "tf",
+    "prompt": "True or false: declaring a shared counter `volatile long count;` is enough to make `count++` correct when two threads increment it at the same time.",
+    "choices": null,
+    "answer": false,
+    "tolerance": 0,
+    "explain_correct": "Correct, it is false. `volatile` makes the compiler perform every read and write, but `count++` remains a separate read, add and write, and two threads can interleave them and lose updates. The unsynchronised accesses are also a data race, which is undefined behaviour. Use `atomic_long` with `atomic_fetch_add`, or a mutex.",
+    "explain_wrong": "`volatile` gives no atomicity and no synchronisation. `count++` is still a read, an add and a write, so two threads can both read the same old value and one increment is lost; a test with a million increments per thread typically ends well short of two million. The unsynchronised accesses are a data race, which is undefined behaviour. Use `_Atomic` types from `<stdatomic.h>` or a mutex."
+  }
+]

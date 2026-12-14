@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pcie",
+    "type": "numeric",
+    "prompt": "A graphics card uses a PCIe Gen 4 x16 link: 16 GT/s per lane, 16 lanes, and 128 data bits in every 130. What is the most the link can carry in each direction, in GB/s (1 GB = 10^9 bytes), to one decimal place?",
+    "answer": 31.5,
+    "tolerance": 0.1,
+    "explain_correct": "16 × 16 × 128/130 ≈ 252.1 Gbit/s, and dividing by 8 bits per byte gives about 31.5 GB/s in each direction at the same time. It is four times the 7.88 GB/s of a Gen 4 x4 link.",
+    "explain_wrong": "Multiply transfers per second per lane by the number of lanes (16 × 16 = 256 Gbit/s), keep the data fraction 128/130 (≈ 252.1 Gbit/s) and divide by 8 bits per byte: about 31.5 GB/s each way. An answer of 32 forgets the encoding; an answer of 63 counts both directions together, but each direction has its own wire pair and its own 31.5 GB/s."
+  },
+  {
+    "id": "q2",
+    "after_section": "polling",
+    "type": "mcq",
+    "prompt": "In the busy-bit handshake, which register bit tells the host that it may hand the controller a new command?",
+    "choices": [
+      "The busy bit of the status register, when it is 0",
+      "The busy bit of the status register, when it is 1",
+      "The command-ready bit of the command register, when it is 1",
+      "The error bit of the status register, when it is 0"
+    ],
+    "answer": "The busy bit of the status register, when it is 0",
+    "explain_correct": "Step 1 of the handshake is the polling loop: the host reads the status register and masks out the busy bit until it reads 0. Only then does it set the write bit, fill data-out and set command-ready.",
+    "explain_wrong": {
+      "The busy bit of the status register, when it is 1": "Busy = 1 means the controller is still working on the previous command, so the loop jumps back and reads the status again.",
+      "The command-ready bit of the command register, when it is 1": "Command-ready is written by the host, in step 3, to tell the controller that a command is waiting. It signals in the other direction.",
+      "The error bit of the status register, when it is 0": "The error bit reports how the last command ended. The controller clears it on success in step 6, but the host still has to wait for busy to fall to 0 before it issues a new command."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "interrupt-priority",
+    "type": "mcq",
+    "prompt": "A machine whose interrupt controller can deliver only 224 device vectors to its single CPU has 300 devices that raise interrupts. How does the CPU still reach the right handler?",
+    "choices": [
+      "Interrupt chaining: an entry points to a list of handlers, and each handler checks whether its own device interrupted",
+      "The CPU polls all 300 devices on every interrupt",
+      "The extra devices use vectors 0 to 31",
+      "76 devices cannot use interrupts and must be polled"
+    ],
+    "answer": "Interrupt chaining: an entry points to a list of handlers, and each handler checks whether its own device interrupted",
+    "explain_correct": "Several devices share an entry, which points to a list of their handlers. On an interrupt only that short list is walked, and each handler asks its own controller whether the interrupt was its. That avoids both a huge table and a search over every device. On multi-CPU x86 machines each CPU has its own vectors, so Linux shares entries mainly for legacy interrupt lines.",
+    "explain_wrong": {
+      "The CPU polls all 300 devices on every interrupt": "Asking every device is exactly what vectored dispatch avoids. With chaining only the handlers on one entry's list check their devices.",
+      "The extra devices use vectors 0 to 31": "Vectors 0 to 31 are reserved for exceptions such as division by zero (0) and the page fault (14), and for the nonmaskable interrupt. Device interrupts use 32 to 255.",
+      "76 devices cannot use interrupts and must be polled": "Sharing entries lets every device use interrupts. Chaining puts several handlers behind one entry."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "poll-vs-interrupt",
+    "type": "numeric",
+    "prompt": "Take the device of the worked comparison (2 GHz CPU, 10^6 words per second while busy, 250 cycles per poll, 750 cycles per interrupt), but now it is busy 90% of the time. What percentage of the CPU do interrupts use?",
+    "answer": 33.75,
+    "tolerance": 0.01,
+    "explain_correct": "Interrupts occur for the words that arrive: 0.9 × 10^6 per second, costing 0.9 × 10^6 × 750 = 6.75 × 10^8 cycles per second, which is 33.75% of 2 × 10^9. Polling still costs 12.5%, so at 90% busy, above the break-even of one third, polling is the cheaper method.",
+    "explain_wrong": "Multiply the words that arrive, 90% of 10^6 per second, by 750 cycles: 6.75 × 10^8 cycles per second, then divide by 2 × 10^9 cycles per second to get 33.75%. An answer of 12.5 is the polling cost, which does not depend on the busy fraction, and 37.5 assumes the device is always busy."
+  },
+  {
+    "id": "q5",
+    "after_section": "nvme",
+    "type": "mcq",
+    "prompt": "A benchmark keeps 32 NVMe reads in flight on one CPU and measures about 3 reads per interrupt, while one read at a time gives exactly 1. Why are there fewer interrupts than reads?",
+    "choices": [
+      "Several completions arrive close together, and one run of the handler takes every entry it finds in the completion queue",
+      "The SSD drops interrupts when it is overloaded, and the lost completions are found later by a timeout",
+      "With 32 reads in flight, the driver switches the queue to polling",
+      "The other interrupts are delivered to different CPUs"
+    ],
+    "answer": "Several completions arrive close together, and one run of the handler takes every entry it finds in the completion queue",
+    "explain_correct": "The handler drains the completion queue up to the last new entry and then writes the CQ head doorbell. When completions arrive faster than one every handler run, a single interrupt covers several of them, so the cost per read falls as the load rises.",
+    "explain_wrong": {
+      "The SSD drops interrupts when it is overloaded, and the lost completions are found later by a timeout": "No completion is lost. Every completion entry is in the completion queue, and the handler processes all the entries present when it runs.",
+      "With 32 reads in flight, the driver switches the queue to polling": "Poll queues are a separate setting chosen when the driver is loaded, and on the machine shown it was 0. All completions here came through interrupts.",
+      "The other interrupts are delivered to different CPUs": "Each queue's MSI-X interrupt goes to the CPU that owns the queue, here CPU 3, and the count on that CPU's column accounts for all the reads."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "dma-steps",
+    "type": "tf",
+    "prompt": "While the DMA controller holds the memory bus during a transfer, the CPU cannot execute any instructions.",
+    "answer": false,
+    "explain_correct": "False. The DMA controller steals bus cycles, so only the CPU's accesses to main memory must wait. Instructions whose code and data are in the cache keep running during the stolen cycles.",
+    "explain_wrong": "The CPU keeps executing from its cache. Cycle stealing delays only accesses that need main memory during a cycle the DMA controller is using, which is why DMA costs the CPU so little."
+  },
+  {
+    "id": "q7",
+    "after_section": "block-char",
+    "type": "mcq",
+    "prompt": "A line of ls -l in /dev starts with c and shows 1, 3 where a file size would be. What does it describe?",
+    "choices": [
+      "A character device whose driver has major number 1, and which is device 3 of that driver",
+      "A block device of 1 block of 3 bytes",
+      "A character device at I/O port 1 using interrupt 3",
+      "A file with 1 hard link and 3 bytes"
+    ],
+    "answer": "A character device whose driver has major number 1, and which is device 3 of that driver",
+    "explain_correct": "c marks a character device. The major number 1 selects the memory-device driver and the minor number 3 picks one of its devices, which on Linux is /dev/null.",
+    "explain_wrong": {
+      "A block device of 1 block of 3 bytes": "A block device is marked b. For any device, the two numbers are the major and minor numbers, which name a driver and a device of that driver.",
+      "A character device at I/O port 1 using interrupt 3": "Device numbers are not hardware addresses. They are keys that the kernel uses to find the driver (major) and the device (minor).",
+      "A file with 1 hard link and 3 bytes": "The link count appears earlier on the line, and a device has no size. The pair 1, 3 is the major and minor number."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "tick-resolution",
+    "type": "numeric",
+    "prompt": "One countdown timer serves alarms due at times 30 and 50 (ms), and it is currently counting towards 30. At time 20 a process asks for an alarm 5 ms later. With what count, in ms, should the kernel load the timer right now?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The new alarm is due at 20 + 5 = 25, earlier than 30, so it becomes the head of the list and the timer must be reloaded at once with 25 − 20 = 5. When it fires at 25, the timer is loaded with 30 − 25 = 5 again.",
+    "explain_wrong": "Convert the request into an absolute time, 25, and compare it with the head of the list, 30. It is earlier, so the timer is reloaded now with the earliest due time minus the current time, 25 − 20 = 5. Leaving the timer at 30 would deliver the alarm 5 ms late, and loading 25 confuses an absolute time with a countdown."
+  }
+]

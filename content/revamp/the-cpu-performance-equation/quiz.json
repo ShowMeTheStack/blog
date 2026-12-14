@@ -1,0 +1,121 @@
+[
+  {
+    "id": "q1",
+    "after_section": "what-faster-means",
+    "type": "tf",
+    "prompt": "Machine A runs a program in 10 s and machine B runs the same program in 15 s. True or false: A takes 50% less time than B.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. A is 15/10 = 1.5 times faster, so its performance is 50% higher. Its time is 10/15 = 0.667 of B's time, so it saves 1 - 0.667 = 33.3% of the time. A 1.5x speedup and a 33.3% cut in time describe the same pair of measurements.",
+    "explain_wrong": "The 50% figure is the performance ratio minus one (1.5 - 1). Time saved is measured against B's time: 1 - 10/15 = 1 - 1/1.5 = 0.333, so A takes 33.3% less time. A 50% cut in time would need a 2x speedup."
+  },
+  {
+    "id": "q2",
+    "after_section": "what-sets-each-factor",
+    "type": "mcq",
+    "prompt": "A compiler flag replaces each multiply by a constant with a short sequence of shifts and adds. The processor stays the same. Which factors of $T = IC \\times \\text{CPI} / f$ can this change?",
+    "choices": {
+      "A": "IC only",
+      "B": "CPI only",
+      "C": "IC and CPI",
+      "D": "IC, CPI and f"
+    },
+    "answer": "C",
+    "explain_correct": "The sequence has more instructions than the single multiply, so IC changes. The replacement sequence also has a different instruction mix, usually of cheaper instructions than a multiply, so the average CPI changes as well. In this model the clock period is set by the hardware design and process technology, so a compiler flag does not change it. Real chips adjust f for power and temperature, which is outside this model.",
+    "explain_wrong": {
+      "A": "IC does change, but CPI changes as well. Replacing one slow instruction with several fast ones changes the mix of executed instructions, and CPI is an average over that mix.",
+      "B": "CPI does change, but the replacement also adds instructions to the dynamic stream, so IC changes as well.",
+      "D": "A compiler flag changes which instructions run, and that does not alter the hardware that sets the clock. In the factor map, the 'Language and compiler' row has no dot in the $t_{clk}$ column."
+    },
+    "figure": "figures/fig-factor-map.svg"
+  },
+  {
+    "id": "q3",
+    "after_section": "two-sequences",
+    "type": "numeric",
+    "prompt": "A program executes $4 \\times 10^9$ instructions in 3 s on a 3.4 GHz processor. The mix is ALU 40% (CPI 1), load 30% (CPI unknown), store 10% (CPI 2) and branch 20% (CPI 3). What is the load CPI?",
+    "answer": 4.5,
+    "tolerance": 0.01,
+    "explain_correct": "$\\text{CPI} = T \\times f / IC = 3 \\times 3.4 \\times 10^9 / (4 \\times 10^9) = 2.55$. The known classes contribute $0.4 \\times 1 + 0.1 \\times 2 + 0.2 \\times 3 = 1.2$ cycles per instruction, so loads contribute 1.35. Then $0.3 \\times \\text{CPI}_{\\text{load}} = 1.35$ gives $\\text{CPI}_{\\text{load}} = 4.5$. Loads are 30% of the instructions but $1.35 / 2.55 = 52.9\\%$ of the time.",
+    "explain_wrong": "Check which slip gives your number. An answer of 2.55 is the whole-program CPI, which still includes the other classes. An answer of 1.35 is the loads' contribution to CPI before dividing by their 30% share. An answer of 4.2 comes from setting the plain average $(1 + x + 2 + 3)/4$ equal to 2.55, which ignores how often each class runs. Use $\\text{CPI} = \\sum_i w_i \\times \\text{CPI}_i$ and solve $1.2 + 0.3 \\times \\text{CPI}_{\\text{load}} = 2.55$. The figure draws this question's mix: loads are 30% of the instructions and 52.9% of the cycles.",
+    "figure": "figures/fig-mix-shares-q4.svg"
+  },
+  {
+    "id": "q4",
+    "after_section": "when-mips-works",
+    "type": "mcq",
+    "prompt": "A 3.8 GHz machine has CPIs ALU 1, load 5, store 3, branch 2. An old compiler emits 4, 2, 1 and 1 billion ALU, load, store and branch instructions. A new compiler halves the ALU instructions and leaves the rest unchanged. Its report says CPI rose from 2.375 to 2.83 and MIPS fell from 1600 to 1341. What is the verdict?",
+    "choices": {
+      "A": "The new code is slower because MIPS fell",
+      "B": "The new code is slower because CPI rose",
+      "C": "The new code is about 1.12 times faster",
+      "D": "It cannot be decided without the clock rate"
+    },
+    "answer": "C",
+    "explain_correct": "Total cycles fall from $4 + 10 + 3 + 2 = 19$ billion to $2 + 10 + 3 + 2 = 17$ billion. At 3.8 GHz the time falls from 5.0 s to 4.47 s, a speedup of $19/17 = 1.12$. CPI and MIPS are per-instruction rates, and the new code executes 2 billion fewer instructions.",
+    "explain_wrong": {
+      "A": "$\\text{MIPS} = f / (\\text{CPI} \\times 10^6)$ does not include the instruction count, so it cannot see that 2 billion instructions were removed. The run time is $T = 19 \\times 10^9 / (3.8 \\times 10^9) = 5.0$ s before and $17 \\times 10^9 / (3.8 \\times 10^9) = 4.47$ s after, so the new code is faster. The figure shows MIPS and run time for the two compilers side by side.",
+      "B": "The removed instructions were the cheapest ones (1 cycle each), so the average cost of the remaining instructions went up. Total cycles still fell from 19 billion to 17 billion, and time is cycles divided by $f$.",
+      "D": "Both versions run on the same machine, so the ratio of cycles ($19/17$) already gives the speedup. The clock rate, 3.8 GHz, is also given."
+    },
+    "figure": "figures/fig-mips-trap-q5.svg"
+  },
+  {
+    "id": "q5",
+    "after_section": "summarising-programs",
+    "type": "mcq",
+    "prompt": "Machines X and Y run two programs. X takes 1 s and 10 s; Y takes 2 s and 4 s. With reference times (4, 10), the arithmetic mean of the SPEC-style ratios (reference time divided by measured time) is 2.5 for X and 2.25 for Y. Which machine does the geometric mean of the ratios rank first, and does that change if the reference times become (1, 40)?",
+    "choices": {
+      "A": "X, and the ranking changes with the new reference",
+      "B": "X, and the ranking stays the same",
+      "C": "Y, and the ranking stays the same",
+      "D": "Y, but with the new reference X comes first"
+    },
+    "answer": "C",
+    "explain_correct": "With reference (4, 10) the ratios are 4 and 1 for X and 2 and 2.5 for Y, so the geometric means are $\\sqrt{4} = 2$ and $\\sqrt{5} = 2.236$. With reference (1, 40) the ratios are 1 and 4 for X and 0.5 and 10 for Y, and the geometric means are again 2 and 2.236. The ratio of Y's geometric mean to X's is always $\\sqrt{(1 \\times 10)/(2 \\times 4)} = 1.118$, because the reference times cancel. The arithmetic mean flips: 2.5 against 2.25 with the first reference, 2.5 against 5.25 with the second.",
+    "explain_wrong": {
+      "A": "The arithmetic mean ranks X first under reference (4, 10), but the question asks about the geometric mean. X's geometric mean is $\\sqrt{4 \\times 1} = 2$ and Y's is $\\sqrt{2 \\times 2.5} = 2.236$, so Y is first, and the geometric-mean ranking does not depend on the reference.",
+      "B": "X leads only on the arithmetic mean with reference (4, 10). The geometric means are 2 for X and $\\sqrt{5} = 2.236$ for Y under either reference, so Y is first.",
+      "D": "The geometric-mean ranking cannot change with the reference: the ratio of Y's geometric mean to X's is $\\sqrt{(1 \\times 10)/(2 \\times 4)} = 1.118$, in which no reference time appears. Under (1, 40) both geometric means are unchanged, 2 for X and 2.236 for Y. It is the arithmetic mean that moves with the reference."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "two-enhancements",
+    "type": "mcq",
+    "prompt": "Of a program's run time, 30% is floating point and 45% is memory access. One upgrade makes floating point 3 times faster; another makes memory access 1.5 times faster. What is the overall speedup with both upgrades?",
+    "choices": {
+      "A": "1.47",
+      "B": "1.54",
+      "C": "2.43",
+      "D": "4.00"
+    },
+    "answer": "B",
+    "explain_correct": "Take the old time as 100. Floating point drops from 30 to 10 and memory from 45 to 30, and the other 25 is unchanged. The new time is 25 + 10 + 30 = 65, so the speedup is 100/65 = 1.54.",
+    "explain_wrong": {
+      "A": "1.47 is the product of the two separate speedups, $(100/80) \\times (100/85) = 1.25 \\times 1.176 = 1.47$. Each of those was measured against the original 100, so they do not compound. The time saved adds instead: $20 + 15 = 35$, so the new time is 65 and the speedup is 1.54.",
+      "C": "2.43 is $1.25 + 1.18$. Adding speedups does not correspond to any time calculation. Work with time: $25 + 30/3 + 45/1.5 = 65$.",
+      "D": "4.00 is the limit if both floating point and memory took zero time, because the untouched 25% would remain (100/25 = 4). Finite speedups of 3 and 1.5 leave 10 and 30 units behind."
+    },
+    "figure": "figures/fig-amdahl-bars-q7.svg"
+  },
+  {
+    "id": "q7",
+    "after_section": "amdahl-multicore",
+    "type": "numeric",
+    "prompt": "Processor A has 4 cores, a 3 GHz clock and CPI 2. Processor B has 8 cores, a 2.5 GHz clock and CPI 2.5. Both run the same $1.5 \\times 10^9$-instruction program, whose parallel fraction P is a property of the program and so is the same on both machines. Under Amdahl's model, at what P do they finish in the same time? Give P as a decimal fraction.",
+    "answer": 0.8889,
+    "tolerance": 0.005,
+    "explain_correct": "On one core, A takes $1.5 \\times 10^9 \\times 2 / (3 \\times 10^9) = 1.0$ s and B takes $1.5 \\times 10^9 \\times 2.5 / (2.5 \\times 10^9) = 1.5$ s. Setting $1.0\\,(1 - P + P/4) = 1.5\\,(1 - P + P/8)$ gives $1 - 3P/4 = 1.5 - 21P/16$, so $9P/16 = 1/2$ and $P = 8/9 = 0.889$. Below this value A finishes first; above it B finishes first.",
+    "explain_wrong": "A common slip is to give only one machine the parallel fraction. If B runs the whole program on one core, $T_B$ is 1.5 s for every $P$, and $1.0\\,(1 - 3P/4) = 1.5$ gives $P = -2/3$, which cannot be a fraction of a program. Another slip is to compare the one-core times (1.0 s and 1.5 s) and ignore the core counts. $P$ belongs to the program, so the same $P$ must appear in both times. Write $T_A(P) = 1.0\\,(1 - P + P/4)$ and $T_B(P) = 1.5\\,(1 - P + P/8)$ and solve $T_A = T_B$.",
+    "figure": "figures/fig-breakeven-q8.svg"
+  },
+  {
+    "id": "q8",
+    "after_section": "design-budget",
+    "type": "tf",
+    "prompt": "A 4-core processor runs a program whose parallel fraction is $P = 0.2$. True or false: with enough extra cores, the program can be made 20% faster than it runs now.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. On 4 cores the program already runs $1/(0.8 + 0.2/4) = 1.1765$ times faster than on one core, so a further 20% needs $1.2 \\times 1.1765 = 1.412$ times the one-core speed. With $P = 0.2$ no number of cores gives more than $1/(1 - 0.2) = 1.25$ times the one-core speed. Read as a 20% cut in time, the target is $0.8 \\times 0.85 = 0.68$ of the one-core time, which is below the floor of $0.8$ that any number of cores leaves, so the answer is the same.",
+    "explain_wrong": "The 20% is measured against the current 4-core run. Solving $1/(0.8 + 0.2/N) = 1.2$ gives $N = 6$, but that equation measures the 20% against one core. The 4-core run is already 1.1765 times faster than one core, so the target is $1.2 \\times 1.1765 = 1.412$ times the one-core speed, which is above the limit $1/0.8 = 1.25$ that any number of cores can reach."
+  }
+]

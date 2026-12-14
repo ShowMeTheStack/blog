@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "bytes-and-words",
+    "type": "numeric",
+    "prompt": "A machine has 20-bit byte addresses and 4-byte words. How many words can it address?",
+    "answer": 262144,
+    "tolerance": 0,
+    "explain_correct": "There are 2^20 bytes, 1 MB, and each word takes 4 bytes, so there are 2^20 / 4 = 2^18 = 262,144 words. The last word starts at FFFFC (hex).",
+    "explain_wrong": "Count bytes first: 20 address bits give 2^20 bytes. Divide by the 4 bytes of a word to get 2^18 words."
+  },
+  {
+    "id": "q2",
+    "after_section": "network-order",
+    "type": "mcq",
+    "prompt": "The word 0000ABCD (hex) is stored at address 3000 on a little-endian machine. Which byte is at address 3001?",
+    "choices": ["AB", "CD", "00", "0A"],
+    "answer": "AB",
+    "explain_correct": "Little-endian puts the little end first: 3000 to 3003 hold CD, AB, 00, 00, so 3001 holds AB. A big-endian machine would hold 00 there.",
+    "explain_wrong": {
+      "CD": "CD is the least significant byte, and little-endian puts it at the lowest address, 3000. The question asks about 3001.",
+      "00": "00 is at 3001 on a big-endian machine (00, 00, AB, CD). Little-endian reverses the order: CD, AB, 00, 00.",
+      "0A": "Byte order moves whole bytes; it never splits or reverses the two hex digits inside a byte."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "network-order",
+    "type": "numeric",
+    "prompt": "A protocol sends a 32-bit length in network byte order, and a packet carries the bytes 00, 00, 05, DC (hex) in that order. An x86-64 program copies them into an unsigned 32-bit integer and prints it, forgetting ntohl. What does it print?",
+    "answer": 3691315200,
+    "tolerance": 0,
+    "explain_correct": "The sender meant 5DC hex = 1500. x86-64 is little-endian, so the byte at the lowest address, 00, is the least significant and DC, at the highest, is the most significant: the value is DC050000 hex = 220 × 2^24 + 5 × 2^16 = 3,691,315,200. With ntohl it prints 1500.",
+    "explain_wrong": "The bytes sit in memory in arrival order, but the machine's byte order decides what they mean. Read them from the highest address down: DC, 05, 00, 00, which is DC050000 hex. Answering 1500 assumes the machine is big-endian."
+  },
+  {
+    "id": "q4",
+    "after_section": "alignment",
+    "type": "mcq",
+    "prompt": "Is an item at address 1006 (hex) aligned?",
+    "choices": ["Aligned for 2-byte items only", "Aligned for 2, 4 and 8-byte items", "Aligned for 4-byte items but not 8-byte ones", "Not aligned for any size above 1"],
+    "answer": "Aligned for 2-byte items only",
+    "explain_correct": "1006 is even, so it is a multiple of 2. Divided by 4 it leaves remainder 2, so a 4-byte word there is misaligned, and so is an 8-byte item.",
+    "explain_wrong": {
+      "Aligned for 2, 4 and 8-byte items": "Even is not the same as aligned. 6 divided by 4 leaves 2, so 1006 is not a multiple of 4 or 8.",
+      "Aligned for 4-byte items but not 8-byte ones": "For a 4-byte word the address must end in 0, 4, 8 or C in hex. It ends in 6.",
+      "Not aligned for any size above 1": "1006 is even, so a 2-byte halfword there is aligned."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "loop",
+    "type": "numeric",
+    "prompt": "The summing loop in the textbook notation (3 setup instructions, 5 per pass, 1 Store) adds 50 numbers. How many instructions does it execute?",
+    "answer": 254,
+    "tolerance": 0,
+    "explain_correct": "5n + 4 with n = 50 gives 250 + 4 = 254. The loop body dominates: 250 of the 254 instructions are inside it.",
+    "explain_wrong": "Count the parts: 3 setup instructions, 5 instructions per pass for 50 passes, and 1 Store, so 3 + 5 × 50 + 1."
+  },
+  {
+    "id": "q6",
+    "after_section": "condition-codes",
+    "type": "mcq",
+    "prompt": "After a processor with condition codes computes a − b, which flag condition means that a > b as signed integers?",
+    "choices": ["Z = 0 and N = V", "N = 0", "Z = 0 and N = 0", "C = 1"],
+    "answer": "Z = 0 and N = V",
+    "explain_correct": "Without overflow the sign bit is right, so a > b means Z = 0 and N = 0 (with V = 0). With overflow the sign bit is inverted, so N = 1 with V = 1 also means a > b. Both cases are N = V, and Z = 0 excludes a = b. Checking every pair of 8-bit values confirms it.",
+    "explain_wrong": {
+      "N = 0": "N = 0 also holds when a = b (result 0), and when overflow flips the sign bit it gives the wrong answer.",
+      "Z = 0 and N = 0": "This fails when the subtraction overflows. In 8 bits, 100 − (−50) = 150 reads as −106, so N = 1 although 100 > −50; V = 1 there, which is why the test is N = V.",
+      "C = 1": "The carry flag describes unsigned arithmetic, and its meaning after a subtraction even differs between ISAs. Signed comparisons use N, V and Z."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "address-formats",
+    "type": "tf",
+    "prompt": "An ISA whose instructions name fewer memory addresses always makes fewer data memory accesses for the same expression.",
+    "answer": false,
+    "explain_correct": "False. For Y = (A + B) × (C − D) the three-address machine makes 9 accesses and the two-address machine 13, because each two-address operation reads its destination and writes it back. What reduces traffic is keeping intermediate results in registers, as the load-store machine does with 5.",
+    "explain_wrong": "Compare the table: three-address 9 accesses, two-address 13. Fewer addresses mean shorter instructions, but the two-address machine reads and rewrites its destination at every step."
+  },
+  {
+    "id": "q8",
+    "after_section": "risc-vs-cisc",
+    "type": "mcq",
+    "prompt": "Which statement about RISC processors is accurate?",
+    "choices": ["A pipelined RISC aims for an average CPI near 1, although loads, multiplies and divides take longer", "Every RISC instruction completes in exactly one clock cycle", "RISC programs are smaller than CISC programs because each instruction is simpler", "A RISC ISA cannot run an operating system because it has no system instructions"],
+    "answer": "A pipelined RISC aims for an average CPI near 1, although loads, multiplies and divides take longer",
+    "explain_correct": "Simple, uniform instructions let the hardware overlap them in a pipeline, so the average cycles per instruction can approach 1 even though individual instructions differ in latency.",
+    "explain_wrong": {
+      "Every RISC instruction completes in exactly one clock cycle": "Loads, multiplies and divides take several cycles. The one-cycle idea describes what the pipeline aims for on average; individual instructions can take longer.",
+      "RISC programs are smaller than CISC programs because each instruction is simpler": "The opposite: RISC needs more instructions, each 4 bytes, so its code is usually larger. A read-modify-write that x86 does in 2 bytes takes 12 bytes as load, add and store.",
+      "A RISC ISA cannot run an operating system because it has no system instructions": "RISC ISAs have system instructions such as ecall in RISC-V and syscall in MIPS, plus privilege modes; Linux runs on all of them."
+    }
+  }
+]

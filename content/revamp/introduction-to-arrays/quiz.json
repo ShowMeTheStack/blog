@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "zero-based",
+    "type": "numeric",
+    "prompt": "`double d[10]` starts at address 2000, and a `double` takes 8 bytes. What is the address of `d[7]`?",
+    "answer": 2056,
+    "tolerance": 0,
+    "explain_correct": "Correct. Element 7 is 7 elements past the start, so its address is 2000 + 7 × 8 = 2056.",
+    "explain_wrong": "The index counts how many elements to skip from the start. Element 7 starts 7 × 8 = 56 bytes after 2000, at 2056. Using 8 instead of 7 (2064) treats indices as starting at 1; using 4-byte steps (2028) uses the size of an int instead of a double."
+  },
+  {
+    "id": "q2",
+    "after_section": "designated",
+    "type": "numeric",
+    "prompt": "How many elements does the array declared by `int a[] = {[3] = 1, 2, [1] = 7};` have?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Correct. `[3] = 1` sets element 3, the undesignated 2 goes to the next position, element 4, and `[1] = 7` sets element 1. The largest index set is 4, so the array has 5 elements: 0, 7, 0, 1, 2.",
+    "explain_wrong": "The size depends on positions, and the number of values is irrelevant. A value without a designator continues after the previous one, so the 2 lands at index 4. With empty brackets the array gets one more element than the largest index set: 4 + 1 = 5. The answer 3 counts the values, and 4 forgets that the 2 moves past index 3."
+  },
+  {
+    "id": "q3",
+    "after_section": "sizeof-count",
+    "type": "mcq",
+    "prompt": "`int a[3] = {10, 20, 30};` and `size_t n = 3;`. What does `for (size_t i = n - 1; i >= 0; i--) printf(\"%d \", a[i]);` do?",
+    "choices": {
+      "A": "It prints 30 20 10 and stops.",
+      "B": "It prints nothing, because the condition is false at the start.",
+      "C": "It prints 30 20 10, then `i` wraps from 0 to the largest size_t value and the loop keeps reading far outside the array.",
+      "D": "It does not compile, because a size_t cannot be compared with 0."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. A size_t is never negative, so `i >= 0` is always true. Decrementing 0 wraps to SIZE_MAX, and `a[SIZE_MAX]` is far out of bounds, which is undefined behaviour. gcc's -Wextra warns that the comparison is always true. A correct downward loop is `for (size_t i = n; i-- > 0; )`.",
+    "explain_wrong": {
+      "A": "That is what the loop would do with a signed index. With an unsigned index, `i >= 0` never becomes false: after 0, `i--` wraps to the largest size_t value.",
+      "B": "At the start `i` is 2, and `2 >= 0` is true, so the body runs. The problem appears after `i` reaches 0.",
+      "D": "The comparison compiles. gcc only warns that it is always true, which is exactly the bug."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "out-of-bounds",
+    "type": "tf",
+    "prompt": "True or false: if a program reads `a[5]` from `int a[5]` and still prints the expected result, the read was harmless and the program is correct.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Reading outside the array is undefined behaviour whatever the output looks like. The value happened to be harmless on this run; another compiler, optimisation level or input can give a different result or a crash. AddressSanitizer reports the read as a stack-buffer-overflow.",
+    "explain_wrong": "A correct-looking output proves nothing about undefined behaviour. In oob.c the extra element happened to hold 0, so the sum looked right, but gcc at -O2 warned that the iteration invokes undefined behavior and AddressSanitizer stopped the program at the read."
+  },
+  {
+    "id": "q5",
+    "after_section": "copying",
+    "type": "numeric",
+    "prompt": "On a machine with 4-byte ints, `int a[4]; memset(a, 1, sizeof a);`. What value does `a[0]` hold?",
+    "answer": 16843009,
+    "tolerance": 0,
+    "explain_correct": "Correct. memset sets every byte to 1, so each int holds 0x01010101 = 2^24 + 2^16 + 2^8 + 1 = 16843009.",
+    "explain_wrong": "memset works on bytes and never sees the ints. Every one of the four bytes in each int becomes 1, which is the hexadecimal value 0x01010101, or 16843009. To set ints to 1, use a loop."
+  },
+  {
+    "id": "q6",
+    "after_section": "passing",
+    "type": "mcq",
+    "prompt": "On a 64-bit machine with 4-byte ints, `void f(int a[10]) { printf(\"%zu\", sizeof a / sizeof a[0]); }` is called as `int v[3] = {1, 2, 3}; f(v);`. What does it print?",
+    "choices": {
+      "A": "10",
+      "B": "3",
+      "C": "2",
+      "D": "1"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The parameter is adjusted to an address of an int, whatever size is written in the brackets, so `sizeof a` is 8, the size of an address, and 8 / 4 = 2. The 10 does not change the parameter's type, and the caller's 3 is not visible.",
+    "explain_wrong": {
+      "A": "The 10 in `int a[10]` does not change the parameter's type. The parameter holds the address of the caller's first element, so `sizeof a` is the size of an address, 8 bytes.",
+      "B": "The function never learns the caller's length unless it is passed separately. `sizeof a` measures the parameter, an 8-byte address, so the result is 8 / 4 = 2.",
+      "D": "`sizeof a` is not 4 here. On a 64-bit machine an address takes 8 bytes, so the division gives 8 / 4 = 2."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "row-major",
+    "type": "numeric",
+    "prompt": "`int m[3][4]` starts at address 1000, with 4-byte ints and row-major storage. What is the address of `m[2][1]`?",
+    "answer": 1036,
+    "tolerance": 0,
+    "explain_correct": "Correct. Rows 0 and 1 come first, 2 × 4 = 8 elements, then 1 more element of row 2: 1000 + (2 × 4 + 1) × 4 = 1036.",
+    "explain_wrong": "Use addr = B + (i × C + j) × s with C = 4 columns. For m[2][1] that is 1000 + (8 + 1) × 4 = 1036. Multiplying the row index by the number of rows (3) instead of the number of columns gives the wrong 1000 + (6 + 1) × 4 = 1028."
+  },
+  {
+    "id": "q8",
+    "after_section": "vla",
+    "type": "mcq",
+    "prompt": "`n` is an int variable holding 4. Which of these compiles with `gcc -std=c17`?",
+    "choices": {
+      "A": "`int a[n] = {0};` inside a function",
+      "B": "`static int a[n];` inside a function",
+      "C": "`int a[n]; a[0] = 1;` inside a function",
+      "D": "`int a[n];` at file scope"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. A variable-length array may be declared in a block and then assigned element by element. It cannot have an initialiser list (only C23's empty `{}`), static storage or file scope.",
+    "explain_wrong": {
+      "A": "A VLA cannot be initialised with a list of values, because the compiler cannot match the list to a size that is unknown until run time. gcc reports that a variable-sized object may not be initialized. C23 allows only the empty initialiser `{}`.",
+      "B": "A static array must have a size known at compile time. gcc reports that the storage size of 'a' isn't constant.",
+      "D": "Arrays at file scope have static storage, so their size must be a constant expression. VLAs exist only in blocks and parameter lists."
+    }
+  }
+]

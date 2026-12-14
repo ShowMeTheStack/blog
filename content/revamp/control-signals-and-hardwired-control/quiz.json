@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "enables-selects",
+  "type": "mcq",
+  "prompt": "In the five-step processor, which of these registers has no enable signal and loads at every clock edge?",
+  "choices": [
+   "RZ",
+   "PC",
+   "IR",
+   "the register file"
+  ],
+  "answer": "RZ",
+  "explain_correct": "RA, RB, RZ, RM, RY and PC-Temp are interstage registers: their data must move to the next stage in every cycle, so they load at every edge. That is also why RZ holds the sum of an add at the end of step 3: the operands reached RA and RB one edge earlier.",
+  "explain_wrong": {
+   "PC": "PC must change only at the end of a fetch or in T3 of a taken branch or jump, so it has PC_enable.",
+   "IR": "IR must keep the instruction for all five steps. Without IR_enable, the data word read by a load in step 4 would replace the instruction.",
+   "the register file": "The register file is written only in T5 of instructions that have a destination, under RF_write."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "fetch-signals",
+  "type": "numeric",
+  "prompt": "Hamacher's processor has 15 control lines besides ALU_op (RF_write, C_select, B_select, Y_select, Extend, IR_enable, MA_select, MEM_read, MEM_write, INC_select, PC_select, PC_enable). If its ALU performed 32 operations, how many control lines would run from the control unit to the datapath, memory interface and address generator?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "ALU_op needs k bits with 2^k = 32, so k = 5, and 15 + 5 = 20. MFC is not counted because it runs into the control unit, and register addresses come straight from IR.",
+  "explain_wrong": "Count ALU_op as k bits, where 2^k is the number of operations: 32 operations need 5 bits. If you answered 19, you kept the 4 bits of the 16-operation ALU. If you answered 47, you counted one line per operation instead of an encoded field. If you answered 21, you also counted MFC, which is an input to the control unit."
+ },
+ {
+  "id": "q3",
+  "after_section": "per-instruction",
+  "type": "tf",
+  "prompt": "Every instruction sets RF_write = 1 in T5, because T5 is the step in which results are written.",
+  "answer": false,
+  "explain_correct": "Only instructions with a destination register write in T5: arithmetic, loads, jal and jalr. A store writes memory in T4, and a branch changes only PC in T3; both have RF_write = 0 in every step. A store that kept RF_write = 1 would overwrite the register named by its offset bits 11-7.",
+  "explain_wrong": "T5 is the write step only for instructions that have a result to put in a register. A store's result goes to memory in T4 and a branch's to PC in T3, so their T5 is empty and RF_write must stay 0. Copying the load's table into the store's is the classic slip."
+ },
+ {
+  "id": "q4",
+  "after_section": "expressions",
+  "type": "mcq",
+  "prompt": "Which of these signals can be held at one value for all five steps of an instruction, so that its expression needs no step line?",
+  "choices": [
+   "B_select",
+   "MA_select",
+   "MEM_read",
+   "PC_enable"
+  ],
+  "answer": "B_select",
+  "explain_correct": "MuxB's choice matters only in T3, when the ALU uses it, so B_select can depend on the instruction alone: B_select = ALUI + Load + Store, the textbook's B_select = Immediate.",
+  "explain_wrong": {
+   "MA_select": "A load or store needs MA_select = 1 in T1 (address from PC) and 0 in T4 (address from RZ), so it must change with the step: MA_select = T1.",
+   "MEM_read": "A load reads memory twice, in T1 and in T4, and must not read in the other steps: MEM_read = T1 + T4 · Load.",
+   "PC_enable": "PC must load only at the end of the fetch and in T3 of a taken branch or jump: PC_enable = T1 · MFC + T3 · BR."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "pc-enable",
+  "type": "mcq",
+  "prompt": "A designer writes PC_enable = T1 · MFC + T3 · Branch, leaving out the condition signals. What happens when beq x6, x7, found runs with 9 in x6 and 8 in x7?",
+  "choices": [
+   "The branch is taken anyway: PC loads the target in T3",
+   "The branch is correctly not taken",
+   "PC is not incremented in T1",
+   "The processor waits forever in T3"
+  ],
+  "answer": "The branch is taken anyway: PC loads the target in T3",
+  "explain_correct": "In T3 of every branch, INC_select = 1 and PC_select = 1, so the adder output is the target whether or not the condition holds. Only PC_enable can stop it, and without the condition it is 1 for every branch. The correct term is T3 · BR with BR = Branch · cond + JAL + JALR.",
+  "explain_wrong": {
+   "The branch is correctly not taken": "With 9 and 8 the condition is false, but the faulty PC_enable no longer looks at it. INC_select and PC_select already route the target to PC, so PC loads it.",
+   "PC is not incremented in T1": "The T1 · MFC term is unchanged, so the fetch still adds 4 to PC. The fault is in the T3 term.",
+   "The processor waits forever in T3": "Waiting is controlled by WMFC and Counter_enable, and T3 has no memory access. The step ends normally; the problem is what PC loads."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "memory-delay",
+  "type": "numeric",
+  "prompt": "sw x9, 4(x8) is fetched with a miss that delivers the word in the 3rd cycle of T1, and its write completes in the 2nd cycle of T4. Every other step takes one cycle. How many clock cycles does the store take?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "T1 lasts 3 cycles, T2 and T3 one each, T4 lasts 2 cycles and T5 one: 3 + 1 + 1 + 2 + 1 = 8. A step with WMFC = 1 lasts exactly until the cycle in which MFC arrives, because Counter_enable = NOT WMFC + MFC.",
+  "explain_wrong": "Add the length of each step: a waiting step lasts until the cycle in which MFC comes, including that cycle. If you answered 5, you ignored the waits. If you answered 10, you added the 3 and 2 cycles of the slow steps on top of five one-cycle steps, counting those steps twice."
+ },
+ {
+  "id": "q7",
+  "after_section": "memory-delay",
+  "type": "mcq",
+  "prompt": "A load sits at 0x400 and its fetch takes three cycles, with MFC in the third. The designer wrote PC_enable = T1 instead of T1 · MFC. What does PC hold when T1 ends?",
+  "choices": [
+   "0x40C",
+   "0x404",
+   "0x408",
+   "0x400"
+  ],
+  "answer": "0x40C",
+  "explain_correct": "With PC_enable = T1, PC loads PC + 4 at the end of each of the three cycles of T1: 0x404, 0x408, 0x40C. Two instructions are skipped, and since MA_select = 1 in T1 the address sent to memory also changes during the read. With T1 · MFC, PC loads once and holds 0x404.",
+  "explain_wrong": {
+   "0x404": "That is the correct design, PC_enable = T1 · MFC, which loads once, in the cycle in which MFC arrives. With PC_enable = T1, PC loads in every cycle of T1.",
+   "0x408": "T1 lasts three cycles here, and PC loads at the end of each of them: three increments of 4.",
+   "0x400": "PC_enable = T1 is 1 throughout T1, so PC certainly changes; the question is how many times."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "saving-a-step",
+  "type": "numeric",
+  "prompt": "A processor runs the five-step sequence at 1 GHz. Arithmetic instructions are 40% of the executed instructions, and a change to MuxY lets them finish in four steps; all other instructions still take five. By what percentage does the instruction rate rise? Give the answer to one decimal place.",
+  "answer": 8.7,
+  "tolerance": 0.05,
+  "explain_correct": "The average is 0.4 × 4 + 0.6 × 5 = 4.6 cycles, so the rate goes from 200 million to about 217.4 million instructions per second, and 5 / 4.6 ≈ 1.087, an 8.7% rise.",
+  "explain_wrong": "Average the cycles over the mix first: 0.4 × 4 + 0.6 × 5 = 4.6, then compare 5 / 4.6 ≈ 1.087. If you answered 25, you applied the 5-to-4 saving to every instruction. If you answered 8 or 8.0, you computed the drop in cycles (0.4 / 5) instead of the rise in rate. If you answered 10, you multiplied 25% by 40%."
+ }
+]

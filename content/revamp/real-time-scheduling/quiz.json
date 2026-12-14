@@ -1,0 +1,99 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dispatch-latency",
+  "type": "numeric",
+  "prompt": "An interrupt latency of 3 µs, a conflict phase of 10 µs and a dispatch phase of 2 µs. What is the dispatch latency, in µs?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "The dispatch latency is the conflict phase plus the dispatch phase, 10 + 2 = 12 µs. The interrupt latency comes before the ISR and belongs to interrupt processing.",
+  "explain_wrong": "Dispatch latency is the time to stop one process and start another: the conflict phase (preempting the kernel, getting resources released) plus the dispatch phase. If you answered 15, you added the interrupt latency, which is a separate part of the event latency."
+ },
+ {
+  "id": "q2",
+  "after_section": "utilization-bound",
+  "type": "numeric",
+  "prompt": "What is the rate-monotonic utilization bound for 4 tasks, in percent, to one decimal place?",
+  "answer": 75.7,
+  "tolerance": 0.05,
+  "explain_correct": "N(2^(1/N) − 1) with N = 4: 2^(1/4) = 1.1892, so 4 × 0.1892 = 0.757, or 75.7 percent. Four tasks with a total utilization up to 75.7 percent always meet their deadlines under RM.",
+  "explain_wrong": "Use N(2^(1/N) − 1) with N = 4. The fourth root of 2 is about 1.1892, and 4 × 0.1892 ≈ 0.757. The values fall with N: 100 for one task, 82.8 for two, about 78.0 for three, 75.7 for four, towards ln 2 ≈ 69.3."
+ },
+ {
+  "id": "q3",
+  "after_section": "response-time",
+  "type": "numeric",
+  "prompt": "Under rate-monotonic scheduling, T1 has period 10 and processing time 4, and T2 has period 15 and processing time 6. Both are released at 0. At what time does T2's first job finish?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "T1 has the shorter period, so it runs from 0 to 4. T2 then runs from 4 to 10 and finishes at 10, before its deadline 15. The exact test agrees: R = 6 + 4 = 10, and ⌈10/10⌉ = 1 job of T1, so R stays 10.",
+  "explain_wrong": "T1 has the higher priority because its period is shorter, so it runs first, from 0 to 4. T2 starts at 4 and needs 6 units, finishing at 10, which is also when T1's second job is released. If you answered 6, you ran T2 first; if 14, you let T1's second job preempt T2 at 10, but T2 is already finished then."
+ },
+ {
+  "id": "q4",
+  "after_section": "constrained-deadlines",
+  "type": "tf",
+  "prompt": "T1 has period 5 and processing time 2; T2 has period 10 and processing time 5. The utilization is 0.9, above the two-task bound 0.828, so rate-monotonic scheduling must miss a deadline.",
+  "answer": false,
+  "explain_correct": "The bound is a sufficient condition only. The chart shows RM meeting everything: T1 0 to 2, T2 2 to 5, T1 5 to 7, T2 7 to 9, finished before 10. The periods are harmonic (5 divides 10), and with harmonic periods RM reaches 100 percent. EDF schedules the set too, since 0.9 ≤ 1.",
+  "explain_wrong": "Above the bound the bound says nothing; it guarantees success only below it. Drawing the chart from the critical instant settles it: T2 finishes at 9, before its deadline 10, and T1 meets both deadlines. Harmonic periods let RM use the whole CPU."
+ },
+ {
+  "id": "q5",
+  "after_section": "proportional-share",
+  "type": "numeric",
+  "prompt": "A proportional-share scheduler has T = 100 shares, and a process holds 4 of them. How many milliseconds of CPU time does it get in every second?",
+  "answer": 40,
+  "tolerance": 0,
+  "explain_correct": "4/100 of 1000 ms is 40 ms, and admission control guarantees it: no later process can take part of it away.",
+  "explain_wrong": "A process with N of T shares gets N/T of the CPU. Here 4/100 × 1000 ms = 40 ms. If you answered 4, you took the share count as milliseconds; if 400, you used 4/10."
+ },
+ {
+  "id": "q6",
+  "after_section": "sched-deadline",
+  "type": "mcq",
+  "prompt": "Two SCHED_FIFO threads, A and B, both have priority 10. A is running, and B wakes up after blocking on I/O. What happens?",
+  "choices": [
+   "A keeps running; B goes to the tail of the priority-10 list and waits until A blocks, yields or is preempted",
+   "B preempts A, because the thread that just woke up goes to the head of the list",
+   "A and B alternate every 100 ms",
+   "A is moved to the tail of the list, and B runs"
+  ],
+  "answer": "A keeps running; B goes to the tail of the priority-10 list and waits until A blocks, yields or is preempted",
+  "explain_correct": "SCHED_FIFO has no time slice, and only a thread of higher priority preempts. A woken thread joins the tail of its priority's list, so B waits behind A.",
+  "explain_wrong": {
+   "B preempts A, because the thread that just woke up goes to the head of the list": "A woken thread goes to the tail of its list. Only a higher priority preempts; equal priority waits.",
+   "A and B alternate every 100 ms": "That is SCHED_RR with its default 100 ms quantum. SCHED_FIFO has no quantum.",
+   "A is moved to the tail of the list, and B runs": "A thread moves to the tail only when it blocks or yields (or, under SCHED_RR, when its quantum expires). A running SCHED_FIFO thread keeps the CPU."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "priority-inversion",
+  "type": "numeric",
+  "prompt": "In the priority-inversion problem (interrupt latency 3, ISR 8, kernel preemption 6, L holds the lock 25 more, dispatch 4, H needs 50, all in µs), suppose M has 200 µs of work instead of 70, and there is no priority inheritance. How long after the event does H finish, in µs?",
+  "answer": 296,
+  "tolerance": 0,
+  "explain_correct": "3 + 8 + 6 + 200 + 25 + 4 + 50 = 296 µs. Without inheritance H's wait grows one for one with M's work, which is why inversion is unbounded. With inheritance the answer would still be 96 µs whatever M does.",
+  "explain_wrong": "Without inheritance M preempts L, so all of M's 200 µs come before L can finish its 25 µs and release the lock: 3 + 8 + 6 + 200 + 25 + 4 + 50 = 296. If you answered 96, you applied inheritance; if 271, you left out L's remaining 25 µs."
+ },
+ {
+  "id": "q8",
+  "after_section": "practice-measured",
+  "type": "mcq",
+  "prompt": "Which statement about rate-monotonic (RM) and earliest-deadline-first (EDF) scheduling on one CPU is true?",
+  "choices": [
+   "Under overload, RM's misses fall on the lowest-priority tasks, while EDF can make any task late",
+   "EDF meets every deadline whenever U ≤ 1, even when deadlines are shorter than periods",
+   "A task set above the RM bound misses at least one deadline under RM",
+   "Giving the highest fixed priority to the task with the shortest processing time is optimal among fixed priorities"
+  ],
+  "answer": "Under overload, RM's misses fall on the lowest-priority tasks, while EDF can make any task late",
+  "explain_correct": "With U = 1.1 (T1: 5 and 3, T2: 8 and 4), RM made T2 miss at 8, 16 and 24 and T1 never, while EDF delayed the first miss to 16 and then made T1 miss at 25. That predictability is one reason fixed priorities remain common.",
+  "explain_wrong": {
+   "EDF meets every deadline whenever U ≤ 1, even when deadlines are shorter than periods": "The bound of 1 assumes d = p. With T1 (12, 3, deadline 4) and T2 (12, 4, deadline 6), U is 0.58, yet 7 units are due by 6 and T2 misses; the processor-demand test catches this.",
+   "A task set above the RM bound misses at least one deadline under RM": "The bound is a sufficient condition only. T1 (25, 10) and T2 (50, 22) use 84 percent, above 82.8, and RM meets every deadline; the drone set at 80 percent is above its 73.5 percent bound and passes the exact test.",
+   "Giving the highest fixed priority to the task with the shortest processing time is optimal among fixed priorities": "RM, priority by period, is the optimal fixed-priority order. Ordering by processing time made T2 miss at 10 in the six-orders problem, where only the RM order worked."
+  }
+ }
+]

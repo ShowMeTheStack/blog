@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "message-passing",
+    "type": "mcq",
+    "prompt": "In a message-passing multicomputer, N0 needs the partial sum that N2 computed. How does the value reach N0?",
+    "choices": {
+      "A": "N0 loads it from N2's memory with an ordinary load instruction.",
+      "B": "N2's program sends a message, and N0's program receives it and copies the value into N0's memory.",
+      "C": "Cache coherence copies the value into N0's cache when N2 writes it.",
+      "D": "Both nodes read the same global variable in a shared memory."
+    },
+    "answer": "B",
+    "explain_correct": "Each node is a complete computer with a private memory that no other node can access. Data moves only when the source program sends a message and the destination program receives it into its own memory.",
+    "explain_wrong": {
+      "A": "No node can access another node's memory with loads and stores. That is what separates a multicomputer from a shared-memory multiprocessor.",
+      "C": "Coherence keeps caches consistent over one shared address space. The nodes of a multicomputer have separate memories, so there is nothing for coherence to keep consistent between them.",
+      "D": "Shared global variables belong to the shared-memory model. In a multicomputer each node has its own memory, and only messages carry data between nodes."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "dot-product",
+    "type": "tf",
+    "prompt": "True or false: splitting a floating-point dot product into partial sums and adding them at the end always gives exactly the same bits as the serial loop.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Each floating-point addition rounds its result, so changing the grouping changes the roundings. In double precision (0.1 + 0.2) + 0.3 gives 0.6000000000000001 but 0.1 + (0.2 + 0.3) gives 0.6. For integers the grouping never matters.",
+    "explain_wrong": "Integer addition is associative, so for integers the partial sums give the same total. Floating-point addition rounds after every step, and (0.1 + 0.2) + 0.3 already differs from 0.1 + (0.2 + 0.3) in the last bit. A parallel sum may therefore differ from the serial one in its last bits."
+  },
+  {
+    "id": "q3",
+    "after_section": "threads-and-slices",
+    "type": "numeric",
+    "prompt": "With N = 96 elements and P = 8 threads, start = (N/P) × my_id. At which element does thread 5 start?",
+    "answer": 60,
+    "tolerance": 0,
+    "explain_correct": "N/P = 96/8 = 12, so thread 5 starts at 12 × 5 = 60 and ends at 12 × 6 − 1 = 71.",
+    "explain_wrong": "Compute N/P first: 96/8 = 12 elements per thread. Thread ids start at 0, so thread 5 has threads 0 to 4 before it, which cover elements 0 to 59. It starts at 12 × 5 = 60."
+  },
+  {
+    "id": "q4",
+    "after_section": "barrier",
+    "type": "mcq",
+    "prompt": "Four threads use the counter barrier, but the increment is written as a plain count = count + 1 with no atomic operation. Two threads arrive at the same moment. What can go wrong?",
+    "choices": {
+      "A": "Nothing, because each thread adds exactly 1.",
+      "B": "Both load the same value and store the same result, so one arrival is lost, the counter never reaches 4, and all threads spin forever.",
+      "C": "The counter goes past 4, so the threads leave the barrier too early.",
+      "D": "The two threads leave the barrier before the others arrive."
+    },
+    "answer": "B",
+    "explain_correct": "An increment is a load, an add and a store. If both threads load 2 and both store 3, the counter ends one short. It can then never reach P, so the barrier never opens. An atomic fetch-and-add makes the three steps one indivisible operation.",
+    "explain_wrong": {
+      "A": "Each thread does add 1 to the value it loaded, but if both loaded the same value, both store the same result and one increment disappears.",
+      "C": "A lost update makes the counter too small, never too large. Every store writes a value one above some value that was really in the counter.",
+      "D": "The threads leave only when the counter reaches P. A lost update keeps it below P, so the danger is that nobody leaves."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "pthreads",
+    "type": "mcq",
+    "prompt": "In the Pthreads dot product, the loop creates threads only for k = 1 to P − 1, and then the main thread calls ParallelFunction((void *)0) itself. Why?",
+    "choices": {
+      "A": "So that P threads in all do the work while only P − 1 are created; the main thread is thread 0.",
+      "B": "Because pthread_create cannot create a thread with number 0.",
+      "C": "So that the main thread can skip the barrier.",
+      "D": "Because the main thread must run before the others start."
+    },
+    "answer": "A",
+    "explain_correct": "The main thread already exists. Creating P − 1 more and letting main run ParallelFunction with id 0 puts P threads to work, and main is also the thread that adds the partial sums after the barrier.",
+    "explain_wrong": {
+      "B": "pthread_create does not know about the program's thread numbers. The number is just the argument the program passes, and 0 is as valid as any other.",
+      "C": "The main thread calls the barrier inside ParallelFunction like every other thread, and the barrier was initialized for P threads, so it would never open without main.",
+      "D": "The created threads may start before, during or after main's call. Nothing in the program orders them except the barrier."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "modeling",
+    "type": "numeric",
+    "prompt": "A program has f_unenh = 0.2 and runs on p = 4 processors with the parallel part divided evenly. What speedup does the model give?",
+    "answer": 2.5,
+    "tolerance": 0.01,
+    "explain_correct": "0.8/4 = 0.2, so the speedup is 1/(0.2 + 0.2) = 1/0.4 = 2.5. The upper bound for this program is 1/0.2 = 5.",
+    "explain_wrong": "Divide only the parallel fraction by p: f_enh/p = 0.8/4 = 0.2. Add the serial fraction, 0.2 + 0.2 = 0.4, and take the reciprocal: 1/0.4 = 2.5."
+  },
+  {
+    "id": "q7",
+    "after_section": "p-and-e",
+    "type": "mcq",
+    "prompt": "With the dot product split evenly between one P core and one E core, the speedup is only 1.04, while two P cores give 1.82. What is the main reason?",
+    "choices": {
+      "A": "The E core is about 1.9 times slower on this loop, and the barrier waits for it while the P core idles.",
+      "B": "The two threads falsely share the partial_sums array.",
+      "C": "Creating the second thread takes most of the time.",
+      "D": "The serial part runs on the E core."
+    },
+    "answer": "A",
+    "explain_correct": "The P core finished its half in 0.478 s and the E core needed 0.917 s, so the P core waited 0.439 s at the barrier. Splitting the work by speed, about 66% to the P core, would give a computed speedup of 1.45.",
+    "explain_wrong": {
+      "B": "Each thread writes its slot of partial_sums only once, after its loop, so there is no repeated ping-pong of the block. The busy times show the cause: 0.478 s on the P core against 0.917 s on the E core.",
+      "C": "Thread creation and the barrier cost about 0.002 s in the P-core runs, far too little to explain a loss of 0.4 s.",
+      "D": "The main thread, which runs the serial part, is pinned to CPU 0, a P core. The serial time is 0.107 s in every run."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "model-limits",
+    "type": "numeric",
+    "prompt": "A program takes 60 s on one processor and 20 s on four, and Amdahl's model holds. What is the largest speedup any number of processors can give?",
+    "answer": 9,
+    "tolerance": 0.05,
+    "explain_correct": "20/60 = 1/3 = u + (1 − u)/4. Multiplying by 4 gives 4/3 = 3u + 1, so u = f_unenh = 1/9 and the bound is 1/u = 9.",
+    "explain_wrong": "Solve the model for f_unenh first rather than reading it off the speedup. 20/60 = 1/3 must equal u + (1 − u)/4, which gives u = 1/9. The bound is 1/u = 9."
+  }
+]

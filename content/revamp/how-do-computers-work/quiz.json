@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "machine-code",
+    "type": "numeric",
+    "prompt": "On the machine of Figure 1, a program runs Load, Load, Add and Store once each. Each Load reads one word of data, the Store writes one, and Add uses only registers. How many memory accesses does the program make in total?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Correct. Every instruction is fetched from memory first, which gives 4 fetches. The two Loads read 2 data words and the Store writes 1, so there are 3 data accesses and 4 + 3 = 7 accesses in all.",
+    "explain_wrong": "Count the fetches as well as the data accesses. The 4 instructions are each read from memory before they run (4 fetches), and the data accesses are 2 reads by the Loads and 1 write by the Store, so the total is 4 + 3 = 7. Counting only the Loads and the Store gives 3, the usual mistake."
+  },
+  {
+    "id": "q2",
+    "after_section": "machine-code",
+    "type": "mcq",
+    "prompt": "On the same machine, with 4-byte instructions, the processor has just fetched the instruction at address 2A0C hex. The instruction is not a jump. What does PC hold now?",
+    "choices": {
+      "A": "2A10 hex",
+      "B": "2A0D hex",
+      "C": "2A16 hex",
+      "D": "2A0C hex, until the instruction has finished executing"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. The fetch step adds the instruction length, 4, to PC. In hex, C + 4 is 16 decimal, which is 10 hex, so the last digit becomes 0 and the carry turns 2A0 into 2A1: 2A0C + 4 = 2A10.",
+    "explain_wrong": {
+      "B": "PC grows by the length of the instruction, 4 bytes, because addresses count bytes. Adding 1 would point into the middle of the instruction just fetched.",
+      "C": "This adds 4 to C as if the digits were decimal (12 + 4 = 16) and writes 16 without converting. In hex, C + 4 = 10, so the sum is 2A10.",
+      "D": "PC is updated during the fetch step, before the instruction executes. That is why a jump's displacement is measured from the address of the next instruction."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "three-routes",
+    "type": "mcq",
+    "prompt": "In an interview you are asked: \"Is Java compiled or interpreted?\" Which answer is the most precise for the usual JVM?",
+    "choices": {
+      "A": "Interpreted: the JVM reads each line of the .java file and runs it.",
+      "B": "Compiled: javac produces machine code for the processor, like gcc.",
+      "C": "Both: javac compiles source to portable bytecode ahead of time; the JVM interprets that bytecode and JIT-compiles the frequently run parts to machine code while the program runs.",
+      "D": "Neither: Java runs on a virtual machine, so no translation to machine code ever happens."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Being compiled or interpreted describes an implementation. The usual Java implementation compiles twice: javac produces bytecode before the program runs, and the JVM's JIT compiler produces machine code for hot methods while it runs, interpreting the rest.",
+    "explain_wrong": {
+      "A": "The JVM never sees the .java file. javac has already compiled it to bytecode in a .class file, and the JVM interprets that bytecode. Source lines play no part once javac has finished.",
+      "B": "javac produces bytecode for the JVM, which is the same on every processor. Machine code appears only later, when the JVM's JIT compiler translates hot methods.",
+      "D": "The JIT compiler does translate hot methods to machine code, and the processor runs that code directly; the JVM's interpreter is itself machine code too."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "assembler",
+    "type": "numeric",
+    "prompt": "A two-byte x86-64 short jump (opcode eb followed by a one-byte displacement) starts at offset 0x20 and jumps back to a label at offset 0x08: which signed displacement, in decimal, does the assembler store?",
+    "answer": -26,
+    "tolerance": 0,
+    "explain_correct": "Correct. The displacement is measured from the next instruction, which starts at 0x20 + 2 = 0x22 = 34. The label is at 8, so the displacement is 8 - 34 = -26, stored as the byte 256 - 26 = 230 = e6.",
+    "explain_wrong": "Measure from the address of the next instruction, because PC has already moved past the jump when it executes: 0x20 + 2 = 0x22 = 34, and 8 - 34 = -26. Measuring from the start of the jump gives 8 - 32 = -24, one of the common slips; forgetting that 0x20 is 32 decimal is the other."
+  },
+  {
+    "id": "q5",
+    "after_section": "interpreter",
+    "type": "mcq",
+    "prompt": "A file has three lines: `print(\"start\")`, then `x = 1 / 0`, then `y = (` with the bracket never closed. What happens when you run it with CPython?",
+    "choices": {
+      "A": "It prints start, then stops with ZeroDivisionError on line 2.",
+      "B": "It prints start, then stops with SyntaxError on line 3.",
+      "C": "It prints nothing and stops with a SyntaxError about line 3.",
+      "D": "It prints start and then stops with both errors listed."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. CPython compiles the whole file to bytecode before running any of it. The unclosed bracket stops compilation, so line 1 never runs and the division by zero is never reached.",
+    "explain_wrong": {
+      "A": "The division by zero would fail only when line 2 runs, but no line runs: compiling the file fails first because of line 3.",
+      "B": "This would be true of an interpreter that translated and ran one line at a time. CPython compiles the whole file first, so the syntax error is reported before line 1 can print.",
+      "D": "Compilation stops at the first syntax error, and nothing runs. The division by zero is a run-time error and is never reached."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "jit",
+    "type": "mcq",
+    "prompt": "HotSpot has compiled a method assuming, from its profile, that one branch is never taken. Later that branch is taken. What happens?",
+    "choices": {
+      "A": "The compiled code computes a wrong result, because it has no code for that branch.",
+      "B": "A cheap check in the compiled code fails, the JVM deoptimises: it abandons the compiled code, continues that call in the interpreter, and may compile the method again later.",
+      "C": "The JVM stops the whole program and recompiles every method before continuing.",
+      "D": "The processor raises an illegal-instruction fault and the program crashes."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Speculative optimisation is safe because every guess is guarded by a check. When a guard fails, the JVM rebuilds the interpreter's state for that call and continues there; the timing run in this section showed such an event as 'made not entrant: uncommon trap'.",
+    "explain_wrong": {
+      "A": "The guess is protected by a check, so the compiled code never silently runs the wrong path. A failing check sends execution back to the interpreter.",
+      "C": "Only the affected method's compiled code is discarded. The program keeps running in the interpreter for that method, and other compiled methods are unaffected.",
+      "D": "Deoptimisation is a planned path in the JVM. The guard branches into the runtime, which continues in the interpreter."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "loading",
+    "type": "mcq",
+    "prompt": "The kernel has just finished execve for a dynamically linked C program on Linux. Which code runs first in user mode?",
+    "choices": {
+      "A": "main",
+      "B": "_start, the program's entry point",
+      "C": "the dynamic loader named as the program interpreter (ld-linux)",
+      "D": "__libc_start_main"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. For a dynamically linked program the kernel starts the program interpreter named in the file. It maps the shared libraries, fills in addresses such as printf's and runs their start-up code, and only then jumps to _start, which calls __libc_start_main, which calls main.",
+    "explain_wrong": {
+      "A": "main is the first function you wrote, but at least three pieces of code run before it: the dynamic loader, _start and __libc_start_main.",
+      "B": "_start is the program's entry point and runs first in a statically linked program. In a dynamically linked one, the dynamic loader runs before it and jumps to it.",
+      "D": "__libc_start_main is called by _start, after the dynamic loader has finished."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "loading",
+    "type": "mcq",
+    "prompt": "A program adds the global `static double table[250000];` with no initialiser (8-byte doubles), and it reads and writes elements of the array. What happens to the executable file and to the running process?",
+    "choices": {
+      "A": "The file grows by about 2,000,000 bytes, and the loader reads them all into memory at start-up.",
+      "B": "The file barely changes, because .bss records only a size; the process gets 2,000,000 bytes of zero-filled address space, backed by memory page by page as it is touched.",
+      "C": "The file grows by 250,000 bytes, one per element.",
+      "D": "Nothing changes in either, because the compiler removes arrays that are all zero."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. 250,000 × 8 = 2,000,000 bytes of static storage that starts at zero, so it goes in .bss. The file stores only its size; the loader maps zero-filled pages, and a page receives physical memory only when it is first touched.",
+    "explain_wrong": {
+      "A": "Storing millions of zero bytes would waste disk space and loading time, so zero-initialised static data goes in .bss, which has a size but no contents in the file.",
+      "C": "A double takes 8 bytes, and in any case zero-initialised static data adds no contents to the file, only a size in the .bss header.",
+      "D": "Being all zero is no reason to remove the array; an array the program uses must exist. It is reserved in the address space, and its pages receive memory as the program touches them."
+    }
+  }
+]

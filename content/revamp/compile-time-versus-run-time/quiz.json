@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "after_section": "link-load",
+    "type": "mcq",
+    "prompt": "You run `gcc -S square.c` on a file that has never been compiled. Which steps run, and which file does the command leave behind?",
+    "choices": {
+      "A": "Only compiling; gcc reads square.c and writes square.s, skipping preprocessing because no `-E` was given.",
+      "B": "Preprocessing and compiling; gcc writes square.s and stops before assembling.",
+      "C": "Preprocessing, compiling and assembling; gcc writes square.o.",
+      "D": "All four steps; `-S` only asks gcc to keep the assembly file next to the executable."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. gcc starts from the step that matches the input suffix, which for a `.c` file is preprocessing, and `-S` makes it stop after compiling. The result is the assembly file square.s; no object file or executable is written.",
+    "explain_wrong": {
+      "A": "A `.c` file always goes through preprocessing first. `-E`, `-S` and `-c` choose where gcc stops; the input suffix chooses where it starts.",
+      "C": "That is what `-c` does. `-S` stops one step earlier, after compiling, and leaves the assembly text in square.s.",
+      "D": "Keeping every intermediate file while still linking is what `-save-temps` does. `-S` stops after compiling, so no executable is produced."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "translation-phases",
+    "type": "mcq",
+    "prompt": "Which translation phase turns `printf(\"one \" \"string\\n\");` into a call with the single string literal `\"one string\\n\"`, and which earlier phase replaced every comment with a space?",
+    "choices": {
+      "A": "Phase 6 joins the literals; phase 3 replaced the comments.",
+      "B": "Phase 4 joins the literals, because the preprocessor handles all text; phase 3 replaced the comments.",
+      "C": "Phase 8 joins the literals when the program is linked; phase 7 replaced the comments.",
+      "D": "Phase 6 joins the literals; phase 7 replaced the comments, after the grammar check."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. Adjacent string literals are concatenated in phase 6, after escape sequences have been converted in phase 5. Comments disappear much earlier, in phase 3, when the text is split into tokens, which is why `a/*p` opens a comment before the compiler ever sees a division.",
+    "explain_wrong": {
+      "B": "Phase 4 runs directives and expands macros. String concatenation comes later, in phase 6, after escape sequences have been converted.",
+      "C": "Phase 8 resolves references between translation units and libraries. Joining literals happens in phase 6, and comments are removed in phase 3, long before phase 7 checks the grammar.",
+      "D": "Joining the literals in phase 6 is right, but comments are removed in phase 3, while the text is split into tokens. By phase 7 there are no comments left to remove."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "linking",
+    "type": "tf",
+    "prompt": "True or false: if `main.c` declares `int helper(void);` and calls it, but no file defines `helper`, then `gcc -c main.c` fails with an error.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The declaration promises that `helper` exists somewhere, so the compiler accepts the call and the object file lists `helper` as an undefined symbol (`U helper` in nm). The failure comes at the link step, as `undefined reference to 'helper'`.",
+    "explain_wrong": "The compiler sees only one translation unit and trusts the declaration. `gcc -c` succeeds and records `helper` as undefined; only the linker, which sees every object file and library, can discover that no definition exists, and it reports an undefined reference."
+  },
+  {
+    "id": "q4",
+    "after_section": "compile-vs-run",
+    "type": "mcq",
+    "prompt": "A program contains `int x = 5;` followed by `if (x > 0) printf(\"Positive\\n\"); else printf(\"Non-positive\\n\");` and nothing else changes `x`. Built with `gcc -O2`, when is the branch decided?",
+    "choices": {
+      "A": "At run time, because an `if` statement always compiles to a comparison that runs every time.",
+      "B": "At run time, because the program reads the value of x from the user.",
+      "C": "At compile time: the compiler can see that x is 5, so it may drop the test and the else branch entirely.",
+      "D": "At link time, because the linker chooses which of the two calls to keep."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The value of x is visible in the source, so the optimiser can evaluate `x > 0` itself. With `-O2`, gcc keeps only the call that prints Positive, and the string Non-positive does not even appear in the assembly. The as-if rule allows this because the output is the same.",
+    "explain_wrong": {
+      "A": "Without optimisation gcc does emit the comparison, but nothing requires it. When the value is known, an optimising compiler may evaluate the condition during compilation and remove the branch that can never run.",
+      "B": "No input is read: x is the constant 5. Only a value read at run time, such as input or argc, would force the test to stay in the program.",
+      "D": "The linker matches symbols and fills in addresses; it does not evaluate conditions. Removing the dead branch is done by the compiler's optimiser."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "runtime-failures",
+    "type": "mcq",
+    "prompt": "What does the C standard require of a compiler that translates `int x = \"Hello\";`?",
+    "choices": {
+      "A": "It must reject the program and produce no executable.",
+      "B": "It must issue at least one diagnostic, which may be a warning or an error.",
+      "C": "Nothing at compile time; the conversion fails with a run-time error.",
+      "D": "Nothing; the program is valid and x receives the address of the string."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Initialising an int from a `char *` without a cast violates a constraint, and the standard requires a diagnostic for every constraint violation. It does not say the diagnostic must stop compilation: gcc before version 14 only warned, while from version 14 on gcc, and current clang, treat it as an error.",
+    "explain_wrong": {
+      "A": "Current gcc and clang do reject it, but that is their choice. The standard requires a diagnostic, and a warning would satisfy it; older gcc versions warned and still built the program.",
+      "C": "The problem is visible in the source, so it is a compile-time matter, and C performs no type checks at run time.",
+      "D": "C never converts a pointer to an int implicitly. The initialisation breaks a constraint, so a diagnostic is required."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "warnings",
+    "type": "tf",
+    "prompt": "True or false: `gcc -Wall` enables every warning that gcc can produce.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. `-Wall` enables a common set of warnings. `-Wextra` adds more, such as unused parameters and signed/unsigned comparisons, and options such as `-Wconversion` and `-Wshadow` belong to neither set.",
+    "explain_wrong": "Despite its name, `-Wall` is only a common set. In warnings.c, the unused parameter and the comparison of -1 with an unsigned limit were reported only after adding `-Wextra`, and some warnings, such as `-Wconversion`, must be requested one by one."
+  },
+  {
+    "id": "q7",
+    "after_section": "signed-overflow",
+    "type": "mcq",
+    "prompt": "`int bigger(int x) { int y = x + 1; return y > x; }` is called with `x == INT_MAX`. It returns 0 when compiled without optimisation and 1 when compiled with `-O2`. Which statement is right?",
+    "choices": {
+      "A": "The `-O2` build is wrong: the optimiser has a bug, because the unoptimised build shows the real answer.",
+      "B": "The `-O0` build is wrong: C guarantees that x + 1 is greater than x.",
+      "C": "Both builds are correct translations: x + 1 overflows, which is undefined behaviour, so the standard places no requirement on the result.",
+      "D": "Both builds are wrong: C guarantees that signed overflow wraps around, so the answer must be 0, but only when optimisation is off."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Signed overflow is undefined behaviour, so no result is the required one. The optimiser assumes the overflow never happens, under which assumption x + 1 > x always holds, and compiles the function into `return 1`. The bug is in the source; `return x < INT_MAX;` has defined behaviour.",
+    "explain_wrong": {
+      "A": "The optimiser is entitled to assume that undefined behaviour never happens. The unoptimised result, 0, comes from the processor's wrap-around, which C does not promise either.",
+      "B": "C makes no promise here: for INT_MAX, x + 1 does not fit in an int, and that overflow is undefined behaviour. Neither result is guaranteed.",
+      "D": "Wrap-around is guaranteed only for unsigned types. Signed overflow is undefined, so neither 0 nor 1 is required."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "size",
+    "type": "numeric",
+    "prompt": "A program gains the declaration `double samples[500];` outside any function, with no initial value, on a system where a double has 8 bytes. By about how many bytes does the bss column reported by `size` grow? Ignore alignment padding.",
+    "answer": 4000,
+    "tolerance": 64,
+    "explain_correct": "Correct. The array needs 500 × 8 = 4000 bytes, and because it starts at zero it is counted in bss. The executable file itself barely grows, because bss is recorded only as a size; the loader supplies zero-filled memory when the program starts.",
+    "explain_wrong": "Multiply the element count by the element size: 500 doubles of 8 bytes each need 500 × 8 = 4000 bytes. An array with no initial value, declared outside any function, starts at zero and so belongs to bss, which grows by that amount (plus perhaps a few bytes of padding)."
+  }
+]

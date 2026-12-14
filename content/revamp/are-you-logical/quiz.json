@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "truth-values",
+    "type": "tf",
+    "prompt": "True or false: with `#include <stdbool.h>` and `int x = 2;`, the body of `if (x == true)` runs.",
+    "answer": false,
+    "explain_correct": "Correct. `true` is the constant 1, so the test is `2 == 1`, which is 0. As a condition `x` on its own is true, so `if (x)` would run the body.",
+    "explain_wrong": "`x == true` compares the value 2 with the value 1, and they differ, so the result is 0 and the body is skipped. Only the test `if (x)` asks whether `x` is nonzero. Use `if (x)`, or normalise first with `!!x`."
+  },
+  {
+    "id": "q2",
+    "after_section": "chained-comparisons",
+    "type": "numeric",
+    "prompt": "With `int x = 5;`, what is the value of the expression `1 < x < 3`?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Correct. The expression groups as `(1 < x) < 3`. `1 < 5` is 1, and `1 < 3` is 1, so the expression says 5 lies between 1 and 3. It is 1 for every `x`, which is why the test must be written `1 < x && x < 3`.",
+    "explain_wrong": "C does not read this as the mathematical statement 1 < x < 3. It groups as `(1 < x) < 3`. The inner comparison gives 1 for x = 5, and `1 < 3` is 1. Since the inner result is always 0 or 1, the whole expression is 1 for every `x`."
+  },
+  {
+    "id": "q3",
+    "after_section": "short-circuit",
+    "type": "mcq",
+    "prompt": "`a` and `b` both start at 0. After `int r = a++ || b++;`, what are `r`, `a` and `b`?",
+    "choices": {
+      "A": "`r` is 0, `a` is 1, `b` is 0",
+      "B": "`r` is 0, `a` is 1, `b` is 1",
+      "C": "`r` is 1, `a` is 1, `b` is 0",
+      "D": "`r` is 1, `a` is 1, `b` is 1"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `a++` yields the old value 0 and then makes `a` 1. A false left operand does not decide `||`, so `b++` runs too: it yields 0 and makes `b` 1. Both operands were 0, so `r` is 0.",
+    "explain_wrong": {
+      "A": "This would be right if the right operand were skipped, but `||` skips it only when the left operand is nonzero. `a++` yields 0, so `b++` must run and `b` becomes 1.",
+      "C": "`a++` yields the value `a` had before the increment, which is 0, so the left operand is false. With `++a || ++b` the left operand would be 1, `b` would be skipped and this answer would be right.",
+      "D": "Both increments do happen, but each postfix increment yields the old value 0, so `||` sees 0 and 0 and gives 0."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "de-morgan",
+    "type": "mcq",
+    "prompt": "Which expression is equivalent to `!(x > 0 && y != 0)` for all `int` values of `x` and `y`?",
+    "choices": {
+      "A": "`x <= 0 && y == 0`",
+      "B": "`x < 0 || y == 0`",
+      "C": "`x <= 0 || y == 0`",
+      "D": "`!x > 0 || !y != 0`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. De Morgan's law turns `!(P && Q)` into `!P || !Q`. Negating `x > 0` gives `x <= 0`, and negating `y != 0` gives `y == 0`.",
+    "explain_wrong": {
+      "A": "Negating an `&&` turns it into `||`. With `&&` kept, x = 1 and y = 0 gives 0 here, while the original gives `!(1 && 0)`, which is 1.",
+      "B": "The negation of `x > 0` is `x <= 0`, which includes 0. For x = 0 and y = 5 this expression gives 0, while the original gives 1.",
+      "D": "`!` binds more tightly than `>`, so `!x > 0` means `(!x) > 0`, which is a different test. Negate whole comparisons by flipping the operator: `x <= 0` and `y == 0`."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "bitwise-operators",
+    "type": "tf",
+    "prompt": "True or false: with `unsigned char c = 0x0F;` (and an 8-bit `char`), the expression `~c == 0xF0` is true.",
+    "answer": false,
+    "explain_correct": "Correct. `c` is promoted to the `int` 15 before `~` is applied, so all 32 bits are flipped and `~c` is the `int` -16. That is not equal to 240. `(unsigned char)~c == 0xF0` is true, because the cast keeps the low 8 bits.",
+    "explain_wrong": "Integer promotion happens first: `~` sees the `int` 15, not an 8-bit value, and flipping 32 bits gives -16. The comparison is `-16 == 240`, which is false. Cast back with `(unsigned char)~c` to get 0xF0."
+  },
+  {
+    "id": "q6",
+    "after_section": "shift-ub",
+    "type": "mcq",
+    "prompt": "With a 32-bit `int`, which shift has fully defined behaviour?",
+    "choices": {
+      "A": "`1 << 31`",
+      "B": "`1u << 31`",
+      "C": "`-1 << 1`",
+      "D": "`1u << 32`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Shifting an `unsigned int` left by less than its width is always defined; `1u << 31` is 2147483648.",
+    "explain_wrong": {
+      "A": "`1` is a signed `int`, and 2 to the power 31 does not fit in it (`INT_MAX` is one less). A signed left shift whose result does not fit is undefined behaviour. Write `1u << 31`.",
+      "C": "Left-shifting a negative value is undefined behaviour in C, even though on common machines it happens to give -2.",
+      "D": "A shift count equal to or greater than the width of the promoted left operand is undefined, even for unsigned operands. On x86 it often gives 1, because the instruction uses only the low 5 bits of the count."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "permissions",
+    "type": "numeric",
+    "prompt": "`unsigned mode = 0640;` Then `mode |= 0011;` and `mode ^= 0004;` run. What does `printf(\"%o\", mode)` print? Enter the octal digits as a number.",
+    "answer": 655,
+    "tolerance": 0,
+    "explain_correct": "Correct. `0640 | 0011` sets the execute bits of group and others, giving 0651. Then `^ 0004` flips the others' read bit from 0 to 1, giving 0655, which prints as 655 (rw-r-xr-x).",
+    "explain_wrong": "Work one octal digit at a time, since each digit is three separate bits. OR with 0011 adds 1 to the group and others digits: 0640 becomes 0651. XOR with 0004 flips bit 2 of the last digit: 1 (001) becomes 5 (101). The result is 0655."
+  },
+  {
+    "id": "q8",
+    "after_section": "logical-vs-bitwise",
+    "type": "mcq",
+    "prompt": "A program tests for even numbers with `if (x & 1 == 0)`. For which values of `x` does the body run?",
+    "choices": {
+      "A": "For every even `x`",
+      "B": "For every odd `x`",
+      "C": "For no value of `x`",
+      "D": "For every `x`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `==` binds more tightly than `&`, so the test is `x & (1 == 0)`, which is `x & 0`, which is 0 for every `x`. The intended test is `(x & 1) == 0`; gcc and clang both warn about the original with `-Wall`.",
+    "explain_wrong": {
+      "A": "That is what the author meant, but the expression groups as `x & (1 == 0)`. `1 == 0` is 0, and `x & 0` is always 0.",
+      "B": "`x & 1` alone would be nonzero for odd `x`, but the comparison is evaluated first: `1 == 0` is 0, and `x & 0` is 0 for every `x`.",
+      "D": "The condition is the constant 0 for every `x`, because `x & (1 == 0)` is `x & 0`."
+    }
+  }
+]

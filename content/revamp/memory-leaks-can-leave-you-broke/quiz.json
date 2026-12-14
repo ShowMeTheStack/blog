@@ -1,0 +1,129 @@
+[
+  {
+    "id": "q1",
+    "after_section": "memory-leaks",
+    "type": "numeric",
+    "prompt": "A program builds a 4 by 5 matrix of `int` as a row-pointer array plus one block per row, on a machine with a 4-byte `int` and 8-byte pointers. It then overwrites the only pointer to the row-pointer array and exits without freeing anything. How many bytes does Memcheck report as indirectly lost?",
+    "choices": null,
+    "answer": 80,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each of the 4 rows holds 5 ints, so it takes 5 × 4 = 20 bytes, and the rows together take 80 bytes. The only pointers to them are inside the lost row-pointer array, so they are indirectly lost. The array itself (4 × 8 = 32 bytes) is definitely lost.",
+    "explain_wrong": "Separate the blocks by how they can be reached. The row-pointer array (4 pointers of 8 bytes, 32 bytes) has no pointer left anywhere, so it is definitely lost. The rows are pointed to only from inside that lost array, so they are indirectly lost: 4 rows of 5 ints of 4 bytes each, 4 × 5 × 4 = 80 bytes."
+  },
+  {
+    "id": "q2",
+    "after_section": "error-paths",
+    "type": "mcq",
+    "prompt": "A function `process(int size)` declares `int *arr;` and, only when `size > 0`, runs `arr = malloc(size * sizeof *arr);` and uses the block. It never frees it. It is called as `process(5)` and then `process(0)`. Which statement is correct?",
+    "choices": {
+      "A": "The call `process(0)` leaks, because the function never frees `arr` when `size <= 0`.",
+      "B": "The call `process(5)` leaks its block; `process(0)` allocates nothing and so cannot leak. The fix is to free `arr` on the branch that allocated it.",
+      "C": "Neither call leaks, because `arr` is a local variable and disappears when the function returns.",
+      "D": "Both calls leak the same amount, because `arr` is declared in both cases."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A block exists only on the path that called `malloc`, so that is the path that must free it, after its last use. When `size` is 0 no block exists and there is nothing to free. Under Memcheck the two calls leave 20 bytes (5 ints) definitely lost, from the `size > 0` call.",
+    "explain_wrong": {
+      "A": "Nothing is allocated when `size <= 0`, so that path has nothing to leak. The leak happens on the `size > 0` path, where a block is allocated and never freed.",
+      "C": "The pointer variable `arr` disappears at the return, but the block it pointed to stays allocated. Losing the last pointer to a block is exactly what makes it a leak.",
+      "D": "Declaring a pointer allocates nothing on the heap. Only the call that runs `malloc`, `process(5)`, creates a block to leak."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "ownership",
+    "type": "mcq",
+    "prompt": "`char *make_label(int id)` returns a string built with `malloc`. `print_label(const char *s)` prints a string. Under the ownership conventions of this chapter, who should call `free` on the string from `make_label(7)`?",
+    "choices": {
+      "A": "`make_label`, just before it returns, so that it does not leak.",
+      "B": "`print_label`, after it has printed the string, because it is the last function to use it.",
+      "C": "The caller of `make_label`, after its last use of the string, for example after passing it to `print_label`.",
+      "D": "Nobody needs to, because the operating system reclaims the memory when the program exits."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. A function that returns a new block hands ownership to its caller, so the caller frees it when it is done. `print_label` takes a `const char *` and only borrows the string; it must not free it.",
+    "explain_wrong": {
+      "A": "If `make_label` frees the block before returning, the caller receives a dangling pointer and its first use of the string is a use after free.",
+      "B": "`print_label` only borrows the string, as its `const char *` parameter says. A borrower that frees breaks every caller that uses the string afterwards or passes a string that does not come from `malloc`.",
+      "D": "That holds only for a block allocated once. If `make_label` is called in a loop or in a long-running program, every call leaks another block and memory use keeps growing."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "use-after-free",
+    "type": "tf",
+    "prompt": "True or false: writing `free(p); p = NULL;` everywhere guarantees that a program never uses a block after it has been freed.",
+    "choices": null,
+    "answer": false,
+    "explain_correct": "Correct, it is false. Setting `p` to `NULL` protects only the variable `p`. Any other copy of the address, such as `q` after `q = p;`, or a pointer stored in a structure, still dangles. Clear ownership, with borrowers that do not keep the pointer, is what prevents stale copies.",
+    "explain_wrong": "Setting `p` to `NULL` makes a later `*p` fail immediately and makes a second `free(p)` harmless, but only for that one variable. Every other copy of the address, for example `q` after `q = p;`, still holds the freed address, and using it is a use after free."
+  },
+  {
+    "id": "q5",
+    "after_section": "freeing-a-list",
+    "type": "mcq",
+    "prompt": "Which loop frees every node of a singly linked list that starts at `head` without touching a freed node?",
+    "choices": {
+      "A": "`for (Node *p = head; p != NULL; p = p->next) free(p);`",
+      "B": "A loop `while (head != NULL)` whose body frees `head` and then sets `head = head->next`.",
+      "C": "A loop `while (head != NULL)` whose body saves `head->next` in `next`, frees `head` and then sets `head = next`.",
+      "D": "`free(head);` is enough, because the remaining nodes are reached through the first."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The loop reads the link into `next` while the node is still allocated, frees the node and then continues from the saved link, so it never reads a freed node.",
+    "explain_wrong": {
+      "A": "After `free(p)`, the third expression `p = p->next` reads from the freed node. This is a use after free; with the GNU C library this loop aborted with `free(): invalid pointer`.",
+      "B": "`head = head->next` runs after `free(head)`, so it reads the link from a freed node, the same use after free in a different shape.",
+      "D": "`free` releases one block. The other nodes are separate blocks, and once the first node is gone their addresses are lost, so they leak."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "double-free",
+    "type": "numeric",
+    "prompt": "`int *p = malloc(40);` returns 1000, and the allocator keeps an 8-byte header that records the block size just before the address it returns, as in Figure 4. A program calls `free(p + 2)` with a 4-byte `int`. At which address does the 8-byte region that `free` takes as the header begin?",
+    "choices": null,
+    "answer": 1000,
+    "tolerance": 0,
+    "explain_correct": "Correct. `p + 2` is 1000 + 2 × 4 = 1008, and `free` looks at the 8 bytes before the address it is given, 1000 to 1007. Those are the first 8 bytes of your data, so the size it reads is whatever the program stored there.",
+    "explain_wrong": "Pointer arithmetic scales by the element size, so `p + 2` is 1000 + 2 × 4 = 1008. `free` takes the 8 bytes just before its argument as the header, which starts at 1008 − 8 = 1000, the start of your data instead of the real header at 992."
+  },
+  {
+    "id": "q7",
+    "after_section": "uninitialized",
+    "type": "mcq",
+    "prompt": "A program sums a `malloc`ed array in which one element was never set. Built with `-fsanitize=address`, it prints a large negative total and no report. What is the best next step?",
+    "choices": {
+      "A": "Nothing: AddressSanitizer found no error, so the total must be correct.",
+      "B": "Rerun it under Memcheck, or build it with clang's MemorySanitizer, because AddressSanitizer does not check for uninitialised reads.",
+      "C": "Add `-Wall` to the AddressSanitizer build, because the compiler always detects reads of uninitialised heap memory.",
+      "D": "Switch from `malloc` to `calloc`, which proves that the summing code is correct."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. AddressSanitizer fills new blocks with the byte 0xbe and does not report reading them, so a strange number is the only symptom. Memcheck reports the first branch that depends on the uninitialised value and, with `--track-origins=yes`, the `malloc` it came from; MemorySanitizer reports the same line.",
+    "explain_wrong": {
+      "A": "AddressSanitizer checks for invalid addresses: out of bounds, freed or never allocated. Reading a valid but never-written element is outside what it checks, so its silence says nothing about this bug.",
+      "C": "Compiler warnings for uninitialised data mostly cover local variables. For heap memory they appear only rarely, and the summing loop in this chapter's example compiles without any warning.",
+      "D": "`calloc` would make the missing element 0, which hides the symptom. If the element should have held another value, the total is still wrong, and the bug that left it unset remains."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "tools",
+    "type": "mcq",
+    "prompt": "A test suite runs cleanly under Memcheck and under an AddressSanitizer build. What can you conclude?",
+    "choices": {
+      "A": "The program has no memory bugs.",
+      "B": "The paths that the tests executed made none of the errors these tools detect; untested paths, such as allocation-failure handling, may still leak or misuse memory.",
+      "C": "The program has no leaks, but it may still contain uses after free.",
+      "D": "Nothing, because the two tools cannot run on the same program."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Both tools check only the memory operations that actually happen during a run. Code on a path the tests never take, such as an error path, is not checked, which is why fault injection belongs in the tests.",
+    "explain_wrong": {
+      "A": "The tools see only the paths that run. A leak on an error path that no test triggers goes unreported.",
+      "C": "Both tools detect uses after free on the paths that run, and both can also miss leaks on paths that do not run. The limit is the coverage of the tests, for every kind of bug.",
+      "D": "The two cannot be combined in one run: an AddressSanitizer build does not run under Valgrind. Running the same tests once under each, with two separate builds, is normal and useful."
+    }
+  }
+]

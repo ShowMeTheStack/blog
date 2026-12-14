@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "fixed-opcode",
+    "type": "numeric",
+    "prompt": "In the naive D16 layout every instruction has a 6-bit opcode. How many of the 34 instructions then cannot meet the range the brief asks for?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "The nine ra, rb, imm6 instructions need 18 bits, the two jumps need 18 and the four ra, imm8 instructions need 17. That is 9 + 2 + 4 = 15 instructions over 16 bits.",
+    "explain_wrong": "Add 6 opcode bits to each group's operand bits: 18 for the nine I6 instructions, 18 for j and jal, 17 for the four byte instructions. Shifts need exactly 16 and fit; the rest need less. The groups over 16 hold 9 + 2 + 4 = 15 instructions."
+  },
+  {
+    "id": "q2",
+    "after_section": "counting-patterns",
+    "type": "numeric",
+    "prompt": "Suppose D16 had 16 registers, so each register field needed 4 bits, and kept the 6-bit constant. How many of the 65536 words would the nine two-register-plus-constant instructions alone occupy?",
+    "answer": 147456,
+    "tolerance": 0,
+    "explain_correct": "Each has 4 + 4 + 6 = 14 operand bits and owns 2^14 = 16384 words; nine of them need 147456, more than twice the 65536 words that exist. Doubling the register count costs a bit in every register field, which is why small encodings such as RISC-V's compressed instructions use 3-bit fields for 8 registers.",
+    "explain_wrong": "Count operand bits: two 4-bit register fields and a 6-bit constant make 14 bits, so each instruction owns 2^14 = 16384 words regardless of its opcode. Multiply by 9 to get 147456, which cannot fit in 65536."
+  },
+  {
+    "id": "q3",
+    "after_section": "formats-and-map",
+    "type": "mcq",
+    "prompt": "Which instruction is the D16 word 0x2A85?",
+    "choices": ["andi R5, R2, 5", "addi R5, R2, 5", "andi R2, R5, 5", "lw R5, 5(R2)"],
+    "answer": "andi R5, R2, 5",
+    "explain_correct": "0x2A85 is 0010 101 010 000101: top code 0010 is andi, ra = 101 = R5 is the destination, rb = 010 = R2 the source, and the constant is 5.",
+    "explain_wrong": {
+      "addi R5, R2, 5": "addi has top code 0000. The top four bits of 0x2A85 are 0010, which is andi.",
+      "andi R2, R5, 5": "The fields are in the wrong roles. Bits 11 to 9 (ra = 101) name the destination R5 and bits 8 to 6 (rb = 010) the source R2.",
+      "lw R5, 5(R2)": "lw has top code 0011. The top four bits of 0x2A85 are 0010, which is andi."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "room-to-grow",
+    "type": "mcq",
+    "prompt": "Which of these words is reserved in plan 2 and therefore raises an illegal-instruction exception?",
+    "choices": ["0x0000", "0xF038", "0xF238", "0xE81E"],
+    "answer": "0xF238",
+    "explain_correct": "0xF238 is 1111 001 000 11 1000: the system group with f4 = 1000, which would be halt, but halt requires ra = 000 and here ra = 001. That word belongs to no instruction.",
+    "explain_wrong": {
+      "0x0000": "All zeros is top code 0000 with every field 0: addi R0, R0, 0, a harmless no-op.",
+      "0xF038": "0xF038 is 1111 000 000 11 1000: system group, rb = 000, f4 = 1000 and ra = 000, which is exactly halt.",
+      "0xE81E": "Top code 1110 is the full R3 block; 0xE81E is slt R4, R0, R3."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "room-to-grow",
+    "type": "tf",
+    "prompt": "Plan 1 has 5098 spare words, more than the 4096 that lbu needs, so lbu can be added to plan 1 without moving any existing instruction.",
+    "answer": false,
+    "explain_correct": "lbu has 12 operand bits and needs a whole top code, 4096 words that share their top four bits. Plan 1's spare words are split: 1024 in 1101 and 4074 scattered in 1111. No top code is empty, so the plan had to be reorganised first.",
+    "explain_wrong": "The total is enough but the shape is wrong. A 12-operand-bit instruction needs one complete top code. Plan 1's spare words are 1024 in 1101 and 4074 in 1111, and neither block is empty."
+  },
+  {
+    "id": "q6",
+    "after_section": "code-size",
+    "type": "numeric",
+    "prompt": "How many bytes of instructions does the D16 fade function fetch when n = 10?",
+    "answer": 154,
+    "tolerance": 0,
+    "explain_correct": "For n of at least 1 the D16 version executes 7n + 7 instructions: 6 before the loop, 7 per iteration and the final jr. For n = 10 that is 77 instructions of 2 bytes, 154 bytes.",
+    "explain_wrong": "Count instructions first: 6 setup instructions, 7 per iteration and one jr give 7n + 7 = 77 for n = 10. Each D16 instruction is 2 bytes, so 154 bytes are fetched."
+  },
+  {
+    "id": "q7",
+    "after_section": "code-size",
+    "type": "mcq",
+    "prompt": "D16 code for the fade loop is about half the size of the MIPS32 code. Assume both machines have the same CPI and the same clock rate. For n = 100, the D16 version runs",
+    "choices": ["in about half the time", "in about the same time", "in about twice the time", "faster by the ratio 52/28"],
+    "answer": "in about the same time",
+    "explain_correct": "T = IC x CPI / f. IC is 707 on D16 and 706 on MIPS32, so with equal CPI and f the times are essentially equal. The saving is in memory: half the code and half the fetched bytes.",
+    "explain_wrong": {
+      "in about half the time": "Half the bits per instruction does not mean half the instructions. IC is 707 against 706, and time depends on IC, CPI and f.",
+      "in about twice the time": "D16 needs only one instruction more (707 against 706), so it is not twice as slow.",
+      "faster by the ratio 52/28": "52/28 is the ratio of code sizes in bytes. Time depends on the number of instructions executed, which is nearly equal."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "where-16-bits-lose",
+    "type": "mcq",
+    "prompt": "For y[i] = (x[i] >> 2) + 300 with 16-bit shorts, clang emits a logical right shift (srli on RISC-V, srl on MIPS) where C asks for an arithmetic one. Why is that correct there but wrong on D16?",
+    "choices": [
+      "The 32-bit register has 16 spare upper bits; zeros enter only those, and the store keeps the low 16 bits, which match an arithmetic shift",
+      "Right-shifting a negative value is undefined in C, so the compiler may pick either shift",
+      "lh zero-extends the sample, so the value is never negative",
+      "The compiler knows that the samples are never negative"
+    ],
+    "answer": "The 32-bit register has 16 spare upper bits; zeros enter only those, and the store keeps the low 16 bits, which match an arithmetic shift",
+    "explain_correct": "lh sign-extends, so for -8 the upper 16 bits are all ones and the lower 16 are 0xFFF8; srl by 2 puts zeros only into bits 31 and 30, and the low 16 bits become 0xFFFE, the arithmetic result. Adding 300 never lets upper bits affect lower ones, and sh stores only the low half. D16's registers are 16 bits, so a logical shift would corrupt the result (16682 instead of 298).",
+    "explain_wrong": {
+      "Right-shifting a negative value is undefined in C, so the compiler may pick either shift": "It is implementation-defined, and GCC and Clang define it as arithmetic. The compiler keeps that meaning; srl gives the same stored result here.",
+      "lh zero-extends the sample, so the value is never negative": "lh sign-extends; lhu is the zero-extending load. After lh, the upper 16 bits of -8 are all ones.",
+      "The compiler knows that the samples are never negative": "x is any array of shorts, so negative samples are possible. The code is correct for every input because only the low 16 bits are stored."
+    }
+  }
+]

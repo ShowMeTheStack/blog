@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "counting-objects",
+    "type": "mcq",
+    "prompt": "Two unrelated processes each call open on the same file and then read from it. In which VFS object is each process's current offset kept?",
+    "choices": [
+      "In its own file object",
+      "In the inode object, shared by both",
+      "In the dentry for the file's name",
+      "In the superblock object of the file system"
+    ],
+    "answer": "In its own file object",
+    "explain_correct": "Every open call creates a new file object, and the offset lives there. The inode is shared by both processes, but the offset is not; a file object is shared only after fork or dup.",
+    "explain_wrong": {
+      "In the inode object, shared by both": "The inode holds what belongs to the file itself: size, owner, times and block map. If the offset were there, one process's read would move the other's position, which is the trap 'one inode, so one offset'.",
+      "In the dentry for the file's name": "A dentry links one name to an inode and is shared by every open of that name. In the counting example, three opens of x.txt share one dentry but have three different file objects.",
+      "In the superblock object of the file system": "The superblock describes a whole mounted file system, its type and sizes. It knows nothing about individual opens."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "three-machines",
+    "type": "mcq",
+    "prompt": "Under session semantics, B opened F before A opened it. A writes F and closes it. B, still in its first file session, then reads F. Later E opens F for the first time and reads it. What do B and E see?",
+    "choices": [
+      "B sees the old data and E sees A's write",
+      "Both see A's write",
+      "Both see the old data",
+      "B sees A's write and E sees the old data"
+    ],
+    "answer": "B sees the old data and E sees A's write",
+    "explain_correct": "B's file session began before A's close, so B keeps reading the image it got at open. A's close publishes the change only to sessions that start later, and E's does.",
+    "explain_wrong": {
+      "Both see A's write": "That is Unix semantics, where every write enters the single image at once. Under session semantics a close does not reach sessions that are already open; this is the t6 trap of the three-machine example.",
+      "Both see the old data": "E opened F after A's close, so E's image already contains A's change.",
+      "B sees A's write and E sees the old data": "This reverses the rules. A file session that existed before the close keeps the old image; one that starts after the close gets the new image."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "idempotence",
+    "type": "numeric",
+    "prompt": "A file on an NFS-like server is 8192 bytes long. A client sends the non-idempotent request 'append 4096 bytes at the end'. The server executes it, but the reply is lost; the client retries, the server executes it again, and that reply is lost too; the third attempt finally gets its reply. How many bytes long is the file?",
+    "answer": 20480,
+    "tolerance": 0,
+    "explain_correct": "The server executed the append three times: 8192 + 3 × 4096 = 20480. Had the request carried an absolute offset, 'write 4096 bytes at offset 8192', every attempt would have written the same bytes and the file would be 12288 bytes long however often it was retried.",
+    "explain_wrong": "Count how many times the server executed the request: once per attempt that reached it, which is three times here. 12288 is the size after one execution (or after any number of executions of a WRITE with an offset), and 16384 is the size after two."
+  },
+  {
+    "id": "q4",
+    "after_section": "nfs-lookup",
+    "type": "numeric",
+    "prompt": "A client has mounted S1's exported directory on /n, and its directory name lookup cache is empty. How many LOOKUP RPCs does opening /n/a/b/c/d.txt send to S1?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The handle of /n came with the mount. Each of the four components below it, a, b, c and d.txt, needs one LOOKUP, so the answer is 4.",
+    "explain_wrong": "The client looks up one component per RPC and needs no LOOKUP for the mount point itself, whose handle it received when it mounted. 5 counts /n as well; 1 assumes the client sends the whole path, which it cannot do because only the client knows its own mounts."
+  },
+  {
+    "id": "q5",
+    "after_section": "nfs-caching",
+    "type": "tf",
+    "prompt": "True or false: because the NFS client sends its dirty data to the server on close and checks attributes on open, NFS provides exactly AFS's session semantics.",
+    "answer": false,
+    "explain_correct": "False. Close-to-open consistency resembles session semantics for a program that opens after another client closed, but a client that keeps a file open may see another client's writes at any moment once its cached attributes or blocks expire, and a new file can stay invisible for 30 seconds or more (up to 60 on Linux, acdirmax). NFS gives neither Unix semantics nor session semantics.",
+    "explain_wrong": "Under AFS session semantics an open file session never sees other sessions' writes. An NFS client that keeps a file open revalidates its cache when attribute entries expire, so it may see other clients' writes in the middle of its own session, or may not; there is no such guarantee in either direction."
+  },
+  {
+    "id": "q6",
+    "after_section": "ext4-journal",
+    "type": "numeric",
+    "prompt": "In ext4's ordered mode, a transaction writes 10 data blocks and changes 3 metadata blocks, with 1 descriptor block and 1 commit block. How many block writes does it make, up to and including the checkpoint?",
+    "answer": 18,
+    "tolerance": 0,
+    "explain_correct": "The 10 data blocks go straight to their home blocks. The journal gets 1 + 3 + 1 = 5 blocks. The checkpoint writes the 3 metadata blocks home. 10 + 5 + 3 = 18.",
+    "explain_wrong": "In ordered mode data is not journaled: it goes home once. Only the descriptor, the metadata and the commit block enter the journal, and only the metadata is written again at the checkpoint. 15 forgets the checkpoint; 28 is journal mode, which writes the 10 data blocks a second time."
+  },
+  {
+    "id": "q7",
+    "after_section": "btrfs-cow",
+    "type": "numeric",
+    "prompt": "A btrfs tree has height 3, its nodes are 16 KiB, and metadata uses the DUP profile. How many KiB of tree nodes are written to change one item? Leave out the superblock.",
+    "answer": 96,
+    "tolerance": 0,
+    "explain_correct": "Copy-on-write rewrites one node per level, 3 × 16 = 48 KiB, and DUP writes every tree node twice: 96 KiB.",
+    "explain_wrong": "Count one new node per level from the leaf up to the root, then double for DUP. 48 KiB forgets DUP; 16 or 32 KiB rewrites only the leaf, but its parent must change to point to the new leaf, and so on up to the root."
+  },
+  {
+    "id": "q8",
+    "after_section": "zfs-snapshots",
+    "type": "numeric",
+    "prompt": "A ZFS dataset holds a 500 MiB file. A snapshot is taken, and then 60 MiB of the file are overwritten. How many MiB do the dataset and its snapshot use together?",
+    "answer": 560,
+    "tolerance": 0,
+    "explain_correct": "The file still uses 500 MiB, 60 of them in new blocks, and the snapshot alone holds the 60 MiB of old blocks: 500 + 60 = 560 MiB.",
+    "explain_wrong": "A snapshot costs nothing when it is taken and grows only by the old blocks that later writes replace. 500 MiB forgets the old blocks that the snapshot keeps; 1000 or 1060 MiB treats the snapshot as a full copy, which it is not."
+  }
+]

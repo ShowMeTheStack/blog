@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "discrete-time",
+    "type": "mcq",
+    "prompt": "Round robin with q = 2: P1 arrives at 0 needing 4, P3 arrives at 1 needing 2, and P2 arrives at 2 needing 2. At t = 2, P1's quantum ends just as P2 arrives. In what order is the ready queue after steps 1 and 2 of that instant?",
+    "choices": [
+      "P3, P2, P1",
+      "P3, P1, P2",
+      "P2, P3, P1",
+      "P2, P1, P3"
+    ],
+    "answer": "P3, P2, P1",
+    "explain_correct": "P3 has been queued since 1, so it stays at the front. Step 1 adds the arrival P2 at the back, and step 2 then adds P1, whose quantum has just ended. The simulator runs P3 from 2 to 4, P2 from 4 to 6 and P1 from 6 to 8.",
+    "explain_wrong": {
+      "P3, P1, P2": "This order puts the expired process ahead of the arrival, which is the rule obtained by swapping steps 1 and 2. In the simulator, arrivals join first.",
+      "P2, P3, P1": "A new arrival joins at the back of the queue. P3 joined at time 1 and stays ahead of P2, which joins at 2.",
+      "P2, P1, P3": "P3 was already waiting when the instant began, so it is ahead of both processes that join at t = 2. Within that instant, the arrival P2 joins before the expired P1."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "ready-queue",
+    "type": "numeric",
+    "prompt": "A ring buffer has 8 slots, numbered 0 to 7. Its head is 5 and it holds 6 processes. Into which slot does the next push write?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Push writes slot (head + count) mod 8 = (5 + 6) mod 8 = 11 mod 8 = 3. The queue occupies slots 5, 6, 7, 0, 1 and 2, so slot 3 is the first free one after the back.",
+    "explain_wrong": "The back of the queue is count slots after the head, wrapping around: (5 + 6) mod 8 = 3. If you answered 11, you forgot the wrap-around, and slot 11 does not exist. If you answered 2, you computed the slot of the last process in the queue, which is (head + count - 1) mod 8; push writes the slot after it."
+  },
+  {
+    "id": "q3",
+    "after_section": "policies",
+    "type": "mcq",
+    "prompt": "In the SRTF preemption test, the strict comparison of the best queued key with the running process's key is changed from < to <=. For P1 (arrival 0, burst 6) and P2 (arrival 2, burst 4), which statement is true?",
+    "choices": [
+      "P2 now preempts P1 at time 2, and the average waiting time stays 2",
+      "Nothing changes, because equal remaining times never occur in SRTF",
+      "P2 now preempts P1 at time 2, and the average waiting time drops",
+      "The program now loops forever, preempting P1 and P2 in turn"
+    ],
+    "answer": "P2 now preempts P1 at time 2, and the average waiting time stays 2",
+    "explain_correct": "At time 2, P1 has 4 units left and P2 needs 4, so <= preempts. The chart becomes P1 0-2, P2 2-6, P1 6-10. The waiting times become 4 for P1 and 0 for P2 instead of 0 and 4, so the averages of turnaround (7) and waiting (2) are unchanged; only the chart, the response time and the extra context switch differ. That is why the tests compare whole Gantt charts.",
+    "explain_wrong": {
+      "Nothing changes, because equal remaining times never occur in SRTF": "They occur whenever a newcomer's burst equals the running process's remaining time, as here at time 2 (4 and 4). The test case built on this example is the one that fails.",
+      "P2 now preempts P1 at time 2, and the average waiting time drops": "The preemption happens, but the two waiting times only swap: P1 waits 4 instead of 0 and P2 waits 0 instead of 4. The average stays 2, so a test that compared only averages would miss this change.",
+      "The program now loops forever, preempting P1 and P2 in turn": "After P2 runs one unit its remaining time is 3, strictly less than P1's 4, so P1 cannot take the CPU back. Every unit of running lowers the running process's key, so a tie cannot repeat between the same two processes."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "metrics",
+    "type": "numeric",
+    "prompt": "Under SRTF, P1 arrives at 0 with burst 3, P2 at 5 with burst 4, and P3 and P4 at 6 with bursts 2 and 1. The report ends with 'idle 2', and the last process finishes at 12. What is the CPU utilization? Give a decimal to three places.",
+    "answer": 0.833,
+    "tolerance": 0.001,
+    "explain_correct": "The CPU is busy for 12 - 2 = 10 units, which is also the sum of the bursts 3 + 4 + 2 + 1. Utilization is 10/12, about 0.833. The two idle units are the gap from 3 to 5, before P2 arrives.",
+    "explain_wrong": "Utilization is busy time divided by the length of the schedule: (12 - 2)/12 = 10/12, about 0.833. If you answered 1, you left out the idle gap from 3 to 5. If you answered 0.167, you computed the idle fraction 2/12."
+  },
+  {
+    "id": "q5",
+    "after_section": "aging",
+    "type": "numeric",
+    "prompt": "Run the aging example (L at 0 with priority 4 and burst 3; H1 to H5 with priority 1 and burst 3 arriving at 0, 3, 6, 9 and 12) under non-preemptive priority with aging every 1 unit instead of every 2. At what time does L first run?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "L waits during the units 0-1, 1-2 and 2-3, so its priority drops one step per unit, to 3, 2 and then 1 at time 3. The CPU becomes free at 3, when H1 finishes, and L ties with the newcomer H2 at priority 1. L has been queued since 0, so it wins and runs from 3 to 6. The simulator prints 0 [H1] 3 [L] 6 [H2] 9 ...",
+    "explain_wrong": "Aging changes L's priority only while it waits, and the CPU can switch only when a burst ends, at 3, 6, 9 and so on. With one step per unit, L reaches priority 1 at time 3, exactly when H1 finishes, and on the tie with H2 it wins because it has waited longer. If you answered 6, you used the 2-unit aging of the chapter. If you answered 0, note that L starts at priority 4 and H1, with priority 1, is chosen at time 0."
+  },
+  {
+    "id": "q6",
+    "after_section": "mlfq",
+    "type": "numeric",
+    "prompt": "In the MLFQ example (Q0 with q = 2, Q1 with q = 4, then FCFS), how many units of its Q1 quantum had P1 used when P4's arrival preempted it?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "P1 started its Q1 quantum at 6, after P1, P2 and P3 had each used a Q0 quantum. P4 arrived in Q0 at 9, so P1 had run 9 - 6 = 3 of its 4 units. It rejoined the back of Q1 with 2 units of work left and, under this program's convention, a fresh quantum when it ran again from 16 to 18.",
+    "explain_wrong": "Find when P1 entered Q1 and when the preemption happened. P1, P2 and P3 each ran 2 units in Q0, from 0 to 6, so P1 began its Q1 turn at 6, and P4 arrived at 9. That is 3 units. If you answered 4, P1 would have used its whole quantum and dropped to Q2, which did not happen. If you answered 2, that is the work P1 still had left after the preemption."
+  },
+  {
+    "id": "q7",
+    "after_section": "testing",
+    "type": "mcq",
+    "prompt": "The two steps 'arrivals join' and 'the expired process joins' are swapped by mistake. Which of these test cases still passes?",
+    "choices": [
+      "RR q=4 on the four processes P1 (0, 8), P2 (1, 4), P3 (2, 9), P4 (3, 5)",
+      "RR q=2 with P1 (0, 4) and P2 (2, 2)",
+      "RR q=2 on P1 (0, 5), P2 (1, 3), P3 (2, 4), P4 (4, 2)",
+      "None of them; every round-robin case fails"
+    ],
+    "answer": "RR q=4 on the four processes P1 (0, 8), P2 (1, 4), P3 (2, 9), P4 (3, 5)",
+    "explain_correct": "With q = 4, the first quantum ends at 4, after all four processes have arrived at 0, 1, 2 and 3, so no arrival ever coincides with the end of a quantum and the order of the two steps never matters. The real run of the faulty program fails the other two cases and passes this one. A test exercises a rule only if the rule decides something in it.",
+    "explain_wrong": {
+      "RR q=2 with P1 (0, 4) and P2 (2, 2)": "This case is built on the coincidence: P2 arrives at 2 exactly when P1's quantum ends. With the steps swapped, P1 rejoins first and the chart becomes P1 0-4, P2 4-6, so the case fails.",
+      "RR q=2 on P1 (0, 5), P2 (1, 3), P3 (2, 4), P4 (4, 2)": "Here P3 arrives at 2 and P4 at 4, both exactly when a quantum ends. With the steps swapped the expired processes jump ahead of them and the whole chart changes, so the case fails.",
+      "None of them; every round-robin case fails": "The order of the two steps matters only when an arrival and the end of a quantum fall on the same instant. In the q = 4 case all arrivals happen before the first quantum ends at 4, so that case still passes."
+    }
+  }
+]

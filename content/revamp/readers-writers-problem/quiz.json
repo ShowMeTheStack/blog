@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "trace-writer-inside",
+    "type": "mcq",
+    "prompt": "In the readers-first solution, which threads call wait(rw_mutex) and which call signal(rw_mutex)?",
+    "choices": [
+      "Every reader waits on it when it enters and signals it when it leaves; writers do the same.",
+      "Writers wait on it and signal it; among the readers, only the first to enter waits on it and only the last to leave signals it.",
+      "Only writers use it; readers use mutex alone.",
+      "Writers wait on it and signal it; the first reader waits on it, and the same reader signals it when it leaves."
+    ],
+    "answer": "Writers wait on it and signal it; among the readers, only the first to enter waits on it and only the last to leave signals it.",
+    "explain_correct": "rw_mutex belongs to the group of readers as a whole. The reader that raises read_count from 0 to 1 takes it and locks writers out, and the reader that brings read_count back to 0 returns it. These are usually different threads, which is why rw_mutex has to be a semaphore rather than a mutex with an owner.",
+    "explain_wrong": {
+      "Every reader waits on it when it enters and signals it when it leaves; writers do the same.": "Then readers would exclude each other, exactly like a single mutex: the second reader would sleep until the first left. Only the first reader waits on rw_mutex.",
+      "Only writers use it; readers use mutex alone.": "If readers never touched rw_mutex, a writer could take it while readers are inside and write under them. The first reader must take rw_mutex to keep writers out.",
+      "Writers wait on it and signal it; the first reader waits on it, and the same reader signals it when it leaves.": "The first reader may leave while later readers are still reading. If it signalled rw_mutex then, a writer could enter while those readers read. The signal comes from whichever reader leaves last, when read_count reaches 0."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "writers-first",
+    "type": "tf",
+    "prompt": "In the readers-first solution, a writer can wait indefinitely even though no thread is deadlocked.",
+    "answer": true,
+    "explain_correct": "This is starvation. As long as readers overlap, read_count never falls to 0, the last reader never signals rw_mutex, and the writer keeps waiting while the readers keep making progress. In the measured run the writer waited from 0.10 s until the readers stopped at 5.00 s.",
+    "explain_wrong": "A deadlock needs a set of threads none of which can ever continue. Here the readers keep reading, and the writer would enter as soon as they paused, so nothing is deadlocked. Yet nothing forces the readers to pause: a reader that arrives while others read walks straight in. The writer can therefore wait without bound, which is starvation."
+  },
+  {
+    "id": "q3",
+    "after_section": "writers-first",
+    "type": "mcq",
+    "prompt": "Turnstile (writers-first) solution, with semaphores that wake sleepers in arrival order. R1 is reading. Then W1, R2 and W2 arrive, in that order. In which order do they get in after R1 leaves?",
+    "choices": [
+      "W1, then R2, then W2",
+      "W1, then W2, then R2",
+      "R2, then W1, then W2",
+      "W1, then R2 and W2 together"
+    ],
+    "answer": "W1, then R2, then W2",
+    "explain_correct": "W1 takes read_try and sleeps on rw_mutex, which R1 holds for the readers. R2 and then W2 sleep on read_try, in that order. When R1 leaves, read_count reaches 0 and W1 enters. When W1 leaves it signals rw_mutex and then read_try, which wakes R2, the oldest sleeper there. R2 becomes the first reader, takes rw_mutex and releases read_try, which wakes W2; W2 then waits on rw_mutex until R2 leaves.",
+    "explain_wrong": {
+      "W1, then W2, then R2": "That would be the writer-priority solution, in which writers keep the turnstile closed while any writer waits. In the turnstile version W2 waits on read_try behind R2, and with arrival-order wakeups R2 goes first.",
+      "R2, then W1, then W2": "W1 closed read_try before R2 arrived, so R2 cannot overtake it. Overtaking a waiting writer is what the readers-first solution allows.",
+      "W1, then R2 and W2 together": "A writer is never inside together with a reader. W2 passes the turnstile after R2 but then waits on rw_mutex, which R2 took as the first reader."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "rwlock",
+    "type": "mcq",
+    "prompt": "With the GNU C library, a program sets the kind PTHREAD_RWLOCK_PREFER_WRITER_NP on a read-write lock shared by many overlapping readers and one writer. What happens to the writer?",
+    "choices": [
+      "It still waits until the readers pause, as with the default kind.",
+      "It gets in as soon as the readers already inside have finished.",
+      "The program does not compile, because the option is non-portable.",
+      "It gets in at once, and the readers inside are interrupted."
+    ],
+    "answer": "It still waits until the readers pause, as with the default kind.",
+    "explain_correct": "In this library the PREFER_WRITER_NP kind behaves like the default, which prefers readers, so the writer can starve. The kind whose name ends in WRITER_NONRECURSIVE_NP is the one that holds back new readers while a writer waits. In the measured run, the PREFER_WRITER_NP lock let the writer in only after the readers stopped.",
+    "explain_wrong": {
+      "It gets in as soon as the readers already inside have finished.": "That is what the kind ending in WRITER_NONRECURSIVE_NP does. The name PREFER_WRITER_NP suggests it, but in the GNU C library that kind is treated like reader preference.",
+      "The program does not compile, because the option is non-portable.": "Non-portable means the function and constants exist only in some C libraries, Linux's among them. With _GNU_SOURCE defined, the program compiles and runs there.",
+      "It gets in at once, and the readers inside are interrupted.": "No lock interrupts threads that already hold it. A writer always waits for the readers inside to release their read locks."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "left-first",
+    "type": "numeric",
+    "prompt": "A program finds the left neighbour of philosopher i at a table of 5 with the C expression (i - 1) % 5. What value does that expression have for i = 0?",
+    "answer": -1,
+    "tolerance": 0,
+    "explain_correct": "In C, the result of % has the sign of the left operand, so (0 - 1) % 5 is -1, an invalid array index. Writing (i + 4) % 5 gives 4 for i = 0, the same neighbour without going below 0.",
+    "explain_wrong": "In C, integer division truncates toward zero, and the remainder takes the sign of the left operand: -1 / 5 is 0, so -1 % 5 is -1 - 0 = -1. Some other languages, Python among them, would give 4. That is why the textbook writes (i + 4) % 5."
+  },
+  {
+    "id": "q6",
+    "after_section": "one-lock",
+    "type": "numeric",
+    "prompt": "Nine philosophers sit at a round table with nine forks, one between each pair of neighbours. At most how many of them can be eating at the same moment?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Each eater holds two forks, and two neighbours cannot eat together because they share a fork. With 9 forks at most floor(9/2) = 4 eat at once, for example P0, P2, P4 and P6. A fifth eater would need 10 forks.",
+    "explain_wrong": "Count forks: every eating philosopher holds two of the nine, so at most floor(9/2) = 4 can eat. If you answered 5, five eaters would need 10 forks, and the table has 9; P8, the fifth candidate after P0, P2, P4 and P6, sits next to P0. If you answered 1, you were thinking of the single table lock, which allows only one but is not a limit of the table itself."
+  },
+  {
+    "id": "q7",
+    "after_section": "monitor-solution",
+    "type": "mcq",
+    "prompt": "In the monitor solution, P1 waits on self[1]. P0 finishes eating and calls putdown(0) while P2 is eating. What happens to P1?",
+    "choices": [
+      "test(1) fails because P2 is eating, and P1 keeps waiting, holding no fork.",
+      "P1 gets fork 1 from P0 and waits holding it until P2 puts fork 2 down.",
+      "P1 is woken and must call test(1) itself.",
+      "putdown(0) waits inside the monitor until P2 finishes."
+    ],
+    "answer": "test(1) fails because P2 is eating, and P1 keeps waiting, holding no fork.",
+    "explain_correct": "putdown(0) sets P0 to THINKING and calls test(4) and test(1). test(1) needs P0 not eating, P1 hungry and P2 not eating; the last condition is false, so nothing changes and no signal is sent. P1 holds no fork while it waits: the monitor grants both forks at once or none. When P2 later puts its forks down, test(1) runs again.",
+    "explain_wrong": {
+      "P1 gets fork 1 from P0 and waits holding it until P2 puts fork 2 down.": "In the monitor there are no single forks to take. A philosopher is either EATING, which means it has both, or not. Holding one fork while waiting for another is exactly the hold-and-wait that the monitor removes.",
+      "P1 is woken and must call test(1) itself.": "test(1) runs inside putdown(0), and it signals self[1] only when it succeeds. Here it fails, so P1 is not woken.",
+      "putdown(0) waits inside the monitor until P2 finishes.": "putdown never waits. It updates P0's state, tests both neighbours and leaves the monitor."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "starvation-vs-deadlock",
+    "type": "mcq",
+    "prompt": "Which statement about the textbook monitor solution of the dining philosophers is correct?",
+    "choices": [
+      "It cannot deadlock, but a philosopher can starve.",
+      "It cannot deadlock, and no philosopher can starve.",
+      "No philosopher can starve, but it deadlocks if all five get hungry at once.",
+      "It can deadlock, and a philosopher can starve."
+    ],
+    "answer": "It cannot deadlock, but a philosopher can starve.",
+    "explain_correct": "No philosopher holds one fork while waiting for another, so no cycle of waits can form. But test(i) only checks whether the neighbours are eating at that moment. If P1's two neighbours overlap their meals, one of them is always eating when the other puts its forks down, so test(1) keeps failing. In the measured run P1 waited from 0.10 s until its neighbours stopped at 5.00 s.",
+    "explain_wrong": {
+      "It cannot deadlock, and no philosopher can starve.": "Deadlock freedom and starvation freedom are separate guarantees. The figure shows a schedule in which P1's test fails every time one of its neighbours puts its forks down, for as long as the neighbours keep eating.",
+      "No philosopher can starve, but it deadlocks if all five get hungry at once.": "If all five are hungry, test grants two philosophers who are not neighbours, and they eat. Nobody holds a single fork, so a cycle of waits cannot form. Starvation, however, is possible.",
+      "It can deadlock, and a philosopher can starve.": "The monitor gives both forks or none, inside the monitor, so the hold-and-wait condition never holds and deadlock is impossible. Only starvation remains possible."
+    },
+    "figure": "figures/starve-timeline.svg"
+  }
+]

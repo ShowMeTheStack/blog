@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "ripple-carry",
+  "type": "numeric",
+  "prompt": "A 16-bit ripple-carry adder is built from the full adders of Figure 1, with every input present at time 0. After how many gate delays is the top sum bit s15 ready?",
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "The carry c_i is ready at 2i, so c15 arrives at 30, and s15 needs one more XOR gate: 2n - 1 = 31. The carry out c16 is ready at 2n = 32.",
+  "explain_wrong": "Use the staircase: c_i at 2i and s_i at 2i + 1. If you answered 32, you gave the time of the carry out c16, which needs an AND gate and an OR gate after c15, while s15 needs only one XOR gate. If you answered 16 or 15, you counted one gate delay per stage; the carry costs two per stage."
+ },
+ {
+  "id": "q2",
+  "after_section": "overflow",
+  "type": "tf",
+  "prompt": "In 4-bit two's complement, adding 1101 and 1110 produces a carry out c4 = 1, so the 4-bit result has overflowed.",
+  "answer": false,
+  "explain_correct": "1101 is -3 and 1110 is -2. The sum is 1011 (-5) with c4 = 1 and c3 = 1. The two top carries agree, so V = c4 XOR c3 = 0 and -5 is correct. The carry out is the unsigned carry; signed overflow needs the carries into and out of the sign stage to differ.",
+  "explain_wrong": "The carry out alone does not signal signed overflow. Here c4 = 1 and c3 = 1, so V = 0, and 1011 is -5, the correct sum of -3 and -2. Overflow is c4 XOR c3, or equivalently two operands of the same sign giving a sum of the other sign."
+ },
+ {
+  "id": "q3",
+  "after_section": "addsub-program",
+  "type": "mcq",
+  "prompt": "The 4-bit add/subtract unit has Add/Sub = 1, X = 1001 and Y = 0011. What are the adder's second input y', the 4-bit result and V?",
+  "choices": [
+   "y' = 1100, result 0110, V = 1",
+   "y' = 1100, result 0110, V = 0",
+   "y' = 0011, result 1100, V = 0",
+   "y' = 1101, result 0111, V = 1"
+  ],
+  "answer": "y' = 1100, result 0110, V = 1",
+  "explain_correct": "The XOR gates flip Y to y' = 1100 and c0 = 1. Then 1001 + 1100 + 1 gives 0110 with c4 = 1 and c3 = 0, so V = 1. The true result -7 - 3 = -10 is outside -8 to +7, and 0110 (+6) is wrong, which V reports.",
+  "explain_wrong": {
+   "y' = 1100, result 0110, V = 0": "The bits are right, but c4 = 1 and c3 = 0 differ, so V = 1. A carry out of 1 does not mean the signed result is fine: -7 - 3 = -10 does not fit in 4 bits.",
+   "y' = 0011, result 1100, V = 0": "This adds Y instead of subtracting it. With Add/Sub = 1 the XOR gates flip every bit of Y and c0 = 1 adds one, so the adder sees y' = 1100.",
+   "y' = 1101, result 0111, V = 1": "1101 is the full two's complement of Y. The XOR row makes only the one's complement, 1100; the +1 comes from c0. Using 1101 and c0 = 1 adds the 1 twice."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "cla-4",
+  "type": "mcq",
+  "prompt": "The 4-bit lookahead adder adds X = 1011 and Y = 0110 with c0 = 0. Which product term of the c4 equation is 1?",
+  "choices": [
+   "P3 P2 G1",
+   "G3",
+   "P3 G2",
+   "P3 P2 P1 G0"
+  ],
+  "answer": "P3 P2 G1",
+  "explain_correct": "G = 0010 and P = 1101. Bit 1 generates (G1 = 1), and bits 2 and 3 propagate (P2 = P3 = 1), so P3 P2 G1 = 1. The carry made in bit 1 reaches c4 through this single AND gate, which is why every carry is ready at 3 gate delays.",
+  "explain_wrong": {
+   "G3": "G3 = x3 y3 = 1 AND 0 = 0. Bit 3 does not generate a carry; it only propagates one.",
+   "P3 G2": "G2 = x2 y2 = 0 AND 1 = 0, so this term is 0. The generating bit is bit 1, the only bit with two ones.",
+   "P3 P2 P1 G0": "P1 = 0 because bit 1 has two ones (with P = x XOR y), and G0 = 0 as well. Bit 1 generates its carry; it does not propagate one from bit 0."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "fan-in",
+  "type": "numeric",
+  "prompt": "An 8-bit adder uses a single level of carry lookahead for all eight carries. What fan-in does the last AND gate of the carry out c8 need?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "c8 = c(i+1) with i = 7. Its last product is P7 P6 ... P0 c0: eight propagate signals and c0, so i + 2 = 9 inputs, and the OR gate collects 9 terms as well. That is well past the practical limit of about 5, which is why longer adders are built from 4-bit blocks.",
+  "explain_wrong": "The last product for c(i+1) contains P_i down to P_0 (i + 1 signals) and c0, i + 2 inputs in all. For c8, i = 7 gives 9. If you answered 8, you left out c0; if 5, you used the 4-bit adder's c4."
+ },
+ {
+  "id": "q6",
+  "after_section": "two-level-16",
+  "type": "mcq",
+  "prompt": "Inside a 16-bit two-level lookahead adder, one 4-bit block has x bits 1100 and y bits 0011. What are its block generate G^I and block propagate P^I?",
+  "choices": [
+   "G^I = 0, P^I = 1",
+   "G^I = 1, P^I = 0",
+   "G^I = 0, P^I = 0",
+   "G^I = 1, P^I = 1"
+  ],
+  "answer": "G^I = 0, P^I = 1",
+  "explain_correct": "Every bit position has exactly one 1, so every G_i = 0 and every P_i = 1. The block makes no carry of its own (G^I = 0) and passes any carry in straight through (P^I = 1): its carry out equals its carry in.",
+  "explain_wrong": {
+   "G^I = 1, P^I = 0": "G^I = 1 would need some bit with two ones whose carry then propagates to the top of the block; no bit here has two ones. Every bit has one 1, so every P_i is 1 and P^I, their AND, is 1.",
+   "G^I = 0, P^I = 0": "P^I is the AND of the four P_i, and each P_i = x_i XOR y_i is 1 here because each position has one 1.",
+   "G^I = 1, P^I = 1": "With P_i = x_i XOR y_i, a bit cannot both generate and propagate, and none of these bits has two ones, so no G_i is 1 and G^I = 0."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "three-level-64",
+  "type": "mcq",
+  "prompt": "A carry-lookahead adder built from 4-bit groups gets one more level of lookahead. What happens to the width it can handle and to the carry delay?",
+  "choices": [
+   "The width is multiplied by 4 and the carries take 2 more gate delays",
+   "The width doubles and the carries take 2 more gate delays",
+   "The width is multiplied by 4 and the carry delay doubles",
+   "The width doubles and the carry delay does not change"
+  ],
+  "answer": "The width is multiplied by 4 and the carries take 2 more gate delays",
+  "explain_correct": "Each level combines four groups of the level below, so the widths go 4, 16, 64 bits. Each level adds one AND gate and one OR gate to the carry path: the carry out is at 3 for 4 bits, 5 for 16 bits and 7 for 64 bits.",
+  "explain_wrong": {
+   "The width doubles and the carries take 2 more gate delays": "With 4-bit groups a level combines four groups, so the width quadruples: 4, 16, 64. The delay part is right.",
+   "The width is multiplied by 4 and the carry delay doubles": "The added delay is constant, one AND gate and one OR gate: carry out at 3, 5 and 7 gate delays for 4, 16 and 64 bits. That constant step is why the delay grows with the logarithm of the width.",
+   "The width doubles and the carry delay does not change": "Each level combines four groups (4, 16, 64 bits) and costs an AND gate and an OR gate on the carry path, two gate delays."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "design-tradeoffs",
+  "type": "numeric",
+  "prompt": "A processor runs at 2.5 GHz, and one gate delay is 50 ps. What is the widest ripple-carry adder (built from the full adders of Figure 1) whose sum bits and carry out are all ready within one clock cycle? Give the number of bits.",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The cycle is 1 / 2.5 GHz = 400 ps, which is 400 / 50 = 8 gate delays. A ripple-carry adder's last output, c_n, is ready at 2n gate delays, so 2n <= 8 gives n = 4. By contrast the 16-bit two-level lookahead adder, whose last sum bit is at 8, fits in the same cycle.",
+  "explain_wrong": "First turn the cycle into gate delays: 400 ps / 50 ps = 8. The ripple-carry adder's carry out is ready at 2n, so n = 4. If you answered 8, you counted one gate delay per stage; if 3, you used the add/subtract unit with overflow (2n + 2), which the question does not ask about."
+ }
+]

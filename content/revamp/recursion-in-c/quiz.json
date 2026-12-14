@@ -1,0 +1,105 @@
+[
+  {
+    "id": "q1",
+    "after_section": "frames",
+    "type": "numeric",
+    "prompt": "`fact` has the base case `n == 0` and the recursive case `n * fact(n - 1)`. While `fact(4)` runs, how many frames of `fact` are on the stack at the deepest point (do not count `main`)?",
+    "choices": null,
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Correct. The calls `fact(4)`, `fact(3)`, `fact(2)`, `fact(1)` and `fact(0)` are all alive when the base case runs, because none of the first four can finish its multiplication before the call below it returns. Each has its own frame with its own `n`.",
+    "explain_wrong": "Count every call from `fact(4)` down to the base case `fact(0)`: that is 4, 3, 2, 1 and 0, five calls. None of them returns before `fact(0)` does, so all five frames exist at the same moment. A common slip is to forget the base-case call itself."
+  },
+  {
+    "id": "q2",
+    "after_section": "unwinding",
+    "type": "mcq",
+    "prompt": "What does `f(3)` print?\n\n```c\nvoid f(int n) {\n    if (n == 0)\n        return;\n    f(n - 1);\n    printf(\"%d \", n);\n    f(n - 1);\n}\n```",
+    "choices": {
+      "A": "`3 2 1 1 2 1 1`",
+      "B": "`1 2 1 3 1 2 1`",
+      "C": "`1 1 2 1 1 2 3`",
+      "D": "`3 2 1`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Each call prints its own `n` between the output of its two `f(n - 1)` calls. `f(1)` prints `1`, so `f(2)` prints `1 2 1`, and `f(3)` prints `1 2 1`, then `3`, then `1 2 1` again. The function makes 15 calls in all, a small tree recursion.",
+    "explain_wrong": {
+      "A": "This would be the output if the `printf` came before both recursive calls. Here it sits between them, so `f(3)` cannot print 3 until the whole first `f(2)` has finished and printed `1 2 1`.",
+      "C": "This is the order you get with the `printf` after both recursive calls. Here the second `f(n - 1)` runs after the print, so the 3 appears in the middle of the output.",
+      "D": "That is the output of a linear recursion that prints and then recurses once. This function recurses twice per call, so small values are printed several times."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "recursive-thinking",
+    "type": "mcq",
+    "prompt": "A digit-sum function is written as `int s(int n) { if (n < 10) return n; return n % 10 + s(n / 10); }`. What does `s(-472)` return?",
+    "choices": {
+      "A": "13",
+      "B": "-13",
+      "C": "-472",
+      "D": "It recurses until the stack overflows."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Every negative number is less than 10, so the base case fires at once and returns the argument unchanged. A correct version takes the absolute value of each digit (`-472 % 10` is -2) and stops when `n / 10` is 0, which gives 13.",
+    "explain_wrong": {
+      "A": "13 is the right digit sum, but this function never reaches its recursive case for a negative argument: `-472 < 10` is true, so the first test returns -472.",
+      "B": "-13 is what you would get by adding the negative remainders -2, -7 and -4, but the recursion never starts: the test `n < 10` is already true for -472.",
+      "D": "The base case does stop it, just too early. `-472 < 10` is true, so the function returns immediately without any recursive call."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "tree-recursion",
+    "type": "numeric",
+    "prompt": "The naive `fib` returns `n` for `n <= 1` and otherwise returns `fib(n - 1) + fib(n - 2)`. How many calls in total does `fib(6)` make, counting the first call?",
+    "choices": null,
+    "answer": 25,
+    "tolerance": 0,
+    "explain_correct": "Correct. The count satisfies C(n) = 1 + C(n-1) + C(n-2) with C(0) = C(1) = 1, which gives C(n) = 2F(n+1) - 1. With F(7) = 13 that is 2 x 13 - 1 = 25.",
+    "explain_wrong": "Use C(n) = 1 + C(n-1) + C(n-2) with C(0) = C(1) = 1: C(2) = 3, C(3) = 5, C(4) = 9, C(5) = 15, C(6) = 25. Equivalently, C(n) = 2F(n+1) - 1 = 2 x 13 - 1. The value 8 is fib(6) itself; the question asks for the number of calls."
+  },
+  {
+    "id": "q5",
+    "after_section": "memoization",
+    "type": "numeric",
+    "prompt": "`fib_memo` returns `n` for `n <= 1`, otherwise fills `memo[n]` from `fib_memo(n - 1)` and `fib_memo(n - 2)` if it is still -1, and returns `memo[n]`. Starting with every entry of the table at -1, how many calls does `fib_memo(10, memo)` make in total, counting the first call?",
+    "choices": null,
+    "answer": 19,
+    "tolerance": 0,
+    "explain_correct": "Correct. The first recursive call, `fib_memo(n - 1)`, fills the table up to n - 1, so the second call, `fib_memo(n - 2)`, returns at once from the table or as a base case. Each level from 10 down to 2 adds two calls and `fib_memo(1)` adds one: 2 x 10 - 1 = 19.",
+    "explain_wrong": "Follow the first branch: 10, 9, 8, ..., 1 is a chain of 10 calls. Each of the 9 calls with n >= 2 also makes a second call, `fib_memo(n - 2)`, which returns immediately. That adds 9 calls, for 10 + 9 = 19 = 2n - 1. The naive version would make 177."
+  },
+  {
+    "id": "q6",
+    "after_section": "fast-power",
+    "type": "numeric",
+    "prompt": "`power_twice(x, n)` returns 1 for `n == 0` and otherwise multiplies two separate calls `power_twice(x, n / 2)` (times `x` if `n` is odd). How many calls in total does `power_twice(x, 8)` make, counting the first call?",
+    "choices": null,
+    "answer": 31,
+    "tolerance": 0,
+    "explain_correct": "Correct. The exponent goes 8, 4, 2, 1, 0, five levels, and the number of calls doubles at each level: 1 + 2 + 4 + 8 + 16 = 31. Storing the half power in a variable, as `power_fast` does, needs only 5 calls.",
+    "explain_wrong": "Count the levels: 8, 4, 2, 1 and 0. Each call below the top is made twice by its parent, so the levels hold 1, 2, 4, 8 and 16 calls, which add up to 31 = 2^5 - 1. The answer 5 is the count for `power_fast`, which calls the half-size problem only once."
+  },
+  {
+    "id": "q7",
+    "after_section": "stack-overflow",
+    "type": "numeric",
+    "prompt": "The naive `fib(30)` makes 2,692,537 calls. What is the largest number of `fib` frames that are on the stack at the same moment?",
+    "choices": null,
+    "answer": 30,
+    "tolerance": 0,
+    "explain_correct": "Correct. Only one root-to-leaf path is active at a time, because the two calls in `fib(n - 1) + fib(n - 2)` run one after the other (C does not fix which goes first). The deepest path is fib(30), fib(29), ..., fib(1), which is 30 frames. The time is exponential, but the stack space is linear in n.",
+    "explain_wrong": "The frames of finished calls are removed before the next branch starts, so the stack holds only the current path from fib(30) to a leaf. The longest path decreases n by 1 each step, from 30 down to 1, which gives 30 frames. The 2.7 million calls happen one path at a time."
+  },
+  {
+    "id": "q8",
+    "after_section": "recursion-vs-iteration",
+    "type": "tf",
+    "prompt": "True or false: the C standard guarantees that a tail-recursive function, such as `fact_acc(n, acc)` returning `fact_acc(n - 1, n * acc)`, runs in constant stack space.",
+    "choices": null,
+    "answer": false,
+    "explain_correct": "Correct, it is false. Tail-call elimination is an optimisation that gcc and clang perform at `-O2`, but the C standard does not require it. Without optimisation, a tail-recursive sum of the numbers 1 to 10,000,000 crashed with a stack overflow, while the `-O2` build finished.",
+    "explain_wrong": "The C standard does not mention a stack, let alone promise to reuse frames for tail calls. gcc and clang eliminate tail calls when optimising, so a deep tail recursion may work at `-O2` and crash without optimisation. Code that must not overflow the stack should use a loop."
+  }
+]

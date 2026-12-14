@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "debugging-process",
+    "type": "mcq",
+    "prompt": "A program prints a total that is 2 too high for one particular input file. Which first step gives the most reliable start to debugging it?",
+    "choices": {
+      "A": "Subtract 2 from the total just before it is printed and check that the output is now right.",
+      "B": "Rerun the program on that same file to confirm that it fails every time, and keep the file as a test case.",
+      "C": "Rewrite the function that computes the total in a different style, since the bug is probably somewhere in it.",
+      "D": "Compile with -O2, because optimised builds often make bugs go away."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A failure you can reproduce on demand is the starting point for every later step: you can test hypotheses against it and, after the fix, confirm that it is gone. Keeping the input as a regression test catches the bug if it ever returns.",
+    "explain_wrong": {
+      "A": "That patches the symptom. The wrong value is still computed somewhere, and a different input will expose it again.",
+      "C": "Rewriting without knowing the cause may move the bug, keep it, or add new ones. First reproduce, then find out which line and which value are wrong.",
+      "D": "Changing the optimisation level can hide a bug that comes from undefined behaviour, but it does not remove it. A bug that disappears this way is still in the code."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "compile-with-debug-info",
+    "type": "mcq",
+    "prompt": "What does adding -g to a gcc command line change, when the optimisation level stays the same?",
+    "choices": {
+      "A": "It turns off optimisation, so the program runs more slowly.",
+      "B": "It adds run-time checks that stop the program when it reads outside an array.",
+      "C": "It adds debugging information (line table, names, types and locations of variables) to the executable; the machine instructions stay the same.",
+      "D": "It copies the source code into the executable so that gdb can display it."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. -g only adds a map from instructions to source lines and from variable names to locations. The same program built with and without -g at -O0 had byte-for-byte identical machine code; only the file was larger.",
+    "explain_wrong": {
+      "A": "Optimisation is controlled by -O0, -Og, -O2 and so on. -g can be combined with any of them, and release builds often use -g -O2.",
+      "B": "That describes the address sanitizer, -fsanitize=address. -g adds no checks to the program.",
+      "D": "The executable records file names and line numbers but not the source text. gdb reads the .c file from disk when it lists a line."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "next-vs-step",
+    "type": "mcq",
+    "prompt": "In primes.c, gdb is stopped at line 15, if (is_prime(k)), with k equal to 9. Line 16 is count++. You type next. Where does the program stop?",
+    "choices": {
+      "A": "At line 4, the first line of is_prime, with k=9.",
+      "B": "At line 16, because is_prime(9) returns 1 in the buggy program and next runs the whole call.",
+      "C": "Back at line 14, because 9 is not prime and the if is false.",
+      "D": "Nowhere: next continues until the next breakpoint."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. next executes the call to is_prime completely without stopping inside it. In the buggy version the loop tries d = 2 and then stops because 3 * 3 < 9 is false, so is_prime(9) returns 1 and the next line to run is count++ on line 16.",
+    "explain_wrong": {
+      "A": "That is what step does. next treats the call as part of the current line and stays in main.",
+      "C": "That would be right for the fixed program. With the condition d * d < k, the divisor 3 is never tried, so 9 is reported as prime.",
+      "D": "That describes continue. next runs exactly one source line of the current function, including any calls made on it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "watch",
+    "type": "numeric",
+    "prompt": "In the buggy primes.c, a hardware watchpoint is set on count at line 14 and the program is continued until it ends. How many times does gdb stop with an Old value / New value report for count?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Correct. count changes once for each number that is_prime accepts: 2, 3, 4, 5, 7 and 9 in the buggy version, six changes in all, which is also the wrong total the program prints. When main returns, gdb deletes the watchpoint with a separate message, which is not a change of value.",
+    "explain_wrong": "The watchpoint stops once per change of count, and count changes once per number accepted as prime. The buggy is_prime accepts 2, 3, 5 and 7 and also the squares 4 and 9, because the condition d * d < k never tries their only divisor."
+  },
+  {
+    "id": "q5",
+    "after_section": "backtrace",
+    "type": "mcq",
+    "prompt": "After the crash of avg.c, bt prints #0 average (total=0, count=0) at avg.c:4 and #1 main () at avg.c:12. Which statement is correct?",
+    "choices": {
+      "A": "Frame #1 is the function that was running when SIGFPE arrived.",
+      "B": "print n works right away in frame #0, because n is a variable of the program.",
+      "C": "Frame #0 is average, the innermost call; frame 1 selects main, the caller, where print n shows 0.",
+      "D": "The backtrace lists the functions in the order in which they returned."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Frame #0 is the call that was executing when the signal arrived, and each higher number is the caller of the frame below it. print and info locals work on the selected frame, so you select main with frame 1 (or up) before printing its variable n.",
+    "explain_wrong": {
+      "A": "The faulting function is always frame #0. Frame #1 is the caller that is waiting for frame #0 to return.",
+      "B": "n is a local variable of main. In frame #0 only average's parameters total and count are visible, so you first select frame 1.",
+      "D": "A backtrace shows calls that are still active, none of which has returned. It reads from the innermost call outwards."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "core-dumps",
+    "type": "tf",
+    "prompt": "True or false: to get source lines and variable values from a core file, you open it in gdb together with the same executable that crashed, built with -g.",
+    "answer": true,
+    "explain_correct": "True. The core file holds the process's memory and registers, and the executable's debugging information is what turns those raw bytes into source lines, function arguments and variable names. A different build, even from the same source, can place code and data at different addresses.",
+    "explain_wrong": "The core file alone holds only memory contents and register values. gdb needs the executable that produced it, with its debugging information, to map those bytes to lines and variables; without -g you get at most function names."
+  },
+  {
+    "id": "q7",
+    "after_section": "sanitizers",
+    "type": "mcq",
+    "prompt": "sum.c reads scores[4] from a 4-element array, yet the plain -O0 build printed the correct sum = 36. Which statement is correct?",
+    "choices": {
+      "A": "The program is correct, because the output is right.",
+      "B": "The read is undefined behaviour that happened to fetch a 0; a build with -fsanitize=address stops at line 7 with a stack-buffer-overflow report.",
+      "C": "gdb would have stopped the program automatically at the bad read.",
+      "D": "The C standard guarantees that elements past the end of an array read as 0."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Reading past the end of an array is undefined behaviour, and the right answer was luck: the 4 bytes after the array held 0. The address sanitizer poisons a redzone after the array and reports the read with the line and the variable.",
+    "explain_wrong": {
+      "A": "A correct output on one run does not make undefined behaviour correct. Another compiler, optimisation level or neighbouring variable can change the value read.",
+      "C": "gdb stops at breakpoints, watchpoints and signals. A read of a few bytes past an array raises no signal, so gdb has no reason to stop.",
+      "D": "The standard says nothing about the result of an out-of-bounds read; that is what undefined behaviour means."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "printf-debugging",
+    "type": "mcq",
+    "prompt": "avg.c prints three lines and then dies with SIGFPE. Run as ./avg > log.txt, it leaves log.txt empty. Why?",
+    "choices": {
+      "A": "printf writes nothing at all when stdout is redirected to a file.",
+      "B": "Redirected to a file, stdout is fully buffered; the three lines were still in the program's buffer when the signal killed it, so they were never written.",
+      "C": "The shell deletes the contents of the file when the program exits with an error status.",
+      "D": "SIGFPE erases every file that the program has opened."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. On a terminal stdout is line buffered and each line appears at its newline, but to a file or pipe it is fully buffered, and the buffer is written only when it fills or the program ends normally. A program killed by a signal never flushes it. Debug output that must survive a crash goes to stderr or is followed by fflush(stdout).",
+    "explain_wrong": {
+      "A": "printf works with redirected output; the text is collected in a buffer and written later. Here 'later' never came, because the program was killed first.",
+      "C": "The shell truncates the file once, before the program starts. It does not touch it again when the program ends.",
+      "D": "Signals do not change files. The data never reached the file because it was still in the program's memory."
+    }
+  }
+]

@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "zero-lookalikes",
+    "type": "numeric",
+    "prompt": "After char s[] = \"ab\\0cd\"; what is sizeof s?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The literal spells five characters (a, b, the explicit null character, c and d), and the compiler adds the terminating null character, so the array has 6 elements. The string stored in s has length 2, because it ends at the first null character.",
+    "explain_wrong": "sizeof measures the array, which the compiler sizes from the literal: five characters, counting the explicit \\0 as one character, plus the automatic terminator, which gives 6. The length of the string (2) is a different quantity, found by scanning for the first zero byte."
+  },
+  {
+    "id": "q2",
+    "after_section": "modifying-literals",
+    "type": "tf",
+    "prompt": "True or false: in C the literal \"Hi\" has type const char[3], so the compiler rejects char *p = \"Hi\"; p[0] = 'h';",
+    "answer": false,
+    "explain_correct": "False. In C a string literal has type char[3], without const, so both lines compile without a diagnostic. The store into the literal is still undefined behaviour, and on Linux it usually ends in a segmentation fault. C++ gives literals a const type, and gcc's -Wwrite-strings option does the same in C.",
+    "explain_wrong": "The statement describes C++. In C the literal's type is plain char[3] for historical reasons, so the compiler accepts the code. Writing into the literal is undefined behaviour that the compiler does not catch; declaring p as const char * would turn the store into a compile-time error."
+  },
+  {
+    "id": "q3",
+    "after_section": "array-vs-pointer",
+    "type": "mcq",
+    "prompt": "Given char a[] = \"hi\"; and char *p = \"hi\";, which statement compiles and is well defined?",
+    "choices": {
+      "A": "a = \"yo\";",
+      "B": "p[0] = 'H';",
+      "C": "p = a; followed by p[0] = 'H';",
+      "D": "a = p;"
+    },
+    "answer": "C",
+    "explain_correct": "p = a makes p point at a[0], the first element of an ordinary writable array, so p[0] = 'H' changes a to \"Hi\". Both statements are well defined.",
+    "explain_wrong": {
+      "A": "An array cannot be assigned. gcc reports 'assignment to expression with array type'. To give a new text you copy characters into it.",
+      "B": "This compiles, because p has type char *, but p points at the literal, and writing into a string literal is undefined behaviour.",
+      "D": "An array name cannot appear on the left of =, so this does not compile."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "where-strings-live",
+    "type": "mcq",
+    "prompt": "Inside a function, a program declares static char s[] = \"hi\"; and then executes s[0] = 'H';. What happens?",
+    "choices": {
+      "A": "Undefined behaviour, because s lives in read-only memory with the literal.",
+      "B": "It is well defined: s is a writable array with static storage duration, and the change lasts for the rest of the run.",
+      "C": "The compiler rejects the assignment because s is static.",
+      "D": "It works, but the change is lost when the function returns."
+    },
+    "answer": "B",
+    "explain_correct": "s is an array of its own, initialised once from the literal's characters. static gives it static storage duration, so it lives in the writable data segment for the whole run, and later calls see 'H'.",
+    "explain_wrong": {
+      "A": "Only the literal itself must not be modified. s is a separate array that received a copy of the characters, and static arrays are writable.",
+      "C": "static controls storage duration. It does not make an object read-only; that is what const does.",
+      "D": "A static local is initialised only once and keeps its value between calls, so the change persists."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "passing-strings",
+    "type": "numeric",
+    "prompt": "On a 64-bit machine, void f(char s[100]) prints sizeof s. What does it print when main passes an array char buf[100]?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "A parameter declared as an array is adjusted to a pointer, so s has type char * and sizeof s is the size of a pointer, 8 on a 64-bit machine. gcc warns that sizeof on an array parameter returns the size of char *.",
+    "explain_wrong": "The 100 in the parameter declaration is ignored: the parameter is a char *. sizeof s therefore measures the pointer, 8 bytes on a 64-bit machine. Only the caller, where buf is a real array, gets 100 from sizeof."
+  },
+  {
+    "id": "q6",
+    "after_section": "scanf-scanset",
+    "type": "numeric",
+    "prompt": "The input is two lines, Ada and Grace, each ending in a newline. How many times does the body of while (scanf(\"%15[^\\n]\", line) == 1) run?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "The first call reads Ada and stops before the newline. The second call meets that newline first. A scanset does not skip white space and the newline is not in the set, so nothing matches, scanf returns 0, and the loop ends after one line. Writing \" %15[^\\n]\" with a leading space fixes it.",
+    "explain_wrong": "%[^\\n] leaves the newline in the input, and unlike %s it does not skip leading white space. The second call therefore matches nothing and returns 0, so the loop body runs only once and Grace is never read."
+  },
+  {
+    "id": "q7",
+    "after_section": "fgets",
+    "type": "numeric",
+    "prompt": "char buf[8]; fgets(buf, sizeof buf, stdin); reads the line Grace Hopper followed by a newline. How many characters of that input, counting the newline, are still unread after the call?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "fgets stores at most 8 - 1 = 7 characters, Grace H, and then the terminator. The line has 12 characters plus the newline, 13 in all, so 13 - 7 = 6 remain: o, p, p, e, r and the newline.",
+    "explain_wrong": "fgets keeps one byte of the 8 for the terminator, so it stores 7 characters, 'Grace H'. The input line is 13 characters including the newline, which leaves 13 - 7 = 6 characters, 'opper' and the newline, waiting in the stream."
+  },
+  {
+    "id": "q8",
+    "after_section": "interning",
+    "type": "mcq",
+    "prompt": "What does the C standard say about the value of \"hello\" == \"hello\"?",
+    "choices": {
+      "A": "It is always 1, because identical literals are merged.",
+      "B": "It is always 0, because each literal is a separate array.",
+      "C": "It is unspecified whether the two literals are distinct arrays, so the result may be 1 or 0.",
+      "D": "The expression does not compile, because arrays cannot be compared."
+    },
+    "answer": "C",
+    "explain_correct": "Each literal converts to a pointer to its first character, and == compares those pointers. The standard leaves it unspecified whether identical literals share storage. gcc and clang usually merge them within one file, and gcc warns that the comparison is unspecified. To compare contents, use strcmp.",
+    "explain_wrong": {
+      "A": "Merging is common, but the C standard does not require it. Across source files, gcc without optimisation keeps separate copies, and the comparison gives 0.",
+      "B": "The standard does not require separate arrays either. Compilers usually store identical literals once, and then the comparison gives 1.",
+      "D": "Both operands convert to char pointers, and comparing two pointers with == is valid. The compiler accepts it, with a warning about the unspecified result."
+    }
+  }
+]

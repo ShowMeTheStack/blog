@@ -1,0 +1,10 @@
+{
+ "lab": "process",
+ "setup": {
+  "src": "#include <stdio.h>\n#include <stdlib.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main(void) {\n    for (int i = 1; i <= 3; i++) {\n        pid_t pid = fork();\n        if (pid < 0) {\n            perror(\"fork\");\n            return 1;\n        }\n        if (pid == 0) {\n            sleep(4 - i);              /* child 1 sleeps 3 s, child 3 sleeps 1 s */\n            exit(i);\n        }\n        printf(\"started child %d as pid %d\\n\", i, (int)pid);\n        fflush(stdout);             /* or each later child copies this line */\n    }\n    int status;\n    pid_t pid;\n    while ((pid = wait(&status)) > 0)\n        printf(\"reaped pid %d, exit status %d\\n\", (int)pid, WEXITSTATUS(status));\n    printf(\"wait returned -1: no children left\\n\");\n    return 0;\n}\n",
+  "show": "procs",
+  "policy": "fifo",
+  "tty": true
+ },
+ "seed": 1
+}

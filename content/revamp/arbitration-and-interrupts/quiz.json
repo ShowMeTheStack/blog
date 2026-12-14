@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "fixed-vs-round-robin",
+  "type": "numeric",
+  "prompt": "In the fixed-priority worked example, M1 asks at time 6 instead of time 3. Everything else stays the same: M3 asks at 1 for 4 units, M2 at 2 for 3 units, M1 for 2 units, and M1 outranks M2. At what time does M1 get the bus?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "M3 holds the bus from 1 to 5. At 5 only M2 is waiting, so it gets the bus until 8, even though M1 outranks it. M1 asks at 6, while the bus is busy, and gets it at 8. Priority decides only among requests that are pending when the bus becomes free; it never takes the bus away from a master that is using it.",
+  "explain_wrong": "If you answered 6, you let M1 take the bus from M2 in the middle of a transfer. An arbiter chooses only when the bus is free; at 5 M1 had not asked yet, so M2 was the only candidate."
+ },
+ {
+  "id": "q2",
+  "after_section": "distributed",
+  "type": "numeric",
+  "prompt": "Devices with IDs 5 and 12 contend on the four wired-OR lines ARB3 to ARB0, using the rule of this chapter. Which ID do the lines settle on?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Round 0 gives 0101 OR 1100 = 1101. ID 5 has 0 on ARB3 where the line is 1, so it drops out; ID 12 matches every bit it drives. The lines settle on 1100, which is 12, the larger ID.",
+  "explain_wrong": "If you answered 13, you read the winner from the first OR, 1101, which is not a contender's ID. The lines show the winner only after they stop changing."
+ },
+ {
+  "id": "q3",
+  "after_section": "enable-levels",
+  "type": "mcq",
+  "prompt": "A key has been pressed, KIE is 1 and the keyboard's bit in IENABLE is 1, yet the processor does not start the keyboard routine. What is the most likely reason?",
+  "choices": [
+   "IE in PS is 0, for example because another routine is running, so the request waits",
+   "The request was lost because KIN was already 1 when the key was pressed",
+   "KIRQ stays 0 until the processor reads KBD_STATUS",
+   "The keyboard's bit in IPENDING must be set by the program first"
+  ],
+  "answer": "IE in PS is 0, for example because another routine is running, so the request waits",
+  "explain_correct": "Levels 1 and 2 are on, so only level 3 remains. The processor clears IE whenever it accepts a request, so inside any service routine a new request stays active and is accepted once IE is 1 again.",
+  "explain_wrong": {
+   "The request was lost because KIN was already 1 when the key was pressed": "A second key would overwrite the character, but the request itself stays active as long as KIE and KIN are 1. Nothing here explains a request that is never accepted.",
+   "KIRQ stays 0 until the processor reads KBD_STATUS": "KIRQ is KIE AND KIN; it becomes 1 as soon as both are 1. Reading the status register changes neither bit.",
+   "The keyboard's bit in IPENDING must be set by the program first": "IPENDING is set by the hardware that latches requests. The program reads it; it does not set it to ask for an interrupt."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "control-registers",
+  "type": "mcq",
+  "prompt": "Before the enable sequence runs, mie has only the timer's line enabled. A programmer replaces csrs by csrw on the line that writes mie. What changes?",
+  "choices": [
+   "The keyboard and display are enabled, and timer interrupts stop",
+   "Nothing changes, because csrw and csrs both set bits",
+   "All three devices stay enabled, but MIE is cleared",
+   "The keyboard and display stay disabled, because csrw needs an immediate"
+  ],
+  "answer": "The keyboard and display are enabled, and timer interrupts stop",
+  "explain_correct": "csrw writes the whole register, so mie receives only the keyboard and display bits and the timer's bit becomes 0. csrs ORs the bits in and leaves the rest alone, which is the read-modify-write the textbook does with three instructions.",
+  "explain_wrong": {
+   "Nothing changes, because csrw and csrs both set bits": "csrs sets bits; csrw replaces the register. The difference is exactly the timer's bit.",
+   "All three devices stay enabled, but MIE is cleared": "The line writes mie, the per-line enables. MIE lives in mstatus and is set by the last instruction either way.",
+   "The keyboard and display stay disabled, because csrw needs an immediate": "csrw takes a register operand; csrwi is the form with an immediate. The write happens, with the wrong effect on the timer."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "software-priority",
+  "type": "tf",
+  "prompt": "In the first handler of Problem 5, the timer's request at cycle 40 interrupts KISR, because the handler tests the timer first.",
+  "answer": false,
+  "explain_correct": "False. The handler runs with IE = 0, so nothing interrupts it. The order of the tests sets priority only among the bits in the copy of IPENDING the handler has already read, and that copy has the timer's bit 0. The timer waits 130 cycles.",
+  "explain_wrong": "Test order is a software priority among the requests the handler has seen. It cannot preempt a routine; only setting IE to 1 inside the routine, with levels, would let the timer cut in."
+ },
+ {
+  "id": "q6",
+  "after_section": "identification",
+  "type": "numeric",
+  "prompt": "A machine like the one in Problem 6 uses 8-byte vector entries, so the entry for code n is at address 8n (decimal). At what decimal address is the entry for line INTR5?",
+  "answer": 40,
+  "tolerance": 0,
+  "explain_correct": "The encoder gives code 5, and 5 × 8 = 40, which is 0x28. The entry size scales the code, just as 4-byte entries put code 5 at 20.",
+  "explain_wrong": "If you answered 5, you used the code as the address. If you answered 20, you kept the 4-byte entries of the chapter's example."
+ },
+ {
+  "id": "q7",
+  "after_section": "nesting-stack",
+  "type": "mcq",
+  "prompt": "Why must a routine push the saved PC and IPS onto the stack before it sets IE to 1?",
+  "choices": [
+   "A nested interrupt overwrites the single saved PC and IPS, so the outer routine could not return correctly",
+   "Setting IE to 1 clears IPS, so it has to be saved first",
+   "The stack must hold the routine's own address for the nested routine to return to",
+   "Return-from-interrupt reads PS from the stack in every processor"
+  ],
+  "answer": "A nested interrupt overwrites the single saved PC and IPS, so the outer routine could not return correctly",
+  "explain_correct": "There is one IPS and one saved-PC register. When the clock nests inside the disk routine, they receive the disk routine's values, and the program's PS 0x1 and its return address are lost. Pushing them first gives every level its own copy.",
+  "explain_wrong": {
+   "Setting IE to 1 clears IPS, so it has to be saved first": "Changing IE affects only PS. IPS is overwritten only when another request is accepted.",
+   "The stack must hold the routine's own address for the nested routine to return to": "The processor saves the nested routine's return address itself, in the saved-PC register; what is at risk is the outer value already in that register.",
+   "Return-from-interrupt reads PS from the stack in every processor": "In this model it copies IPS back to PS, and in RISC-V mret uses MPIE in mstatus. The routine moves the values between the registers and the stack itself."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "latency-overhead",
+  "type": "numeric",
+  "prompt": "Use the processor of Problem 8 without shadow registers (66 cycles per interrupt at 500 MHz). A device sends 1 million interrupts per second. What percentage of the processor does it take?",
+  "answer": 13.2,
+  "tolerance": 0.05,
+  "explain_correct": "1 million × 66 = 66 million cycles per second, and 66 / 500 = 0.132, so 13.2%. The 20-cycle instruction that delays acceptance is not part of the cost.",
+  "explain_wrong": "If you got 17.2%, you added the 20-cycle instruction, which belongs to the interrupted program. If you got 10%, you counted only the 50 cycles of the shadow-register case."
+ }
+]

@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "linux-schedulers",
+  "type": "mcq",
+  "prompt": "Under mq-deadline, reads expire after 500 ms. A read for a far-away sector has waited 600 ms while nearby reads keep arriving and the sweep keeps serving them. What happens at the next batch boundary?",
+  "choices": [
+   "The late read is dispatched next, and the following batch continues in sector order from its position.",
+   "It keeps waiting until the sweep reaches its sector, as in SCAN.",
+   "It is cancelled and the process receives an I/O error.",
+   "It is merged with the nearest pending read and sent with it."
+  ],
+  "answer": "The late read is dispatched next, and the following batch continues in sector order from its position.",
+  "explain_correct": "Between batches mq-deadline looks at the front of the read FIFO. A request whose deadline (arrival + 500 ms) has passed goes next wherever it is, which bounds the wait that SCAN alone would leave unbounded.",
+  "explain_wrong": {
+   "It keeps waiting until the sweep reaches its sector, as in SCAN.": "That is the starvation the deadline exists to prevent. Pure sorting can keep serving nearby newcomers forever.",
+   "It is cancelled and the process receives an I/O error.": "An expired deadline changes only the dispatch order. The request is still served.",
+   "It is merged with the nearest pending read and sent with it.": "Only adjacent requests can be merged into one transfer. A far-away sector cannot be."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "crc",
+  "type": "mcq",
+  "prompt": "With generator G = 1011 (degree 3), what 3-bit CRC does the sender append to the message 1101?",
+  "choices": [
+   "001",
+   "110",
+   "011",
+   "000"
+  ],
+  "answer": "001",
+  "explain_correct": "Append three zeros to get 1101000 and divide modulo 2: G goes under bits 0, 1, 2 and 3 in turn, leaving 0000001. The last three bits, 001, are the CRC, and 1101001 is divisible by G.",
+  "explain_wrong": {
+   "110": "That is the remainder of 1101 itself. The sender must first append r = 3 zeros, or the correct codeword fails the receiver's check.",
+   "011": "Redo the XOR steps: 1101 XOR 1011 = 0110, then 1100 XOR 1011 = 0111, then 1110 XOR 1011 = 0101, then 1010 XOR 1011 = 0001.",
+   "000": "A zero remainder would mean 1101000 is already a multiple of G. It is not: the division leaves 001."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "ecc",
+  "type": "mcq",
+  "prompt": "A Hamming (7,4) word with even parity (parity bits at positions 1, 2, 4) is read as 0110001. Assuming at most one bit is wrong, which position is wrong and what are the data bits (positions 3, 5, 6, 7)?",
+  "choices": [
+   "Position 6; data 1011",
+   "Position 6; data 1001",
+   "Position 3; data 0011",
+   "No error; data 1001"
+  ],
+  "answer": "Position 6; data 1011",
+  "explain_correct": "Group 1 (positions 1, 3, 5, 7) holds 0, 1, 0, 1: even. Group 2 (2, 3, 6, 7) holds 1, 1, 0, 1: odd. Group 4 (4, 5, 6, 7) holds 0, 0, 0, 1: odd. The syndrome c4 c2 c1 = 110 is 6. Flipping position 6 gives 0110011, whose data bits are 1011.",
+  "explain_wrong": {
+   "Position 6; data 1001": "1001 is the data as read. Correct position 6 first, then read positions 3, 5, 6 and 7 again.",
+   "Position 3; data 0011": "The syndrome is read as c4 c2 c1 = 110, which is 6. Reading the bits in the other order gives 011 = 3.",
+   "No error; data 1001": "Groups 2 and 4 fail their parity checks, so the syndrome is nonzero."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "bad-blocks",
+  "type": "numeric",
+  "prompt": "Same track as in the worked problem: 12 slots, logical sectors 0 to 10 in slots 0 to 10, slot 11 spare, head at the start of slot 0, one sector time per slot. This time logical sector 8 goes bad and the controller uses sector sparing. How many sector times does reading logical 0 to 10 in order take?",
+  "answer": 23,
+  "tolerance": 0,
+  "explain_correct": "Sectors 0 to 7 are read by time 8. Logical 8 is in slot 11, so the head waits 3 and reads it by 12. It is back at slot 0, so it waits 9 for slot 9 and reads 9 and 10 by 23. For any bad sector from 0 to 9 the total is 23, because the head always goes to the end of the track and comes back once; only sector 10, next to the spare, costs just 1 extra.",
+  "explain_wrong": "Trace the head: read up to the bad sector, wait for slot 11, read the spare, then wait for the head to come round to the next sector. If you got 12, you used slipping, which keeps the order sequential."
+ },
+ {
+  "id": "q5",
+  "after_section": "swap-size",
+  "type": "numeric",
+  "prompt": "A machine has 32 GiB of RAM, 4 GiB of which is kernel and locked memory. At peak its processes use 50 GiB of virtual memory, 6 GiB of which is code and memory-mapped files. By the Solaris rule, what is the least swap space in GiB?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "Memory that needs swap is 50 - 6 = 44 GiB; pageable RAM is 32 - 4 = 28 GiB; so at least 44 - 28 = 16 GiB of swap.",
+  "explain_wrong": "Use swap = (virtual memory that needs backing) - (pageable RAM). Getting 22 means you counted code and mapped files, which go back to their own files. Getting 12 means you forgot the locked memory. Getting 64 means you used twice the RAM."
+ },
+ {
+  "id": "q6",
+  "after_section": "nas-latency",
+  "type": "numeric",
+  "prompt": "A NAS read of 4 KiB (4096 bytes) costs a 200 µs round trip, 50 µs of server software, the transfer over a 10 Gb/s link, and an 80 µs read on the server's SSD. How many microseconds does one read take? (Give two decimal places.)",
+  "answer": 333.28,
+  "tolerance": 0.01,
+  "explain_correct": "The transfer takes 4096 x 8 / 10^10 s = 3.2768 µs, so the read takes 200 + 50 + 3.2768 + 80 = 333.2768 µs, about 333.28 µs. At 10 Gb/s the transfer hardly matters; the round trip dominates.",
+  "explain_wrong": "Add all four parts, and use 10 Gb/s = 10^10 bits per second, with 8 bits per byte. Getting 330 means you dropped the transfer; getting about 253 means you forgot the server's SSD read; a transfer of 0.41 µs means you used bytes per second for bits per second."
+ },
+ {
+  "id": "q7",
+  "after_section": "raid5",
+  "type": "numeric",
+  "prompt": "Four disks with MTTF 100000 hours form a RAID 5 array with MTTR 25 hours and independent failures. Using MTTDL ≈ MTTF² / (n(n-1)·MTTR), what is the MTTDL in millions of hours? (One decimal place.)",
+  "answer": 33.3,
+  "tolerance": 0.05,
+  "explain_correct": "The first failure comes after 100000 / 4 = 25000 hours. A second failure among the other 3 within 25 hours has probability 3 x 25 / 100000 = 1/1333.3, so MTTDL = 25000 x 1333.3 = 3.33 x 10^7 hours, 33.3 million hours (about 3800 years).",
+  "explain_wrong": "Compute 100000² / (4 x 3 x 25) = 10^10 / 300. Getting 200 means you used the mirror formula with n = 2; getting 100 means you left out the factor n - 1."
+ },
+ {
+  "id": "q8",
+  "after_section": "nested",
+  "type": "mcq",
+  "prompt": "Eight disks form four mirror pairs, and data is striped across the pairs (RAID 1+0). Two disks fail at the same time. Which statement is true?",
+  "choices": [
+   "Data survives unless both failed disks belong to the same pair: 24 of the 28 possible double failures.",
+   "Data always survives, because every chunk has two copies.",
+   "Data survives in 12 of the 28 double failures, the same as RAID 0+1 on these disks.",
+   "Data is lost whenever the two failed disks hold different chunks."
+  ],
+  "answer": "Data survives unless both failed disks belong to the same pair: 24 of the 28 possible double failures.",
+  "explain_correct": "There are 28 ways to choose 2 of 8 disks, and only the 4 choices that take both disks of one pair lose data. RAID 0+1 on the same disks survives only when both failures fall in the same stripe set: 2 x 6 = 12 of 28.",
+  "explain_wrong": {
+   "Data always survives, because every chunk has two copies.": "If both copies of a pair fail, the chunks on that pair are gone. That happens in 4 of the 28 cases.",
+   "Data survives in 12 of the 28 double failures, the same as RAID 0+1 on these disks.": "12 of 28 is the RAID 0+1 count, where any failure takes a whole stripe set offline. RAID 1+0 loses only the failed disk.",
+   "Data is lost whenever the two failed disks hold different chunks.": "Failures in different pairs leave one copy of every chunk in each pair, so the data survives."
+  }
+ }
+]

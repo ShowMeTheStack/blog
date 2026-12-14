@@ -1,0 +1,94 @@
+[
+ {
+  "id": "q1",
+  "after_section": "access-time",
+  "type": "numeric",
+  "prompt": "A disk spins at 6000 rpm. What is its average rotational latency in milliseconds?",
+  "answer": 5,
+  "tolerance": 0.01,
+  "explain_correct": "One revolution takes 60000 / 6000 = 10 ms. The wanted sector is equally likely to be anywhere from zero to one revolution away, so the average wait is half a revolution, 5 ms.",
+  "explain_wrong": "Convert rpm to milliseconds per revolution first: 60000 / 6000 = 10 ms. The average latency is half of a revolution, 5 ms. An answer of 10 charges a full revolution, and an answer near 0.08 treats 6000 rpm as revolutions per second."
+ },
+ {
+  "id": "q2",
+  "after_section": "lba",
+  "type": "numeric",
+  "prompt": "A disk has 4 heads and 40 sectors per track. Cylinders and heads are numbered from 0 and sectors from 1. What is the LBA of cylinder 2, head 1, sector 5?",
+  "answer": 364,
+  "tolerance": 0,
+  "explain_correct": "Before the target track lie 2 × 4 + 1 = 9 whole tracks, which hold 9 × 40 = 360 blocks. Sector 5 has 4 sectors before it on its track, so the LBA is 360 + 4 = 364.",
+  "explain_wrong": "Count the blocks before the target. Two whole cylinders and one more track make 2 × 4 + 1 = 9 tracks of 40 sectors, 360 blocks. Sectors start at 1, so sector 5 has only 4 sectors before it, and the LBA is 364. An answer of 365 forgets that sectors are numbered from 1."
+ },
+ {
+  "id": "q3",
+  "after_section": "write-amplification",
+  "type": "numeric",
+  "prompt": "Every block that garbage collection cleans has 1 valid page out of 4. What is the write amplification? Give two decimal places.",
+  "answer": 1.33,
+  "tolerance": 0.01,
+  "explain_correct": "With u = 1/4 valid, WA = 1 / (1 − u) = 4/3 ≈ 1.33. Per round the drive copies 1 page and the host fills the 3 freed pages, so the flash programs 4 pages for 3 host pages.",
+  "explain_wrong": "Use WA = 1 / (1 − u) with u = 1/4, which gives 4/3 ≈ 1.33. Equivalently, each round copies 1 valid page and frees 3 pages for the host: 4 flash writes for 3 host writes. Valid divided by invalid, 1/3, is a common slip; without compression in the controller, write amplification is never below 1."
+ },
+ {
+  "id": "q4",
+  "after_section": "sstf-starvation",
+  "type": "mcq",
+  "prompt": "Using this chapter's SSTF tie rule, the head is at cylinder 100 and was moving towards 199. Requests wait at cylinders 90 and 110. Which one is served first?",
+  "choices": ["110", "90", "Whichever arrived first", "Either; SSTF does not say"],
+  "answer": "110",
+  "explain_correct": "Both requests are 10 cylinders away, a tie. By this chapter's rule a tie goes the way the head was moving, towards 199, so 110 is served first.",
+  "explain_wrong": {
+   "90": "90 would win only if the head were moving towards 0, or if no direction were known and the lower cylinder were taken. Here the head was moving up, so the tie goes to 110.",
+   "Whichever arrived first": "SSTF looks only at distance; arrival order does not break the tie here. The tie rule uses the head's direction, which gives 110.",
+   "Either; SSTF does not say": "Plain SSTF leaves ties open, which is why a problem must state a tie rule. This chapter's rule sends the head the way it was moving, to 110."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "scan",
+  "type": "numeric",
+  "prompt": "Cylinders are 0 to 199. Under SCAN the head is at 120, moving towards 199, and requests wait at 30 and 150. What is the total head movement in cylinders?",
+  "answer": 248,
+  "tolerance": 0,
+  "explain_correct": "The head moves up 30 cylinders to serve 150, goes on to the end at 199 (49 more, 79 from the start), turns and moves 169 cylinders down to 30. The total is 79 + 169 = 248.",
+  "explain_wrong": "SCAN serves 150 on the way up but still goes to cylinder 199 before turning: 120 to 199 is 79. Then it comes back down to 30, which is 169 more, for 248. An answer of 150 turns at 150, which is LOOK."
+ },
+ {
+  "id": "q6",
+  "after_section": "c-scan",
+  "type": "numeric",
+  "prompt": "Cylinders are 0 to 199. Under C-SCAN the head is at 120, moving towards 0, and the queue is 150, 30, 90, 170, 60. What is the total head movement with the jump counted?",
+  "answer": 368,
+  "tolerance": 0,
+  "explain_correct": "Moving down the head serves 90, 60 and 30 and goes on to the end at 0, 120 cylinders. It jumps to 199 (199 cylinders) and moves down again to serve 170 and 150 (49). The total is 120 + 199 + 49 = 368, or 169 without the jump.",
+  "explain_wrong": "Here C-SCAN serves while moving down. From 120 it goes to 0 (120 cylinders, serving 90, 60, 30), jumps from 0 to 199 (199), and comes down to 170 and then 150 (49), for 368. An answer of 169 leaves out the jump; serving 150 and 170 while the head moves back up is SCAN."
+ },
+ {
+  "id": "q7",
+  "after_section": "look",
+  "type": "mcq",
+  "prompt": "The head is at 60, moving towards 199, and requests wait at 20, 150 and 199. Which algorithm moves the head fewer cylinders, SCAN or LOOK?",
+  "choices": ["They move the same, 318 cylinders each", "LOOK, because it turns at the last request", "SCAN, because it never jumps", "LOOK, by 18 cylinders"],
+  "answer": "They move the same, 318 cylinders each",
+  "explain_correct": "A request waits at 199, so LOOK's last request upwards is the end of the disk. Both go from 60 to 199 (139) and then down to 20 (179), 318 in total.",
+  "explain_wrong": {
+   "LOOK, because it turns at the last request": "LOOK does turn at the last request, but here the last request is at 199, the end of the disk, so LOOK and SCAN take the same path: 139 + 179 = 318.",
+   "SCAN, because it never jumps": "LOOK does not jump either; only C-SCAN and C-LOOK jump. With a request at 199 both SCAN and LOOK travel 139 up and 179 down, 318 each.",
+   "LOOK, by 18 cylinders": "Saving cylinders requires an empty stretch between the last request and the end of the disk. The request at 199 removes it, so both travel 318."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "Requests keep arriving. Which of the six algorithms can make a request wait forever?",
+  "choices": ["Only SSTF", "SSTF and FCFS", "SSTF and C-SCAN", "All except FCFS"],
+  "answer": "Only SSTF",
+  "explain_correct": "SSTF always takes the nearest request, so a stream of nearby arrivals can keep a far request waiting without limit. FCFS serves in arrival order, and the four sweeping algorithms reach every cylinder within one or two sweeps.",
+  "explain_wrong": {
+   "SSTF and FCFS": "FCFS serves requests in arrival order, so each request waits only for those that came before it and is served after a bounded wait.",
+   "SSTF and C-SCAN": "C-SCAN passes every cylinder once per cycle, so a waiting request is served within one sweep and one return.",
+   "All except FCFS": "SCAN, C-SCAN, LOOK and C-LOOK sweep the whole range of requests, so every request is reached within one or two sweeps. Only SSTF, which always picks the nearest request, can starve one."
+  }
+ }
+]

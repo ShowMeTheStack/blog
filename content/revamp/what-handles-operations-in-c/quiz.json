@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "arithmetic-operators",
+    "type": "mcq",
+    "prompt": "Which expression has the value 3.5?",
+    "choices": {
+      "A": "`(double)(7 / 2)`",
+      "B": "`7 / 2 * 1.0`",
+      "C": "`(double)7 / 2`",
+      "D": "`7 / 2`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The cast converts 7 to 7.0 before the division, so the division has a `double` operand, 2 is converted too, and the result is 3.5.",
+    "explain_wrong": {
+      "A": "The parentheses make the integer division happen first, giving 3; the cast then turns 3 into 3.0. The fraction is already gone.",
+      "B": "`*` and `/` group from left to right, so this is `(7 / 2) * 1.0`. The integer division gives 3 first, and 3 * 1.0 is 3.0.",
+      "D": "Both operands are `int`, so this is integer division and the result is the `int` 3."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "integer-division",
+    "type": "tf",
+    "prompt": "True or false: for an `int x`, the expressions `x / 2` and `x >> 1` always have the same value.",
+    "answer": false,
+    "explain_correct": "Correct. They agree for non-negative `x`. For `x = -7`, division truncates toward zero and gives -3, while gcc's arithmetic right shift rounds down and gives -4. Right-shifting a negative value is also implementation-defined.",
+    "explain_wrong": "They differ for negative odd values. `-7 / 2` is -3 because division truncates toward zero, but `-7 >> 1` is -4 with gcc and clang, because shifting in copies of the sign bit rounds down."
+  },
+  {
+    "id": "q3",
+    "after_section": "remainder",
+    "type": "numeric",
+    "prompt": "What is the value of `-17 % 5` in C?",
+    "answer": -2,
+    "tolerance": 0,
+    "explain_correct": "Correct. `-17 / 5` truncates -3.4 to -3, and the identity gives r = -17 - 5 * (-3) = -2. The remainder takes the sign of the dividend.",
+    "explain_wrong": "Start from the quotient: `-17 / 5` is -3, because -3.4 truncates toward zero. The identity (a / b) * b + a % b == a then gives a % b = -17 - (-15) = -2. The answer 3 is the floor-based modulus that Python would give, which C does not use."
+  },
+  {
+    "id": "q4",
+    "after_section": "odd-test",
+    "type": "tf",
+    "prompt": "True or false: for every `int n`, the condition `n % 2 == 1` is true exactly when `n` is odd.",
+    "answer": false,
+    "explain_correct": "Correct. For a negative odd `n` such as -7, `n % 2` is -1, so the condition is false even though -7 is odd. Use `n % 2 != 0`.",
+    "explain_wrong": "The remainder takes the sign of the dividend, so `-7 % 2` is -1, and `-7 % 2 == 1` is false. The test `n % 2 != 0` works for all `n`."
+  },
+  {
+    "id": "q5",
+    "after_section": "int-min-overflow",
+    "type": "mcq",
+    "prompt": "With a 32-bit `int`, which of these expressions has undefined behaviour?",
+    "choices": {
+      "A": "`-7 % 2`",
+      "B": "`INT_MIN / 2`",
+      "C": "`INT_MIN % -1`",
+      "D": "`7 / -1`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The quotient `INT_MIN / -1` would be 2147483648, which does not fit in an `int`. When the quotient is not representable, the C standard makes both `/` and `%` undefined, even though the mathematical remainder is 0. On x86-64 the program is killed with SIGFPE.",
+    "explain_wrong": {
+      "A": "This is well defined: the quotient is -3 and the remainder is -1, with the sign of the dividend.",
+      "B": "Dividing by 2 makes the magnitude smaller, so the quotient -1073741824 fits. Only a divisor of -1 (or 0) causes trouble.",
+      "D": "The quotient -7 fits in an `int`. Division by -1 fails only for `INT_MIN`, whose negation has no `int` value."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "compound-assignment",
+    "type": "numeric",
+    "prompt": "After `int x = 7; x *= 1 + 0.5;`, what value does `x` hold?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Correct. The right operand 1 + 0.5 is computed first and is the `double` 1.5. Then 7 * 1.5 is computed in `double` as 10.5, and storing it in the `int` truncates it to 10.",
+    "explain_wrong": "`x *= 1 + 0.5` means `x = x * (1 + 0.5)`. The product 7 * 1.5 is 10.5, computed in `double`; converting it back to `int` for the assignment discards the fraction, giving 10. It is not 7 * 1 + 0.5, and the result is not rounded to 11."
+  },
+  {
+    "id": "q7",
+    "after_section": "increment",
+    "type": "numeric",
+    "prompt": "After `int a = 5; int b = a++ + 10; int c = ++a * 2;`, what is the value of `c`?",
+    "answer": 14,
+    "tolerance": 0,
+    "explain_correct": "Correct. `a++` produces 5 (so `b` is 15) and leaves `a` at 6. Then `++a` makes `a` 7 and produces 7, so `c` is 14.",
+    "explain_wrong": "Follow `a` step by step. `a++ + 10` uses the old value 5 and leaves `a` at 6. `++a` increments first, so it produces 7, and 7 * 2 is 14. Each statement modifies `a` only once, so the result is well defined."
+  },
+  {
+    "id": "q8",
+    "after_section": "rounding-functions",
+    "type": "mcq",
+    "prompt": "Which call returns -2.0 for the argument -2.5?",
+    "choices": {
+      "A": "`floor(-2.5)`",
+      "B": "`round(-2.5)`",
+      "C": "`trunc(-2.5)`",
+      "D": "`(double)lround(-2.5)`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `trunc` rounds toward zero, so -2.5 becomes -2.0. (`ceil(-2.5)` would also give -2.0, and so would `rint` in the default rounding mode, which sends the tie to the even neighbour.)",
+    "explain_wrong": {
+      "A": "`floor` rounds down, toward minus infinity, so -2.5 becomes -3.0.",
+      "B": "`round` sends a halfway case away from zero, so -2.5 becomes -3.0.",
+      "D": "`lround` rounds the same way as `round`, so it returns the `long` -3, and converting that to `double` gives -3.0."
+    }
+  }
+]

@@ -1,0 +1,115 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cache-miss",
+  "type": "numeric",
+  "prompt": "A load misses in the cache and its memory access takes 6 cycles instead of 1. The two instructions after it do not use the loaded value. How many cycles are lost?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "An access of m cycles holds the Memory stage for m − 1 extra cycles, and every instruction behind the load waits because a stage holds one instruction at a time: 6 − 1 = 5.",
+  "explain_wrong": "The instructions behind the load wait even though they are independent, so the loss is the extra time in Memory: 6 − 1 = 5 cycles. Counting all 6 cycles forgets the one cycle that Memory takes anyway."
+ },
+ {
+  "id": "q2",
+  "after_section": "load-use",
+  "type": "mcq",
+  "prompt": "With forwarding, how many bubbles does a load followed directly by an instruction that uses the loaded register cause, for example lw x6, 0(x8) followed by add x9, x6, x6?",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3"
+  ],
+  "answer": "1",
+  "explain_correct": "The loaded value reaches RY at the end of Memory, one cycle after the add would need it in Compute. Forwarding from RY saves every other cycle, but one bubble remains.",
+  "explain_wrong": {
+   "0": "Forwarding removes the wait after an ALU instruction, whose result is in RZ at the end of Compute. A load's data arrives one stage later, at the end of Memory, so one bubble is left.",
+   "2": "Two is the count without forwarding when the register file is written in the first half of Write and read in the second half of Decode. With forwarding from RY only one bubble is needed.",
+   "3": "Three is the count without forwarding in Hamacher's register-file convention, where the register file is written at the end of Write and read in Decode. Forwarding from RY cuts it to one."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "branch-cost",
+  "type": "numeric",
+  "prompt": "Branch targets are computed in the Compute stage, so every branch costs 2 cycles, and 25 percent of the executed instructions are branches. By how many percent can the program slow down compared with an ideal pipeline?",
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "Each instruction gains 0.25 × 2 = 0.5 cycles on average, so the CPI goes from 1 to 1.5: 50 percent slower.",
+  "explain_wrong": "Use CPI = 1 + b × p with b = 0.25 and p = 2. The extra 0.5 cycles per instruction is a 50 percent slowdown."
+ },
+ {
+  "id": "q4",
+  "after_section": "static-schemes",
+  "type": "mcq",
+  "prompt": "A five-stage pipeline computes both the branch target and the branch decision in Decode. Under predict taken, how many cycles does a taken branch lose?",
+  "choices": [
+   "0",
+   "1",
+   "2"
+  ],
+  "answer": "1",
+  "explain_correct": "The target is known only at the end of Decode, the same moment as the decision, so the target is fetched in the third cycle whatever is predicted. Predict taken gains nothing over predict not taken in this pipeline.",
+  "explain_wrong": {
+   "0": "Losing nothing would require fetching the target in the cycle right after the branch, before the branch has been decoded. That needs a guess from the fetch address alone, as a branch target buffer makes.",
+   "2": "Two cycles is the loss when the target is known only in Compute. Here it is known in Decode, so one cycle is lost."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "slot-from-before",
+  "type": "tf",
+  "prompt": "In the list-sum loop, the count update `addiu $3, $3, -1` could be moved into the delay slot instead of the `addu`.",
+  "answer": false,
+  "explain_correct": "The branch tests `$3` and would see the old count. For the list 5, 7, 9 with `$3` = 3, the branch is taken in passes 1 to 3 and the loop runs a fourth pass, adding the word after the list.",
+  "explain_wrong": "An instruction in the slot runs after the branch. Moving the count update there makes `bgtz` test the old value of `$3`, so the loop runs one pass too many and adds the word after the list."
+ },
+ {
+  "id": "q6",
+  "after_section": "slot-strategies",
+  "type": "mcq",
+  "prompt": "A compiler copies the first instruction at a loop's start, the target of the loop's closing branch, into that branch's delay slot (strategy b). What must hold for the program to stay correct?",
+  "choices": [
+   "The copied instruction is harmless when the branch falls through: it overwrites nothing that later code reads, and it cannot fault",
+   "Nothing, because the slot instruction runs only when the branch is taken",
+   "Only that the branch does not read the copied instruction's destination register",
+   "The loop must run at least twice"
+  ],
+  "answer": "The copied instruction is harmless when the branch falls through: it overwrites nothing that later code reads, and it cannot fault",
+  "explain_correct": "An ordinary delay slot runs on both paths. On the fall-through path the copied instruction is extra work, so it must not change anything the following code reads, and it must not raise an exception that the original program would not raise.",
+  "explain_wrong": {
+   "Nothing, because the slot instruction runs only when the branch is taken": "That describes a canceling branch such as MIPS beql. An ordinary delayed branch runs the slot on both paths.",
+   "Only that the branch does not read the copied instruction's destination register": "That is the condition for moving an instruction from before the branch. A copy from the target also runs on the fall-through path, where it must be harmless.",
+   "The loop must run at least twice": "The number of passes does not matter. The copy runs once more after the last pass, on the fall-through path, and correctness depends on that run being harmless."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "canceling-branch",
+  "type": "mcq",
+  "prompt": "Which statement best explains why RISC-V has no branch delay slot?",
+  "choices": [
+   "A delay slot hides one cycle of one particular pipeline, but it is part of the instruction set and binds every later, deeper or wider implementation, while hardware prediction removes branch penalties without changing the instruction set",
+   "Compilers cannot fill delay slots with useful instructions",
+   "RISC-V processors decide every branch in Fetch, so there is no penalty to hide",
+   "A delay slot makes branches slower in every pipeline"
+  ],
+  "answer": "A delay slot hides one cycle of one particular pipeline, but it is part of the instruction set and binds every later, deeper or wider implementation, while hardware prediction removes branch penalties without changing the instruction set",
+  "explain_correct": "The slot matches a five-stage pipeline that decides in Decode. Deeper or superscalar designs need more than one slot's worth of hiding, must still honour the single slot, and handle exceptions in the slot specially. Prediction does the same job inside the hardware.",
+  "explain_wrong": {
+   "Compilers cannot fill delay slots with useful instructions": "Compilers fill about 70 percent of slots. The objection is that the slot fixes a pipeline detail in the instruction set.",
+   "RISC-V processors decide every branch in Fetch, so there is no penalty to hide": "A branch cannot be decided before it is decoded and its registers are read. RISC-V processors hide the penalty with prediction instead.",
+   "A delay slot makes branches slower in every pipeline": "In a five-stage pipeline that decides in Decode, a filled slot removes the branch penalty completely. The problem appears in other pipelines."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "practice",
+  "type": "numeric",
+  "prompt": "Branches are 20 percent of the executed instructions. Machine A has one delay slot and no other stalls. Machine B has no delay slot, decides branches in Decode, predicts not taken, and 60 percent of its branches are taken. Below which fill rate, in percent, is machine A slower?",
+  "answer": 40,
+  "tolerance": 0,
+  "explain_correct": "A loses 0.20 × (1 − f) cycles per instruction and B loses 0.20 × 0.60. They are equal when 1 − f = 0.60, so f = 0.40, the share of branches that are not taken. The branch frequency cancels.",
+  "explain_wrong": "Set 0.20 × (1 − f) equal to 0.20 × 0.60. The 0.20 cancels, so 1 − f = 0.60 and f = 40 percent."
+ }
+]

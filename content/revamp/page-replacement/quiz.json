@@ -1,0 +1,103 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dirty-bit",
+  "type": "numeric",
+  "prompt": "A memory access takes 200 ns and one page transfer takes 8 ms. Memory is full, half of all victims are dirty, and one access in 100,000 faults. Ignoring all other fault overhead, what is the effective access time in nanoseconds, to the nearest nanosecond?",
+  "answer": 320,
+  "tolerance": 1,
+  "explain_correct": "A clean victim costs one transfer (8 ms) and a dirty one costs a write and a read (16 ms), so the average service time is 0.5 × 8 + 0.5 × 16 = 12 ms = 12,000,000 ns. Then EAT = (1 − p) × 200 + p × 12,000,000 with p equal to 1 in 100,000, which is about 199.998 + 120 ≈ 320 ns.",
+  "explain_wrong": "Work out the average fault service time first: 0.5 × 8 ms + 0.5 × 16 ms = 12 ms, because a dirty victim needs a write and then a read. Convert it to nanoseconds, 12,000,000 ns, before weighting by p equal to 1 in 100,000, which gives 120 ns, and add (1 − p) × 200 ≈ 200 ns. An answer near 280 charges every fault a single 8 ms transfer (ignoring dirty victims); an answer near 360 charges every fault 16 ms, as if there were no dirty bit."
+ },
+ {
+  "id": "q2",
+  "after_section": "lru",
+  "type": "mcq",
+  "prompt": "The reference string is 4, 1, 4, 2, 3, 1 and there are 2 frames. At reference 4, page 2 faults with both frames full. Which page does FIFO evict, and which does LRU evict?",
+  "choices": [
+   "FIFO evicts 4, LRU evicts 1",
+   "FIFO evicts 1, LRU evicts 4",
+   "Both evict 4",
+   "Both evict 1"
+  ],
+  "answer": "FIFO evicts 4, LRU evicts 1",
+  "explain_correct": "Page 4 was loaded first (reference 1), so it is the oldest and FIFO evicts it. LRU looks at the last use instead: page 4 was used at reference 3 and page 1 at reference 2, so page 1 is the least recently used.",
+  "explain_wrong": {
+   "FIFO evicts 1, LRU evicts 4": "This swaps the two rules. FIFO ignores the hit at reference 3 and evicts the page loaded first, page 4. LRU counts that hit, so page 4 is the most recent and page 1 goes.",
+   "Both evict 4": "FIFO does evict 4, but LRU updates its record on hits. The hit on page 4 at reference 3 makes it more recent than page 1, which was last used at reference 2.",
+   "Both evict 1": "LRU does evict 1, but FIFO ignores hits and evicts the page that has been in memory longest. Page 4 was loaded at reference 1, before page 1."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "stack-algorithms",
+  "type": "tf",
+  "prompt": "For every reference string, LRU with 5 frames takes no more page faults than LRU with 4 frames.",
+  "answer": true,
+  "explain_correct": "LRU is a stack algorithm. With n frames memory holds the n most recently used pages, the top n of the LRU stack, and these always lie inside the top n + 1. Every hit with 4 frames is therefore also a hit with 5 frames, so Belady's anomaly cannot occur.",
+  "explain_wrong": "Belady's anomaly needs an algorithm without the inclusion property, such as FIFO. Under LRU the 4-frame memory is always the top 4 of the LRU stack and the 5-frame memory the top 5, so each 4-frame hit is a 5-frame hit. In Figure 2 the LRU curve never rises."
+ },
+ {
+  "id": "q4",
+  "after_section": "reference-bit",
+  "type": "tf",
+  "prompt": "On x86, the operating system clears a page's accessed (A) bit but leaves the page's TLB entry in place. The program then reads the page, and the read hits in the TLB. The A bit is 1 afterwards.",
+  "answer": false,
+  "explain_correct": "The hardware sets A when it walks the page table to fill a TLB entry. A TLB hit never reaches the page table, so A stays 0. This is why the program in this section flushes the TLB after clearing the bits; without the flush it saw 0 kB referenced after reading three pages.",
+  "explain_wrong": "x86 sets the accessed bit during the page-table walk that fills a TLB entry. A read that hits in the TLB uses the cached translation and never touches the page-table entry, so the cleared bit stays 0. The real run without the TLB flush showed exactly this: three pages were read and 0 kB was reported as referenced."
+ },
+ {
+  "id": "q5",
+  "after_section": "additional-reference-bits",
+  "type": "mcq",
+  "prompt": "Under additional reference bits, page X has history 01000000 and page Y has history 00111111 (leftmost bit = newest period). Which page is evicted first?",
+  "choices": [
+   "Page X",
+   "Page Y",
+   "Neither; they tie"
+  ],
+  "answer": "Page Y",
+  "explain_correct": "Read as unsigned numbers, X is 64 and Y is 63, and the smallest number goes. Y was used in six periods, but not in the two most recent ones; X was used in the second most recent period.",
+  "explain_wrong": {
+   "Page X": "Counting ones gives this answer, since X has one 1 and Y has six. But the bits are weighted: the leftmost is the newest period and weighs 128. X = 64 and Y = 63, so Y has the older history and goes first.",
+   "Neither; they tie": "The histories are compared as unsigned numbers, X = 64 and Y = 63, so there is no tie. The single 1 in X lies in a newer period than any 1 in Y."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "clock",
+  "type": "numeric",
+  "prompt": "Three frames start empty and the algorithm is second chance. The string is 1, 2, 3, 1, 4, 2, 5, 1, 2. A loaded page and a page that is hit get R = 1; after a frame is filled or replaced, the hand moves to the next frame; empty frames fill in order. How many page faults occur?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Pages 1, 2, 3 fault (3 faults) and 1 hits. Page 4 finds every R = 1, so the hand clears all three and evicts 1 (4 faults). Page 2 hits and sets its R. Page 5: the hand clears 2 and evicts 3 (5). Page 1: the hand clears 4 and evicts 2 (6). Page 2: the hand clears 5 and evicts 4 (7). Total 7.",
+  "explain_wrong": "Trace frame by frame with the R bits. After 1, 2, 3 load and 1 hits, all R are 1, so page 4 clears all three and replaces page 1 in frame 0. The hit on 2 sets its R again, so at the fault on 5 the hand (at frame 1) clears 2 and evicts 3. Then 1 evicts 2 after clearing 4, and 2 evicts 4 after clearing 5. That makes 3 + 4 = 7 faults. Remember that a hit sets R again, and that a page evicted earlier faults when it returns."
+ },
+ {
+  "id": "q7",
+  "after_section": "enhanced-second-chance",
+  "type": "mcq",
+  "prompt": "Under enhanced second chance, memory holds only pages of class (R, M) = (1, 0) and pages of class (0, 1). Which class does the victim come from?",
+  "choices": [
+   "(0, 1): not recently used, dirty",
+   "(1, 0): recently used, clean",
+   "Whichever page is under the hand"
+  ],
+  "answer": "(0, 1): not recently used, dirty",
+  "explain_correct": "The classes are ordered (0,0), (0,1), (1,0), (1,1), and the victim is the first page from the hand in the lowest nonempty class. Here that is (0, 1): not having been used recently matters more than being clean, even though the victim costs an extra write.",
+  "explain_wrong": {
+   "(1, 0): recently used, clean": "A clean page saves a write, but recency comes first in the class order. A recently used page will probably be needed again soon, so (0, 1) ranks below (1, 0) and is evicted first.",
+   "Whichever page is under the hand": "That is plain second chance when every R is 1. Enhanced second chance searches from the hand for the lowest nonempty class, here (0, 1), and skips pages of higher classes."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "page-buffering",
+  "type": "numeric",
+  "prompt": "Take the dirty-bit example: memory access 100 ns, one page transfer 6 ms, 40% of victims dirty, one access in 50,000 faults. Now add a free-frame pool, so that every fault reads the new page into a free frame and dirty victims are written later, off the fault's path. What is the effective access time in nanoseconds, to the nearest nanosecond?",
+  "answer": 220,
+  "tolerance": 1,
+  "explain_correct": "With the pool, the faulting process waits only for the read, 6 ms = 6,000,000 ns, whether or not the victim is dirty. EAT = (1 − p) × 100 + p × 6,000,000 ≈ 99.998 + 120 ≈ 220 ns, against about 268 ns without the pool.",
+  "explain_wrong": "The pool takes the victim's write off the critical path, so every fault costs one transfer, 6 ms, and the 40% dirty fraction no longer matters for the wait. Then EAT ≈ 99.998 + 6,000,000 / 50,000 = 99.998 + 120 ≈ 220 ns. An answer of 268 keeps the dirty writes on the fault's path, as without a pool."
+ }
+]

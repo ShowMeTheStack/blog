@@ -1,0 +1,96 @@
+[
+  {
+    "id": "q1",
+    "after_section": "write-hits",
+    "type": "numeric",
+    "prompt": "Blocks hold 16 words. While one block stays in the cache, the processor writes to it w times, and then the block is evicted. What is the smallest w for which write-back sends fewer words to memory than write-through?",
+    "answer": 17,
+    "tolerance": 0,
+    "explain_correct": "Write-through sends w words and write-back sends one whole block, 16 words. Write-back sends fewer exactly when w > 16, so the smallest such w is 17; at w = 16 the two tie.",
+    "explain_wrong": "Compare w words (write-through, one per write) with 16 words (write-back, one block at eviction, however many writes there were). Write-back wins only when w exceeds 16."
+  },
+  {
+    "id": "q2",
+    "after_section": "lru-counters",
+    "type": "mcq",
+    "prompt": "A full 4-way set has LRU counters A 0, B 2, C 1, D 3. The processor references block C. What are the counters afterwards?",
+    "choices": ["A 1, B 2, C 0, D 3", "A 1, B 3, C 0, D 4", "A 1, B 3, C 0, D 3", "A 0, B 2, C 0, D 3"],
+    "answer": "A 1, B 2, C 0, D 3",
+    "explain_correct": "It is a hit with old counter 1. Only counters smaller than 1 rise, so A goes from 0 to 1; B and D, behind C in the recency queue, keep 2 and 3; C becomes 0.",
+    "explain_wrong": {
+      "A 1, B 3, C 0, D 4": "This raises every other counter, which is the rule for a miss. On a hit only the counters smaller than the referenced block's old value rise, and a 2-bit counter cannot hold 4.",
+      "A 1, B 3, C 0, D 3": "B's counter 2 is larger than C's old counter 1, so B was behind C in the queue and does not move.",
+      "A 0, B 2, C 0, D 3": "Two occupied blocks can never share a counter. A was in front of C (counter 0 < 1), so it moves back to 1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "fifo-random-lfu",
+    "type": "tf",
+    "prompt": "True or false: under FIFO replacement, a hit on the oldest block in a set makes it safe from eviction on the next miss.",
+    "answer": false,
+    "explain_correct": "False. FIFO orders blocks by when they were loaded, and a hit does not change that order. The oldest block leaves on the next miss however recently it was used, as block 11 did in the 10-reference trace.",
+    "explain_wrong": "That would be LRU's behaviour. FIFO's order is fixed at load time, so hits change nothing and the oldest block is still the next victim."
+  },
+  {
+    "id": "q4",
+    "after_section": "lru-pathologies",
+    "type": "mcq",
+    "prompt": "Nine blocks that all map to the same set of an 8-way LRU cache are referenced in a cycle, over and over. What is the long-run hit rate of that set?",
+    "choices": ["0%", "1/9, about 11%", "7/8, about 88%", "8/9, about 89%"],
+    "answer": "0%",
+    "explain_correct": "With k + 1 blocks cycling through k places, LRU always evicts the block that is referenced next, so every reference misses.",
+    "explain_wrong": {
+      "1/9, about 11%": "No reference ever finds its block: the block that left on the previous miss is exactly the one referenced next.",
+      "7/8, about 88%": "That is close to what OPT or MRU achieve on this cycle (OPT misses 1 in 8 per reference). LRU does the opposite and misses every time.",
+      "8/9, about 89%": "8/9 would need eight blocks to stay put while the ninth bypassed the cache; MRU and OPT, which load every missing block, reach 7/8. LRU evicts the block needed next and never hits."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "block-bits",
+    "type": "numeric",
+    "prompt": "A 16 KB, 4-way set-associative, write-back data cache has 64-byte blocks, 32-bit byte addresses and the 2-bit LRU counters of this chapter. How many bits does each block carry beside its data (tag, valid, dirty and counter)?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "16384 / 64 = 256 blocks and 256 / 4 = 64 sets, so 6 set bits and 6 byte bits leave a 20-bit tag. Adding V, D and a 2-bit counter gives 20 + 1 + 1 + 2 = 24 bits.",
+    "explain_wrong": "Find the sets first: 256 blocks / 4 ways = 64 sets, so the set field has 6 bits; the byte field also has 6 bits (64-byte blocks), and the tag is 32 - 6 - 6 = 20 bits. Then add 1 valid bit, 1 dirty bit and a 2-bit counter."
+  },
+  {
+    "id": "q6",
+    "after_section": "full-trace",
+    "type": "tf",
+    "prompt": "True or false: switching a cache from write-back with write-allocate to write-through with no-write-allocate can change which later reads hit, even though both fetch the block on a read miss.",
+    "answer": true,
+    "explain_correct": "True. Under no-write-allocate a write miss does not load its block, so different blocks occupy the cache and later reads can hit or miss differently. In the chapter's direct-mapped trace, access 9 misses under write-back but hits under write-through.",
+    "explain_wrong": "Both fetch the block on a read miss, but the cache contents differ: write misses load blocks under write-allocate and do not under no-write-allocate, so later reads find different blocks."
+  },
+  {
+    "id": "q7",
+    "after_section": "stale-data",
+    "type": "mcq",
+    "prompt": "A write-through cache holds a copy of block 9. A DMA transfer writes new data from the disk into block 9 of main memory. What must happen so that the processor does not read stale data?",
+    "choices": ["Clear the valid bit of the cached block 9", "Nothing, because write-through keeps memory up to date", "Flush all dirty blocks before the transfer", "Set the dirty bit of the cached block 9"],
+    "answer": "Clear the valid bit of the cached block 9",
+    "explain_correct": "Input DMA bypasses the cache, so the cached copy is now the old one under any write policy. Clearing its valid bit makes the next read miss and fetch the new block from memory.",
+    "explain_wrong": {
+      "Nothing, because write-through keeps memory up to date": "Write-through keeps memory current with the processor's writes. Here a device wrote memory, so the cache copy is the stale one.",
+      "Flush all dirty blocks before the transfer": "Flushing protects output transfers from a write-back cache. A write-through cache has no dirty blocks, and flushing does not update the stale cache copy.",
+      "Set the dirty bit of the cached block 9": "That would later write the old cache data over the new data in memory, which is exactly wrong."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "inclusion",
+    "type": "mcq",
+    "prompt": "In an inclusive two-level hierarchy, L2 evicts a block that is also in L1, where it is dirty. What must happen?",
+    "choices": ["L1's copy is written back and then invalidated", "Nothing; L1 keeps its copy", "L1's copy is invalidated and its changes are discarded", "The block moves from L2 into L1"],
+    "answer": "L1's copy is written back and then invalidated",
+    "explain_correct": "Inclusion requires every L1 block to be in L2, so the L1 copy must go too (a back-invalidation). Since it is dirty, its data must first be written down so the changes are not lost.",
+    "explain_wrong": {
+      "Nothing; L1 keeps its copy": "Then L1 would hold a block L2 lacks, which breaks the inclusion rule the hierarchy promises.",
+      "L1's copy is invalidated and its changes are discarded": "The dirty L1 copy is the only up-to-date version; discarding it loses the program's writes.",
+      "The block moves from L2 into L1": "That is how an exclusive hierarchy serves an L1 miss. Here L2 is evicting the block, and inclusion forces L1 to give it up as well."
+    }
+  }
+]

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 400" role="img">
+<title>A data hazard, and the stall that fixes it</title>
+<desc>Two timing diagrams over cycles 1 to 10. Top: add x14 runs in cycles 1 to 5 and addi x16, x14, -5 runs in cycles 2 to 6 with no check; addi reads x14 in Decode in cycle 3, but add writes 42 only in cycle 5, so addi computes 7 - 5 = 2. Bottom: the hardware holds addi in Decode during cycles 3, 4 and 5 and lets it read x14 in cycle 6; andi waits in Fetch behind it. addi computes in cycle 7 and the three instructions finish in cycle 10.</desc>
+<defs><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f62c4"/></marker><marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7b3fb0"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b8322a"/></marker><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e8b57"/></marker></defs>
+<rect x="0" y="0" width="380" height="400" fill="#ffffff"/>
+<polyline points="216,228 233,228 233,244" fill="none" stroke="#2e8b57" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="69" y="54.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="99" y="54.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="129" y="54.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="159" y="54.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="189" y="54.0" width="28" height="24" rx="3" fill="#f8d7d4" stroke="#b8322a" stroke-width="1.5"/>
+<rect x="99" y="82.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="129" y="82.0" width="28" height="24" rx="3" fill="#f8d7d4" stroke="#b8322a" stroke-width="1.5"/>
+<rect x="159" y="82.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="189" y="82.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="219" y="82.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="69" y="216.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="99" y="216.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="129" y="216.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="159" y="216.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="189" y="216.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="99" y="244.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="129" y="244.0" width="28" height="24" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<rect x="159" y="244.0" width="28" height="24" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<rect x="189" y="244.0" width="28" height="24" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<rect x="219" y="244.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="249" y="244.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="279" y="244.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="309" y="244.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="129" y="272.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="159" y="272.0" width="28" height="24" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<rect x="189" y="272.0" width="28" height="24" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<rect x="219" y="272.0" width="28" height="24" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<rect x="249" y="272.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="279" y="272.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="309" y="272.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="339" y="272.0" width="28" height="24" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="20" y="330" width="16" height="14" rx="3" fill="#eaf1fb" stroke="#4a6fa5" stroke-width="1.5"/>
+<rect x="20" y="350" width="16" height="14" rx="3" fill="#fbd9b0" stroke="#c0762a" stroke-width="1.5"/>
+<text x="10" y="20" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">No check: addi reads x14 too early</text>
+<text x="83.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">1</text>
+<text x="113.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">2</text>
+<text x="143.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">3</text>
+<text x="173.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">4</text>
+<text x="203.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">5</text>
+<text x="233.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">6</text>
+<text x="263.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">7</text>
+<text x="293.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">8</text>
+<text x="323.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">9</text>
+<text x="353.0" y="44" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">10</text>
+<text x="62" y="71.0" font-family="Menlo, Consolas, monospace" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="normal">add</text>
+<text x="83.0" y="71.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="113.0" y="71.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="143.0" y="71.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">C</text>
+<text x="173.0" y="71.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">M</text>
+<text x="203.0" y="71.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">W</text>
+<text x="62" y="99.0" font-family="Menlo, Consolas, monospace" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="normal">addi</text>
+<text x="113.0" y="99.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="143.0" y="99.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="173.0" y="99.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">C</text>
+<text x="203.0" y="99.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">M</text>
+<text x="233.0" y="99.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">W</text>
+<text x="20" y="130" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#b8322a" font-weight="normal">addi reads x14 in cycle 3 and gets the old 7;</text>
+<text x="20" y="146" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#b8322a" font-weight="normal">add writes 42 only in cycle 5, so x16 = 2</text>
+<text x="10" y="182" font-family="Helvetica, Arial, sans-serif" font-size="14" text-anchor="start" fill="#1a1a1a" font-weight="bold">Stall: addi waits in Decode until cycle 6</text>
+<text x="83.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">1</text>
+<text x="113.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">2</text>
+<text x="143.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">3</text>
+<text x="173.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">4</text>
+<text x="203.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">5</text>
+<text x="233.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">6</text>
+<text x="263.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">7</text>
+<text x="293.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">8</text>
+<text x="323.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">9</text>
+<text x="353.0" y="206" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">10</text>
+<text x="62" y="233.0" font-family="Menlo, Consolas, monospace" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="normal">add</text>
+<text x="83.0" y="233.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="113.0" y="233.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="143.0" y="233.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">C</text>
+<text x="173.0" y="233.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">M</text>
+<text x="203.0" y="233.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">W</text>
+<text x="62" y="261.0" font-family="Menlo, Consolas, monospace" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="normal">addi</text>
+<text x="113.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="143.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="173.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="203.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="233.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="263.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">C</text>
+<text x="293.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">M</text>
+<text x="323.0" y="261.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">W</text>
+<text x="62" y="289.0" font-family="Menlo, Consolas, monospace" font-size="13" text-anchor="end" fill="#1a1a1a" font-weight="normal">andi</text>
+<text x="143.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="173.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="203.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="233.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">F</text>
+<text x="263.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">D</text>
+<text x="293.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">C</text>
+<text x="323.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">M</text>
+<text x="353.0" y="289.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1a1a1a" font-weight="normal">W</text>
+<text x="42" y="342" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#555555" font-weight="normal">stage doing its work</text>
+<text x="42" y="362" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#555555" font-weight="normal">held: waiting in Fetch or Decode</text>
+<text x="196" y="386" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#555555" font-weight="normal">addi: 3 stall cycles; 10 cycles in all</text>
+</svg>

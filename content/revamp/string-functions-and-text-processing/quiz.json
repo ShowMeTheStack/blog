@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "strlen",
+    "type": "numeric",
+    "prompt": "After `char s[] = \"hi\\0there\";`, what is `sizeof s`?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "The array is sized by the literal, which holds h, i, the explicit \\0, t, h, e, r, e and the terminator the compiler adds: 9 bytes. `strlen(s)` is only 2, because it stops at the first null byte.",
+    "explain_wrong": "`sizeof` counts every byte of the array, including the embedded \\0 and the final terminator, so the answer is 2 + 1 + 5 + 1 = 9. A result of 2 is `strlen(s)`, and 8 forgets the terminator that every string literal gets."
+  },
+  {
+    "id": "q2",
+    "after_section": "copying",
+    "type": "mcq",
+    "prompt": "What happens when this runs?\n\n`char d[4]; strncpy(d, \"data\", sizeof d); printf(\"%s\\n\", d);`",
+    "choices": {
+      "A": "It prints `data`, because `strncpy` copied all four letters.",
+      "B": "The behaviour is undefined: `d` holds four letters and no terminator, so `printf` reads past the end of the array.",
+      "C": "It prints `dat`, because `strncpy` always reserves the last byte for the terminator.",
+      "D": "It does not compile, because the source has 5 bytes and the destination 4."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. When the source has `n` or more characters, `strncpy` copies `n` of them and writes no terminator. `printf(\"%s\")` then keeps reading after `d[3]` until it happens to find a zero byte.",
+    "explain_wrong": {
+      "A": "The four letters are copied, but no terminator is, so printing `d` as a string reads beyond the array. It may print `data` followed by junk, or anything else.",
+      "C": "That describes `snprintf`, which writes at most `size - 1` characters and always terminates. `strncpy` fills all `n` bytes.",
+      "D": "The compiler does not check the lengths here; the call compiles, and the problem appears only when the unterminated array is used as a string."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "appending",
+    "type": "numeric",
+    "prompt": "`char buf[12] = \"Hi, \";` holds 4 characters. What is the largest `n` for which `strncat(buf, src, n)` is safe for any `src`?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "`strncat` writes up to `n` characters and then a terminator, so it needs `n + 1` bytes starting at the current terminator. From index 4 to index 11 there are 12 - 4 = 8 bytes, so `n` can be at most 8 - 1 = 7, which is `sizeof buf - strlen(buf) - 1`.",
+    "explain_wrong": "Compute `sizeof buf - strlen(buf) - 1`: 12 - 4 - 1 = 7. Passing 8 (the free space including the terminator byte) lets `strncat` write 8 characters plus a terminator, one byte too many; passing 12, the whole buffer size, is the classic overflow."
+  },
+  {
+    "id": "q4",
+    "after_section": "comparing",
+    "type": "tf",
+    "prompt": "True or false: the C standard guarantees that `strcmp` returns -1, 0 or 1, so `if (strcmp(a, b) == -1)` is a correct way to test whether `a` sorts first.",
+    "answer": false,
+    "explain_correct": "False is right. Only the sign is specified. In this chapter's run the same comparison returned -1 when the compiler evaluated it and -2 when the library did, so the portable test is `strcmp(a, b) < 0`.",
+    "explain_wrong": "The standard promises a negative value, zero or a positive value and nothing more. The GNU C library's `strcmp` often returns the difference of the first unequal bytes, such as -2 or -100, so a test against -1 fails. Compare the result with 0."
+  },
+  {
+    "id": "q5",
+    "after_section": "searching",
+    "type": "numeric",
+    "prompt": "For `const char *path = \"path/to/file.txt\";`, what is the value of `strrchr(path, '/') - path`?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The slashes are at indexes 4 and 7, and `strrchr` returns a pointer to the last one, so the difference is 7. The file name starts one further on, at `strrchr(path, '/') + 1`.",
+    "explain_wrong": "Count from 0: p a t h are indexes 0 to 3, the first `/` is 4, t o are 5 and 6, and the second `/` is 7. `strrchr` finds the last occurrence, so the answer is 7; 4 would be `strchr`."
+  },
+  {
+    "id": "q6",
+    "after_section": "strtok",
+    "type": "mcq",
+    "prompt": "A program splits `\"a b,c d\"` on commas with a `strtok` loop and, inside it, splits each group on spaces with a second `strtok` loop, printing each word in brackets. What does it print?",
+    "choices": {
+      "A": "`[a][b][c][d]`",
+      "B": "`[a][b]`",
+      "C": "`[a b][c d]`",
+      "D": "Nothing: the program loops forever."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `strtok` has one hidden position. The inner loop's last call leaves it at the end of `\"a b\"`, so the outer loop's next `strtok(NULL, \",\")` finds no more tokens. `strtok_r`, with a separate save pointer for each loop, prints all four words.",
+    "explain_wrong": {
+      "A": "That is what the `strtok_r` version prints. With plain `strtok` the inner loop overwrites the outer loop's saved position, so the second group is never reached.",
+      "C": "The inner loop does split the first group into `a` and `b`; the problem is that the outer loop then stops.",
+      "D": "The hidden position ends at a terminator, so the next call returns `NULL` and both loops end."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "unsigned-char",
+    "type": "mcq",
+    "prompt": "Why should `isalpha(s[i])` be written as `isalpha((unsigned char)s[i])` when `s` is a `char` array?",
+    "choices": {
+      "A": "Because `isalpha` is declared with an `unsigned char` parameter, and the cast avoids a compiler error.",
+      "B": "Because the argument must be `EOF` or a value representable as `unsigned char`; where `char` is signed, a byte above 127 becomes negative, which is undefined behaviour.",
+      "C": "Because the cast converts the character to uppercase first, which `isalpha` requires.",
+      "D": "It is only a style rule; the two calls behave identically on every platform."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The byte 233 read through a signed `char` is -23, which is neither `EOF` nor an `unsigned char` value. Table-based implementations index before their table with it, and the byte 255 would be mistaken for `EOF`. Values from `getchar` need no cast, because they are already in range.",
+    "explain_wrong": {
+      "A": "The parameter has type `int`, so the call compiles either way. The problem lies in the value passed, which is out of range.",
+      "C": "A cast changes only the type and value range, never the letter case; `toupper` does that.",
+      "D": "For ASCII text the two calls agree, which is why the bug hides in testing. For bytes 128 to 255 on a signed-`char` platform they differ, and the uncast call is undefined behaviour."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "practice",
+    "type": "mcq",
+    "prompt": "A run-length compressor writes each count as one character with `count + '0'`. What does it produce for twelve `a`s followed by `bc`?",
+    "choices": {
+      "A": "`a12bc`",
+      "B": "`a<bc`",
+      "C": "`a2bc`",
+      "D": "`a;bc`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `'0'` is 48, so 12 + 48 = 60, the code of `<`. The trick works only for counts 2 to 9; writing the count with `snprintf(..., \"%zu\", run)` handles any number of digits.",
+    "explain_wrong": {
+      "A": "That is the correct compression, but one character cannot hold two digits: `count + '0'` produces a single character, code 60.",
+      "C": "Nothing in `count + '0'` keeps only the last digit; it adds 48 to 12.",
+      "D": "`;` is code 59, which would be a run of 11. The run of 12 gives code 60, `<`."
+    }
+  }
+]

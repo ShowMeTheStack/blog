@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "priority-scheduling",
+  "type": "mcq",
+  "prompt": "Which statement about shortest-job-first (SJF) and priority scheduling is true?",
+  "choices": [
+   "SJF is priority scheduling in which the priority is the length of the next CPU burst, so it can starve long jobs.",
+   "SJF cannot starve a process, because every job eventually becomes the shortest one waiting.",
+   "Priority scheduling is always preemptive, while SJF never is.",
+   "When two processes have the same priority, the scheduler runs the one with the shorter burst."
+  ],
+  "answer": "SJF is priority scheduling in which the priority is the length of the next CPU burst, so it can starve long jobs.",
+  "explain_correct": "In SJF a shorter next burst means a better priority. Like any priority scheduler, it can keep a process with a poor priority, here a long job, waiting for as long as better ones keep arriving.",
+  "explain_wrong": {
+   "SJF cannot starve a process, because every job eventually becomes the shortest one waiting.": "A long job never becomes shorter while it waits. If short jobs keep arriving, there is always a shorter one ahead of it, so it can starve exactly as a low-priority process does.",
+   "Priority scheduling is always preemptive, while SJF never is.": "Both come in both forms. Preemptive SJF is SRTF, and priority scheduling can be preemptive or non-preemptive, as the two charts of this chapter show.",
+   "When two processes have the same priority, the scheduler runs the one with the shorter burst.": "Ties in priority scheduling are broken first come, first served. In this chapter that means the process that entered the ready queue earliest, then table order; burst length plays no part."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "preemptive-priority",
+  "type": "numeric",
+  "prompt": "Take the four processes of the preemptive example, P1 (arrival 0, burst 5, priority 3), P2 (1, 3, 1) and P3 (2, 8, 4), but give P4 (arrival 3, burst 2) priority 5 instead of 2. What is the average waiting time under preemptive priority scheduling?",
+  "answer": 5.5,
+  "tolerance": 0.001,
+  "explain_correct": "P1 runs 0-1, P2 preempts it and runs 1-4. At 4 the ready processes are P1 (3), P3 (4) and P4 (5), so P1 runs 4-8, then P3 8-16 and P4 16-18. The waiting times are 8 - 5 = 3, 0, 16 - 2 - 8 = 6 and 18 - 3 - 2 = 13, and their average is 22 / 4 = 5.5.",
+  "explain_wrong": "Draw the chart first. After P2 finishes at 4, P4 with priority 5 is now the least important process, so it runs last, from 16 to 18. Then use waiting = finish - arrival - burst for each process: 3, 0, 6 and 13, average 5.5. If you got 3.5, you kept P4's old priority of 2."
+ },
+ {
+  "id": "q3",
+  "after_section": "priority-ties",
+  "type": "mcq",
+  "prompt": "Under preemptive priority with this chapter's tie rule, process A arrived at time 0 and was preempted at time 6, and process B arrived at time 4. Both have priority 2, and both are waiting when the CPU becomes free at time 9. Which one runs?",
+  "choices": [
+   "B, because it entered the ready queue at 4, before A re-entered at 6.",
+   "A, because it arrived first, at time 0.",
+   "Whichever has less work left.",
+   "Whichever comes first in the process table."
+  ],
+  "answer": "B, because it entered the ready queue at 4, before A re-entered at 6.",
+  "explain_correct": "The rule compares the times at which the processes entered the ready queue, and a preempted process re-enters at the moment of its preemption. B has been waiting since 4 and A only since 6, so B runs.",
+  "explain_wrong": {
+   "A, because it arrived first, at time 0.": "That is the other reading of first come, first served, which compares original arrival times. This chapter's rule compares when each process entered the ready queue, and A re-entered at 6.",
+   "Whichever has less work left.": "Remaining time decides ties in no priority rule of this chapter; that would turn the tie-break into SRTF.",
+   "Whichever comes first in the process table.": "Table order is only the last resort, for processes that entered the ready queue at the same instant. Here they entered at 4 and 6."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "starvation-aging",
+  "type": "numeric",
+  "prompt": "Priorities run from 63 (worst) to 0 (best), and aging improves a waiting process's priority by one step every 10 minutes. A process starts at 63 while a stream of priority-3 jobs keeps arriving, and ties go to the newcomers. After how many minutes of waiting is it guaranteed to be chosen?",
+  "answer": 610,
+  "tolerance": 0,
+  "explain_correct": "Because ties go to the newcomers, the old process must become strictly better than 3, that is reach priority 2. That takes 63 - 2 = 61 steps of 10 minutes, 610 minutes.",
+  "explain_wrong": "Count the steps to the first priority that beats the newcomers. With ties going to the newcomers, equal is not enough, so the target is 2: 61 steps, 610 minutes. 600 minutes would be right if ties went to the process that has waited longer, and 630 is the time to reach 0, more than is needed."
+ },
+ {
+  "id": "q5",
+  "after_section": "priority-inversion",
+  "type": "mcq",
+  "prompt": "With priority inheritance, a high-priority process H waits for a lock held by a low-priority process L. What bounds H's waiting time for the lock?",
+  "choices": [
+   "The rest of L's critical section, since medium-priority processes can no longer preempt L.",
+   "The total CPU demand of all medium-priority processes.",
+   "Nothing, because inheritance only changes which process waits.",
+   "H's own CPU burst."
+  ],
+  "answer": "The rest of L's critical section, since medium-priority processes can no longer preempt L.",
+  "explain_correct": "While H waits, L runs at H's priority, so no medium-priority process can preempt it. H waits only for L to finish the part of its critical section that remains, 2 units in the chapter's example.",
+  "explain_wrong": {
+   "The total CPU demand of all medium-priority processes.": "That is what H waits for without inheritance, 7 units instead of 2 in the example, and it is unbounded if medium-priority work keeps arriving. Inheritance removes exactly this term.",
+   "Nothing, because inheritance only changes which process waits.": "Inheritance raises L's priority to H's while L holds the lock, so medium-priority processes cannot run in between and H's wait is bounded by L's remaining critical section.",
+   "H's own CPU burst.": "H's burst is the work H does after it gets the lock. The wait is spent on L's work."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "rr-tie-rule",
+  "type": "numeric",
+  "prompt": "Round robin with q = 3 and this chapter's tie rule: P1 arrives at 0 with burst 5, and P2 arrives at 3 with burst 4. At what time does P1 finish?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "At 3 P1's quantum ends exactly as P2 arrives, and the newcomer goes first: the queue is P2, P1. P2 runs 3-6 and goes back with 1 left, P1 runs its last 2 units 6-8, and P2 finishes 8-9.",
+  "explain_wrong": "If you answered 5, you put the preempted P1 ahead of the newly arrived P2, which is the opposite rule: P1 would then run 3-5 and finish. Under this chapter's rule P2 runs 3-6 first, and P1 finishes at 8."
+ },
+ {
+  "id": "q7",
+  "after_section": "rr-q4",
+  "type": "tf",
+  "prompt": "On the same set of processes, round robin always gives a lower average waiting time than FCFS.",
+  "answer": false,
+  "explain_correct": "In the q = 4 example round robin's average waiting time is 11.75 against 8.75 for FCFS, because every interrupted process finishes later than it would in one piece. Round robin wins on response time, 4.5 against 8.75. It wins on waiting time when a long job would otherwise hold up short ones, as in the 24, 3, 3 example.",
+  "explain_wrong": "The q = 4 example is a counterexample: round robin's average waiting time is 11.75 and FCFS's is 8.75. Round robin is designed to improve response time; whether it also improves waiting depends on the mix of bursts."
+ },
+ {
+  "id": "q8",
+  "after_section": "quantum",
+  "type": "numeric",
+  "prompt": "Round robin has q = 20 ms and every context switch costs 1 ms. A process is preempted and goes to the back of a queue that holds 4 other processes, each of which uses its full quantum. How many milliseconds after its preemption does it start running again?",
+  "answer": 85,
+  "tolerance": 0,
+  "explain_correct": "Four other quanta run, 4 x 20 = 80 ms. There is a switch before each of them and one more switch back to our process, 5 switches of 1 ms. In total 80 + 5 = 85 ms.",
+  "explain_wrong": "Count the quanta and the switches separately. The four other processes run 80 ms. The CPU switches 5 times: from our process to the first other one, between the other ones three times, and back to our process. 84 forgets the last switch, and 80 is the (n - 1)q bound that ignores switch costs."
+ }
+]

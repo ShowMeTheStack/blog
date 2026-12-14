@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "wsl1-vs-wsl2",
+    "type": "mcq",
+    "prompt": "Which statement correctly describes the two versions of WSL?",
+    "choices": {
+      "A": "WSL 1 runs a real Linux kernel in a virtual machine, and WSL 2 replaced it with a faster translation layer.",
+      "B": "WSL 1 contains no Linux kernel code and translates Linux system calls inside the Windows kernel; WSL 2 runs a real Linux kernel in a lightweight virtual machine.",
+      "C": "Both versions run the same real Linux kernel; WSL 2 only adds better performance for files under /mnt/c.",
+      "D": "Both versions convert Linux programs into Windows .exe files before running them."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. WSL 1 emulates the Linux system-call interface on top of the Windows kernel, while WSL 2 runs Microsoft's build of the real Linux kernel in a small virtual machine, so every system call is handled by Linux itself.",
+    "explain_wrong": {
+      "A": "This is the wrong way round. WSL 1 is the translation layer, with no Linux kernel code; WSL 2 introduced the real Linux kernel in a lightweight virtual machine.",
+      "C": "Only WSL 2 runs a Linux kernel. Files under /mnt/c are actually faster under WSL 1, because WSL 2 reaches them across the virtual machine boundary.",
+      "D": "Neither version converts programs. In both, the Linux machine code runs directly on the processor; the versions differ in who answers the program's system calls."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "navigation",
+    "type": "mcq",
+    "prompt": "You start in `/home/alex` and type `cd projects`, then `cd hello_world`, then `cd ~`, then `cd -`. Which directory are you in at the end?",
+    "choices": {
+      "A": "/home/alex",
+      "B": "/home/alex/projects",
+      "C": "/home/alex/projects/hello_world",
+      "D": "/"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `cd -` returns to the directory you were in before the last `cd`. Just before `cd ~` you were in /home/alex/projects/hello_world, so `cd -` takes you back there and prints that path.",
+    "explain_wrong": {
+      "A": "That is where `cd ~` took you. `cd -` then moves you to the directory you were in before that command.",
+      "B": "`cd -` goes back one change of directory and does not move one level up the tree. Moving to the parent is `cd ..`.",
+      "D": "`-` is not a name for the root directory. `cd /` goes to the root; `cd -` returns to the previous directory."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "hello-c",
+    "type": "mcq",
+    "prompt": "What does the line `#include <stdio.h>` give a program that calls `printf`?",
+    "choices": {
+      "A": "The compiled machine code of `printf`, copied into the source file.",
+      "B": "The declaration of `printf`, so the compiler can check each call; the code that prints is in the C library, which gcc links in automatically.",
+      "C": "Nothing that modern compilers need; the line is kept only for tradition.",
+      "D": "Instructions telling the shell where to find the program when you run it."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A header such as stdio.h contains declarations: names, parameter types and return types. The compiled code of printf lives in the C library, and the link step that gcc performs connects your calls to it.",
+    "explain_wrong": {
+      "A": "A header holds declarations only, as text. The compiled code of printf is in the C library and is joined to your program at the link step.",
+      "C": "Since 1999 C forbids calling an undeclared function, and gcc version 14 and later reject such a call with an error. Without the include, printf has no declaration.",
+      "D": "The shell knows nothing about headers. It finds a program through its path, such as ./hello, or by searching the directories in PATH."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "compile-and-run",
+    "type": "mcq",
+    "prompt": "In the directory that contains your freshly compiled `hello`, typing `hello` makes the shell report that the command is not found, but `./hello` works. Why?",
+    "choices": {
+      "A": "The file `hello` is not executable until you add `./` to its name.",
+      "B": "For a bare name the shell searches only the directories listed in PATH, which does not include the current directory; `./hello` contains a slash, so it is used as a path to the file.",
+      "C": "gcc always names its output `a.out`, so the file `hello` does not exist.",
+      "D": "`./` tells the shell to compile the file before running it."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A name without a slash is looked up among the shell's built-in commands and then in the PATH directories. A name with a slash is a path, and . is the current directory, so ./hello names the file right here.",
+    "explain_wrong": {
+      "A": "The file is executable either way; gcc marks it executable when it writes it. The difference is only in how the shell finds it.",
+      "C": "With `-o hello` the output is called hello. Only a compile without `-o` produces a.out.",
+      "D": "The shell never compiles anything. `./` is part of a path: the current directory followed by the file name."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "compiler-errors",
+    "type": "mcq",
+    "prompt": "gcc reports the error `expected ';' before 'return'` at `prog.c:6:21`, and line 7 of prog.c is `    return 0;`. Where is the mistake most likely to be?",
+    "choices": {
+      "A": "On line 7: the word `return` is misspelled.",
+      "B": "At the end of line 6: the statement there is missing its semicolon.",
+      "C": "On line 1: the `#include` line is missing.",
+      "D": "Nowhere; this message is only a warning and the executable was created."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The compiler notices a missing semicolon only when it meets the next word, here `return` on line 7, and it reports the position just after the end of line 6, where the semicolon belongs.",
+    "explain_wrong": {
+      "A": "`return` is spelled correctly; it is merely the first word the compiler found where it expected `;`. The message points at line 6, column 21.",
+      "C": "A missing include produces a different message, about an implicit declaration of a function such as printf.",
+      "D": "The message says `error`, so gcc stopped and did not write an executable. Warnings are labelled `warning`."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "edit-compile-run",
+    "type": "tf",
+    "prompt": "You change the message in hello.c, save the file and leave the editor. Without compiling again, you type `./hello`. True or false: the program prints the new message.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. `./hello` runs the executable file, which was built from the old source, so it prints the old message until you compile again.",
+    "explain_wrong": "It prints the old message. Running uses only the executable, and saving hello.c does not change that file; only a new compile with gcc does."
+  },
+  {
+    "id": "q7",
+    "after_section": "exit-status",
+    "type": "numeric",
+    "prompt": "A program's `main` ends with `return 260;`. On Linux, what does `echo $?` print right after the program runs?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. The parent sees only the lowest 8 bits of the exit status, the remainder after dividing by 256: 260 = 1 × 256 + 4, so the shell shows 4.",
+    "explain_wrong": "Only the lowest 8 bits of the exit status reach the shell, which is the remainder after dividing by 256. Since 260 = 1 × 256 + 4, `echo $?` prints 4."
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "An executable `hello` from an earlier successful build exists. You introduce a syntax error into hello.c and join the compile command `gcc -Wall -Wextra hello.c -o hello` to `./hello` with `&&`, then `echo $?`. What happens?",
+    "choices": {
+      "A": "The old program runs and prints its output, and `echo $?` prints 0.",
+      "B": "gcc prints the error, `./hello` does not run, and `echo $?` prints 1, gcc's exit status.",
+      "C": "gcc prints the error, then the old program runs, and `echo $?` prints 0.",
+      "D": "gcc deletes the old `hello`, so the shell reports that ./hello does not exist."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. gcc fails and exits with status 1, so `&&` does not run the second command. The status of the whole line is that of the last command that ran, gcc. The old executable is still on disk, untouched, and would run if you typed ./hello on its own.",
+    "explain_wrong": {
+      "A": "`&&` runs ./hello only if gcc succeeds. Here gcc fails, so the old program does not run.",
+      "C": "That is what happens with two separate commands, or with `;` between them. With `&&`, a failed compile stops the line.",
+      "D": "A failed compile stops before writing the output file, so the old hello stays exactly as it was."
+    }
+  }
+]

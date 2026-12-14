@@ -1,0 +1,122 @@
+[
+  {
+    "id": "q1",
+    "after_section": "size-and-power",
+    "type": "numeric",
+    "prompt": "A product runs from a 2000 mAh battery, and its microcontroller draws 8 mA all the time. Ignoring every other load, how many hours does the battery last?",
+    "answer": 250,
+    "tolerance": 0.5,
+    "explain_correct": "Battery life is capacity divided by average current: 2000 / 8 = 250 hours, about 10.4 days.",
+    "explain_wrong": "Divide the capacity in mAh by the current in mA: 2000 / 8 = 250 hours. Multiplying, or converting to days before dividing, gives a different number."
+  },
+  {
+    "id": "q2",
+    "after_section": "software-and-isa",
+    "type": "numeric",
+    "prompt": "A C program compiles to 12000 bytes, and the chip has 10240 bytes of program memory. By what percentage, at least, must the code shrink to fit? Give the answer to one decimal place.",
+    "answer": 14.7,
+    "tolerance": 0.1,
+    "explain_correct": "The reduction needed is 1 - 10240/12000, about 0.147, so 14.7%. Assembly that is 15% smaller, 10200 bytes, would just fit.",
+    "explain_wrong": "The program must shrink to 10240/12000 of its size, about 85.3%, so the reduction is 1 - 10240/12000, about 14.7%. Dividing the excess 1760 bytes by 10240 instead of 12000 gives the wrong base."
+  },
+  {
+    "id": "q3",
+    "after_section": "fpga-devices",
+    "type": "mcq",
+    "prompt": "Why does a typical FPGA board include a separate configuration device?",
+    "choices": [
+      "The FPGA's configuration bits are SRAM cells, which lose their contents when power is removed, so a Flash device reloads them at every power-on.",
+      "The configuration device runs the program while the FPGA handles only the I/O.",
+      "The FPGA's logic elements need an external clock, and the configuration device provides it.",
+      "The configuration device stores the data RAM of the soft processor."
+    ],
+    "answer": "The FPGA's configuration bits are SRAM cells, which lose their contents when power is removed, so a Flash device reloads them at every power-on.",
+    "explain_correct": "SRAM configuration is volatile. The configuration device's Flash keeps the bits and configures the FPGA each time it is powered on; in the alarm clock it also loads the program into on-chip memory.",
+    "explain_wrong": {
+      "The configuration device runs the program while the FPGA handles only the I/O.": "The configuration device is a memory with no processor in it. The program runs on the processor core inside the FPGA.",
+      "The FPGA's logic elements need an external clock, and the configuration device provides it.": "The board does need a clock (100 MHz in the alarm clock), but it comes from a separate clock source. The configuration device holds the configuration bits.",
+      "The configuration device stores the data RAM of the soft processor.": "Data RAM is on-chip memory inside the FPGA. The configuration device holds the bits that define the circuit, which SRAM-based FPGAs lose at power-off."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "soft-vs-hard",
+    "type": "mcq",
+    "prompt": "A design needs four small processors on one FPGA, each with a custom instruction for a checksum, and the clock rate is modest. Which kind of processor core fits best?",
+    "choices": [
+      "Soft cores, because they are built from logic elements, so the designer can instantiate several and add custom instructions.",
+      "A hard core, because only hard cores can have custom instructions.",
+      "A hard core, because a soft core cannot be replicated on one chip.",
+      "Neither; an FPGA can hold only one processor."
+    ],
+    "answer": "Soft cores, because they are built from logic elements, so the designer can instantiate several and add custom instructions.",
+    "explain_correct": "A soft core is an HDL design with parameters, so it can be placed several times and extended. A hard core is fixed silicon, faster but neither replicable nor changeable.",
+    "explain_wrong": {
+      "A hard core, because only hard cores can have custom instructions.": "The opposite holds: a hard core is fixed when the chip is made, and only a soft core, being a design, can be extended.",
+      "A hard core, because a soft core cannot be replicated on one chip.": "A soft core can be instantiated as many times as the logic elements allow; the economy Nios II is small enough for about ten in a small FPGA.",
+      "Neither; an FPGA can hold only one processor.": "An FPGA can hold as many soft cores as fit in its logic elements."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "pio",
+    "type": "mcq",
+    "prompt": "The alarm clock's program is changed to read the pushbuttons' Data register (offset 0) instead of Edge capture (offset 12). What goes wrong?",
+    "choices": [
+      "A press that starts and ends between two polls is never seen, and a press held across several polls is counted several times.",
+      "Nothing; Data and Edge capture always hold the same bits.",
+      "The program reads the Direction register by mistake and gets garbage.",
+      "Every poll reports a press, because the lines are 1 when idle."
+    ],
+    "answer": "A press that starts and ends between two polls is never seen, and a press held across several polls is counted several times.",
+    "explain_correct": "Data shows the lines now. Edge capture records that a falling edge happened, keeps it until the program clears it, and so counts each press exactly once.",
+    "explain_wrong": {
+      "Nothing; Data and Edge capture always hold the same bits.": "After a release Data reads 11 again, while Edge capture keeps the 1 until the program writes to it.",
+      "The program reads the Direction register by mistake and gets garbage.": "Direction is at offset 4; offset 0 is Data, so the program reads the real line levels.",
+      "Every poll reports a press, because the lines are 1 when idle.": "That would happen only if the program treated 1 as pressed. The buttons are active low, so a correct test looks for 0. The real problem is one of timing."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "interval-timer",
+    "type": "numeric",
+    "prompt": "The interval timer runs at 100 MHz. What initial count, in decimal, gives a timeout every 2 ms?",
+    "answer": 200000,
+    "tolerance": 0,
+    "explain_correct": "100,000,000 × 0.002 = 200,000 cycles, which is 0x30D40: the high half 0x0003 goes to offset 12 and the low half 0x0D40 to offset 8.",
+    "explain_wrong": "Multiply the clock rate by the period: 100,000,000 × 0.002 = 200,000. A 1 ms period gives 100,000; 2 ms doubles it."
+  },
+  {
+    "id": "q7",
+    "after_section": "alarm-display",
+    "type": "mcq",
+    "prompt": "The clock's time variable holds 495. Which digits does show() put on the display?",
+    "choices": ["08:15", "04:95", "08:25", "00:49"],
+    "answer": "08:15",
+    "explain_correct": "495 / 600 = 0, 495 % 600 / 60 = 8, 495 % 60 = 15, so the digits are 0, 8, 1 and 5: 08:15.",
+    "explain_wrong": {
+      "04:95": "That splits the decimal digits of 495. The value is in minutes, so the hours are 495 / 60 = 8 and the minutes 495 % 60 = 15.",
+      "08:25": "8 hours is 480 minutes, and 495 - 480 leaves 15 minutes.",
+      "00:49": "That divides by 10 instead of 60. The hours are 495 / 60 = 8."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "alarm-interrupts",
+    "type": "mcq",
+    "prompt": "A RISC-V interrupt handler calls an ordinary C function compiled with the standard calling convention. Which registers must the handler save before the call?",
+    "choices": [
+      "All caller-saved registers: ra, t0 to t6 and a0 to a7, because the interrupted code expects every register intact and the C function may change any of them.",
+      "Only ra, because the C function saves everything else.",
+      "Only s0 to s11, because those are the ones C functions change.",
+      "None, because the hardware saves all registers on an interrupt."
+    ],
+    "answer": "All caller-saved registers: ra, t0 to t6 and a0 to a7, because the interrupted code expects every register intact and the C function may change any of them.",
+    "explain_correct": "The callee preserves s0 to s11 and sp, but it may change the sixteen caller-saved registers. An interrupt can strike between any two instructions, so the handler must keep all of them for the interrupted code.",
+    "explain_wrong": {
+      "Only ra, because the C function saves everything else.": "A C function saves only the callee-saved registers it uses (s0 to s11). It may freely change t0 to t6 and a0 to a7.",
+      "Only s0 to s11, because those are the ones C functions change.": "The opposite: the callee preserves s0 to s11, and the caller-saved t and a registers are the ones it may destroy.",
+      "None, because the hardware saves all registers on an interrupt.": "RISC-V hardware saves only the PC (in mepc) and the old enable and privilege bits in mstatus. The handler saves general registers itself."
+    }
+  }
+]

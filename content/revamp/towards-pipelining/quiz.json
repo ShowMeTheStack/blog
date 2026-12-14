@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "ideal-pipeline",
+    "type": "mcq",
+    "prompt": "In an ideal five-stage pipeline (F, D, C, M, W), I1 is fetched in cycle 1 and a new instruction enters every cycle. In which cycle does I7 complete, and which instruction is in the Memory stage during cycle 6?",
+    "choices": [
+      "I7 completes in cycle 11; I3 is in Memory in cycle 6",
+      "I7 completes in cycle 7; I6 is in Memory in cycle 6",
+      "I7 completes in cycle 11; I6 is in Memory in cycle 6",
+      "I7 completes in cycle 12; I2 is in Memory in cycle 6"
+    ],
+    "answer": "I7 completes in cycle 11; I3 is in Memory in cycle 6",
+    "explain_correct": "Instruction Ii is in stage s during cycle i + s − 1. I7 is fetched in cycle 7 and reaches W, stage 5, in cycle 7 + 4 = 11. Memory is stage 4, so in cycle 6 it holds the instruction with i = 6 − 3 = 3.",
+    "explain_wrong": {
+      "I7 completes in cycle 7; I6 is in Memory in cycle 6": "Cycle 7 is when I7 is fetched. It still needs four more cycles to reach W, and in cycle 6 I6 is only being fetched.",
+      "I7 completes in cycle 11; I6 is in Memory in cycle 6": "The completion cycle is right, but I6 enters the pipeline in cycle 6, so it is in Fetch. Memory is three stages further on and holds I3.",
+      "I7 completes in cycle 12; I2 is in Memory in cycle 6": "Both answers are one cycle off. Use i + s − 1: I7 is in W (s = 5) in cycle 11, and in cycle 6 Memory (s = 4) holds I3."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "fill-formula",
+    "type": "numeric",
+    "prompt": "A five-stage pipeline runs 20 instructions with no stalls. How many clock cycles does the program take?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "k + n − 1 = 5 + 19 = 24 cycles. Without pipelining the same program takes 20 × 5 = 100 cycles.",
+    "explain_wrong": "The first instruction needs all 5 cycles, and each of the other 19 finishes one cycle after the one before: 5 + 19 = 24. Answering 20 forgets the fill; answering 100 forgets the overlap."
+  },
+  {
+    "id": "q3",
+    "after_section": "fill-formula",
+    "type": "numeric",
+    "prompt": "For a five-stage pipeline with equal clocks and no stalls, the speedup on n instructions is S(n) = 5n / (n + 4). What is the smallest n for which S(n) reaches at least 90% of the ideal speedup of 5?",
+    "answer": 36,
+    "tolerance": 0,
+    "explain_correct": "Require 5n / (n + 4) ≥ 4.5, so 5n ≥ 4.5n + 18, so n ≥ 36. At n = 36 the speedup is 180 / 40 = 4.5 exactly. In general n ≥ 9(k − 1).",
+    "explain_wrong": "Set 5n / (n + 4) ≥ 0.9 × 5 = 4.5 and solve: 0.5n ≥ 18, so n ≥ 36. Check: 36 instructions take 40 cycles pipelined and 180 cycles unpipelined, a ratio of 4.5."
+  },
+  {
+    "id": "q4",
+    "after_section": "clock-period",
+    "type": "numeric",
+    "prompt": "A five-stage pipeline has stage delays of 180, 220, 260, 240 and 160 ps, and each interstage register adds 40 ps of latch overhead (setup, clock-to-output and skew together). What is the highest clock frequency, in GHz?",
+    "answer": 3.33,
+    "tolerance": 0.01,
+    "explain_correct": "The period must cover the slowest stage plus the overhead: 260 + 40 = 300 ps, so the frequency is 1 / 300 ps ≈ 3.33 GHz.",
+    "explain_wrong": "Use the slowest stage, 260 ps, and add the 40 ps overhead once: 300 ps, which is 3.33 GHz. Averaging the stages or adding all of them gives the wrong period, and leaving out the overhead gives 3.85 GHz, a clock the registers cannot meet."
+  },
+  {
+    "id": "q5",
+    "after_section": "interstage-buffers",
+    "type": "mcq",
+    "prompt": "A store such as sw x8, 8(x9) reads its data register x8 in Decode but writes memory in the Memory stage. How does the value of x8 get there?",
+    "choices": [
+      "Through B2 (in RB) and then B3 (in RM)",
+      "Decode reads x8 again in the Memory stage's cycle",
+      "Through B1, since IR still holds the store",
+      "Through B3 (in RZ), together with the address"
+    ],
+    "answer": "Through B2 (in RB) and then B3 (in RM)",
+    "explain_correct": "Each stage takes its inputs only from the buffer just before it. The value read in Decode goes into RB in B2, and while Compute forms the address in RZ, the value moves on into RM in B3. Memory then has the address in RZ and the data in RM.",
+    "explain_wrong": {
+      "Decode reads x8 again in the Memory stage's cycle": "In that cycle Decode is busy with a later instruction, and its read ports belong to that instruction. The store's data must travel with it.",
+      "Through B1, since IR still holds the store": "Two cycles after Decode, IR holds a later instruction. And IR holds only the register number 8, while the store needs the value of x8.",
+      "Through B3 (in RZ), together with the address": "RZ carries the ALU result, which for a store is the address 8 + [x9]. The data needs a register of its own, RM."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "data-hazard",
+    "type": "mcq",
+    "prompt": "I_j = add x28, x5, x6 is followed directly by I_j+1 = or x8, x28, x9, with I_j fetched in cycle 1. Using the textbook convention (the register file is written at the end of W), when does I_j+1 first try to read x28, when is x28 written, and how many stall cycles result?",
+    "choices": [
+      "Tries in cycle 3, written in cycle 5; 3 stall cycles",
+      "Tries in cycle 3, written in cycle 5; 2 stall cycles",
+      "Tries in cycle 2, written in cycle 4; 2 stall cycles",
+      "Tries in cycle 3, written in cycle 3; no stall"
+    ],
+    "answer": "Tries in cycle 3, written in cycle 5; 3 stall cycles",
+    "explain_correct": "I_j+1 is fetched in cycle 2 and reaches Decode in cycle 3. I_j writes x28 in W, cycle 5, and under the textbook convention the new value can be read only in cycle 6, so I_j+1 waits 6 − 3 = 3 cycles. With Arkitek's split-cycle register file it could read in cycle 5, a stall of 2.",
+    "explain_wrong": {
+      "Tries in cycle 3, written in cycle 5; 2 stall cycles": "Two stalls is the count when the register file is written in the first half of a cycle and read in the second half. With the write at the end of W, the read must wait until cycle 6.",
+      "Tries in cycle 2, written in cycle 4; 2 stall cycles": "Cycle 2 is when I_j+1 is fetched, and cycle 4 is I_j's Memory stage. Operands are read in Decode, cycle 3, and the result is written in W, cycle 5.",
+      "Tries in cycle 3, written in cycle 3; no stall": "I_j computes x28 in cycle 3, but the value reaches the register file only in W, cycle 5. Without forwarding, I_j+1 must wait for that write."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "hazard-taxonomy",
+    "type": "mcq",
+    "prompt": "A pipeline has one memory with a single port for both instructions and data. In a cycle where a load is in the Memory stage, Fetch cannot read the next instruction. What kind of hazard is this?",
+    "choices": [
+      "A structural hazard (a resource limitation)",
+      "A data hazard",
+      "A control hazard",
+      "A WAR hazard"
+    ],
+    "answer": "A structural hazard (a resource limitation)",
+    "explain_correct": "Two instructions need the same hardware unit in the same cycle. Separate instruction and data caches remove exactly this conflict.",
+    "explain_wrong": {
+      "A data hazard": "No instruction is waiting for another's result. The conflict is over the memory port itself, which makes it structural.",
+      "A control hazard": "Control hazards come from branches and other changes to PC. Here the next address is known; only the port is busy.",
+      "A WAR hazard": "WAR concerns a register written by a later instruction and read by an earlier one. This conflict is about a piece of hardware that two instructions want at once."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "raw-war-waw",
+    "type": "tf",
+    "prompt": "True or false: in the in-order five-stage pipeline, lw x1, 0(x2) followed directly by add x2, x3, x4 needs a stall, so that the add cannot overwrite x2 before the load has read it.",
+    "answer": false,
+    "explain_correct": "False. The load reads x2 in Decode, stage 2, four cycles before the add writes x2 in Write, stage 5, and instructions pass through the stages in program order. This WAR dependence can never be violated here; it becomes a hazard only when instructions execute out of order.",
+    "explain_wrong": "The dependence is real (an antidependence on x2), but in this pipeline every read happens in stage 2 and every write in stage 5, in program order. The load has read x2 long before the add writes it, so no stall is needed."
+  }
+]

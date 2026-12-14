@@ -1,0 +1,102 @@
+[
+ {
+  "id": "q1",
+  "after_section": "translation-examples",
+  "type": "numeric",
+  "prompt": "Pages have 8 KiB (8192 bytes). What is the page offset of the logical address 40000?",
+  "answer": 7232,
+  "tolerance": 0,
+  "explain_correct": "8192 × 4 = 32768 fits into 40000 and 8192 × 5 = 40960 does not, so the address is in page 4. The offset is the remainder, 40000 − 32768 = 7232.",
+  "explain_wrong": "Divide the address by the page size: the quotient is the page number and the remainder is the offset. 40000 / 8192 is 4 with remainder 7232. If you answered 4, you gave the page number. If you divided by 8000, remember that 8 KiB is 8 × 1024 = 8192 bytes."
+ },
+ {
+  "id": "q2",
+  "after_section": "translation-examples",
+  "type": "mcq",
+  "prompt": "Pages have 4 KiB. The physical address 0x9ABC lies in frame 9, and frame 9 holds page 6 of the running process. Which logical address produced it?",
+  "choices": ["0x6ABC", "0x9ABC", "0x96BC", "0x6000"],
+  "answer": "0x6ABC",
+  "explain_correct": "With 4 KiB pages the offset is the last three hex digits, ABC, and the leading digit is the frame number, 9. Translation replaced the page number by the frame number and kept the offset, so going backwards puts page 6 in front of the same offset: 0x6ABC.",
+  "explain_wrong": {
+   "0x9ABC": "That is the physical address itself. Logical and physical addresses agree only in the offset; the page number 6 was replaced by the frame number 9.",
+   "0x96BC": "The offset is all of the last three hex digits, ABC, and it never changes in translation. Only the leading digit, the page or frame number, is swapped.",
+   "0x6000": "0x6000 is the first byte of page 6. The access was at offset ABC inside the page, and the offset is copied unchanged between logical and physical addresses."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "bit-counting",
+  "type": "numeric",
+  "prompt": "Pages have 4 KiB and the frame-number field of a page-table entry has 32 bits. How many TiB of physical memory can these entries address? (1 TiB is 2^40 bytes.)",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "32 bits name 2^32 frames, and each frame has 2^12 bytes, so the entries reach 2^32 × 2^12 = 2^44 bytes. That is 2^44 / 2^40 = 16 TiB.",
+  "explain_wrong": "The frame number says which frame, and the offset adds 12 more bits inside it, so the physical address has 32 + 12 = 44 bits and covers 2^44 bytes = 16 TiB. If you answered 4 (as in 4 GiB), you counted only the frame-number bits and forgot that each frame holds 4096 bytes."
+ },
+ {
+  "id": "q4",
+  "after_section": "page-size",
+  "type": "tf",
+  "prompt": "Paging removes both external and internal fragmentation.",
+  "answer": false,
+  "explain_correct": "Paging removes external fragmentation, because any free frame can hold any page. Internal fragmentation remains: a process gets whole frames, so the unused tail of its last page is wasted, 2768 bytes for a 30000-byte process with 4096-byte pages.",
+  "explain_wrong": "Only external fragmentation disappears. Frames are given whole, so a region whose size is not a multiple of the page size wastes the rest of its last frame; on average that is about half a page per region."
+ },
+ {
+  "id": "q5",
+  "after_section": "tlb-replacement",
+  "type": "mcq",
+  "prompt": "A loop visits 128 distinct pages in the same order again and again. The data TLB has 64 entries and uses exact LRU. After the first pass, roughly how many of the 128 accesses in each pass hit the TLB?",
+  "choices": ["About 0", "About 64", "About 96", "All 128"],
+  "answer": "About 0",
+  "explain_correct": "When page k is needed again, the 64 most recently used pages are the 64 pages just before it, so page k was evicted 64 uses ago. Every access is to the least recently used page, which LRU has just thrown out. A cyclic loop larger than the TLB is the worst case for LRU.",
+  "explain_wrong": {
+   "About 64": "It is tempting to think half of the pages fit, so half the accesses hit. But under LRU each page is evicted shortly before its next use: by the time the loop comes back to page k, 127 other pages have been used since, and only the latest 64 are present.",
+   "About 96": "No part of the loop stays in the TLB. With a cyclic order of 128 pages, the 64 pages in the TLB are always the ones used most recently, and the loop needs the one used longest ago.",
+   "All 128": "128 pages need 128 entries, and the TLB has only 64. At least half the pages must miss in every pass, and with LRU all of them do."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "asid",
+  "type": "mcq",
+  "prompt": "A CPU's TLB entries have no ASID field. What must the kernel do with the TLB at a context switch between two user processes?",
+  "choices": [
+   "Flush the entries of the old process (all non-global entries)",
+   "Nothing, because the page number differs between processes",
+   "Copy the TLB into the PCB of the old process",
+   "Flush only the entries the new process will use"
+  ],
+  "answer": "Flush the entries of the old process (all non-global entries)",
+  "explain_correct": "Both processes use the same page numbers, so an old entry such as page 3 to frame 8 would match the new process's page 3 and send it into the old process's frame. Without ASIDs the only safe step is to invalidate the old process's entries; only global entries for kernel pages, which are the same in every process, may stay.",
+  "explain_wrong": {
+   "Nothing, because the page number differs between processes": "Page numbers are per process. Both P1 and P2 have a page 3, so a TLB entry made for P1's page 3 matches P2's page 3 and leads P2 into P1's frame.",
+   "Copy the TLB into the PCB of the old process": "Saving the TLB does not help; the danger is the entries left behind in the TLB, which the new process would match. They must be invalidated.",
+   "Flush only the entries the new process will use": "The kernel cannot know in advance which pages the new process will use, and any old entry with a matching page number is wrong for it. All entries of the old process must go."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "emat",
+  "type": "numeric",
+  "prompt": "A memory access takes 50 ns, a TLB lookup takes 10 ns, and 90% of translations hit the TLB. What is the effective memory access time in ns?",
+  "answer": 65,
+  "tolerance": 0,
+  "explain_correct": "A hit costs 10 + 50 = 60 ns and a miss costs 10 + 50 + 50 = 110 ns. EAT = 0.9 × 60 + 0.1 × 110 = 54 + 11 = 65 ns, which is also ε + (2 − α)m = 10 + 1.1 × 50.",
+  "explain_wrong": "Use EAT = ε + (2 − α)m = 10 + 1.1 × 50 = 65 ns. If you got 64, you charged the 10 ns lookup only on hits (0.9 × 60 + 0.1 × 100). If you got 55, you left out the 10 ns lookup altogether. If you got 60, you charged a miss only one memory access, forgetting that the page-table entry must be read before the data."
+ },
+ {
+  "id": "q8",
+  "after_section": "valid-invalid",
+  "type": "mcq",
+  "prompt": "Pages have 2048 bytes. A program occupies the addresses 0 to 5000, and the OS marks exactly the pages it occupies as valid. Which of these accesses traps?",
+  "choices": ["Only 6144", "Both 6000 and 6144", "Only 6000", "Neither"],
+  "answer": "Only 6144",
+  "explain_correct": "5000 / 2048 is 2 with a remainder, so the program ends in page 2 and pages 0 to 2 are valid. 6000 is also in page 2 (6000 / 2048 is 2 with a remainder), so it does not trap, although it lies past the program. 6144 = 3 × 2048 is the first byte of page 3, which is invalid.",
+  "explain_wrong": {
+   "Both 6000 and 6144": "6000 is past the program's last byte, but the hardware checks whole pages. 6000 lies in page 2, which is valid because the program's end is in it.",
+   "Only 6000": "6000 lies in page 2, the program's last page, which is valid. It is 6144, the first byte of page 3, that falls into an invalid page.",
+   "Neither": "Page 3 begins at 3 × 2048 = 6144 and holds none of the program, so it is invalid and an access to 6144 traps."
+  }
+ }
+]

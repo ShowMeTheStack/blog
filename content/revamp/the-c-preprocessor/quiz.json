@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "gcc-e",
+    "type": "mcq",
+    "prompt": "`circle.c` defines `#define PI 3.14159` and `#define SQUARE(x) ((x) * (x))`, and `main` contains `double area = PI * SQUARE(radius);`. What does that line look like in the output of `gcc -E circle.c`?",
+    "choices": {
+      "A": "`double area = 3.14159 * ((radius) * (radius));`",
+      "B": "`double area = 78.539750;`",
+      "C": "`double area = PI * SQUARE(radius);`, because macros are expanded later by the compiler",
+      "D": "`double area = 3.14159 * radius * radius;`"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. The preprocessor replaces `PI` by its tokens and substitutes the argument `radius` for every `x` in the replacement list, keeping every parenthesis. It computes nothing, so the multiplication still happens when the program runs.",
+    "explain_wrong": {
+      "B": "The preprocessor only rewrites text. It does not know that `radius` is 5.0 and does not evaluate expressions in your code, so no number is computed at this stage.",
+      "C": "Macro expansion is the preprocessor's job, and `-E` prints the result after expansion. The compiler proper never sees the names `PI` and `SQUARE`.",
+      "D": "Substitution copies the replacement list exactly, including the parentheses written around each `x` and around the whole body. Those parentheses are what make the macro safe for arguments such as `1 + 2`."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "include",
+    "type": "mcq",
+    "prompt": "A project has `config.h` in its top directory and a different `config.h` in `src/`. The file `src/main.c` contains `#include \"config.h\"`. From the top directory you run `gcc -I. src/main.c`. Which `config.h` is included?",
+    "choices": {
+      "A": "The top-level one, because `-I.` names the current directory.",
+      "B": "The one in `src/`, because the quoted form first searches the directory of the file that contains the `#include` line.",
+      "C": "The top-level one, because the quoted form first searches the directory gcc is run from.",
+      "D": "Neither: gcc reports an ambiguity error because two files have the same name."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. For `#include \"...\"`, gcc first looks in the directory of the including file, here `src/`, and only then in the `-I` directories and the system directories. Changing the line to `#include <config.h>` would skip the including file's directory, and `-I.` would then select the top-level copy.",
+    "explain_wrong": {
+      "A": "`-I.` adds the current directory to the search list, but the quoted form looks in the including file's own directory before any `-I` directory, and `src/config.h` is found there first.",
+      "C": "The rule refers to the directory of the file being compiled or included, which is `src/` here. The directory you run gcc from is searched only if it is also on the list, for example through `-I.`, and that comes later.",
+      "D": "The search stops at the first match, so having two files with the same name in different directories is not an error. Which one you get depends on the search order."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "function-like-macros",
+    "type": "numeric",
+    "prompt": "With `#define SQUARE(x) x * x`, what value does the expression `SQUARE(2 + 3)` have?",
+    "answer": 11,
+    "tolerance": 0,
+    "explain_correct": "Correct. The expansion is `2 + 3 * 2 + 3`. Multiplication binds first, so the value is 2 + 6 + 3 = 11. Writing `((x) * (x))` gives the intended 25.",
+    "explain_wrong": "Substitute the tokens before evaluating anything: `SQUARE(2 + 3)` becomes `2 + 3 * 2 + 3`. The compiler then applies the usual precedence, so 3 * 2 is computed first and the result is 2 + 6 + 3 = 11 instead of the intended 25."
+  },
+  {
+    "id": "q4",
+    "after_section": "double-evaluation",
+    "type": "numeric",
+    "prompt": "With `#define MAX(a, b) ((a) > (b) ? (a) : (b))`, a program sets `int n = 7;` and then executes `int m = MAX(n++, 5);`. What is the value of `m`?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Correct. The line becomes `((n++) > (5) ? (n++) : (5))`. The condition reads 7 and leaves `n` at 8. Since 7 > 5, the second operand `n++` is evaluated, giving 8 and leaving `n` at 9. The conditional operator orders the two evaluations, so the behaviour is defined, but `n` was incremented twice.",
+    "explain_wrong": "Expand first: `((n++) > (5) ? (n++) : (5))`. The condition uses 7 and increments `n` to 8. The comparison is true, so `(n++)` is evaluated again, which yields 8 and increments `n` to 9. A function `max_int(n++, 5)` would return 7 and increment `n` only once."
+  },
+  {
+    "id": "q5",
+    "after_section": "macros-vs-alternatives",
+    "type": "mcq",
+    "prompt": "On a machine with a 32-bit `unsigned int`, what does `printf(\"%u\\n\", MAX(-1, 1u));` print, with `#define MAX(a, b) ((a) > (b) ? (a) : (b))`?",
+    "choices": {
+      "A": "1",
+      "B": "4294967295",
+      "C": "-1",
+      "D": "Nothing: the macro cannot be used with arguments of different types, so the program does not compile."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The macro does no type checking, so the usual arithmetic conversions apply to `(-1) > (1u)`: -1 is converted to `unsigned int`, giving 4294967295, which is greater than 1. The conditional operator also converts its result to `unsigned int`, so the value printed is 4294967295. gcc's `-Wextra` warns about the signed and unsigned comparison.",
+    "explain_wrong": {
+      "A": "That is the mathematically larger value, but the macro compares an `int` with an `unsigned int`. The usual arithmetic conversions turn -1 into the largest `unsigned int`, so the comparison picks -1, converted to 4294967295.",
+      "C": "The comparison does select the first operand, -1, but the type of the whole conditional expression is `unsigned int`, because the other operand is `1u`. Printed with `%u`, the value is 4294967295.",
+      "D": "A macro is plain text substitution and accepts any tokens. The expansion is a valid expression; its surprise comes from C's conversion rules, which a `static inline int` function would have applied when converting the arguments instead."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "stringize-paste",
+    "type": "mcq",
+    "prompt": "Given `#define LIMIT 100`, `#define STR(x) #x` and `#define XSTR(x) STR(x)`, what do `STR(LIMIT)` and `XSTR(LIMIT)` expand to?",
+    "choices": {
+      "A": "`\"100\"` and `\"100\"`",
+      "B": "`\"LIMIT\"` and `\"LIMIT\"`",
+      "C": "`\"LIMIT\"` and `\"100\"`",
+      "D": "`\"100\"` and `\"LIMIT\"`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. An argument whose parameter is an operand of `#` is used exactly as written, so `STR(LIMIT)` gives `\"LIMIT\"`. In `XSTR` the parameter is not next to `#`, so `LIMIT` is expanded to `100` before substitution, and `STR(100)` gives `\"100\"`.",
+    "explain_wrong": {
+      "A": "`STR` applies `#` directly to its parameter, and an argument used with `#` is not macro-expanded first, so `STR(LIMIT)` gives `\"LIMIT\"`.",
+      "B": "`XSTR` passes its argument on through a parameter that is not next to `#`, so the argument is expanded first: `XSTR(LIMIT)` becomes `STR(100)` and then `\"100\"`.",
+      "D": "The order is the other way round. The direct use of `#` keeps the name, and the extra level of macro expands it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "command-line-macros",
+    "type": "tf",
+    "prompt": "True or false: running `export ENABLE_FEATURE=true` in the shell before `gcc main.c` makes `#ifdef ENABLE_FEATURE` true in `main.c`.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The preprocessor reads the source, the included files and the command-line options, and never the environment. The way to define the macro from a script is `gcc -DENABLE_FEATURE main.c`, which defines it as 1.",
+    "explain_wrong": "Environment variables are not macros. With only the `export`, `#ifdef ENABLE_FEATURE` is false and the `#else` branch is compiled. The macro has to be passed on the command line, as `-DENABLE_FEATURE`, or defined in the source."
+  },
+  {
+    "id": "q8",
+    "after_section": "pragma",
+    "type": "mcq",
+    "prompt": "A file contains `void foo() { int x; }`, then `#pragma GCC diagnostic push` and `#pragma GCC diagnostic ignored \"-Wunused-function\"`, then `void unused_function() { }`, then `#pragma GCC diagnostic pop`, then a `main` that calls neither function. What does `gcc -Wall` report?",
+    "choices": {
+      "A": "No warnings, because the pragmas suppress the warnings in the file.",
+      "B": "A warning that `unused_function` is defined but not used.",
+      "C": "A warning that the variable `x` in `foo` is unused, and nothing about `unused_function`.",
+      "D": "Warnings for both `x` and `unused_function`, because `#pragma` is ignored by gcc."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `-Wunused-function` applies only to `static` functions, and `unused_function` has external linkage, so there was never a warning to suppress. The unused local `x` triggers `-Wunused-variable`, which the pragma does not name and which lies outside the push and pop anyway.",
+    "explain_wrong": {
+      "A": "The pragma turns off only the warning it names, and only between `push` and `pop`. The unused variable `x` in `foo` still produces `-Wunused-variable`.",
+      "B": "gcc reports an unused function only when it has internal linkage, that is, when it is declared `static`. A function with external linkage might be called from another file.",
+      "D": "gcc does honour `#pragma GCC diagnostic`. Here it has nothing to suppress, because a non-`static` function never triggers `-Wunused-function`, so the only warning is the one for `x`."
+    }
+  }
+]

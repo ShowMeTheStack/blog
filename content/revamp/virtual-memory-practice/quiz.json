@@ -1,0 +1,50 @@
+[
+ {
+  "id": "q1",
+  "after_section": "fault-cost",
+  "type": "tf",
+  "prompt": "A memory access that hits in the TLB can still find its page absent from memory.",
+  "answer": false,
+  "explain_correct": "The TLB caches only translations of pages that are in memory, and the OS removes an entry when its page is evicted. So in an EAT tree the branch for a missing page hangs off the TLB-miss path only.",
+  "explain_wrong": "When a page leaves memory, the OS invalidates its page-table entry and its TLB entry, so a hit always finds a resident page. A hit can still raise a page fault for a permission reason, such as the first write to a copy-on-write page or to the shared zero page in Problems 57 and 58, but then the page is already in memory and no disk read is needed."
+ },
+ {
+  "id": "q2",
+  "after_section": "counting-faults",
+  "type": "numeric",
+  "prompt": "Pure demand paging, 4096-byte pages and plenty of free frames. A loop whose code is already in memory reads every element of an array of 2000 ints of 4 bytes each, which starts at address 3F00 hex. How many page faults does the loop cause?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The array is 2000 × 4 = 8000 bytes, 1F40 hex, so it runs from 3F00 to 5E3F hex. That touches pages 3, 4 and 5, and each faults once on its first touch.",
+  "explain_wrong": "Count pages from the first and the last byte of the array. If you answered 2, you divided 8000 by 4096 and rounded up, which is right only for an array that starts on a page boundary; this one starts 256 bytes before the end of page 3."
+ },
+ {
+  "id": "q3",
+  "after_section": "replacement",
+  "type": "numeric",
+  "prompt": "How many page faults does LRU make with 4 frames on the string 1, 2, 3, 4, 5, 1, 2, 3, 4, 5?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "Five pages cycle through four frames, and the page LRU evicts is always the one used longest ago, which in a cycle is the very next one needed. Every reference faults.",
+  "explain_wrong": "Trace it: after 1, 2, 3, 4 the reference to 5 evicts 1, then 1 evicts 2, 2 evicts 3, and so on, so every reference faults. OPT would make 6 faults here, which is why a cyclic loop one page larger than memory is LRU's worst case."
+ },
+ {
+  "id": "q4",
+  "after_section": "clock-working-set",
+  "type": "numeric",
+  "prompt": "A process has made 10 references: 2, 5, 2, 7, 5, 5, 3, 2, 3, 3. At t = 10 the working set is the set of pages in the last Δ = 6 references, including reference 10. What is the working-set size?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The last 6 references are 5, 5, 3, 2, 3, 3, from t = 5 to t = 10. They name the pages 2, 3 and 5, so the working-set size is 3.",
+  "explain_wrong": "The working-set size counts distinct pages in the window. If you answered 6, you counted references; if you answered 4, your window held 7 references and reached back to page 7 at t = 4."
+ },
+ {
+  "id": "q5",
+  "after_section": "frames-and-page-size",
+  "type": "tf",
+  "prompt": "A buddy allocator manages 1024 KB starting at address 0. A free 64 KB block at 192 KB and a free 64 KB block at 256 KB merge into one 128 KB block.",
+  "answer": false,
+  "explain_correct": "A block's buddy is its address XOR its size. The buddy of 192 is 192 ⊕ 64 = 128 and the buddy of 256 is 256 ⊕ 64 = 320, so these two blocks belong to different 128 KB pairs and cannot merge.",
+  "explain_wrong": "The two blocks are adjacent, but a 128 KB block must start at a multiple of 128 KB, and 192 is not one. A block merges only with its buddy, the block at its address XOR its size, which is why Problem 82 has 576 KB free and no 512 KB block."
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "coarse-grained",
+  "type": "numeric",
+  "prompt": "Each thread runs 25 cycles between cache misses, a miss takes 75 cycles and a switch costs 1 cycle. With 3 threads under coarse-grained multithreading, what percentage of cycles does useful work?",
+  "answer": 75,
+  "tolerance": 0.5,
+  "explain_correct": "A round of three threads takes 3 × (25 + 1) = 78 cycles, but the first thread's data returns only 25 + 75 = 100 cycles after it started, so the period is max(78, 100) = 100 cycles with 3 × 25 = 75 busy: 75%. A fourth thread would be needed to hide the miss.",
+  "explain_wrong": "Compare a round of switching, 3 × 26 = 78 cycles, with the time until the first thread can run again, 25 + 75 = 100 cycles. The larger, 100, is the period, and 75 of its cycles are busy. Taking 75/78 assumes the data is back in time, which it is not."
+ },
+ {
+  "id": "q2",
+  "after_section": "smt",
+  "type": "mcq",
+  "prompt": "Which scheme can issue instructions from two different threads in the same clock cycle?",
+  "choices": [
+   "Coarse-grained multithreading",
+   "Fine-grained multithreading",
+   "Simultaneous multithreading",
+   "Time slicing by the operating system"
+  ],
+  "answer": "Simultaneous multithreading",
+  "explain_correct": "SMT fills the issue slots of one cycle from several threads, which an out-of-order superscalar core can do because it already tracks every instruction separately. Hyper-Threading is an example.",
+  "explain_wrong": {
+   "Coarse-grained multithreading": "Coarse-grained multithreading runs one thread until a long stall and then switches; every cycle still issues from a single thread.",
+   "Fine-grained multithreading": "Fine-grained multithreading changes thread every cycle, but within a cycle all issued instructions come from one thread.",
+   "Time slicing by the operating system": "Time slicing switches threads by software every few milliseconds, saving and restoring registers; only one thread runs at a time."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "uma-numa",
+  "type": "numeric",
+  "prompt": "A NUMA machine has a local latency of 100 ns and a remote latency of 300 ns, and 75% of a program's accesses are local. What is the average latency in ns?",
+  "answer": 150,
+  "tolerance": 0,
+  "explain_correct": "Weight each latency by its fraction: 0.75 × 100 + 0.25 × 300 = 75 + 75 = 150 ns.",
+  "explain_wrong": "Each latency must be multiplied by the fraction of accesses that see it: 0.75 × 100 + 0.25 × 300 = 150 ns. Here this happens to equal the plain mean of 100 and 300, but only by coincidence; with 90% local accesses the average would be 120 ns."
+ },
+ {
+  "id": "q4",
+  "after_section": "mesh-torus",
+  "type": "mcq",
+  "prompt": "How many switches does a crossbar between 16 processors and 8 memory modules need?",
+  "choices": [
+   "24",
+   "64",
+   "128",
+   "256"
+  ],
+  "answer": "128",
+  "explain_correct": "Every processor line crosses every memory line at its own switch, so the count is 16 × 8 = 128. That quadratic growth is why crossbars stay moderate in size.",
+  "explain_wrong": {
+   "24": "16 + 8 counts the lines. Each of the 16 processor lines meets each of the 8 memory lines at a separate switch: 16 × 8 = 128.",
+   "64": "That would be 8 × 8, as if there were only 8 processors. With 16 processor lines and 8 memory lines there are 16 × 8 = 128 crossings.",
+   "256": "That is 16 × 16, a crossbar with 16 memories. Here there are 8 memory lines, so 16 × 8 = 128 switches."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "coherence-problem",
+  "type": "tf",
+  "prompt": "If every write to X eventually becomes visible to every processor, the memory system is coherent for X.",
+  "answer": false,
+  "explain_correct": "False. Write propagation is only one of the three conditions. Writes to X must also be serialized, seen in the same order by all processors, and a processor must read its own last write when no other processor wrote X in between.",
+  "explain_wrong": "Propagation alone allows one processor to see X become 7 and then 9 while another sees 9 and then 7. Coherence also requires write serialization and program order for each processor's own reads and writes."
+ },
+ {
+  "id": "q6",
+  "after_section": "ownership",
+  "type": "mcq",
+  "prompt": "Under the write-back ownership protocol, P1 owns block X with a modified copy, and P2 writes X. What happens?",
+  "choices": [
+   "P1 passes the data and the ownership to P2 and invalidates its copy; memory is not updated",
+   "P1 sends the block to P2 and to memory, and both caches end with shared copies",
+   "P1 writes X back to memory, and P2 then fetches X from memory",
+   "P2 writes through to memory and P1 updates its own copy"
+  ],
+  "answer": "P1 passes the data and the ownership to P2 and invalidates its copy; memory is not updated",
+  "explain_correct": "A writer needs exclusive ownership. The owner hands over the block and the ownership and drops its copy. Memory stays stale, because the block is still being modified, now by P2.",
+  "explain_wrong": {
+   "P1 sends the block to P2 and to memory, and both caches end with shared copies": "That is what happens when P2 reads a modified block. A write needs exclusive ownership, so P1's copy must be invalidated.",
+   "P1 writes X back to memory, and P2 then fetches X from memory": "That works but costs two transfers and a memory write. The owner gives the block directly to the new writer, and memory is left stale because the block is still being modified.",
+   "P2 writes through to memory and P1 updates its own copy": "That describes write-through with update. With write-back caches the writer must become the exclusive owner, so P1's copy is invalidated and memory is not written."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "snoop-trace",
+  "type": "mcq",
+  "prompt": "In the seven-access trace, P2's write of 9 sends Read-exclusive instead of Invalidate. Why?",
+  "choices": [
+   "P2's copy had been invalidated by P1's earlier write, so P2 must fetch the block as well as invalidate the others",
+   "Memory held a stale value, so P2 could not trust its own copy",
+   "P3 held X in M, and only Read-exclusive can take a block from an owner",
+   "Every write in this protocol sends Read-exclusive"
+  ],
+  "answer": "P2's copy had been invalidated by P1's earlier write, so P2 must fetch the block as well as invalidate the others",
+  "explain_correct": "Invalidate is used from S, when the writer already has valid data. P2 was in I since P1's write of 7, so it needs the block and the invalidation in one request: Read-exclusive.",
+  "explain_wrong": {
+   "Memory held a stale value, so P2 could not trust its own copy": "Memory had 8 by then, the current value, after P1 supplied the block to P3. The reason is P2's own state: I, so it holds no data.",
+   "P3 held X in M, and only Read-exclusive can take a block from an owner": "P3 held X in S, and memory was the owner. The request is Read-exclusive because P2's copy was invalid.",
+   "Every write in this protocol sends Read-exclusive": "P1's write of 7 sent Invalidate because P1 held X in S, and its write of 8 used no bus at all. Read-exclusive is for writes from I."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "directory-states",
+  "type": "numeric",
+  "prompt": "A directory at home N2 records block Z as modified, owned by N7. N11 reads Z. Counting requests, forwards and data messages but no acknowledgments, how many messages does the read take?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "N11 sends its request to home N2 (1), the home forwards it to owner N7 (2), and N7 sends the block to N11 (3) and a copy to memory at the home (4). Z ends shared by N7 and N11.",
+  "explain_wrong": "Memory cannot answer, because its copy of a modified block may be stale. The request goes to home N2, is forwarded to owner N7, and N7 sends the data both to N11 and to memory: 4 messages."
+ }
+]

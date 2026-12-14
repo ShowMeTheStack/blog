@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pool-and-header",
+    "type": "mcq",
+    "prompt": "`my_malloc` returned `p`, the address of a payload. Where is the header that `my_free(p)` must update, with a 16-byte header?",
+    "choices": {
+      "A": "At `p`, because the header is the first thing in every block",
+      "B": "At `p - 16`, just before the payload",
+      "C": "At `p + size`, just after the payload",
+      "D": "In a separate table outside the pool, indexed by `p`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A block is a header followed by its payload, and `my_malloc` returns the first payload byte, which lies `HDR` bytes after the header. So the header of the block whose payload starts at `p` is at `p - HDR`, here `p - 16`.",
+    "explain_wrong": {
+      "A": "The block starts with the header, but `my_malloc` returns the address after it, so that the caller's writes cannot overwrite the size. The header is `HDR` bytes before `p`.",
+      "C": "The address `p + size` is where the next block's header starts. This block's own header is in front of the payload, at `p - 16`.",
+      "D": "The allocator keeps all its records inside the pool. The header sits immediately before the payload, at `p - 16`, so no outside table is needed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "alignment",
+    "type": "mcq",
+    "prompt": "Someone builds `alloc.c` with `-DALIGN=24`, hoping to round every size to a multiple of 24. What does `round_up(1)`, computed as `(n + ALIGN - 1) & ~(size_t)(ALIGN - 1)`, return?",
+    "choices": {
+      "A": "24, the next multiple of 24",
+      "B": "8, which is not a multiple of 24",
+      "C": "0, because the mask clears every bit",
+      "D": "1, because the mask leaves small numbers alone"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. 1 + 23 is 24, binary 11000. 23 is binary 10111, so `~23` clears bits 0, 1, 2 and 4, and 11000 & ~10111 leaves only bit 3, which is 8. The mask trick rounds correctly only when `ALIGN` is a power of two, so that `ALIGN - 1` is a run of low one bits. The C standard requires every real alignment to be a power of two.",
+    "explain_wrong": {
+      "A": "That is what the formula would give if 23 were a run of low one bits. 23 is binary 10111, so the mask also clears bit 4 of the sum 24 (binary 11000), leaving 8.",
+      "C": "The mask `~23` keeps bit 3 and every bit from 5 upward, so it does not clear everything. Applied to 24, binary 11000, it leaves bit 3, which is 8.",
+      "D": "The sum is formed first: 1 + 23 = 24. The mask then acts on 24 and leaves 8."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "splitting",
+    "type": "numeric",
+    "prompt": "A fresh pool of 1024 bytes, with a 16-byte header and `ALIGN` 16, receives ten calls `my_malloc(1)`. At what offset does the header of the remaining free block start?",
+    "answer": 320,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each request rounds to a 16-byte payload, and each block also has a 16-byte header, so every call takes 32 bytes from the front of the free block: 10 × 32 = 320. The free block left at 320 has a payload of 1024 - 320 - 16 = 688 bytes.",
+    "explain_wrong": "Each `my_malloc(1)` consumes a 16-byte header plus a payload rounded up to 16 bytes, 32 bytes in all, and splits the free block 32 bytes further along. After ten calls the free block's header is at 10 × 32 = 320."
+  },
+  {
+    "id": "q4",
+    "after_section": "address-ordered",
+    "type": "mcq",
+    "prompt": "Take the naive free, which pushes each block on the head of an unordered list and merges a list entry with the next one only when the next one starts where it ends. Blocks a (at 0), b (at 32) and c (at 96) are in use, and a free block starts at 224. Which order of the three frees leaves the whole pool as one free block?",
+    "choices": {
+      "A": "a, b, c",
+      "B": "a, c, b",
+      "C": "c, b, a",
+      "D": "No order does, because the naive free never merges anything"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Freeing c puts it in front of the block at 224, which starts where c ends, so they merge. Freeing b puts b in front of that merged block, which starts at 96 where b ends, and freeing a does the same at 32. Each freed block lies just before the head of the list in memory, which is the only case the one-directional test handles. The order a, b, c merges nothing, and a, c, b leaves three free blocks.",
+    "explain_wrong": {
+      "A": "After freeing a, b and c in that order the list is c, b, a, 224. The test compares c with b, b with a and a with 224, and in each pair the second block lies before the first or is not adjacent to it, so nothing merges and four free blocks remain.",
+      "B": "This is the order the chapter traced: b merges with c, but a and the merged block stay apart, because on the list a comes after b, and the test only looks forward in memory. Three free blocks remain and `my_malloc(1000)` fails.",
+      "D": "The naive free does merge when a list entry is followed on the list by the block that comes next in memory. Freeing c, b, a produces that situation at every step, so everything merges."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "stress-test",
+    "type": "mcq",
+    "prompt": "Which of these faults would `check_heap` NOT detect?",
+    "choices": {
+      "A": "An overflow from one payload that sets the next header's size to 0",
+      "B": "Two free blocks next to each other in memory that were never merged",
+      "C": "A free list whose entries are not in increasing address order",
+      "D": "A program that writes into the payload of a block after freeing it, leaving every header intact"
+    },
+    "answer": "D",
+    "explain_correct": "Correct. `check_heap` inspects the headers and the free list. In this allocator the free-list link lives in the header, so writing into a freed payload changes none of the records it examines, as long as those bytes have not since become a header after a split. In allocators that store their links inside the free payload, such as the GNU C library's, the same bug corrupts the list, and a consistency check would notice.",
+    "explain_wrong": {
+      "A": "A size of 0 fails the test `b->size < ALIGN`, and `check_heap` reports `bad block size` at that offset, as the run of `errors.c` showed.",
+      "B": "`check_heap` remembers whether the previous block in memory was free, and reports `two free blocks side by side` when two in a row are.",
+      "C": "The walk meets free blocks in address order and expects them to match the list in order. A list out of order leaves unmatched entries, so `f` is not `NULL` at the end and `check_heap` fails."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "misuse",
+    "type": "tf",
+    "prompt": "True or false: `my_free`, with its `find_block` search and its check of the free list, detects every double free.",
+    "answer": false,
+    "explain_correct": "Correct, it does not. If the block is freed, then handed out again by a later `my_malloc`, a second `my_free` with the old pointer finds a valid, allocated block and frees it, taking the memory from its new owner. Only a tool that keeps freed memory out of circulation, such as AddressSanitizer's quarantine, catches that case.",
+    "explain_wrong": "It catches a second free while the block is still on the free list (`cur == b`) or after it was merged into a neighbour (`find_block` fails). It cannot catch a second free after the block was allocated again, because the pointer then names a valid, allocated block that belongs to other code."
+  },
+  {
+    "id": "q7",
+    "after_section": "real-allocators",
+    "type": "numeric",
+    "prompt": "With the GNU C library on x86-64, a chunk is the request plus an 8-byte header, rounded up to a multiple of 16, with a minimum of 32. How many bytes apart are two consecutive chunks returned by `malloc(25)` on a fresh heap?",
+    "answer": 48,
+    "tolerance": 0,
+    "explain_correct": "Correct. 25 + 8 = 33, and the next multiple of 16 is 48. The run in the chapter shows `next 48 bytes later, usable 40` for `malloc(25)`, while `malloc(24)` fits in 32 bytes because 24 + 8 = 32.",
+    "explain_wrong": "Add the 8-byte header to the request and round up to a multiple of 16: 25 + 8 = 33 rounds to 48. One byte less, `malloc(24)`, needs 24 + 8 = 32, which is already a multiple of 16."
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "A version of `my_realloc` tests `if (round_up(n) <= b->size) return p;` instead of `if (n <= b->size) return p;`. What does it do for `n = SIZE_MAX` on a 64-bit machine?",
+    "choices": {
+      "A": "It returns `NULL`, because no block is that large",
+      "B": "It returns `p`, because `round_up(SIZE_MAX)` wraps around to 0, which fits in every block",
+      "C": "It stops the program, because unsigned overflow is undefined behaviour",
+      "D": "It moves the data to a new block of the largest possible size"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `SIZE_MAX + 15` wraps around to 14 in unsigned arithmetic, and clearing the low four bits gives 0, so the test passes and `my_realloc` reports success with the old block. The caller now believes it owns `SIZE_MAX` bytes and will write far past the pool. Comparing `n` directly with the payload size, which is already a multiple of `ALIGN`, gives the same answer for every safe `n` and cannot overflow.",
+    "explain_wrong": {
+      "A": "That is what the correct test does. The rounded version never reaches `my_malloc`, because `round_up(SIZE_MAX)` is 0 and the test `0 <= b->size` succeeds.",
+      "C": "Unsigned arithmetic is defined to wrap around modulo 2 to the power of the width. Nothing stops the program; the sum quietly becomes 14 and the rounded size 0.",
+      "D": "The function never allocates, because the faulty test already returned `p`: `round_up(SIZE_MAX)` is 0."
+    }
+  }
+]

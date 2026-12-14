@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "modes",
+  "type": "mcq",
+  "prompt": "A stream cipher encrypts two messages m1 and m2 with the same keystream k, giving c1 = m1 XOR k and c2 = m2 XOR k. Eve records both ciphertexts. What does c1 XOR c2 give her?",
+  "choices": [
+   "Nothing useful, because she does not know k",
+   "The keystream k",
+   "m1 XOR m2",
+   "m1, directly"
+  ],
+  "answer": "m1 XOR m2",
+  "explain_correct": "c1 XOR c2 = (m1 XOR k) XOR (m2 XOR k) = m1 XOR m2, because k XOR k = 0. The key disappears. In the worked example both sides equal 0011 1010. If Eve ever learns m2, or can guess parts of it, she gets the matching parts of m1 at once. This is why a keystream must not be reused, and why real stream ciphers take a fresh nonce for every message.",
+  "explain_wrong": {
+   "Nothing useful, because she does not know k": "XOR is its own inverse, so the two copies of k cancel: c1 XOR c2 = m1 XOR m2. Eve never needs k. Knowing or guessing one message now reveals the other.",
+   "The keystream k": "To get k she would need one plaintext, for example k = c1 XOR m1. From the two ciphertexts alone she gets m1 XOR m2, in which k has cancelled out.",
+   "m1, directly": "She gets m1 XOR m2, a mix of the two plaintexts. That is often enough to recover both (natural-language text has a lot of structure), and it gives m1 immediately once m2 is known, but it is not m1 by itself."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "key-distribution",
+  "type": "numeric",
+  "prompt": "A company gives every pair of employees its own symmetric key and has 4950 keys in total. How many employees does it have?",
+  "answer": 100,
+  "tolerance": 0,
+  "explain_correct": "n(n - 1)/2 = 4950, so n(n - 1) = 9900 = 100 × 99, and n = 100. With one key pair per user, the same 100 people would need 100 key pairs, and no key would have to be delivered in secret.",
+  "explain_wrong": "Set n(n - 1)/2 = 4950 and multiply by 2: n(n - 1) = 9900. Two consecutive numbers whose product is 9900 are 99 and 100, so n = 100. If you answered 4950 or 9900, you counted keys instead of users; if you answered 99, you took the smaller factor, but n is the larger one because the formula is n times (n - 1)."
+ },
+ {
+  "id": "q3",
+  "after_section": "rsa-keys",
+  "type": "numeric",
+  "prompt": "An RSA key uses p = 7, q = 11 and e = 13. What is the private exponent d?",
+  "answer": 37,
+  "tolerance": 0,
+  "explain_correct": "N = 77 and φ(N) = 6 × 10 = 60. We need 13d mod 60 = 1. Extended Euclid: 60 = 4 × 13 + 8, 13 = 1 × 8 + 5, 8 = 1 × 5 + 3, 5 = 1 × 3 + 2, 3 = 1 × 2 + 1; working back gives d = 37. Check: 13 × 37 = 481 = 8 × 60 + 1.",
+  "explain_wrong": "The inverse is taken modulo φ(N) = (p - 1)(q - 1) = 60, giving d = 37, since 13 × 37 = 481 = 8 × 60 + 1. If you answered 6, you inverted 13 modulo N = 77 (13 × 6 = 78 = 77 + 1); that number satisfies the wrong equation and decrypts to garbage. Only φ(N) makes m to the power ed come back to m."
+ },
+ {
+  "id": "q4",
+  "after_section": "diffie-hellman",
+  "type": "numeric",
+  "prompt": "Diffie-Hellman with p = 11 and g = 2. Alice's secret is a = 3 and Bob's secret is b = 4. What shared key do they compute?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "A = 2³ mod 11 = 8 and B = 2⁴ mod 11 = 16 mod 11 = 5. Alice computes 5³ = 125 and 125 mod 11 = 4. Bob computes 8⁴ = 4096 and 4096 mod 11 = 4. Both equal 2¹² mod 11 = 4.",
+  "explain_wrong": "Work out the public values first: A = 2³ mod 11 = 8 and B = 2⁴ mod 11 = 5. Then each side raises the other's public value to its own secret: 5³ mod 11 = 4 and 8⁴ mod 11 = 4. If you answered 8 or 5, you stopped at a public value. If you answered 2, you reduced the exponent 12 modulo 11; by Fermat's theorem exponents reduce modulo p - 1 = 10, so 2¹² mod 11 = 2² = 4."
+ },
+ {
+  "id": "q5",
+  "after_section": "hashes",
+  "type": "mcq",
+  "prompt": "SHA-1 produces a 160-bit digest. Roughly how many random messages must an attacker hash before two of them are likely to share a digest?",
+  "choices": [
+   "About 160",
+   "About 2^80",
+   "About 2^159",
+   "About 2^160"
+  ],
+  "answer": "About 2^80",
+  "explain_correct": "By the birthday bound, k random values from a space of size 2^n start to collide when k is around the square root of the space, 2^(n/2). For n = 160 that is 2^80. Finding a second message for one given digest (a second preimage) still takes about 2^160 tries; collisions are much cheaper because any pair counts. Attacks on SHA-1 itself later found collisions with far less work than 2^80, which is why it was retired.",
+  "explain_wrong": {
+   "About 160": "160 is the number of bits in the digest. The number of possible digests is 2^160, and the collision search needs about the square root of that, 2^80 hashes.",
+   "About 2^159": "Half the space is the average cost of a brute-force search for one specific value (as for a key or a preimage). A collision needs any two messages to match, and with k messages there are about k²/2 pairs, so k near 2^80 suffices.",
+   "About 2^160": "That is the size of the digest space and roughly the cost of a preimage or second-preimage search. For a collision any pair counts, which brings the cost down to about 2^80, as with 7 random words and 26 toy hash values giving a 59% chance of a collision."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "hash-then-sign",
+  "type": "numeric",
+  "prompt": "Alice signs raw numbers with RSA, without hashing, using n = 187 and the private d = 23. Mallory has seen her signatures of 2 (which is 162) and of 5 (which is 180). Without knowing d, what number can Mallory present as Alice's signature of 10?",
+  "answer": 175,
+  "tolerance": 0,
+  "explain_correct": "Raw RSA signatures multiply: 2^d × 5^d = 10^d (mod n). So Mallory computes 162 × 180 = 29160 and 29160 mod 187 = 175 (187 × 155 = 28985). Anyone who checks 175⁷ mod 187 gets 10, so the forgery verifies. Signing a hash stops this, because H(m1) × H(m2) is not the hash of any message Mallory can find.",
+  "explain_wrong": "Multiply the two signatures modulo n: 162 × 180 = 29160, and 29160 - 155 × 187 = 175. If you added them (342 or 342 mod 187 = 155) or multiplied without reducing (29160), check the rule: (2^d)(5^d) = (2 × 5)^d, so the product of the signatures modulo n is the signature of the product of the numbers."
+ },
+ {
+  "id": "q7",
+  "after_section": "tls",
+  "type": "mcq",
+  "prompt": "Mallory copies the bank's genuine server certificate and presents it when a client connects to his machine in the textbook TLS handshake. Why does the connection still fail for him?",
+  "choices": [
+   "The certificate authority's signature no longer verifies on a copied server certificate",
+   "The client checks that the server certificate arrived from the bank's IP address",
+   "He cannot decrypt the premaster secret, so he never learns the master secret",
+   "The client's nonce n_c is encrypted with the bank's key"
+  ],
+  "answer": "He cannot decrypt the premaster secret, so he never learns the master secret",
+  "explain_correct": "A public-key certificate is public, so a copy verifies perfectly and names the bank. The client then encrypts its premaster secret with the bank's public key from that server certificate. Only the holder of the bank's private key can decrypt it, so Mallory cannot compute ms = f(pms, n_c, n_s), cannot derive the record keys, and cannot produce records the client will accept.",
+  "explain_wrong": {
+   "The certificate authority's signature no longer verifies on a copied server certificate": "Copying does not change a single bit of the body or of the signature, so the signature verifies. That is exactly why the handshake must also prove that the server holds the private key.",
+   "The client checks that the server certificate arrived from the bank's IP address": "Source addresses can be spoofed and are not part of the check. The client checks the signature chain, the name and the dates, and then relies on the private key to open the premaster secret.",
+   "The client's nonce n_c is encrypted with the bank's key": "Both nonces travel in the clear; they only make each handshake fresh. What is encrypted with the bank's public key is the premaster secret pms, and that is the step Mallory cannot complete."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "forward-secrecy",
+  "type": "mcq",
+  "prompt": "An attacker records every TLS session to a server for three years and then steals the server's private key. Which of those TLS sessions can the attacker now decrypt?",
+  "choices": [
+   "All of them, whichever key exchange was used",
+   "Those that sent the premaster secret encrypted with the server's RSA key",
+   "Those that used a fresh Diffie-Hellman exchange signed with the server's key",
+   "None, because the record keys were symmetric"
+  ],
+  "answer": "Those that sent the premaster secret encrypted with the server's RSA key",
+  "explain_correct": "With RSA key transport, each recorded pms is encrypted under the server's long-term key; the stolen key opens every one, and from pms and the two nonces in the clear the attacker computes ms and every session key. With an ephemeral Diffie-Hellman exchange the session key is g^(ab) mod p, and a and b were erased after each connection; the stolen key could only sign, so those sessions stay closed. This property is forward secrecy, and TLS 1.3 requires it.",
+  "explain_wrong": {
+   "All of them, whichever key exchange was used": "In an ephemeral Diffie-Hellman handshake the server's long-term key only signs the exchange. The session key comes from secrets a and b that were deleted, and the recording holds only g^a and g^b, from which no known method computes g^(ab) without solving a discrete logarithm.",
+   "Those that used a fresh Diffie-Hellman exchange signed with the server's key": "These TLS sessions stay safe. The signature proved who the server was at the time, but the key material came from a and b, which were erased.",
+   "None, because the record keys were symmetric": "The record keys are symmetric, but they are derived from ms, which comes from pms and the two public nonces. If pms was sent under the server's RSA key, the stolen key recovers pms and hence every record key."
+  }
+ }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "privileged",
+    "type": "mcq",
+    "prompt": "A program running in RISC-V user mode executes an instruction that writes the satp register, the page-table base register. What happens?",
+    "choices": [
+      "The register changes, and the program can now reach any space whose table it names",
+      "The processor raises an illegal-instruction exception and the operating system takes control",
+      "The instruction is ignored and the program continues with the next one",
+      "The MMU flushes the TLB and the program continues in its own space"
+    ],
+    "answer": "The processor raises an illegal-instruction exception and the operating system takes control",
+    "explain_correct": "Writing satp is privileged. In user mode the processor does not execute it; it raises an exception (cause 2 in scause), switches to supervisor mode and jumps to the kernel's handler.",
+    "explain_wrong": {
+      "The register changes, and the program can now reach any space whose table it names": "That is exactly what the privilege check prevents. If user code could load the base register, no address space would be protected.",
+      "The instruction is ignored and the program continues with the next one": "Silently skipping a forbidden instruction would hide the error. The processor raises an exception so the operating system can decide what to do.",
+      "The MMU flushes the TLB and the program continues in its own space": "Flushing the TLB is the kernel's job when it switches spaces. A user-mode attempt to change satp never gets that far; it traps."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "shared-page",
+    "type": "mcq",
+    "prompt": "Frame 0x77 is shared: A's entry 8 maps it read/write and B's entry 2 maps it read-only (8 KB pages). B loads from 0x4010 and then stores to 0x4010. What happens?",
+    "choices": [
+      "Both succeed, because the frame is mapped in B's table",
+      "The load reads physical address 0xEE010 and the store raises an exception",
+      "Both raise exceptions, because the frame belongs to A",
+      "The load raises an exception and the store succeeds"
+    ],
+    "answer": "The load reads physical address 0xEE010 and the store raises an exception",
+    "explain_correct": "0x4010 is page 2, offset 0x10, so the load reaches 0x77 × 0x2000 + 0x10 = 0xEE010. B's entry allows reading only, so the MMU stops the store and raises an exception (a store page fault in RISC-V).",
+    "explain_wrong": {
+      "Both succeed, because the frame is mapped in B's table": "Being mapped is not enough. The access bits in B's entry allow only reads.",
+      "Both raise exceptions, because the frame belongs to A": "Frames do not belong to programs as far as the MMU is concerned. Each access is checked against the entry in the running program's own table, and B's entry permits reading.",
+      "The load raises an exception and the store succeeds": "This reverses the permissions. B's entry is read-only: loads pass and stores fault."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "recording",
+    "type": "tf",
+    "prompt": "Phase (Manchester) encoding still needs a separate clock track, because a run of equal bits produces no change in magnetization.",
+    "answer": false,
+    "explain_correct": "Phase encoding changes the magnetization in the middle of every bit, whatever its value, so the signal itself carries the clock. Runs of equal bits are the problem of plain NRZ recording.",
+    "explain_wrong": "The runs without changes belong to NRZ. In phase encoding every bit has a change in its middle, and those changes are the clock."
+  },
+  {
+    "id": "q4",
+    "after_section": "access-time",
+    "type": "numeric",
+    "prompt": "A disk turns at 10,000 rpm. What is its average rotational delay, in milliseconds?",
+    "answer": 3,
+    "tolerance": 0.01,
+    "explain_correct": "One revolution takes 60/10000 s = 6 ms. The sector is on average half a revolution away, so the delay is 3 ms.",
+    "explain_wrong": "One revolution is 60,000 ms / 10,000 = 6 ms. The average wait is half a revolution, 3 ms. Charging a full revolution gives 6, the most common slip."
+  },
+  {
+    "id": "q5",
+    "after_section": "data-buffer",
+    "type": "numeric",
+    "prompt": "In the buffer example (hit 6.83 µs, miss 10.73 ms), the hit rate rises from 40 to 70 percent. What is the new average time per 4 KB read, in milliseconds?",
+    "answer": 3.22,
+    "tolerance": 0.01,
+    "explain_correct": "0.7 × 0.00683 + 0.3 × 10.73 = 0.0048 + 3.219 ≈ 3.22 ms. The hits still cost almost nothing; the average falls because fewer reads miss.",
+    "explain_wrong": "Weight the two cases: 0.7 × 0.00683 ms for the hits plus 0.3 × 10.73 ms for the misses, about 3.22 ms. Make sure the hit time is in milliseconds (6.83 µs = 0.00683 ms)."
+  },
+  {
+    "id": "q6",
+    "after_section": "raid",
+    "type": "mcq",
+    "prompt": "The running example's disk is put into a RAID 0 array of 4 disks. A program issues one random 4 KB read. About how long does it take?",
+    "choices": [
+      "About 2.68 ms, a quarter of 10.73 ms",
+      "About 10.73 ms, the same as on one disk",
+      "About 42.9 ms, four times 10.73 ms",
+      "About 0.067 ms, the transfer time only"
+    ],
+    "answer": "About 10.73 ms, the same as on one disk",
+    "explain_correct": "Striping lets the disks transfer in parallel, which raises the rate of large transfers to 4 × 61.44 = 245.76 MB/s. A small read lives on one disk and still pays its seek and rotational delay, which are 99 percent of the 10.73 ms.",
+    "explain_wrong": {
+      "About 2.68 ms, a quarter of 10.73 ms": "Only the transfer is divided among the disks, and for 4 KB the transfer is 0.067 ms. The seek and the rotation of the disk that holds the block are not shortened.",
+      "About 42.9 ms, four times 10.73 ms": "The disks work in parallel, and a 4 KB read needs only one of them, so nothing is added up.",
+      "About 0.067 ms, the transfer time only": "Some disk still has to move its head and wait for the sector to come round. RAID 0 removes neither delay."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "recordable",
+    "type": "numeric",
+    "prompt": "How many data bytes per second does a 32X CD-ROM drive deliver from Mode 1 sectors?",
+    "answer": 4915200,
+    "tolerance": 0,
+    "explain_correct": "1X is 75 sectors of 2048 data bytes per second, 153,600 bytes/s. 32 times that is 4,915,200 bytes/s.",
+    "explain_wrong": "Start from 1X = 75 × 2048 = 153,600 bytes per second and multiply by 32. Use 2048 data bytes per sector; the other 304 bytes of the 2352 are header and error correction."
+  },
+  {
+    "id": "q8",
+    "after_section": "tape",
+    "type": "mcq",
+    "prompt": "A 9-track tape stores each 8-bit character with an even-parity bit. Which character gets parity bit 1?",
+    "choices": [
+      "A (0100 0001)",
+      "B (0100 0010)",
+      "C (0100 0011)",
+      "c (0110 0011)"
+    ],
+    "answer": "C (0100 0011)",
+    "explain_correct": "C has three 1s, so even parity adds a 1 to make the count four. A and B have two 1s and c has four, already even, so their parity bit is 0.",
+    "explain_wrong": {
+      "A (0100 0001)": "A has two 1s, already even, so its parity bit is 0.",
+      "B (0100 0010)": "B has two 1s, already even, so its parity bit is 0.",
+      "c (0110 0011)": "c has four 1s, already even, so its parity bit is 0."
+    }
+  }
+]

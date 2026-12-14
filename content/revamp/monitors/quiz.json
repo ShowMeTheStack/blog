@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lost-signal",
+  "type": "tf",
+  "prompt": "Thread B calls x.signal() on a condition variable x while no thread waits on x. A moment later thread A calls x.wait(). A returns at once, because the earlier signal was recorded.",
+  "answer": false,
+  "explain_correct": "A condition variable has no value; it is only a queue of sleeping threads. A signal with an empty queue does nothing, so A sleeps until some later signal. A semaphore would have remembered the signal, which is exactly the difference the sigfirst program shows.",
+  "explain_wrong": "That is how a semaphore behaves: its value goes up on a signal with no waiter, and the next wait passes. A condition variable keeps no count, so the early signal is lost and A sleeps. This is why a thread tests the shared state under the lock before it waits."
+ },
+ {
+  "id": "q2",
+  "after_section": "who-runs-first",
+  "type": "mcq",
+  "prompt": "Which statements are true? (I) A condition variable has an integer value, like a semaphore. (II) x.signal() has no effect when no thread waits on x. (III) Under Mesa semantics, an if around x.wait() is enough. (IV) Under Hoare semantics, the signaller waits and the woken thread runs at once.",
+  "choices": [
+   "I and II",
+   "II and IV",
+   "II, III and IV",
+   "All four"
+  ],
+  "answer": "II and IV",
+  "explain_correct": "II is the lost signal: nobody waits, so nothing happens. IV is the definition of signal and wait. I is false because a condition variable is only a queue, and III is false because under Mesa other threads can run between the signal and the woken thread, so it must test again in a while loop.",
+  "explain_wrong": {
+   "I and II": "Statement I is false: a condition variable keeps no value, which is why an early signal is lost. Statement IV, which you left out, is the definition of Hoare's signal and wait.",
+   "II, III and IV": "Statement III is false. Under Mesa the woken thread only becomes ready; another thread can take the lock first and change the state, as in the trace where C2 takes the item meant for C1. It needs while.",
+   "All four": "Statement I is false (a condition variable is only a queue) and statement III is false (Mesa needs while, because the state can change before the woken thread runs)."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "while-not-if",
+  "type": "mcq",
+  "prompt": "A pthread program has exactly one producer and one consumer. The producer signals not_empty only right after adding an item, and the consumer waits with if (count == 0) pthread_cond_wait(&not_empty, &m). Is the if safe?",
+  "choices": [
+   "Yes: with one consumer, no other thread can take the item first",
+   "No: pthread_cond_wait may return without any signal",
+   "Yes: pthreads use Hoare semantics",
+   "No: a signal sent while the consumer holds the mutex is lost"
+  ],
+  "answer": "No: pthread_cond_wait may return without any signal",
+  "explain_correct": "POSIX allows spurious wakeups. With if, a consumer that wakes spuriously with count == 0 goes on and takes an item that is not there. The while loop costs nothing when the state is right and fixes every case: spurious wakeups, broadcasts and threads that arrive first.",
+  "explain_wrong": {
+   "Yes: with one consumer, no other thread can take the item first": "That rules out the C2-takes-it-first trace, but not a spurious wakeup: POSIX lets pthread_cond_wait return with no signal at all, and with if the consumer would then take from an empty buffer.",
+   "Yes: pthreads use Hoare semantics": "Pthreads use Mesa semantics: the signaller keeps running and the woken thread must get the mutex back later. Spurious wakeups are allowed as well.",
+   "No: a signal sent while the consumer holds the mutex is lost": "The producer cannot signal while the consumer holds the mutex, since it needs the mutex to change count. And a consumer inside pthread_cond_wait has released the mutex. The real danger is a spurious wakeup."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "notify-deadlock",
+  "type": "mcq",
+  "prompt": "A one-slot Java buffer waits in while loops and calls notify() after every put and every take. Of these two set-ups, 1 producer with 1 consumer and 2 producers with 2 consumers, which can hang?",
+  "choices": [
+   "Only the 1-and-1 set-up",
+   "Only the 2-and-2 set-up",
+   "Both",
+   "Neither"
+  ],
+  "answer": "Only the 2-and-2 set-up",
+  "explain_correct": "With two of each, notify can wake a thread of the wrong kind, a consumer when only a producer can proceed, and after a few such wakeups all four threads are in the wait set. With one of each, the producer waits only on a full slot and the consumer only on an empty one, so they are never waiting together and notify always wakes the other kind. Any set-up with two waiters of the same kind, such as 1 producer and 2 consumers, can hang.",
+  "explain_wrong": {
+   "Only the 1-and-1 set-up": "With one producer and one consumer the threads in the wait set are never of the same kind, so notify cannot wake the wrong one; that version moved all 100,000 items in every run. The hang needs two threads of the same kind waiting together.",
+   "Both": "One producer and one consumer cannot hang: they never wait at the same time, so whoever notify wakes can proceed. Only the two-and-two case has a schedule where everyone waits.",
+   "Neither": "The while loops prevent wrong results but not the hang. Figure 3 shows a two-and-two schedule where a consumer's notify wakes the other consumer, which goes back to sleep without notifying anyone, until all four wait."
+  },
+  "figure": "figures/notify-deadlock.svg"
+ },
+ {
+  "id": "q5",
+  "after_section": "trace",
+  "type": "mcq",
+  "prompt": "In the monitor built from semaphores, T1 sleeps on x. T2, active inside, calls x.signal(). Where is T2 blocked right after the call, and when does it run again?",
+  "choices": [
+   "On mutex, until a new thread leaves",
+   "On next, until T1 leaves the monitor or waits again",
+   "On x_sem, until another thread signals x",
+   "Nowhere: T2 continues at once"
+  ],
+  "answer": "On next, until T1 leaves the monitor or waits again",
+  "explain_correct": "The last semaphore operation in x.signal() is wait(next). When T1 leaves or calls x.wait(), it sees next_count = 1 and posts next instead of mutex, so T2 gets the monitor back before any new thread. In the who program, this is why A's line comes before B's next line in the Hoare run.",
+  "explain_wrong": {
+   "On mutex, until a new thread leaves": "Signallers never wait on mutex; that is the door for new threads. T2 waits on next, and T1 posts next when it leaves or waits, so T2 returns before any thread at the door.",
+   "On x_sem, until another thread signals x": "x_sem is where waiters on x sleep. T2 is a signaller, and it sleeps on next until the thread it woke leaves or waits.",
+   "Nowhere: T2 continues at once": "That is Mesa's signal and continue. This construction implements Hoare's signal and wait, so T2 steps aside on next."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "breaking-it",
+  "type": "numeric",
+  "prompt": "In the semaphore monitor without sem_wait(&next), mutex starts at 1. C enters and waits on x. P enters, stores an item, signals x and leaves. Then C leaves. No other thread runs. What is the value of mutex now?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "C's entry takes mutex to 0 and its x.wait() posts it back to 1. P's entry takes it to 0. P's signal wakes C and P runs on, so when P leaves it posts mutex (1) and when C leaves it posts again (2). One wait was matched by two signals.",
+  "explain_wrong": "Count the operations on mutex: C waits (1 to 0), C's x.wait posts (1), P waits (0), P leaves and posts (1), C leaves and posts (2). If you answered 1, you missed that C and P both leave through signal(mutex), since next_count is 0 again by the time each leaves."
+ },
+ {
+  "id": "q7",
+  "after_section": "breaking-it",
+  "type": "mcq",
+  "prompt": "Each option changes one line of the semaphore monitor. Which change keeps the monitor correct for every program that uses it?",
+  "choices": [
+   "Drop sem_wait(&next) from x.signal()",
+   "In leave, always post mutex, even when next_count > 0",
+   "In x.wait, always post mutex, even when next_count > 0",
+   "None of these"
+  ],
+  "answer": "None of these",
+  "explain_correct": "The first lets the signaller and the woken thread run together. The second strands a signaller on next, because only a post to next wakes it; the buffer hung in 3 of 3 runs. The third passes the 4-producer, 4-consumer buffer test, because there a woken thread never waits again while a signaller sits on next. It fails on this monitor: W waits on x until ready is set and then on y until done is set, while S sets ready, signals x, sets done and signals y. Under the change, W's wait on y posts mutex instead of next, S stays asleep on next, and no other thread will ever come to wake it. A search of every interleaving finds that stuck state; the unchanged monitor posts next there, so S resumes, sets done and signals y.",
+  "explain_wrong": {
+   "Drop sem_wait(&next) from x.signal()": "Without it the signaller and the woken thread are both inside, each leaves through signal(mutex), and mutex climbs to 2 and beyond. In five runs, two gave a wrong sum and three hung.",
+   "In leave, always post mutex, even when next_count > 0": "A signaller sleeping on next is woken only by a post to next. If leaving always posts mutex, the signaller sleeps forever and the buffer hangs; it did in 3 of 3 runs.",
+   "In x.wait, always post mutex, even when next_count > 0": "It keeps mutual exclusion and passes the buffer test, but it can leave a signaller asleep on next forever. If the thread a signaller woke waits again and no new thread arrives, nobody posts next: with W waiting on x and then y, and S signalling x and then y, both get stuck."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "conditional-wait",
+  "type": "numeric",
+  "prompt": "A ResourceAllocator uses x.wait(time), and the resource is busy until t = 0.50 s. While it is busy, jobs needing 40, 15 and 25 ms call acquire, in that order. Each job releases the resource as soon as it is done. At what time, in seconds, does the 40 ms job get the resource?",
+  "answer": 0.54,
+  "tolerance": 0.001,
+  "explain_correct": "The list is sorted by time: 15, 25, 40. The 15 ms job gets it at 0.50 s, the 25 ms job at 0.515 s, and the 40 ms job at 0.515 + 0.025 = 0.54 s.",
+  "explain_wrong": "x.signal() wakes the smallest priority number first, whatever the arrival order. The order is 15, 25, 40, so the 40 ms job waits for 0.015 + 0.025 = 0.04 s after 0.50 s. If you answered 0.50, you used arrival order, which is what a plain x.wait() would do."
+ }
+]

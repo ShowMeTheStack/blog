@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "ports",
+    "type": "numeric",
+    "prompt": "A 4-wide superscalar processor can dispatch four instructions per cycle, and each instruction reads up to two source registers. How many read ports must its register file have so that four instructions can read all their operands in the same cycle?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Each instruction needs two read ports and four instructions are dispatched together, so 4 × 2 = 8 read ports. It also needs 4 write ports, one per result that can arrive in a cycle.",
+    "explain_wrong": "Count operands, not instructions: four instructions with two source registers each read 4 × 2 = 8 registers in one cycle, and each read needs its own port. Answering 4 counts one port per instruction; answering 2 is the single pipeline."
+  },
+  {
+    "id": "q2",
+    "after_section": "compiler-pairing",
+    "type": "numeric",
+    "prompt": "The two-unit processor dispatches in program order, at most two instructions per cycle and at most one per unit. Six independent instructions arrive in the order A, A, M, M, A, M, where A is arithmetic and M is a load or store. How many dispatch cycles do they take?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Cycle 1 takes the first A alone, because the next instruction is also an A. Cycle 2 takes A and M, cycle 3 takes M and A, and cycle 4 takes the last M: 4 cycles, one more than the 3 that an alternating order would need.",
+    "explain_wrong": "Dividing 6 by a width of 2 gives 3 only if every pair uses two different units. Here the first two instructions both need the arithmetic unit, so the first cycle dispatches one instruction, and the last M is left alone: A | AM | MA | M, 4 cycles."
+  },
+  {
+    "id": "q3",
+    "after_section": "ooo-completion",
+    "type": "tf",
+    "prompt": "True or false: when the load misses in the cache, addi writes x18 before lw writes x8 because the dispatch unit sent addi to its unit before lw.",
+    "answer": false,
+    "explain_correct": "False. Both were dispatched in program order, lw in cycle 2 and addi in cycle 3. addi finishes first because it runs in a different unit from the slow load and does not need x8, so it completes out of order.",
+    "explain_wrong": "Dispatch was in program order: lw was decoded and dispatched before addi. The order changes only at completion, because the arithmetic unit is not held up by the load's three-cycle memory access."
+  },
+  {
+    "id": "q4",
+    "after_section": "exceptions",
+    "type": "mcq",
+    "prompt": "In the two-unit processor, sub x5, lw x8, addi x18 and sw run as in Figure 2, and the load raises a misaligned-address exception in its memory stage. The processor implements precise exceptions with temporary registers. When the handler starts, what do x5 and x18 hold?",
+    "choices": [
+      "x5 holds sub's result and x18 holds its old value",
+      "x5 and x18 both hold their old values",
+      "x5 holds sub's result and x18 holds addi's result",
+      "x5 holds its old value and x18 holds addi's result"
+    ],
+    "answer": "x5 holds sub's result and x18 holds its old value",
+    "explain_correct": "A precise exception completes every instruction before the faulting one and none after it. sub comes before lw, so its result is in x5. addi comes after lw, so its result is discarded from its temporary register and x18 keeps its old value.",
+    "explain_wrong": {
+      "x5 and x18 both hold their old values": "sub is older than the faulting load, and a precise exception lets every older instruction complete. Only the instructions after lw are discarded.",
+      "x5 holds sub's result and x18 holds addi's result": "That is the imprecise state that the processor would have without temporary registers: addi, a later instruction, would already have changed x18.",
+      "x5 holds its old value and x18 holds addi's result": "This reverses the rule. The older sub must complete and the younger addi must leave no trace."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "dispatch",
+    "type": "mcq",
+    "prompt": "Which of these is NOT required before the dispatch unit sends an instruction to its execution unit?",
+    "choices": [
+      "The instruction's source operands are available",
+      "A temporary register is free for its result",
+      "Its unit's reservation station has a free entry",
+      "The reorder buffer has a free entry"
+    ],
+    "answer": "The instruction's source operands are available",
+    "explain_correct": "The operands may still be on their way: the reservation station keeps the tag of a missing operand and copies the value when it is broadcast. What must be reserved are the three places the instruction will occupy: a temporary register, a station entry and a reorder-buffer entry.",
+    "explain_wrong": {
+      "A temporary register is free for its result": "This is required. Without a temporary register the result would have nowhere to wait until the instruction commits.",
+      "Its unit's reservation station has a free entry": "This is required. The station is where the instruction waits for its operands and its turn in the unit.",
+      "The reorder buffer has a free entry": "This is required. The reorder-buffer entry records the instruction's place in program order so that it can retire in order."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "vliw",
+    "type": "mcq",
+    "prompt": "A company replaces its 2-wide processor with a 4-wide one and wants existing binaries to run faster without recompiling. Which design makes that possible, and why?",
+    "choices": [
+      "A superscalar design, because the hardware finds the parallel instructions at run time",
+      "A VLIW design, because the compiler has already found the parallel instructions",
+      "Either design, because both issue several instructions per cycle",
+      "Neither design, because the binaries name only 2 slots per cycle"
+    ],
+    "answer": "A superscalar design, because the hardware finds the parallel instructions at run time",
+    "explain_correct": "A superscalar binary is an ordinary instruction stream. A wider core simply looks further ahead in it and dispatches more per cycle. A VLIW binary encodes one word per issue cycle with one slot per unit of the old machine, so it has to be recompiled to fill the new slots.",
+    "explain_wrong": {
+      "A VLIW design, because the compiler has already found the parallel instructions": "The compiler found the parallelism for a 2-slot machine and wrote it into 2-slot words. A 4-wide VLIW machine needs new words, which means recompiling.",
+      "Either design, because both issue several instructions per cycle": "They differ in who decides what issues together. Only the superscalar design decides at run time, so only it adapts to a new width without new code.",
+      "Neither design, because the binaries name only 2 slots per cycle": "Only VLIW binaries are organised in slots. A superscalar binary is a plain sequence of instructions, and the hardware chooses how many to start per cycle."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "measured-ipc",
+    "type": "numeric",
+    "prompt": "A loop executes 4 × 10^9 instructions in 0.4 seconds on a core whose clock stays at 2.5 GHz. What is its IPC?",
+    "answer": 4,
+    "tolerance": 0.01,
+    "explain_correct": "The run takes 0.4 × 2.5 × 10^9 = 10^9 cycles, so IPC = 4 × 10^9 / 10^9 = 4, and CPI = 0.25.",
+    "explain_wrong": "First turn the time into cycles: T × f = 0.4 s × 2.5 × 10^9 cycles per second = 10^9 cycles. Then IPC = instructions / cycles = 4 × 10^9 / 10^9 = 4. An answer of 0.25 is the CPI."
+  },
+  {
+    "id": "q8",
+    "after_section": "cisc",
+    "type": "mcq",
+    "prompt": "In Hamacher's CISC notation, what does Move R5, (R8)+ change?",
+    "choices": [
+      "R5 and R8",
+      "Only R5",
+      "Only R8",
+      "R5 and the memory word at the address in R8"
+    ],
+    "answer": "R5 and R8",
+    "explain_correct": "The instruction loads the word at the address in R8 into R5 and then adds the word size to R8. It has two destinations, so a superscalar processor must rename R8 as well, and a later instruction that uses R8 depends on it.",
+    "explain_wrong": {
+      "Only R5": "R5 is the named destination, but the autoincrement mode also changes R8 as a side effect.",
+      "Only R8": "The loaded word goes into R5; the increment of R8 is the side effect on top of that.",
+      "R5 and the memory word at the address in R8": "The memory word is the source and is only read. The second change is to R8, which is advanced to the next word."
+    }
+  }
+]

@@ -1,0 +1,7 @@
+{
+ "recipe": "pipeline",
+ "program": "        .data\nbuf:    .dword  5, 6\n        .text\nmain:   la      t0, handler\n        csrw    stvec, t0       # where traps go\n        la      s0, buf\n        ld      t1, 0(s0)\n        ld      t2, 3(s0)       # address not a multiple of 8: traps\n        addi    t3, t1, 1\n        li      a7, 10\n        ecall\nhandler:\n        csrr    a1, scause      # 4: load address misaligned\n        csrr    a2, sepc        # PC of the faulting ld\n        addi    a2, a2, 4\n        csrw    sepc, a2        # resume after it\n        addi    s1, s1, 1       # count the trap\n        sret\n",
+ "setup": {
+  "traps": true
+ }
+}

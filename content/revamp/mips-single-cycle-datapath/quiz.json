@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "one-cycle",
+    "type": "tf",
+    "prompt": "True or false: a single-cycle datapath needs an instruction register (IR) to keep the instruction's fields steady while the instruction executes.",
+    "answer": false,
+    "explain_correct": "False. The PC changes only at the clock edge that ends the cycle, so the instruction memory's output stays valid for the whole cycle and its fields can be wired straight to the control unit and the register file. An IR is needed only when an instruction must outlive the cycle that fetched it, as in a multi-cycle design that reuses one memory.",
+    "explain_wrong": "The instruction memory's output depends only on the PC, and the PC is written only at the edge that ends the cycle. So the fields stay steady all cycle without an IR. The IR belongs to multi-cycle designs, where later steps need the instruction after the memory has moved on to other work."
+  },
+  {
+    "id": "q2",
+    "after_section": "fetch-r-type",
+    "type": "mcq",
+    "prompt": "Which multiplexer of the classic MIPS single-cycle datapath has no counterpart in the RISC-V datapath?",
+    "choices": [
+      "RegDst, in front of the register file's write address",
+      "ALUSrc, in front of the ALU's second input",
+      "MemtoReg, in front of the register file's write data",
+      "The PC multiplexer that chooses between PC + 4 and the branch target"
+    ],
+    "answer": "RegDst, in front of the register file's write address",
+    "explain_correct": "Right. A MIPS R-format instruction names its destination in rd (bits 15 to 11) and a load names it in rt (bits 20 to 16), so RegDst must choose. RISC-V puts rd in bits 11 to 7 in every format that has one, so the write address is a fixed wire.",
+    "explain_wrong": {
+      "ALUSrc, in front of the ALU's second input": "Both ISAs need ALUSrc: R-type instructions and branches use the second register, while loads, stores and immediate instructions use the immediate.",
+      "MemtoReg, in front of the register file's write data": "RISC-V has it too, under the name ResultSrc, and widens it to three inputs so that jal and jalr can write PC + 4.",
+      "The PC multiplexer that chooses between PC + 4 and the branch target": "Every design with branches needs this choice. RISC-V even gives the PC multiplexer a third input, the ALU result, for jalr."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "mips-targets",
+    "type": "numeric",
+    "prompt": "A MIPS beq at address 0x0040_0100 has the 16-bit offset field 0xFFF8. If the branch is taken, how many bytes before the beq itself does the target lie?",
+    "answer": 28,
+    "tolerance": 0,
+    "explain_correct": "Right. 0xFFF8 sign-extends to -8 words, which is -32 bytes, counted from PC + 4 = 0x0040_0104. The target is 0x0040_00E4, which is 28 bytes before the branch at 0x0040_0100.",
+    "explain_wrong": "Sign-extend the field first: 0xFFF8 is -8, and shifting left by 2 gives -32 bytes. MIPS adds this to PC + 4 = 0x0040_0104, so the target is 0x0040_00E4. Measured from the beq at 0x0040_0100 that is 32 - 4 = 28 bytes back. The answer 32 forgets that the offset counts from PC + 4."
+  },
+  {
+    "id": "q4",
+    "after_section": "mips-truth-table",
+    "type": "mcq",
+    "prompt": "In the RISC-V single-cycle processor, ResultSrc is stuck at 01 (the memory data). Which of add, lw, sw and beq still behave correctly?",
+    "choices": [
+      "lw only",
+      "lw and sw",
+      "lw, sw and beq",
+      "All four"
+    ],
+    "answer": "lw, sw and beq",
+    "explain_correct": "Right. ResultSrc only matters when a register is written. The load wants 01 anyway, and sw and beq write no register, so ResultSrc is a don't-care for them. Only add breaks: it writes the data memory's output in place of the sum, and with MemRead = 0 that output is not even a defined read.",
+    "explain_wrong": {
+      "lw only": "sw and beq have RegWrite = 0, so nothing ever passes through the ResultSrc multiplexer into a register. Their ResultSrc entries are don't-cares, and a stuck value cannot hurt them.",
+      "lw and sw": "beq writes no register either: RegWrite is 0, so its ResultSrc entry is a don't-care and the stuck value does no harm.",
+      "All four": "add needs ResultSrc = 00 to write the ALU result. With 01 it writes the data memory's output, which is not the sum; MemRead is 0 for add, so that output is not even a defined read."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "alu-control",
+    "type": "mcq",
+    "prompt": "Why does the RISC-V main control send ALUOp 11 for addi, rather than the R-type value 10?",
+    "choices": [
+      "In an addi word, bit 30 is an immediate bit; the R-type rule would read it as the sub bit, so addi x5, x6, -1 would subtract",
+      "ALUOp also drives the ALUSrc multiplexer, and addi needs the immediate on ALU input B",
+      "addi has no funct3 field, so the ALU control must ignore bits 14 to 12",
+      "With ALUOp 10 the ALU would compare the operands, as it does for a branch"
+    ],
+    "answer": "In an addi word, bit 30 is an immediate bit; the R-type rule would read it as the sub bit, so addi x5, x6, -1 would subtract",
+    "explain_correct": "Right. The immediate -1 is 0xFFF, so bit 30 of the word is 1. Under the R-type rule, bit 30 followed by funct3 000 is sub. ALUOp 11 tells the ALU control to use funct3 alone, except for srli and srai, where bit 30 really does pick the shift.",
+    "explain_wrong": {
+      "ALUOp also drives the ALUSrc multiplexer, and addi needs the immediate on ALU input B": "ALUSrc is a separate signal from the main control. ALUOp goes only to the ALU control, which decides the ALU operation.",
+      "addi has no funct3 field, so the ALU control must ignore bits 14 to 12": "addi does have funct3 (000), and the I-type ALU instructions are told apart by it: andi is 111, ori 110, slti 010. ALUOp 11 uses funct3; it is bit 30 that must be ignored.",
+      "With ALUOp 10 the ALU would compare the operands, as it does for a branch": "Comparing for a branch is ALUOp 01. ALUOp 10 means the R-type rule, bit 30 followed by funct3, and that rule is what goes wrong for addi with a negative immediate."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "alu-control",
+    "type": "tf",
+    "prompt": "True or false: in the MIPS single-cycle design, the ALU control uses the funct field for every instruction, including lw and beq.",
+    "answer": false,
+    "explain_correct": "False. The ALU control looks at funct only when ALUOp is 10 (R-format). For lw and sw, ALUOp 00 means add, and for beq, ALUOp 01 means subtract. In those words, bits 5 to 0 belong to the 16-bit immediate, so reading them as funct would give nonsense.",
+    "explain_wrong": "Bits 5 to 0 of an lw, sw or beq word are the low bits of the immediate. The main control's ALUOp (00 for add, 01 for subtract) tells the ALU control to ignore them; funct is decoded only when ALUOp is 10."
+  },
+  {
+    "id": "q7",
+    "after_section": "clock-period",
+    "type": "numeric",
+    "prompt": "Keep the chapter's delays (instruction memory 200 ps, register read 100, ALU 200, register write 100, adders 100), but let the data memory take 250 ps both to read and to write. What is the clock period of the single-cycle design, in ps?",
+    "answer": 850,
+    "tolerance": 0,
+    "explain_correct": "Right. The load becomes 200 + 100 + 200 + 250 + 100 = 850 ps and the store 200 + 100 + 200 + 250 = 750 ps. R-type stays at 600 and branches at 500, so the load sets the clock at 850 ps.",
+    "explain_wrong": "Find the slowest class. A load passes the instruction memory (200), the register read (100), the ALU (200), the data memory read (now 250) and the register write (100): 850 ps. A store is 750 ps and R-type 600 ps, so the clock period is 850 ps."
+  },
+  {
+    "id": "q8",
+    "after_section": "vs-multicycle",
+    "type": "numeric",
+    "prompt": "A multi-cycle processor has a 200 ps clock. Loads take 5 cycles, stores and ALU instructions 4, and branches and jal 3. For a mix of 20% loads, 10% stores, 50% ALU instructions, 15% branches and 5% jal, what is the average time per instruction, in ps?",
+    "answer": 800,
+    "tolerance": 0,
+    "explain_correct": "Right. CPI = 0.20(5) + 0.10(4) + 0.50(4) + 0.15(3) + 0.05(3) = 1.0 + 0.4 + 2.0 + 0.45 + 0.15 = 4.0, and 4.0 x 200 = 800 ps. That equals the single-cycle design's 800 ps period, so for this mix the multi-cycle design gains nothing in speed.",
+    "explain_wrong": "Compute the CPI as the weighted mean of the cycle counts: 0.20(5) + 0.10(4) + 0.50(4) + 0.15(3) + 0.05(3) = 4.0. Then multiply by the clock period: 4.0 x 200 = 800 ps."
+  }
+]

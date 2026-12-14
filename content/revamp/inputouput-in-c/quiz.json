@@ -1,0 +1,129 @@
+[
+  {
+    "id": "q1",
+    "after_section": "file-descriptors",
+    "type": "numeric",
+    "prompt": "A process has descriptors 0, 1, 2, 3 and 4 open. It calls `close(2)` and then `close(3)`, and then calls `open` twice. What descriptor does the second `open` return?",
+    "choices": null,
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. After the two closes the free numbers are 2, 3, 5, 6 and so on. The first `open` takes the lowest, 2, and the second takes the next lowest, 3.",
+    "explain_wrong": "`open` always returns the lowest-numbered descriptor that is not open, whatever order the descriptors were closed in. The free numbers are 2, 3, 5, ..., so the first `open` returns 2 and the second returns 3."
+  },
+  {
+    "id": "q2",
+    "after_section": "read-write",
+    "type": "mcq",
+    "prompt": "A call `write(fd, buf, 100)` on a pipe returns 60. What should the program conclude?",
+    "choices": {
+      "A": "The write failed, and `errno` says why.",
+      "B": "The kernel accepted the first 60 bytes; the program must call `write` again for the remaining 40, starting at `buf + 60`.",
+      "C": "All 100 bytes were written, and 60 is the number of bytes still free in the pipe.",
+      "D": "The kernel accepted 60 bytes chosen from anywhere in the buffer, so the whole buffer must be written again."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `write` returns how many bytes it accepted, starting from the beginning of the buffer. A short count is not an error, so a loop such as `write_all` advances the pointer by the count and asks again for the rest.",
+    "explain_wrong": {
+      "A": "A failure is reported by a return value of -1. Any non-negative value is the number of bytes accepted, here the first 60.",
+      "C": "The return value is the number of bytes written, 60. The other 40 have not been written yet.",
+      "D": "`write` always takes bytes in order from the start of the buffer, so bytes 0 to 59 were accepted and only bytes 60 to 99 remain. Writing the whole buffer again would duplicate the first 60."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "setvbuf",
+    "type": "mcq",
+    "prompt": "A program calls `setvbuf(stdout, NULL, _IOLBF, BUFSIZ);`, then `printf(\"a\\nb\");`, then `_exit(0);`. Its output goes to a file. What does the file contain?",
+    "choices": {
+      "A": "Nothing, because output to a file is always fully buffered.",
+      "B": "`a` and a newline.",
+      "C": "`a`, a newline and `b`.",
+      "D": "`b` only, because the newline resets the buffer."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The program chose line buffering, which overrides the library's default for a file. The newline after `a` sends `a` and the newline to `write`, while `b` waits in the buffer, and `_exit` ends the process without flushing.",
+    "explain_wrong": {
+      "A": "Full buffering is only the default for a file. `setvbuf` chose line buffering before any output, so the newline flushes the first line.",
+      "C": "`b` has no newline after it, so it stays in the buffer. `_exit` does not flush streams, unlike `exit` or a return from `main`.",
+      "D": "A line-buffered stream passes everything up to and including the newline to `write`. That is `a` and the newline; `b` is the part that is lost."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "fflush",
+    "type": "numeric",
+    "prompt": "`stdout` is fully buffered with a 4096-byte buffer and leads to a file. A program writes 10,000 characters with `putchar` and then returns from `main`. How many times does the C library call `write`?",
+    "choices": null,
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. The buffer fills twice during the loop, at 4096 and 8192 characters, and each time the next character triggers a 4096-byte `write`. The remaining 10,000 - 8192 = 1808 bytes go out in a third `write` when `exit` flushes the stream.",
+    "explain_wrong": "Count full buffers first: 10,000 / 4096 is 2 with a remainder of 1808. Each full buffer is written once during the loop, and the remainder is written by the flush in `exit`, which gives 2 + 1 = 3."
+  },
+  {
+    "id": "q5",
+    "after_section": "fflush",
+    "type": "tf",
+    "prompt": "True or false: once `fclose(f)` has returned 0, the data written to `f` is guaranteed to be on the disk and will survive a power failure.",
+    "choices": null,
+    "answer": false,
+    "explain_correct": "Correct. `fclose` flushes the buffer to the kernel and closes the descriptor. The kernel may keep the data in its page cache for a while before writing it to the device. A program that needs the data on the disk calls `fflush(f)` and then `fsync(fileno(f))` before closing.",
+    "explain_wrong": "A return value of 0 means the final flush handed the data to the kernel without error. It survives a crash of the program, but the kernel may not have written it to the disk yet. Only `fsync` waits for that."
+  },
+  {
+    "id": "q6",
+    "after_section": "close-and-reopen",
+    "type": "mcq",
+    "prompt": "A program is run as `./prog | cat`. It calls `printf(\"A\\n\")`, then `close(1)`, then `open` on `out.txt` with `O_WRONLY | O_CREAT | O_TRUNC` and mode `0644`, then `printf(\"B\\n\")`, and returns from `main`, with no call to `fflush` or `close` after the `open`. Descriptors 0 and 2 are open. What ends up in `out.txt`?",
+    "choices": {
+      "A": "Nothing.",
+      "B": "`B` only.",
+      "C": "`A` and `B`.",
+      "D": "`A` only."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Through a pipe, `stdout` is fully buffered, so `A` is still in the buffer when descriptor 1 is closed. `open` returns 1, and because the file is not closed before `exit` flushes `stdout`, both lines are written to descriptor 1, which is now `out.txt`.",
+    "explain_wrong": {
+      "A": "The file would be empty if descriptor 1 had been closed again before `exit`. Here it is still open, so the flush at exit succeeds.",
+      "B": "That is what happens on a terminal, where `stdout` is line buffered and `A` leaves at its newline. Through a pipe `A` is still in the buffer when descriptor 1 changes.",
+      "D": "Nothing sends `A` anywhere before the redirection; it waits in the full buffer together with `B`, and both are flushed into the file at exit."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "dup2",
+    "type": "mcq",
+    "prompt": "A file starts empty. A program opens it as `fd1` with `O_WRONLY | O_CREAT | O_TRUNC` and mode `0644`, opens it again as `fd2` with `O_WRONLY`, and then calls `write(fd1, \"hello\", 5)` and `write(fd2, \"HE\", 2)`. What does the file contain? And what would it contain if `fd2` were `dup(fd1)` instead?",
+    "choices": {
+      "A": "`helloHE` in both cases.",
+      "B": "`HEllo` in both cases.",
+      "C": "`HEllo` with two opens, and `helloHE` with `dup`.",
+      "D": "`helloHE` with two opens, and `HEllo` with `dup`."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Two calls to `open` create two open file descriptions with separate offsets, so `fd2` writes at offset 0 and overwrites `he`. A descriptor made by `dup` shares the description of `fd1`, including its offset of 5, so the second write lands at the end.",
+    "explain_wrong": {
+      "A": "That is right for `dup`, where the offset is shared. Two separate opens each start at offset 0, so `fd2` overwrites the beginning.",
+      "B": "That is right for two opens. With `dup` the descriptors share one offset, which `write(fd1, ...)` already moved to 5.",
+      "D": "This swaps the two cases. Separate opens mean separate offsets, and `dup` means one shared offset."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "fopen-vs-open",
+    "type": "mcq",
+    "prompt": "Which call to `open` behaves like `fopen(name, \"a\")` on a POSIX system?",
+    "choices": {
+      "A": "`open(name, O_WRONLY | O_APPEND)`",
+      "B": "`open(name, O_WRONLY | O_CREAT | O_TRUNC, 0666)`",
+      "C": "`open(name, O_RDWR | O_CREAT | O_APPEND, 0666)`",
+      "D": "`open(name, O_WRONLY | O_CREAT | O_APPEND, 0666)`"
+    },
+    "answer": "D",
+    "explain_correct": "Correct. Mode `\"a\"` opens for writing only, creates the file if it does not exist, and makes every write go to the current end of the file. `fopen` creates files with permission bits 0666, reduced by the umask.",
+    "explain_wrong": {
+      "A": "Without `O_CREAT` this fails when the file does not exist, while `fopen(name, \"a\")` creates it.",
+      "B": "`O_TRUNC` empties the file, which is mode `\"w\"`. Mode `\"a\"` keeps the existing contents and adds to the end.",
+      "C": "`O_RDWR` also allows reading, which is mode `\"a+\"`. Mode `\"a\"` is write-only."
+    }
+  }
+]

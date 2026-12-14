@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "declaration-point",
+    "type": "mcq",
+    "prompt": "A file defines `void show(void) { printf(\"%d\\n\", total); }` and, below that function, `int total = 5;` at file scope. Nothing else declares `total`. What happens?",
+    "choices": {
+      "A": "It compiles and prints 5, because a global can be used from any function in its file.",
+      "B": "It compiles and prints 0, because `total` has not been initialised yet when `show` is compiled.",
+      "C": "It does not compile: at the point where `show` uses it, `total` has not been declared.",
+      "D": "It compiles, but the linker reports an undefined reference to `total`."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. File scope begins at the declaration and runs to the end of the file. The object exists for the whole run, but the name cannot be used above its declaration, so gcc reports that `total` is undeclared in `show`.",
+    "explain_wrong": {
+      "A": "A global is usable only after its declaration. Code above the declaration does not see the name, so the compiler reports it as undeclared.",
+      "B": "Initialisation is not the problem. Objects with static storage duration are initialised before `main` starts; here the compiler rejects the use of a name that is not yet declared.",
+      "D": "The linker never runs, because compilation already fails. A use with no declaration in the file is a compile error; an undefined reference is reported when a name is declared but defined nowhere."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "linkage",
+    "type": "mcq",
+    "prompt": "Which of these declarations declares a name with no linkage?",
+    "choices": {
+      "A": "`static int hits;` written outside every function",
+      "B": "`int hits;` written outside every function",
+      "C": "`static int hits;` written inside a function body",
+      "D": "`extern int hits;` written inside a function body, with no other declaration of `hits` visible"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. A variable declared inside a block without `extern` has no linkage, whether or not it is `static`. Inside a block, `static` gives the variable static storage duration, so it keeps its value between calls, but its name cannot be shared with any other declaration.",
+    "explain_wrong": {
+      "A": "At file scope, `static` gives the name internal linkage: the name is shared throughout its file but hidden from other files.",
+      "B": "A file-scope object declared without a storage-class keyword has external linkage, so every file that declares `hits` with external linkage refers to this object.",
+      "D": "An `extern` declaration with no visible earlier declaration has external linkage, even inside a block. It refers to a global defined at file scope somewhere in the program."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "block-extern",
+    "type": "tf",
+    "prompt": "True or false: the file-scope line `extern int count;` sets aside storage for an `int` named `count`.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. `extern int count;` without an initialiser is only a declaration: it tells the compiler the type of `count` so that code using it can be compiled, and the storage is created by the one definition elsewhere, such as `int count = 0;`.",
+    "explain_wrong": "It is false. An `extern` declaration without an initialiser creates no storage; it promises that a definition exists somewhere in the program, and the linker connects each use to that definition. With an initialiser, `extern int count = 0;` would be a definition."
+  },
+  {
+    "id": "q4",
+    "after_section": "static-and-extern",
+    "type": "mcq",
+    "prompt": "`ticker.c` contains `static int count = 0;` and `void tick(void)`. `main.c` contains `extern int count;` and `void tick(void);`, and its `main` reads and changes `count`. No other file defines `count`. What happens when the two files are compiled and linked together?",
+    "choices": {
+      "A": "`main.c` fails to compile, because `count` is static in another file.",
+      "B": "Both files compile, and linking fails with an undefined reference to `count`.",
+      "C": "It builds, and `main` reads and changes `ticker.c`'s `count`.",
+      "D": "It builds, and `main` gets a new `count` of its own that starts at 0."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `main.c` declares `count`, so it compiles. `ticker.c`'s `count` has internal linkage, so the linker does not offer it to other files, and the program contains no external definition of `count`. The reference to `tick` does resolve.",
+    "explain_wrong": {
+      "A": "The compiler sees only `main.c`, which declares `count` with `extern`, so the file compiles. The failure comes later, when the linker looks for an external definition of `count`.",
+      "C": "Internal linkage hides `ticker.c`'s `count` from the linker's matching of names across files, so `main.c`'s reference cannot reach it.",
+      "D": "An `extern` declaration never creates an object. Without a definition with external linkage somewhere, the link fails."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "tentative-definitions",
+    "type": "mcq",
+    "prompt": "Interview question: `a.c` and `b.c` each contain the file-scope line `int shared;` and nothing else declares `shared`. Both files use it. Which statement is accurate?",
+    "choices": {
+      "A": "The C standard guarantees that the two lines are merged into one object.",
+      "B": "The second file fails to compile, because `shared` is already defined in the first.",
+      "C": "Each file ends up defining `shared`, so the program has two external definitions; the standard leaves this undefined, current gcc and clang report a multiple-definition link error, and `-fcommon` makes the linker merge them.",
+      "D": "Each file gets its own private `shared`, as if both lines were `static`."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Each `int shared;` is a tentative definition that becomes a definition initialised to zero at the end of its file. Two external definitions of one name break the one-definition rule. Since gcc version 10 and clang version 11 both definitions go in `.bss` and the link fails; older compilers, or `-fcommon`, emit common symbols that the linker merges.",
+    "explain_wrong": {
+      "A": "Merging is a common extension, the old default on Unix compilers, but the standard does not promise it. Current compilers do not merge by default.",
+      "B": "Each file is compiled separately, so neither compile sees the other file's line. Several tentative definitions inside one file are allowed; the conflict between files appears only at link time.",
+      "D": "Without `static` the name has external linkage, so both lines try to define the same program-wide object."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "linker-errors",
+    "type": "mcq",
+    "prompt": "One file defines `double ratio = 0.5;` and another declares `extern int ratio;` and prints `ratio` with `%d`. Built with an ordinary gcc command, what happens?",
+    "choices": {
+      "A": "The compiler reports a type mismatch in the second file.",
+      "B": "The linker reports a type mismatch for `ratio`.",
+      "C": "It compiles and links without any diagnostic, and the behaviour of reading `ratio` through the `int` declaration is undefined.",
+      "D": "It prints 0.5, because the linker converts the value to the declared type."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Each file is compiled alone, so the compiler never sees both declarations, and the linker matches symbols by name without comparing C types. Declarations of one object with incompatible types give undefined behaviour; on x86-64 it typically prints 0. A shared header with the one `extern` declaration prevents this.",
+    "explain_wrong": {
+      "A": "The compiler sees only one file at a time, and the `extern int` declaration is consistent within its own file.",
+      "B": "An ordinary link matches symbols by name only. Link-time optimisation with gcc can warn about this mismatch, but a normal build does not.",
+      "D": "Nothing converts the value. The code reads the bytes at `ratio`'s address as an `int`, which is undefined behaviour."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "when-to-avoid-globals",
+    "type": "mcq",
+    "prompt": "Two `.c` files of one program each contain the file-scope line `const int max = 10;`. What happens when they are linked, and what is the usual fix?",
+    "choices": {
+      "A": "It links, because `const` objects have internal linkage in C; no fix is needed.",
+      "B": "Linking fails with a multiple definition of `max`; declaring each one `static const int max = 10;` fixes it.",
+      "C": "Linking fails because `const` objects cannot have static storage duration; using a local variable fixes it.",
+      "D": "It links, and the linker keeps only one of the two definitions because they hold the same value."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. In C a file-scope `const` variable has external linkage like any other, so the two lines are two external definitions of `max`. `static const` gives each file its own constant with internal linkage. C++ differs here: there a file-scope `const` has internal linkage by default.",
+    "explain_wrong": {
+      "A": "That is the C++ rule. In C, `const` does not change linkage, so both definitions are external.",
+      "C": "A `const` object at file scope does have static storage duration; the problem is that two files define the same external name.",
+      "D": "The linker does not compare values. Two ordinary definitions of one external name are a multiple-definition error."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "numeric",
+    "prompt": "`a.c` contains `static const int max = 10;`, the declaration `int other_max(void);` and a `main` that prints `max + other_max()`. `b.c` contains `static const int max = 20;` and `int other_max(void) { return max; }`. The two files are linked together. What number does the program print?",
+    "answer": 30,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each `max` has internal linkage, so there are two constants. In `a.c` the name means 10, and `other_max`, defined in `b.c`, returns `b.c`'s 20, giving 10 + 20 = 30.",
+    "explain_wrong": "Each file's `static const int max` is a separate object with internal linkage, so the two do not conflict and neither replaces the other. In `main`, `max` is `a.c`'s 10, while `other_max()` returns `b.c`'s 20; the sum is 30."
+  }
+]

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 448" role="img" aria-labelledby="futex-title futex-desc" font-family="system-ui, -apple-system, &apos;Segoe UI&apos;, Roboto, &apos;Helvetica Neue&apos;, Arial, sans-serif">
+  <title id="futex-title">A futex mutex, step by step</title>
+  <desc id="futex-desc">Five rows, one per step, with what happens, the value of the lock word after the step, and who sleeps in the kernel's queue for the word. Step 1: T1's cas from 0 to 1 succeeds, so T1 holds the lock with no system call; word 1, queue empty. Step 2: T2's cas fails because the word is 1, and xchg(word, 2) returns 1, which marks the lock as maybe having waiters; word 2. Step 3: T2 calls futex_wait(&amp;word, 2); the kernel sees the word is still 2 and puts T2 to sleep; word 2, queue T2. Step 4: T1 releases the lock with xchg(word, 0), which returns 2, so it calls futex_wake(&amp;word, 1) and the kernel wakes T2; word 0, queue empty. Step 5: T2 runs xchg(word, 2), which returns 0, so T2 now holds the lock, with the word left at 2 to be safe; word 2, queue empty.</desc>
+  <rect id="background" x="0" y="0" width="360" height="448" fill="#ffffff"/>
+  <g id="connectors" stroke="#c8ccd4" stroke-width="1">
+    <line x1="10" y1="34" x2="350" y2="34"/>
+    <line x1="10" y1="114" x2="350" y2="114"/>
+    <line x1="10" y1="194" x2="350" y2="194"/>
+    <line x1="10" y1="274" x2="350" y2="274"/>
+    <line x1="10" y1="354" x2="350" y2="354"/>
+    <line x1="10" y1="434" x2="350" y2="434"/>
+  </g>
+  <g id="shapes" stroke-width="1.5">
+    <rect x="236" y="56" width="36" height="34" rx="4" fill="#edf1f7" stroke="#33507a"/>
+    <rect x="236" y="136" width="36" height="34" rx="4" fill="#fbe9e7" stroke="#a12a1f"/>
+    <rect x="236" y="216" width="36" height="34" rx="4" fill="#fbe9e7" stroke="#a12a1f"/>
+    <rect x="236" y="296" width="36" height="34" rx="4" fill="#e8f3ea" stroke="#2e6b3a"/>
+    <rect x="236" y="376" width="36" height="34" rx="4" fill="#fbe9e7" stroke="#a12a1f"/>
+    <rect x="290" y="216" width="56" height="34" rx="4" fill="#fff4d6" stroke="#8a6d00"/>
+  </g>
+  <g id="text" fill="#1b1b1b">
+    <text x="12" y="24" font-size="12.5" font-weight="700">What happens</text>
+    <text x="254" y="24" font-size="12.5" font-weight="700" text-anchor="middle">word</text>
+    <text x="318" y="24" font-size="12.5" font-weight="700" text-anchor="middle">asleep</text>
+    <text x="12" y="56" font-size="12.5" font-weight="700">1. T1 locks</text>
+    <text x="12" y="74" font-size="12">cas(word, 0, 1) succeeds:</text>
+    <text x="12" y="90" font-size="12">T1 holds the lock, and no</text>
+    <text x="12" y="106" font-size="12">system call is made</text>
+    <text x="12" y="136" font-size="12.5" font-weight="700">2. T2 locks</text>
+    <text x="12" y="154" font-size="12">cas fails (word is 1);</text>
+    <text x="12" y="170" font-size="12">xchg(word, 2) returns 1:</text>
+    <text x="12" y="186" font-size="12">mark "maybe waiters"</text>
+    <text x="12" y="216" font-size="12.5" font-weight="700">3. T2 asks to sleep</text>
+    <text x="12" y="234" font-size="12">futex_wait(&amp;word, 2): the</text>
+    <text x="12" y="250" font-size="12">kernel sees 2 still there</text>
+    <text x="12" y="266" font-size="12">and puts T2 to sleep</text>
+    <text x="12" y="296" font-size="12.5" font-weight="700">4. T1 releases</text>
+    <text x="12" y="314" font-size="12">xchg(word, 0) returns 2, so</text>
+    <text x="12" y="330" font-size="12">futex_wake(&amp;word, 1):</text>
+    <text x="12" y="346" font-size="12">the kernel wakes T2</text>
+    <text x="12" y="376" font-size="12.5" font-weight="700">5. T2 retries</text>
+    <text x="12" y="394" font-size="12">xchg(word, 2) returns 0:</text>
+    <text x="12" y="410" font-size="12">T2 holds the lock; the word</text>
+    <text x="12" y="426" font-size="12">stays 2 to be safe</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" text-anchor="middle" font-weight="700">
+      <text x="254" y="78">1</text>
+      <text x="254" y="158">2</text>
+      <text x="254" y="238">2</text>
+      <text x="254" y="318">0</text>
+      <text x="254" y="398">2</text>
+    </g>
+    <text x="318" y="238" font-size="12.5" text-anchor="middle">T2</text>
+    <text x="318" y="78" font-size="12.5" text-anchor="middle" fill="#777777">none</text>
+    <text x="318" y="158" font-size="12.5" text-anchor="middle" fill="#777777">none</text>
+    <text x="318" y="318" font-size="12.5" text-anchor="middle" fill="#777777">none</text>
+    <text x="318" y="398" font-size="12.5" text-anchor="middle" fill="#777777">none</text>
+  </g>
+</svg>

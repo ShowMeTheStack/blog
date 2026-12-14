@@ -1,0 +1,99 @@
+[
+ {
+  "id": "q1",
+  "after_section": "what-numbers-mean",
+  "type": "numeric",
+  "prompt": "A sensor delivers 50000 samples per second to a 400 MHz processor, and its I/O path may use 1% of the processor. How many processor cycles per sample does the budget allow?",
+  "answer": 80,
+  "tolerance": 0,
+  "explain_correct": "1% of 400 x 10^6 cycles is 4 x 10^6 cycles per second, and 4 x 10^6 / 50000 = 80 cycles per sample. Here even a 25-cycle register read per sample would fit, unlike in the chapter's brief.",
+  "explain_wrong": "Take 1% of the clock rate first: 0.01 x 400 x 10^6 = 4 x 10^6 cycles per second. Then divide by the samples per second: 4 x 10^6 / 50000 = 80."
+ },
+ {
+  "id": "q2",
+  "after_section": "per-sample",
+  "type": "mcq",
+  "prompt": "With one interrupt per sample at level 3, above the timer, the simulation still loses 943 samples per second. What causes these losses?",
+  "choices": [
+   "The program's 15 µs stretches with IE = 0 can span two arrivals, and DATAIN holds one sample.",
+   "The timer routine delays the sensor's ISR.",
+   "The ISR's 200 cycles are longer than a sample period.",
+   "Interrupt entry cannot be interrupted, so samples arrive during it."
+  ],
+  "answer": "The program's 15 µs stretches with IE = 0 can span two arrivals, and DATAIN holds one sample.",
+  "explain_correct": "While IE is 0, the sample in DATAIN waits, and the next one, 10 µs later, finds DATAIN full. Simulated without the stretches, this design loses nothing.",
+  "explain_wrong": {
+   "The timer routine delays the sensor's ISR.": "At level 3 the sensor's request interrupts the timer routine, so the timer no longer delays it. The losses come from the stretches with IE = 0.",
+   "The ISR's 200 cycles are longer than a sample period.": "200 cycles is 1 µs, and a sample period is 10 µs, or 2000 cycles. The ISR easily keeps up when it can run.",
+   "Interrupt entry cannot be interrupted, so samples arrive during it.": "Entry lasts 0.55 µs, much less than the 10 µs between samples. A sample arriving during it simply waits in DATAIN."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "fifo",
+  "type": "numeric",
+  "prompt": "In the FIFO design, one interrupt costs E + 15 + 25T cycles for T samples, with E = 160. How many cycles per sample does it cost for T = 8?",
+  "answer": 46.875,
+  "tolerance": 0.01,
+  "explain_correct": "(160 + 15 + 25 x 8) / 8 = 375 / 8 = 46.875 cycles, that is 25 + 175/8. It is more than twice the 20-cycle budget.",
+  "explain_wrong": "Per sample the cost is 25 + 175/T. For T = 8, 175/8 = 21.875, so the total is 46.875 cycles. The 25-cycle read is paid for every word whatever T is."
+ },
+ {
+  "id": "q4",
+  "after_section": "dma",
+  "type": "numeric",
+  "prompt": "Suppose the DMA completion ISR's body took 140 cycles instead of 90, with E = 160 as before. What is the smallest block size K, in words, that keeps the path within its budget of 20 cycles per sample?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "A block now costs 160 + 140 = 300 cycles, and 300 / K <= 20 gives K >= 15. Fifteen words cost exactly 20 cycles per sample.",
+  "explain_wrong": "The cost is per block: E plus the ISR body, 300 cycles. Spread over K samples that is 300 / K cycles each, which must be at most 20, so K >= 15."
+ },
+ {
+  "id": "q5",
+  "after_section": "link",
+  "type": "mcq",
+  "prompt": "USB full speed carries 12 Mb/s, and the sensor needs only 3.2 Mb/s. Why is it rejected for this design?",
+  "choices": [
+   "Isochronous data moves once per 1 ms frame, so a sample can wait up to 1 ms before it crosses the link.",
+   "With protocol overhead, 3.2 Mb/s does not fit into 12 Mb/s.",
+   "USB cannot carry data that arrives at a fixed rate.",
+   "Its receiver would need a 64 MHz sampling clock."
+  ],
+  "answer": "Isochronous data moves once per 1 ms frame, so a sample can wait up to 1 ms before it crosses the link.",
+  "explain_correct": "Bandwidth is fine, with 3200 of the 12000 bits of a frame. The frame structure alone can use up the whole 1 ms latency limit.",
+  "explain_wrong": {
+   "With protocol overhead, 3.2 Mb/s does not fit into 12 Mb/s.": "The sensor needs 3200 bits of each 12000-bit frame, 26.7%. Overhead does not come close to filling the rest; the problem is the delay.",
+   "USB cannot carry data that arrives at a fixed rate.": "Fixed-rate data is exactly what isochronous transfers are for. They move once per frame, which is the source of the delay.",
+   "Its receiver would need a 64 MHz sampling clock.": "That is the UART: 4 x 10^6 baud sampled at 16 times the baud rate. USB is rejected for its frame delay."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "priority",
+  "type": "tf",
+  "prompt": "Putting the sensor at level 3, above the OS timer at level 2, can make the OS lose timer ticks.",
+  "answer": false,
+  "explain_correct": "The sensor's ISR takes 250 cycles, 1.25 µs, at most once per 640 µs. A timer routine ends at most 1.25 µs later, far within the 1 ms between ticks, and the simulation lost no tick.",
+  "explain_wrong": "A tick is lost only if the previous one is still pending when the next arrives, 1 ms later. The sensor delays a timer routine by at most 1.25 µs, so this cannot happen."
+ },
+ {
+  "id": "q7",
+  "after_section": "buffers",
+  "type": "numeric",
+  "prompt": "A sample spends 4 µs on the link, a new one arrives every 10 µs, and the completion ISR waits at most 16.25 µs. What is the largest block size K, in words, for a latency limit of 500 µs?",
+  "answer": 48,
+  "tolerance": 0,
+  "explain_correct": "4 + (K - 1) x 10 + 16.25 <= 500 gives K - 1 <= 47.975, so K <= 48. K = 48 gives 490.25 µs, and K = 49 gives 500.25 µs, a quarter of a microsecond too late.",
+  "explain_wrong": "The first word of a block crosses the link (4 µs), waits for the K - 1 words after it and then for the ISR: 4 + (K - 1) x 10 + 16.25 <= 500, so K <= 48.975, and K must be a whole number of words: 48."
+ },
+ {
+  "id": "q8",
+  "after_section": "practice",
+  "type": "numeric",
+  "prompt": "The OS timer routine grows to 100 µs, so with its entry and exit it takes 100.8 µs. The sensor stays at level 1, below the timer, and everything else is as in the final design, including the stretches with IE = 0. What is the smallest receive FIFO, in words, that loses no sample?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "The worst wait between Done and the restart is a 15 µs stretch, the whole 100.8 µs timer routine and the 1 µs ISR: 116.8 µs. Words arrive at 10, 20 and so on up to 110 µs, 11 of them. The simulation over 2300 phases agrees: at most 11 words wait.",
+  "explain_wrong": "Count the words that arrive while the controller is stopped. The wait is the stretch with IE = 0 (15 µs), then the timer routine with its entry and exit (100.8 µs), then the sensor's ISR (1 µs), 116.8 µs in all, and a word arrives every 10 µs. Leaving out the stretch gives 101.8 µs and 10 words, one too few."
+ }
+]

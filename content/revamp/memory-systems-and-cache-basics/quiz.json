@@ -1,0 +1,104 @@
+[
+  {
+    "id": "q1",
+    "after_section": "static-memory-systems",
+    "type": "numeric",
+    "prompt": "A word-addressed memory of 1M words of 16 bits is built from 512K × 8 chips. How many chips does it need?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "16 / 8 = 2 chips side by side give 16 bits, and 1M / 512K = 2 rows give 1M words, so 2 × 2 = 4 chips. The address has 20 bits: 19 go to every chip and 1 goes to the decoder that selects the row.",
+    "explain_wrong": "Divide the total bits by the bits per chip: (1M × 16) / (512K × 8) = 4. Equivalently, 2 chips per row for the width and 2 rows for the depth."
+  },
+  {
+    "id": "q2",
+    "after_section": "dynamic-memory-systems",
+    "type": "mcq",
+    "prompt": "A 4 GB module organized as 512M × 64 is built from 4 Gbit chips organized as 512M × 8. Which description is right?",
+    "choices": [
+      "8 chips in one row, and 29 address bits select a 64-bit word",
+      "16 chips in two rows, and 29 address bits select a 64-bit word",
+      "8 chips in one row, and 32 address bits select a 64-bit word",
+      "64 chips in eight rows, and 26 address bits select a 64-bit word"
+    ],
+    "answer": "8 chips in one row, and 29 address bits select a 64-bit word",
+    "explain_correct": "64 / 8 = 8 chips side by side supply 64 bits, and each chip already holds 512M words, so one row suffices. 8 × 4 Gbit = 32 Gbit = 4 GB, and 512M words need 29 bits because 2^29 = 512M.",
+    "explain_wrong": {
+      "16 chips in two rows, and 29 address bits select a 64-bit word": "Two rows would give 1G words. Each 512M × 8 chip already has as many words as the module, so one row is enough.",
+      "8 chips in one row, and 32 address bits select a 64-bit word": "32 bits would address 4G locations, which is the module's size in bytes. The module has 512M words of 64 bits, so a word address has 29 bits.",
+      "64 chips in eight rows, and 26 address bits select a 64-bit word": "64 chips of 4 Gbit would hold 32 GB. Count chips as (module bits) / (chip bits) = 32 Gbit / 4 Gbit = 8."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "refresh-overhead",
+    "type": "numeric",
+    "prompt": "A DRAM has 8192 rows and a refresh period of 64 ms, and refreshing one row takes 70 ns. What percentage of the time is lost to refresh? Give the answer in percent.",
+    "answer": 0.896,
+    "tolerance": 0.005,
+    "explain_correct": "8192 × 70 ns = 573 440 ns, about 0.573 ms, and 0.573 / 64 is about 0.00896, or 0.896% of the time.",
+    "explain_wrong": "Multiply the number of rows by the time per row to get the time of one full refresh pass, 0.573 ms, then divide by the refresh period of 64 ms and convert to percent."
+  },
+  {
+    "id": "q4",
+    "after_section": "flash",
+    "type": "mcq",
+    "prompt": "Which nonvolatile memory can be erased electrically, inside the circuit, one cell at a time?",
+    "choices": ["PROM", "EPROM", "EEPROM", "Flash"],
+    "answer": "EEPROM",
+    "explain_correct": "EEPROM cells are erased and programmed electrically in the circuit, and they can be erased selectively. Flash also erases electrically, but only a whole block at a time.",
+    "explain_wrong": {
+      "PROM": "A PROM is programmed by burning fuses, which cannot be undone, so it cannot be erased at all.",
+      "EPROM": "An EPROM is erased by ultraviolet light through a window in the package, which erases the whole chip, and the chip is usually removed from the circuit for it.",
+      "Flash": "Flash erases electrically, but only a whole block at once. Giving up selective erase is what makes the flash cell smaller and cheaper than an EEPROM cell."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "cache-idea",
+    "type": "numeric",
+    "prompt": "A loop reads 2000 ints (4 bytes each) in order from an array that starts on a block boundary. Blocks are 64 bytes, the cache starts empty and keeps every block, a miss takes 50 ns in all and a hit 1 ns. What is the total access time in ns?",
+    "answer": 8125,
+    "tolerance": 0,
+    "explain_correct": "The array is 8000 bytes, exactly 125 blocks, so there are 125 misses and 1875 hits: 125 × 50 + 1875 × 1 = 6250 + 1875 = 8125 ns. Without a cache it would take 100 000 ns.",
+    "explain_wrong": "One block holds 16 ints, so 2000 ints fill 125 blocks and only the first read of each block misses. Add 125 misses at 50 ns and 1875 hits at 1 ns."
+  },
+  {
+    "id": "q6",
+    "after_section": "hits-and-misses",
+    "type": "numeric",
+    "prompt": "A block has 8 words. On a miss, memory delivers word 0 twelve cycles after the miss is detected and one more word every cycle after that, in order. With load-through, in which cycle does the processor receive word 5?",
+    "answer": 17,
+    "tolerance": 0,
+    "explain_correct": "Word k arrives in cycle 12 + k, and load-through passes it on at once, so word 5 reaches the processor in cycle 17. Without load-through it would wait for word 7 in cycle 19 and then a 1-cycle cache access, cycle 20.",
+    "explain_wrong": "With load-through the processor does not wait for the rest of the block. Word 0 arrives in cycle 12, word 1 in cycle 13, and so on, so word 5 arrives in cycle 17."
+  },
+  {
+    "id": "q7",
+    "after_section": "hits-and-misses",
+    "type": "mcq",
+    "prompt": "Why do most pipelined processors have separate instruction and data caches at level 1?",
+    "choices": [
+      "An instruction fetch and a load or store can then use memory in the same cycle",
+      "Instructions cannot be stored in the same kind of SRAM as data",
+      "Two caches of half the size always have fewer misses than one cache",
+      "A data cache needs refresh and an instruction cache does not"
+    ],
+    "answer": "An instruction fetch and a load or store can then use memory in the same cycle",
+    "explain_correct": "In a pipeline, one instruction is fetched while an earlier one accesses data. With one memory port this is a structural hazard and one of them stalls; two caches give two ports.",
+    "explain_wrong": {
+      "Instructions cannot be stored in the same kind of SRAM as data": "Instructions are just bits, and lower levels such as L2 and L3 hold instructions and data together in the same SRAM.",
+      "Two caches of half the size always have fewer misses than one cache": "A unified cache of the same total size often has fewer misses, because it shares its space flexibly. The split is chosen for bandwidth.",
+      "A data cache needs refresh and an instruction cache does not": "Both caches are SRAM, and SRAM needs no refresh."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "mapping-question",
+    "type": "numeric",
+    "prompt": "In the textbook's example, main memory has 16-bit word addresses and blocks of 16 words. Which memory block, as a decimal number, holds the word at address 0x1234?",
+    "answer": 291,
+    "tolerance": 0,
+    "explain_correct": "The low 4 bits pick the word inside the block, so the block number is 0x1234 shifted right by 4, which is 0x123 = 291. The word is word 4 of that block.",
+    "explain_wrong": "Divide the word address by the block size: 0x1234 = 4660, and 4660 / 16 = 291 with remainder 4. In hexadecimal, dropping the last digit gives 0x123."
+  }
+]

@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "after_section": "build-essential",
+    "type": "tf",
+    "prompt": "True or false: `sudo apt update` installs the newest available versions of the packages already on your system.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. `apt update` only downloads a fresh copy of the package index, the list of packages and versions that the servers offer. `apt upgrade` is the command that installs newer versions of installed packages, and `apt install` adds new ones.",
+    "explain_wrong": "The names mislead many people. `apt update` refreshes the package index and installs nothing; `apt upgrade` uses that index to install newer versions of the packages you have. Running `update` first matters because a stale index can point at package files the server no longer has."
+  },
+  {
+    "id": "q2",
+    "after_section": "man-pages",
+    "type": "mcq",
+    "prompt": "You want the manual page for the C library function `printf`: the header to include, its prototype and its return value. Which command shows it?",
+    "choices": {
+      "A": "`man printf`",
+      "B": "`man 3 printf`",
+      "C": "`man 1 printf`",
+      "D": "`printf --help`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Library functions live in section 3 of the manual, and naming the section skips the section 1 page for the shell command of the same name. `whatis printf` would list both pages.",
+    "explain_wrong": {
+      "A": "Without a section number, `man` shows the first match in its search order, and section 1 (user commands) comes before section 3. You get the shell command `printf`, which formats text in scripts.",
+      "C": "Section 1 holds user commands, so this explicitly asks for the shell command `printf`. The C function is in section 3.",
+      "D": "This asks the shell command `printf` for help, if it accepts the option at all. The C function's documentation is the section 3 manual page."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "nanorc",
+    "type": "mcq",
+    "prompt": "gcc reports `calc.c:12:9: error: ...`. Which command opens `calc.c` in nano with the cursor on that spot?",
+    "choices": {
+      "A": "`nano +12,9 calc.c`",
+      "B": "`nano -l 12 calc.c`",
+      "C": "`nano calc.c 12`",
+      "D": "`nano calc.c`, then press `^O` and type 12"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. nano accepts `+LINE,COLUMN` before a file name, and gcc's `file:line:column` prefix gives exactly those two numbers. Inside nano, `^_` followed by `12,9` does the same.",
+    "explain_wrong": {
+      "B": "`-l` is the option that shows line numbers; it takes no argument, so nano would open a file named `12` as well as `calc.c`. The position goes in a `+LINE,COLUMN` argument before the file name.",
+      "C": "Every word after `nano` that is not an option is a file name, so this opens `calc.c` and a second, new file called `12`.",
+      "D": "`^O` is Write Out, which saves the file under a name you type. The command for moving to a line is `^_` (shown as `^/`), or `+12,9` on the command line."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "vscode-project",
+    "type": "mcq",
+    "prompt": "You opened `~/projects/workbench` with `code .` from the Ubuntu terminal, and the status bar shows **WSL: Ubuntu**. When you press `Ctrl+Shift+B` with the default task **C/C++: gcc build active file**, where does gcc run?",
+    "choices": {
+      "A": "On Windows, using a copy of gcc that VS Code ships with",
+      "B": "Inside Ubuntu, started by the VS Code Server",
+      "C": "In a separate virtual machine that VS Code creates for each build",
+      "D": "Nowhere: VS Code compiles C itself and only calls gcc for linking"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. In a WSL window the VS Code Server runs inside Ubuntu, and it runs tasks, terminals and code extensions there. The build uses Ubuntu's gcc, headers and file paths, while the Windows side only displays the editor.",
+    "explain_wrong": {
+      "A": "VS Code does not include a compiler. In a WSL window, tasks run where the folder is, inside Ubuntu, with the gcc installed by `build-essential`.",
+      "C": "WSL 2 already runs Ubuntu in one lightweight virtual machine, and the VS Code Server runs inside it. Builds start ordinary Linux processes there.",
+      "D": "VS Code is an editor. The task runs the gcc command line, and gcc performs every stage from preprocessing to linking."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "crossing-over",
+    "type": "mcq",
+    "prompt": "Under WSL 2, where should you keep a C project that you build with gcc and make and edit in VS Code connected to WSL?",
+    "choices": {
+      "A": "In `/mnt/c/Users/asha/projects`, so that Windows programs can see it",
+      "B": "In `~/projects`, inside the Ubuntu file system",
+      "C": "Either place: file access costs the same on both sides",
+      "D": "In `C:\\Windows\\Temp`, which both systems can reach quickly"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. gcc, make, gdb and the VS Code Server all run in Ubuntu, so their many file accesses stay inside ext4. Windows can still reach the folder through `\\\\wsl.localhost\\Ubuntu\\home\\asha\\projects` when you need it.",
+    "explain_wrong": {
+      "A": "Under WSL 2, every Linux access to `/mnt/c` crosses the virtual machine boundary through a 9P file server, which makes tools that touch many files much slower. Windows can reach `~/projects` through `\\\\wsl.localhost` anyway.",
+      "C": "The two sides are reached differently. Linux tools reach the Windows drive through a file server across the virtual machine boundary, and that is slow for builds and `git status`.",
+      "D": "Any folder on the Windows drive is reached from Linux through `/mnt/c` and pays the crossing cost; a temporary system folder also gets cleaned up. Projects belong under your Linux home directory."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "case-sensitivity",
+    "type": "tf",
+    "prompt": "True or false: in Ubuntu under WSL, `#include <Stdio.h>` compiles with gcc, because the header `stdio.h` exists in `/usr/include`.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Including a header is a file lookup, and ext4 matches names exactly, so gcc stops with `fatal error: Stdio.h: No such file or directory`. The same line can compile on Windows, whose lookups ignore case by default.",
+    "explain_wrong": "Linux file systems treat `Stdio.h` and `stdio.h` as different names. gcc searches `/usr/include` for `Stdio.h`, finds nothing, and stops with a fatal error. Write every header name exactly as it is spelled on disk."
+  },
+  {
+    "id": "q7",
+    "after_section": "line-endings",
+    "type": "numeric",
+    "prompt": "A text file has 40 lines and is 800 bytes long, and every line, including the last, ends with LF. How many bytes long is it after it is converted to CRLF line endings?",
+    "answer": 840,
+    "tolerance": 0,
+    "explain_correct": "Correct. Conversion inserts one CR byte (value 13) before each of the 40 LF bytes and changes nothing else: 800 + 40 = 840.",
+    "explain_wrong": "Count the line ends. Each of the 40 lines gains exactly one CR byte in front of its LF, so the file grows by 40 bytes, from 800 to 840. Removing the CR bytes again, for example with `sed -i 's/\\r$//'`, brings it back to 800."
+  },
+  {
+    "id": "q8",
+    "after_section": "macos",
+    "type": "mcq",
+    "prompt": "`hello.exe`, built with Cygwin's gcc, runs in the Cygwin terminal. Copied to a friend's Windows PC that has no Cygwin, it fails to start and Windows reports a missing DLL. What is the cause?",
+    "choices": {
+      "A": "The program calls `cygwin1.dll`, the library that implements the POSIX interface on Windows, and that DLL is not on the friend's PC",
+      "B": "Cygwin's gcc produces Linux ELF executables, which Windows cannot load",
+      "C": "Windows refuses to run any program compiled by gcc",
+      "D": "The program needs WSL to be installed, because Cygwin runs Linux programs through WSL"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. A Cygwin program is a Windows `.exe` that gets its Unix-like system calls from `cygwin1.dll`. Shipping the DLL with the program fixes it; building with MinGW-w64 instead produces an `.exe` that needs no compatibility DLL.",
+    "explain_wrong": {
+      "B": "Cygwin produces Windows executables in the PE format, so Windows can load the file. The failure comes from a DLL that the program depends on.",
+      "C": "MinGW-w64 is also gcc, and its programs run on any Windows PC. The compiler is not the problem; the dependency on `cygwin1.dll` is.",
+      "D": "Cygwin is independent of WSL and cannot run Linux executables at all. Programs are recompiled against `cygwin1.dll`, and that DLL must be present at run time."
+    }
+  }
+]

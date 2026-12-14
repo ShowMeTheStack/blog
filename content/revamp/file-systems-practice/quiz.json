@@ -1,0 +1,61 @@
+[
+  {
+    "id": "q1",
+    "after_section": "inode",
+    "type": "numeric",
+    "prompt": "A classic Unix inode (12 direct, 1 single, 1 double, 1 triple indirect pointer) uses 1 KiB blocks and 4-byte block numbers. How large a file, in GiB, can its pointer tree describe? Give two decimals.",
+    "answer": 16.06,
+    "tolerance": 0.01,
+    "explain_correct": "P = 1024/4 = 256 pointers per block. The tree reaches 12 + 256 + 256^2 + 256^3 = 16,843,020 blocks of 1 KiB, which is 17,247,252,480 bytes, about 16.06 GiB. The triple level alone gives 16 GiB.",
+    "explain_wrong": "Compute P = B / pointer size = 256 first, then add the four ranges 12, P, P^2 and P^3 and multiply by the 1 KiB block size. Using 1024 pointers per block forgets that each pointer takes 4 bytes."
+  },
+  {
+    "id": "q2",
+    "after_section": "fat-inside",
+    "type": "numeric",
+    "prompt": "A FAT32 file has 4096-byte clusters and occupies clusters 1000 to 1499 in one unbroken chain. The FAT is not cached; one 512-byte FAT sector (128 entries) is kept in memory at a time, and the walk starts from the first cluster, known from the directory entry. How many disk reads does reading byte 1,500,000 of the file take?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "1,500,000 = 366 x 4096 + 864, so the byte is in chain index 366, cluster 1366. The walk needs the FAT entries of clusters 1000 to 1365, which lie in FAT sectors 1000/128 = 7 to 1365/128 = 10: four sector reads, plus the data cluster, 5 reads.",
+    "explain_wrong": "Find the chain index (byte / 4096 = 366) and the cluster (1000 + 366 = 1366). Count FAT sectors, not FAT entries: entries for clusters 1000 to 1365 span sectors 7, 8, 9 and 10. Counting one read per entry gives 367, as bad as linked allocation."
+  },
+  {
+    "id": "q3",
+    "after_section": "fat-inside",
+    "type": "numeric",
+    "prompt": "A file uses linked allocation with 4096-byte blocks, and each block ends with a 4-byte pointer to the next. Only the first block's address is in memory. How many disk reads does reading byte 151,500 of the file take? (With a cached FAT it would take 1.)",
+    "answer": 38,
+    "tolerance": 0,
+    "explain_correct": "Each block carries 4096 - 4 = 4092 bytes of data, and 151,500 = 37 x 4092 + 96, so the byte is in chain block 37. Its address is stored in block 36, and so on back to the start: blocks 0 to 37 are read, 38 reads. A cached FAT walks the same chain in RAM and reads only the data block.",
+    "explain_wrong": "Divide by the 4092 data bytes per block, not by 4096: 151,500 / 4096 gives block 36, one too early. Then count the walk from block 0 up to block 37, which is 38 reads; answering 37 forgets either the pointer bytes or block 0."
+  },
+  {
+    "id": "q4",
+    "after_section": "links-permissions",
+    "type": "mcq",
+    "prompt": "A user wants to run rm dir/file, where dir has no sticky bit. Which permissions decide whether the removal is allowed?",
+    "choices": [
+      "w and x on dir",
+      "w on file",
+      "r and w on file",
+      "r on dir"
+    ],
+    "answer": "w and x on dir",
+    "explain_correct": "Removing a name changes the list of names in dir, which needs w on dir, and reaching the entry needs x on dir. The bits of file itself play no part (rm may ask for confirmation on a read-only file, but the kernel allows the unlink).",
+    "explain_wrong": {
+      "w on file": "Write permission on the file lets you change its contents. Removing it changes the directory, so the directory's bits decide.",
+      "r and w on file": "The file's bits do not matter for unlink. The directory's w and x decide, as Problem 22 showed when rm failed although the file was readable.",
+      "r on dir": "r lets you list the names in dir. Removing a name needs w (to change the list) and x (to reach the entry)."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "links-permissions",
+    "type": "numeric",
+    "prompt": "In an empty directory these commands run: mkdir -p a/b/d a/c, then touch a/f, then ln a/f a/c/g. What is the link count of the directory a?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "A directory's count is 2 plus its number of subdirectories: its name in the parent, its own '.', and the '..' of each child. a has the two subdirectories b and c, so 2 + 2 = 4. The file f and its second name g change the count of f's inode, not a's, and d is a child of b.",
+    "explain_wrong": "Count only the entries that point to a itself: its name, its '.', and the '..' of its direct subdirectories b and c. Files never add to a directory's count, and d's '..' points to b, so the answer is 4."
+  }
+]

@@ -1,0 +1,122 @@
+[
+ {
+  "id": "q1",
+  "after_section": "popek-goldberg",
+  "type": "mcq",
+  "prompt": "On x86 without VT-x, a VMM runs the guest kernel in ring 3 and uses trap-and-emulate. Which of these instructions does trap-and-emulate handle correctly?",
+  "choices": [
+   "sidt, which stores the base and limit of the interrupt descriptor table",
+   "smsw, which reads the low bits of CR0",
+   "pushf, which pushes FLAGS including IF",
+   "mov eax, cr3, which reads the page-table base"
+  ],
+  "answer": "mov eax, cr3, which reads the page-table base",
+  "tolerance": null,
+  "explain_correct": "Reading a control register requires ring 0, so in ring 3 the instruction traps and the VMM returns the guest's own page-table base from the vCPU record; once an instruction traps, even a read is safe. The other three are sensitive but unprivileged on classic x86: they run in ring 3 without a trap and expose the real machine state. Newer CPUs with UMIP make sidt and smsw fault in user mode, but pushf still does not trap, so VT-x is still needed.",
+  "explain_wrong": {
+   "sidt, which stores the base and limit of the interrupt descriptor table": "sidt only reads, but what it reads is the real IDT base, the VMM's table, and it does not trap in ring 3. The guest kernel asks for its own table and silently gets another address. A read that depends on real state is sensitive.",
+   "smsw, which reads the low bits of CR0": "smsw reads the real CR0 bits that the VMM set, not the virtual CR0 the guest wrote, and on classic x86 it needs no privilege. Like mov ax, cs revealing the ring, it leaks the real mode bits without a trap.",
+   "pushf, which pushes FLAGS including IF": "After the guest's cli trapped, the virtual IF is 0 but the real IF is still 1. pushf runs without a trap and shows the guest interrupts enabled, so its critical-section logic works on false information. UMIP does not cover pushf either."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "tinyvm",
+  "type": "numeric",
+  "prompt": "A KVM guest runs cpuid, sets al = 1 and cx = 5, then loops: out 0x10, al; inc al; if cx is odd, write al to guest physical 0x5000, where no memory is mapped (an MMIO exit); then loop decrements cx and repeats while cx is not 0. Finally it runs hlt. KVM answers cpuid itself; out, the MMIO write and hlt return to the user-space program. How many exits reach the program?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "Five passes with cx = 5, 4, 3, 2, 1 each give one I/O exit (values 1 to 5). The test looks at cx before loop decrements it, so only the odd passes 5, 3 and 1 write to 0x5000, giving MMIO exits with the incremented al: 2, 4 and 6. With the HLT exit that makes 5 + 3 + 1 = 9, out of 32 instructions. On a real KVM host the program printed exactly these 9, in this order, while KVM's own exit counter read 11: the cpuid exit and the nested-paging fault on the first touch of the code page were handled inside KVM.",
+  "explain_wrong": "Count only the exits that leave KVM. Answering 11 or 10 includes the cpuid exit (and the first-touch page fault), which KVM resolves in the kernel without returning from KVM_RUN. Answering 11 can also come from counting an MMIO write in every pass (5 + 5 + 1): the parity test runs before loop decrements cx, so passes with cx = 4 and 2 jump over the write."
+ },
+ {
+  "id": "q3",
+  "after_section": "nested-paging",
+  "type": "numeric",
+  "prompt": "A guest has 4-level page tables, and a memory read takes 100 ns. With shadow page tables a TLB miss costs 4 reads, and every guest page-table write traps for 2000 ns. With nested paging the host maps guest memory with 1 GiB pages, so its walk has 2 levels, and page-table writes cost nothing extra. Both see 200,000 TLB misses per second. Above how many page-table writes per second does nested paging cost less?",
+  "answer": 100000,
+  "tolerance": 0,
+  "explain_correct": "A nested miss walks (4 + 1)(2 + 1) - 1 = 14 reads, 1400 ns, against 400 ns with shadows. Per second the misses cost 200,000 x 400 ns = 80 ms with shadows and 200,000 x 1400 ns = 280 ms nested. Shadows also pay 2000 ns per write, so they break even when 80 ms + U x 2000 ns = 280 ms, U = 100,000 writes per second. A database with a large, stable address space and 20,000 writes per second costs 120 ms with shadows against 280 ms nested; a build with many fork and exec calls and 250,000 writes per second costs 580 ms against 280 ms.",
+  "explain_wrong": "Check the nested walk first: it is n(m + 1) + m = 4 x 3 + 2 = 14 reads, not 4 + 2 = 6, because every guest level needs its own host walk. Then compare per second: nested paging moves the cost from page-table writes to every TLB miss, so it is not always the winner."
+ },
+ {
+  "id": "q4",
+  "after_section": "containers",
+  "type": "mcq",
+  "prompt": "A provider must run 40 customers' Linux and Windows servers on one physical machine. Which kind of virtualization fits?",
+  "choices": [
+   "Containers on a Linux host",
+   "A type 1 hypervisor",
+   "Emulation of a different CPU",
+   "A programming-environment VM such as the JVM"
+  ],
+  "answer": "A type 1 hypervisor",
+  "tolerance": null,
+  "explain_correct": "Each customer needs a full OS, and the Windows guests need their own kernel. A type 1 hypervisor runs complete guests at nearly native speed, and a general-purpose OS acting as one, such as Linux with KVM, counts too. For comparison: an old console game for another CPU needs emulation, guaranteed fixed CPUs and memory suit type 0 partitions, trying Linux on a Mac without changing macOS suits type 2, 50 quick-starting copies of one Linux web app suit containers, and one compiled file for every OS suits the JVM or .NET.",
+  "explain_wrong": {
+   "Containers on a Linux host": "Every container shares the host's Linux kernel, so a Windows server, which needs the Windows kernel, cannot run in one. Containers fit many copies of a Linux application that share one kernel.",
+   "Emulation of a different CPU": "The guests are built for the same instruction set as the host, so their instructions can run directly. Emulation translates every instruction and is many times slower; it is for programs written for another CPU.",
+   "A programming-environment VM such as the JVM": "A JVM runs bytecode programs. It imitates no real hardware, so it cannot boot Windows or Linux."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "cpu-steal",
+  "type": "numeric",
+  "prompt": "A host has 20 cores and shares them fairly: no vCPU gets more than it asks for, and what is left is split equally among the rest. VM A has 8 vCPUs that are always busy, B has 8 always busy, C has 12 vCPUs each busy half the time, and D has 4 idle vCPUs. What steal time, in percent, does each of A's vCPUs see?",
+  "answer": 12.5,
+  "tolerance": 0.1,
+  "explain_correct": "Count demand, not vCPUs: 8 + 8 + 12 x 0.5 + 0 = 22 cores wanted on 20. C's vCPUs ask for 0.5 each, less than an equal share, so they get all of it, 6 cores. The other 14 cores go to the 16 busy vCPUs of A and B, 14/16 = 0.875 each, so steal is 1 - 0.875 = 12.5%. A job needing 42 s of CPU then takes 42 / 0.875 = 48 s. If a VM E arrives and steal rises to 30%, each busy vCPU gets 0.7, C still gets 6, and 14 / 0.7 = 20 busy vCPUs means E has 4.",
+  "explain_wrong": "Answering 37.5% spreads all 32 vCPUs over 20 cores, (32 - 20)/32, as if every vCPU were busy. Idle vCPUs ask for nothing and C's ask for half a core each, so count the demand first and then share out what is left."
+ },
+ {
+  "id": "q6",
+  "after_section": "memory-overcommit",
+  "type": "numeric",
+  "prompt": "A guest's 32 GB hold 5 GB free, 9 GB of clean page cache and 18 GB of anonymous memory, of which 4 GB is cold. Under pressure the guest gives up free pages first, then clean cache (dropped, since the disk has a copy), then cold anonymous pages (written to its swap). The host inflates the balloon to 18 GB. How many GB does the guest write to swap?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The first 5 + 9 = 14 GB cost no writes: free pages are simply handed over and clean cache is dropped. The remaining 4 GB come from the cold anonymous pages, which must be written to swap, so 4 GB of writes, all of them pages nobody is using. A 12 GB balloon would cost nothing. If the host instead swapped 12 GB itself without asking, it could not see inside the guest: all 12 GB would be written, about 12 x 14/32 = 5.25 GB of them hot pages that come straight back and 12 x 5/32 = 1.875 GB free pages written for nothing.",
+  "explain_wrong": "The guest chooses the order: free pages, then clean cache, then cold pages, and only anonymous pages need a write. Answering 18 treats the balloon like host swapping, which writes every page it takes; answering 0 forgets that 18 GB goes past the 14 GB of free and clean memory."
+ },
+ {
+  "id": "q7",
+  "after_section": "live-migration",
+  "type": "mcq",
+  "prompt": "A 16 GB guest migrates over a 10 Gbit/s link. It dirties 1500 MB/s, always within the same 3000 MB hot set, and the source stops and copies once 300 MB or less remain. What happens?",
+  "choices": [
+   "Pre-copy never gets below 3000 MB; capped after 5 rounds, the pause is 2.4 s",
+   "It converges quickly, since 1500/10000 = 0.15 makes every round much smaller",
+   "It converges after round 0, because the dirty set is capped at the hot set",
+   "Round 0 dirties 19,200 MB, so the next round is larger than the memory"
+  ],
+  "answer": "Pre-copy never gets below 3000 MB; capped after 5 rounds, the pause is 2.4 s",
+  "tolerance": null,
+  "explain_correct": "10 Gbit/s is 10,000/8 = 1250 MB/s, slower than the dirty rate. Round 0 sends 16,000 MB in 12.8 s, and the dirty set is the whole 3000 MB hot set. Each later round sends 3000 MB in 2.4 s while the guest rewrites all 3000 MB, so the remainder never reaches 300 MB. A tool that stops after rounds 0 to 4 sends the last 3000 MB with the guest paused: 2.4 s of downtime and 16,000 + 4 x 3000 + 3000 = 31,000 MB in total. On a 25 Gbit/s link (3125 MB/s, ratio 0.48) the rounds send 16,000, 3000, 1440, 691.2 and 331.8 MB, leaving 159.3 MB, a 51 ms pause.",
+  "explain_wrong": {
+   "It converges quickly, since 1500/10000 = 0.15 makes every round much smaller": "That reads 10 Gbit/s as 10 GB/s. Bits are not bytes: divide by 8 to get 1250 MB/s, and the ratio 1500/1250 = 1.2 is above 1.",
+   "It converges after round 0, because the dirty set is capped at the hot set": "The cap stops the dirty set from growing beyond 3000 MB, but 3000 MB is still ten times the 300 MB threshold, and every round redirties all of it.",
+   "Round 0 dirties 19,200 MB, so the next round is larger than the memory": "1500 MB/s x 12.8 s = 19,200 MB of writes, but they land in the same 3000 MB of pages, and a page written twice is sent once. Dirty data never exceeds the hot set."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "vm-protection",
+  "type": "mcq",
+  "prompt": "The host runs a recent Linux kernel. Which task needs a VM rather than a container?",
+  "choices": [
+   "Running an application built against another distribution's libraries",
+   "Running 300 copies of an autograder",
+   "Testing a kernel module you just wrote",
+   "Running apt install and serving port 80 as root inside"
+  ],
+  "answer": "Testing a kernel module you just wrote",
+  "tolerance": null,
+  "explain_correct": "A module runs inside the kernel. In a container it would be loaded into the one kernel every container shares, so its first bug crashes them all, and loading it needs CAP_SYS_MODULE in the initial user namespace, real root on the host. A VM gives it its own kernel to crash. The same reasoning sends running untrusted code with root inside, testing behaviour on an older kernel release, and Windows labs to VMs.",
+  "explain_wrong": {
+   "Running an application built against another distribution's libraries": "Libraries are user space. A container brings its own file-system image with the other distribution's libraries and runs on the host's kernel; only the kernel cannot change.",
+   "Running 300 copies of an autograder": "Containers fit best here: no guest OS boots, each starts in milliseconds and needs little memory.",
+   "Running apt install and serving port 80 as root inside": "A user namespace gives the container its own uid 0, which may install packages into its own files and bind port 80 in its own network namespace. It is root only over its own namespaces, which is all this task needs."
+  }
+ }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "rounded-encoding",
+    "type": "numeric",
+    "prompt": "A `float` has the bit pattern `41440000` in hexadecimal. What number does it hold?",
+    "answer": 12.25,
+    "tolerance": 0,
+    "explain_correct": "Correct. In binary the pattern is `0 10000010 10001000000000000000000`. The sign is 0, the exponent field is 130, so the true exponent is 130 - 127 = 3, and the significand is 1.10001 in binary, which is 1.53125. The value is 1.53125 × 8 = 12.25, or 1100.01 in binary.",
+    "explain_wrong": "Write the 32 bits out: 4 = 0100, 1 = 0001, 4 = 0100, 4 = 0100, then zeros. That gives sign 0, exponent field 10000010 = 130 (true exponent 3), and fraction bits 10001 followed by zeros. Put the hidden 1 in front: 1.10001 in binary is 1.53125, and 1.53125 × 2³ = 12.25."
+  },
+  {
+    "id": "q2",
+    "after_section": "subnormal",
+    "type": "mcq",
+    "prompt": "Which of these is the smallest positive value a `float` can hold?",
+    "choices": {
+      "A": "`FLT_MIN`, about 1.18 × 10⁻³⁸",
+      "B": "`FLT_TRUE_MIN`, about 1.40 × 10⁻⁴⁵",
+      "C": "`FLT_EPSILON`, about 1.19 × 10⁻⁷",
+      "D": "`-FLT_MAX`, about -3.40 × 10³⁸"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `FLT_TRUE_MIN` is the smallest subnormal float, 2⁻¹⁴⁹, with exponent field 0 and only the last fraction bit set. Below `FLT_MIN` the subnormals continue down to it in steps of 2⁻¹⁴⁹.",
+    "explain_wrong": {
+      "A": "`FLT_MIN` is the smallest positive normal float, 2⁻¹²⁶. The subnormals lie below it, down to `FLT_TRUE_MIN` = 2⁻¹⁴⁹.",
+      "C": "`FLT_EPSILON` is the gap between 1 and the next float, a measure of relative precision. Floats far smaller than it exist; even `FLT_MIN` is about 10³¹ times smaller.",
+      "D": "`-FLT_MAX` is the most negative float, so it is not positive at all. `FLT_MIN` is easy to confuse with it because `INT_MIN` is the most negative int, but the floating-point macro means something else."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "rounding",
+    "type": "numeric",
+    "prompt": "What is the smallest positive integer that a `float` cannot represent exactly?",
+    "answer": 16777217,
+    "tolerance": 0,
+    "explain_correct": "Correct. A float has 24 significant bits, so every integer up to 2²⁴ = 16777216 fits. From 2²⁴ up the gap between floats is 2, so 16777217 = 2²⁴ + 1 falls halfway between two floats and rounds to 16777216.",
+    "explain_wrong": "Count the significant bits: 23 stored plus the hidden bit gives 24. Integers up to 2²⁴ = 16777216 need at most 24 significant bits, so they are exact. The next integer, 2²⁴ + 1 = 16777217, needs 25 bits; between 2²⁴ and 2²⁵ the gap is 2, so it cannot be stored."
+  },
+  {
+    "id": "q4",
+    "after_section": "printing",
+    "type": "mcq",
+    "prompt": "On a machine with IEEE 754 `float` and `double` that evaluates each operation in its own type, what are `0.1 + 0.2 == 0.3` (all `double`) and `0.1f + 0.2f == 0.3f` (all `float`)?",
+    "choices": {
+      "A": "Both are true.",
+      "B": "The `double` comparison is false and the `float` comparison is true.",
+      "C": "The `double` comparison is true and the `float` comparison is false.",
+      "D": "Both are false."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. As doubles, 0.1 + 0.2 rounds to 0.30000000000000004 while the literal 0.3 is 0.29999999999999999, one gap apart. As floats, the rounding errors happen to land the sum exactly on the float nearest 0.3, the pattern `3E99999A`, so the comparison is true. Neither result is a rule: whether two rounded computations agree depends on the particular numbers.",
+    "explain_wrong": {
+      "A": "Printed with `%.17g`, the double sum is 0.30000000000000004 and the double literal 0.3 is 0.29999999999999999, so the double comparison is false.",
+      "C": "It is the other way round. The double sum misses 0.3 by one gap, while in float the sum rounds to the same value as `0.3f`, 0.300000012.",
+      "D": "The float comparison is true: `0.1f + 0.2f` rounds to the pattern `3E99999A`, which is exactly `0.3f`. More precision does not always mean more agreement with a decimal literal."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "special-values",
+    "type": "mcq",
+    "prompt": "A function `sign_class(double x)` returns -1 if `x < 0`, 1 if `x > 0`, and otherwise 0. What does `sign_class(NAN)` return?",
+    "choices": {
+      "A": "-1",
+      "B": "1",
+      "C": "0",
+      "D": "The behaviour is undefined, because NaN cannot be compared."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Both `NAN < 0` and `NAN > 0` are false, so the function falls through to `return 0` and reports NaN as zero. A robust version tests `isnan(x)` first.",
+    "explain_wrong": {
+      "A": "Every ordered comparison with NaN is false, so `x < 0` does not hold and the first branch is skipped.",
+      "B": "`x > 0` is false for NaN as well, so the second branch is skipped too.",
+      "D": "Comparing a NaN is well defined under IEEE 754: `<`, `>`, `<=`, `>=` and `==` give false, and `!=` gives true. The function returns 0."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "comparing",
+    "type": "mcq",
+    "prompt": "Two `double` values near 5 × 10⁷ come from different computations that should agree and differ only by rounding. When does `fabs(a - b) < 1e-9` report them equal?",
+    "choices": {
+      "A": "Always, because rounding errors are far smaller than 10⁻⁹.",
+      "B": "Only when they are bit-for-bit identical, because neighbouring doubles there are about 7.45 × 10⁻⁹ apart.",
+      "C": "Only when both are positive.",
+      "D": "Never, because `fabs` loses precision on large values."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. 5 × 10⁷ lies between 2²⁵ and 2²⁶, so the gap between doubles there is 2²⁵⁻⁵² = 2⁻²⁷ ≈ 7.45 × 10⁻⁹. Two different doubles differ by at least that, so the absolute test is the same as `==`. A relative tolerance scales with the values and avoids this.",
+    "explain_wrong": {
+      "A": "A single rounding near 5 × 10⁷ can be as large as half a gap, and the gap there is 2⁻²⁷ ≈ 7.45 × 10⁻⁹, larger than the tolerance. Any difference at all exceeds 10⁻⁹.",
+      "C": "The sign plays no part; `fabs(a - b)` is the distance between the values. The problem is that the gap between doubles near 5 × 10⁷ is about 7.45 × 10⁻⁹.",
+      "D": "`fabs` only clears the sign bit and is exact. Identical values still compare equal; different values never do, because they are at least 7.45 × 10⁻⁹ apart."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "choosing",
+    "type": "tf",
+    "prompt": "True or false: after `float f = 0.1f;`, the expression `f == 0.1` is true.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. `0.1` is a `double` literal, so `f` is converted to `double` and the comparison is between 0.10000000149011612 (the float value of one tenth) and 0.10000000000000001 (the double value). Write `f == 0.1f` if that is what you mean.",
+    "explain_wrong": "The two sides hold different approximations of one tenth. The usual arithmetic conversions turn `f` into a `double` with the value 0.10000000149011612, while the literal `0.1` is the double 0.10000000000000001, so the comparison is false. clang even warns that this comparison is always false."
+  }
+]

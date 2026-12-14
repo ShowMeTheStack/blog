@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q1",
+    "after_section": "clocking",
+    "type": "numeric",
+    "prompt": "A logic circuit with a delay of 9 ns is split into three stages of 2, 4 and 3 ns, with a register after each. Ignoring register delays, what is the shortest clock period, in ns?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Every stage shares one clock, so the period must cover the slowest stage, 4 ns. One operation then takes 3 × 4 = 12 ns, longer than the 9 ns of the unsplit circuit.",
+    "explain_wrong": "The clock must give the slowest stage time to settle, so the period is max(2, 4, 3) = 4 ns. Dividing 9 by 3 gives 3 ns, which is too short for the 4 ns stage."
+  },
+  {
+    "id": "q2",
+    "after_section": "other-classes",
+    "type": "mcq",
+    "prompt": "In which step does `lw x9, 24(x3)` use the ALU, and for what?",
+    "choices": [
+      "Step 3, to add the offset 24 to the contents of x3, forming the effective address",
+      "Step 2, to read x3 from the register file",
+      "Step 4, to read the memory word",
+      "Step 5, to write the loaded word into x9"
+    ],
+    "answer": "Step 3, to add the offset 24 to the contents of x3, forming the effective address",
+    "explain_correct": "The ALU computes X + [Ri] in step 3. For this load it produces 24 + 2000 = 2024 when x3 holds 2000.",
+    "explain_wrong": {
+      "Step 2, to read x3 from the register file": "Reading x3 is the register file's job in step 2. The ALU first works in step 3.",
+      "Step 4, to read the memory word": "Step 4 uses the memory interface with the address the ALU produced one step earlier.",
+      "Step 5, to write the loaded word into x9": "Step 5 writes the register file through port C; the ALU has finished by then."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "other-classes",
+    "type": "mcq",
+    "prompt": "x5 holds 40. Which registers does step 2 of `addi x5, x5, 8` read for the computation, and what does x5 hold after step 5?",
+    "choices": [
+      "Only x5; x5 holds 48",
+      "x5 and x8; x5 holds 48",
+      "Only x5; x5 holds 40, because the write happens in step 4",
+      "No register; the operand 8 comes from IR, so x5 holds 8"
+    ],
+    "answer": "Only x5; x5 holds 48",
+    "explain_correct": "The 8 is in the instruction and reaches the ALU from IR through MuxB, so only x5 is needed. Step 3 computes 40 + 8 = 48, step 4 is empty, and step 5 writes 48 into x5.",
+    "explain_wrong": {
+      "x5 and x8; x5 holds 48": "The 8 is an immediate value that comes from IR; register x8 plays no part.",
+      "Only x5; x5 holds 40, because the write happens in step 4": "Step 4 is the inserted empty step for an addi. The write happens in step 5, so x5 ends at 48.",
+      "No register; the operand 8 comes from IR, so x5 holds 8": "The immediate is only the second operand. The first is x5's 40, read in step 2."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "one-mode",
+    "type": "mcq",
+    "prompt": "x5 holds 1600. Which classical addressing mode does `lw x1, 0(x5)` express, and what is its effective address?",
+    "choices": [
+      "Indirect mode; 1600",
+      "Absolute mode; 0",
+      "Immediate mode; 1600",
+      "Indirect mode; the word stored at 1600"
+    ],
+    "answer": "Indirect mode; 1600",
+    "explain_correct": "Base-plus-offset with offset 0 gives EA = 0 + [x5] = 1600, which is what register indirect mode computes. The hardware still implements only X + [Ri].",
+    "explain_wrong": {
+      "Absolute mode; 0": "Absolute mode uses x0 as the base, as in lw x4, 1200(x0). Here the base is x5 and the offset is 0.",
+      "Immediate mode; 1600": "Immediate mode puts the operand itself in the instruction. This load reads memory at the address in x5.",
+      "Indirect mode; the word stored at 1600": "The effective address is the address 1600. The word stored there is the operand that x1 receives."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "immediate-block",
+    "type": "mcq",
+    "prompt": "A RISC-V `addi` and an `ori` both carry the 12-bit field 0x804, and a MIPS `addi` and an `ori` both carry the 16-bit field 0x8004. Which 32-bit values does the immediate block send to MuxB?",
+    "choices": [
+      "RISC-V: 0xFFFFF804 for both. MIPS: 0xFFFF8004 for addi and 0x00008004 for ori.",
+      "RISC-V: 0xFFFFF804 for addi and 0x00000804 for ori. MIPS: the same split.",
+      "All four are zero-extended: 0x00000804 and 0x00008004.",
+      "All four are sign-extended: 0xFFFFF804 and 0xFFFF8004."
+    ],
+    "answer": "RISC-V: 0xFFFFF804 for both. MIPS: 0xFFFF8004 for addi and 0x00008004 for ori.",
+    "explain_correct": "RISC-V sign-extends every immediate from bit 31, so both give 0xFFFFF804, which is −2044. MIPS sign-extends arithmetic immediates (0xFFFF8004 is −32764) but zero-extends logical ones (0x00008004 is 32772).",
+    "explain_wrong": {
+      "RISC-V: 0xFFFFF804 for addi and 0x00000804 for ori. MIPS: the same split.": "That split is the MIPS rule. RISC-V has no zero-extended immediates in its I format; ori sign-extends too.",
+      "All four are zero-extended: 0x00000804 and 0x00008004.": "Arithmetic immediates are sign-extended in both ISAs, so the top bit of the field is copied upward.",
+      "All four are sign-extended: 0xFFFFF804 and 0xFFFF8004.": "MIPS ori, andi and xori zero-extend their 16-bit field, so the MIPS ori value is 0x00008004."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "datapath",
+    "type": "mcq",
+    "prompt": "During a load, through which MuxY input does the word read from memory pass, and where does it go next?",
+    "choices": [
+      "Input 1, into RY, and in step 5 through port C into the destination register",
+      "Input 0, into RZ, and in step 5 into the destination register",
+      "Input 1, into IR, like a fetched instruction",
+      "Input 2, into RY, like a return address"
+    ],
+    "answer": "Input 1, into RY, and in step 5 through port C into the destination register",
+    "explain_correct": "MuxY's input 1 carries memory data. The word is loaded into RY at the end of step 4 and written into the register file in step 5.",
+    "explain_wrong": {
+      "Input 0, into RZ, and in step 5 into the destination register": "Input 0 carries RZ, the ALU result, which for a load is the address. The ALU loads RZ in step 3, and MuxY plays no part in that.",
+      "Input 1, into IR, like a fetched instruction": "Only instructions fetched in step 1 go to IR. An operand read in step 4 goes through MuxY to RY.",
+      "Input 2, into RY, like a return address": "Input 2 carries the return address from PC-Temp for calls."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "fetch-section",
+    "type": "mcq",
+    "prompt": "Which MuxMA input is selected in step 1 of every instruction, and which in step 4 of a store?",
+    "choices": [
+      "Step 1: input 1 (PC). Store step 4: input 0 (RZ).",
+      "Step 1: input 0 (RZ). Store step 4: input 1 (PC).",
+      "Input 1 (PC) in both steps",
+      "Step 1: input 1 (PC). Store step 4: RM, which holds the data."
+    ],
+    "answer": "Step 1: input 1 (PC). Store step 4: input 0 (RZ).",
+    "explain_correct": "A fetch uses the address in PC. In step 4 a load or store uses the effective address that the ALU put in RZ in step 3.",
+    "explain_wrong": {
+      "Step 1: input 0 (RZ). Store step 4: input 1 (PC).": "The two are swapped. PC addresses instructions, and RZ addresses operands.",
+      "Input 1 (PC) in both steps": "In step 4 PC already points at the next instruction, so it cannot address the store's operand.",
+      "Step 1: input 1 (PC). Store step 4: RM, which holds the data.": "RM supplies the data to be written. MuxMA chooses only the address, from PC or RZ."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "fetch-section",
+    "type": "mcq",
+    "prompt": "Why does a call through a register, such as `jalr x1, 0(x9)`, need PC-Temp?",
+    "choices": [
+      "The return address can reach the register file only in step 5, through RY, and by then PC already holds the subroutine's address.",
+      "PC cannot be read by the ALU, so the return address must be copied before step 3.",
+      "PC-Temp holds the subroutine's address while x9 is being read.",
+      "The register file has only one write port, so PC-Temp acts as a second one."
+    ],
+    "answer": "The return address can reach the register file only in step 5, through RY, and by then PC already holds the subroutine's address.",
+    "explain_correct": "PC is loaded with the target (0x5000 in the example) before step 5, so its old value (0x2028) would be lost. PC-Temp keeps it, and MuxY's input 2 carries it to RY and into x1.",
+    "explain_wrong": {
+      "PC cannot be read by the ALU, so the return address must be copied before step 3.": "The problem is timing: PC changes before the only write opportunity in step 5, so its old value must be saved.",
+      "PC-Temp holds the subroutine's address while x9 is being read.": "The subroutine's address goes from x9 through RA and MuxPC into PC. PC-Temp holds the return address.",
+      "The register file has only one write port, so PC-Temp acts as a second one.": "One write port is enough, since the call writes only x1. PC-Temp holds the value until that port is used in step 5."
+    }
+  }
+]

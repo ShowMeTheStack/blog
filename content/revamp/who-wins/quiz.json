@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "precedence",
+    "type": "numeric",
+    "prompt": "With `int a = 5, b = 3, c = 2;`, what is the value of `a - b * c + 10 / c`?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. `*` and `/` take their operands first, so the expression is `(a - (b * c)) + (10 / c)`, which is (5 - 6) + 5 = 4.",
+    "explain_wrong": "Group the multiplicative operators first: `b * c` is 6 and `10 / c` is 5. Then `-` and `+` group from the left: (5 - 6) + 5 = 4. Reading strictly from left to right would give ((5 - 3) * 2 + 10) / 2 = 7, which ignores precedence."
+  },
+  {
+    "id": "q2",
+    "after_section": "associativity",
+    "type": "numeric",
+    "prompt": "With `int x = 7, y = 2, z = 3;`, what is the value of `x / y * z`?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Correct. `/` and `*` share a level and group from left to right, so this is `(x / y) * z`. The integer division 7 / 2 gives 3, and 3 * 3 is 9.",
+    "explain_wrong": "`/` and `*` have equal precedence and group from left to right: `(7 / 2) * 3`. Integer division truncates, so 7 / 2 is 3, and the result is 9. Grouping as `7 / (2 * 3)` would give 1, and computing 7 * 3 / 2 would give 10; neither is what C does."
+  },
+  {
+    "id": "q3",
+    "after_section": "precedence-traps",
+    "type": "mcq",
+    "prompt": "With `int x = 4;`, what is the value of `x & 1 == 0`, and why?",
+    "choices": {
+      "A": "1, because 4 is even",
+      "B": "0, because it means `x & (1 == 0)`, which is `4 & 0`",
+      "C": "0, because it means `(x & 1) == 0`",
+      "D": "It does not compile, because `&` needs parentheses"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `==` (level 7) ranks above `&` (level 8), so `1 == 0` is computed first and gives 0, and `4 & 0` is 0. The result is 0 for every `x`. gcc's `-Wall` warns: suggest parentheses around comparison in operand of '&'.",
+    "explain_wrong": {
+      "A": "That is what the author meant, which requires `(x & 1) == 0`. As written, `==` binds first: `x & (1 == 0)` is `4 & 0`, which is 0.",
+      "C": "The value is 0, but for a different reason. With that grouping, `(4 & 1) == 0` would be `0 == 0`, which is 1. The actual grouping is `x & (1 == 0)`.",
+      "D": "It compiles. gcc only warns under `-Wall`, and the expression means `x & (1 == 0)`, which is 0."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "evaluation-order",
+    "type": "tf",
+    "prompt": "True or false: in `trace(1) + trace(2) * trace(3)`, C guarantees that `trace(2)` and `trace(3)` are called before `trace(1)`, because `*` has higher precedence than `+`.",
+    "answer": false,
+    "explain_correct": "Correct. Precedence only fixes the tree: the multiplication uses the results of `trace(2)` and `trace(3)`, and the addition uses `trace(1)` and the product. The order of the three calls is unspecified, and gcc and clang both happen to call `trace(1)` first.",
+    "explain_wrong": "Precedence decides grouping, and grouping only requires each operator to wait for its own operands. Nothing requires `trace(1)` to wait for the multiplication, so the compiler may call the three functions in any order. gcc and clang both call `trace(1)` first in this expression."
+  },
+  {
+    "id": "q5",
+    "after_section": "unsequenced-ub",
+    "type": "mcq",
+    "prompt": "`i` and `j` are distinct `int` variables and `a` is an `int` array. Which statement has defined behaviour?",
+    "choices": {
+      "A": "`i = i++ + 1;`",
+      "B": "`a[i] = i++;`",
+      "C": "`x = i++ + j++;`",
+      "D": "`printf(\"%d %d\\n\", i, i++);`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `i++` and `j++` modify two different objects, and `x` is a third, so no object has two unsequenced accesses of which one is a store.",
+    "explain_wrong": {
+      "A": "The store made by `++` and the store made by `=` both target `i`, and nothing orders them. That is undefined behaviour.",
+      "B": "The left side reads `i` to choose the element, and the right side stores into `i`. Assignment does not order the operands' side effects, so this is undefined in C (C++17 defines it, C does not).",
+      "D": "Function arguments are unsequenced with each other. The second argument stores into `i` while the first reads it, which is undefined. gcc and clang print different results for it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "comma-separator",
+    "type": "numeric",
+    "prompt": "After `int a = 1, b; b = (a++, a++, a * 10);`, what is the value of `b`?",
+    "answer": 30,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each comma operator completes its left operand before the right one starts. The two increments take `a` from 1 to 3, and then `a * 10` is 30.",
+    "explain_wrong": "The comma operator evaluates from left to right with a sequence point after each left operand, so both `a++` are finished before `a * 10` is computed. `a` is 3 by then, so `b` is 30. The commas in `int a = 1, b;` are separators and play no part."
+  },
+  {
+    "id": "q7",
+    "after_section": "conditional-operator",
+    "type": "mcq",
+    "prompt": "With `int a = 1, b = 2;`, what happens to the C statement `a > b ? a : b = 5;`?",
+    "choices": {
+      "A": "It sets `b` to 5",
+      "B": "It sets `a` to 5",
+      "C": "It does not compile",
+      "D": "It compiles, but its behaviour is undefined"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. In C the left operand of `=` must be a unary expression, so the line can only be read as `(a > b ? a : b) = 5`, and the result of `?:` is not an lvalue. gcc reports: lvalue required as left operand of assignment.",
+    "explain_wrong": {
+      "A": "That is how C++ reads the line, as `a > b ? a : (b = 5)`. C's grammar has no such reading; it sees `(a > b ? a : b) = 5`, which assigns to a value and does not compile.",
+      "B": "`a > b` is false, so even if the line compiled it would not pick `a`. In C it does not compile, because the conditional's result is not an lvalue.",
+      "D": "The compiler rejects the line before it runs: in C the result of `?:` is a value, and a value cannot be assigned to."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "assignment-associativity",
+    "type": "numeric",
+    "prompt": "After `int i; double d; d = i = 7.9;`, what is the value of `d`?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Correct. Assignment groups from the right, so `i = 7.9` runs first and stores the `int` 7. The value of that assignment is the stored 7, and that is what `d` receives.",
+    "explain_wrong": "The chain means `d = (i = 7.9)`. Storing 7.9 into the `int` truncates it to 7, and the value of an assignment expression is the value stored, after conversion. So `d` becomes 7.0, and the fraction is gone."
+  }
+]

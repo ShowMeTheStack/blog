@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "chains",
+    "type": "mcq",
+    "prompt": "With 8 independent pointer chases through a 256 MiB array, the time per load is about 8 times smaller than with one chase. What makes this possible?",
+    "choices": [
+      "The cache is lockup-free, so the misses of the 8 chases are outstanding at the same time",
+      "The hardware prefetcher predicts the next address of each chase",
+      "8 chases fit in the cache, so most of their loads hit",
+      "The processor's clock runs 8 times faster when more work is available"
+    ],
+    "answer": "The cache is lockup-free, so the misses of the 8 chases are outstanding at the same time",
+    "explain_correct": "Every load still misses to DRAM. The loads of one chase depend on each other, but loads of different chases do not, so a lockup-free cache records several misses in its miss registers and lets them travel to memory together. Eight misses in flight divide the time per load by about 8.",
+    "explain_wrong": {
+      "The hardware prefetcher predicts the next address of each chase": "Each chase is a random cycle, and every next address comes out of the previous load, so a prefetcher finds no pattern. The speedup comes from overlapping misses that have already been issued.",
+      "8 chases fit in the cache, so most of their loads hit": "All chases run through the same 256 MiB array, far larger than every cache, and every load still misses to DRAM. What changes is how many of those misses proceed at once.",
+      "The processor's clock runs 8 times faster when more work is available": "The clock does not change with k. The time per load falls because the cache keeps several DRAM misses in flight at once."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "field-widths",
+    "type": "numeric",
+    "prompt": "A machine has 32-bit virtual addresses, 16 KB pages and 4-byte page-table entries. How large is one program's page table, in KB?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "16 KB is 2^14 bytes, so the offset has 14 bits and the VPN 32 - 14 = 18 bits. The table has 2^18 = 262144 entries of 4 bytes, which is 1048576 bytes = 1024 KB, or 1 MB.",
+    "explain_wrong": "The table has one entry per virtual page. With 14 offset bits there are 2^18 virtual pages, and 2^18 × 4 bytes = 1024 KB. A common slip is to use 12 offset bits as for 4 KB pages, which gives 4096 KB, or to count entries from the size of physical memory, which only sets the width of the frame number."
+  },
+  {
+    "id": "q3",
+    "after_section": "split-by-hand",
+    "type": "numeric",
+    "prompt": "With 16 KB pages, what is the virtual page number (in decimal) of the address 0x0000_C123?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The offset is the low 14 bits. 0xC123 is 1100 0001 0010 0011 in binary, and removing the low 14 bits leaves 11, which is 3. Equivalently, 0xC123 divided by 0x4000 is 3 with remainder 0x0123.",
+    "explain_wrong": "With 16 KB pages the offset is 14 bits, which does not end on a hex digit. Taking the last three hex digits as the offset gives page 0xC = 12, which is right only for 4 KB pages; taking the last four gives page 0. Divide by 0x4000, or remove the low 14 bits in binary: the page number is 3."
+  },
+  {
+    "id": "q4",
+    "after_section": "tlb-trace",
+    "type": "mcq",
+    "prompt": "Which field does a TLB entry have to store that a page-table entry does not need?",
+    "choices": [
+      "The virtual page number",
+      "The frame number",
+      "The valid bit",
+      "The permission bits"
+    ],
+    "answer": "The virtual page number",
+    "explain_correct": "The TLB is searched by comparing the VPN from the processor with every entry, so each entry stores its VPN as a tag. A page-table entry is found by indexing the table with the VPN, so its position already is the VPN.",
+    "explain_wrong": {
+      "The frame number": "Both need the frame number: it is the result of the translation, copied from the page-table entry into the TLB.",
+      "The valid bit": "Both have a valid bit. In the page table it says whether the page is in memory; in the TLB a control bit also lets the operating system invalidate a stale entry.",
+      "The permission bits": "Both carry the permission bits, because the hardware checks them on every access, whether the translation came from the TLB or from the table."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "pipeline",
+    "type": "tf",
+    "prompt": "With a cache that receives physical addresses, a TLB hit adds no time to the hit time of a load.",
+    "answer": false,
+    "explain_correct": "The cache lookup needs the physical address, so it can start only after the TLB lookup has produced the frame number. Translation sits on the path of every access, which is why first-level TLBs are small and fast and why virtually indexed, physically tagged caches overlap the two lookups.",
+    "explain_wrong": "Even a TLB hit takes time, and with a physically addressed cache that time comes before the cache lookup. The worked examples in this chapter charge it explicitly, for example 0.5 ns or 1 ns on every access, hit or miss."
+  },
+  {
+    "id": "q6",
+    "after_section": "restart",
+    "type": "mcq",
+    "prompt": "Load R2, -(R5) with R5 = 0xC000 faults because page 5 (8 KB pages) is on disk. If the processor neither restores R5 nor saves its internal state, and simply executes the instruction again after the page arrives, which address does the load read?",
+    "choices": [
+      "0xBFF8",
+      "0xBFFC",
+      "0xC000",
+      "0xBFF4"
+    ],
+    "answer": "0xBFF8",
+    "explain_correct": "The first attempt already decremented R5 to 0xBFFC before the fault. Executing the instruction again decrements it once more, to 0xBFF8, so the wrong word is loaded and the word at 0xBFFC is skipped. Restart must first set R5 back to 0xC000, or the processor must resume from saved state.",
+    "explain_wrong": {
+      "0xBFFC": "0xBFFC is the correct address, which a proper restart or resume would read. Without undoing the first decrement, the second execution decrements R5 again.",
+      "0xC000": "No execution of the instruction reads 0xC000: autodecrement subtracts 4 before the access.",
+      "0xBFF4": "That would need three decrements. The instruction ran once (decrementing to 0xBFFC and faulting) and runs once more, which gives 0xBFF8."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "replacement",
+    "type": "numeric",
+    "prompt": "A virtual-memory system used write-through to a disk that needs 6 ms per write. How many cycles would a 2 GHz processor wait for each store?",
+    "answer": 12000000,
+    "tolerance": 0,
+    "explain_correct": "6 ms × 2 × 10^9 cycles per second = 1.2 × 10^7 = 12 million cycles per store. This is why virtual memory is always write-back: a modified page is written once, when it leaves memory.",
+    "explain_wrong": "Multiply the time by the clock rate: 6 × 10^-3 s × 2 × 10^9 per second = 12000000 cycles. At 3 GHz the same store would cost 18 million cycles. Check the units: milliseconds times gigahertz gives millions of cycles."
+  },
+  {
+    "id": "q8",
+    "after_section": "fault-cost",
+    "type": "numeric",
+    "prompt": "A memory access takes 100 ns, a page fault takes 10 ms to service, and one access in a million causes a fault. What is the average access time, in ns?",
+    "answer": 110,
+    "tolerance": 0,
+    "explain_correct": "10 ms is 10^7 ns. The average is 100 + 10^-6 × 10^7 = 100 + 10 = 110 ns, a 10% slowdown from a fault rate of one in a million.",
+    "explain_wrong": "Convert the fault time to nanoseconds before adding: 10 ms = 10^7 ns, and 10^-6 × 10^7 = 10 ns, so the average is 110 ns. Adding 10^-6 × 10 (the fault time left in milliseconds) gives 100.00001 ns, which mixes units."
+  }
+]

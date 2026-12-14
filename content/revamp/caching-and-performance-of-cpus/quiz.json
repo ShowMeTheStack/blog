@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hit-rate-and-penalty",
+  "type": "numeric",
+  "prompt": "A cache has hit rate 0.9 and hit time 1 ns. A miss takes 31 ns in total, the tag check included. What is the average access time in ns?",
+  "answer": 4,
+  "tolerance": 0.01,
+  "explain_correct": "Since 31 ns is the total time of a miss, use the total-time form: 0.9 × 1 + 0.1 × 31 = 0.9 + 3.1 = 4 ns. The extra-time form agrees: the penalty is 31 − 1 = 30 ns, and 1 + 0.1 × 30 = 4 ns.",
+  "explain_wrong": "If you got 4.1 ns, you added the hit time to 0.1 × 31, which counts the tag check twice for every miss. If you got 3.1 ns, you left out the hits. Check whether a stated miss time already includes the check before choosing a form."
+ },
+ {
+  "id": "q2",
+  "after_section": "stall-cycles",
+  "type": "numeric",
+  "prompt": "A RISC-V pipeline has CPI 1.0 when every access hits. The instruction-fetch miss rate is 1%, 40% of instructions are loads or stores, the data miss rate is 5%, and every miss stalls the pipeline 100 cycles. What is the CPI?",
+  "answer": 4,
+  "tolerance": 0.01,
+  "explain_correct": "Misses per instruction are 0.01 for fetches plus 0.40 × 0.05 = 0.02 for data, 0.03 in all. The stalls are 0.03 × 100 = 3 cycles per instruction, so CPI = 1 + 3 = 4.",
+  "explain_wrong": "If you got 7, you added the data miss rate 0.05 without multiplying it by 0.40: only 40% of instructions access data. If you got 2, you left out the data misses; if 3, you left out the base CPI of 1."
+ },
+ {
+  "id": "q3",
+  "after_section": "two-levels",
+  "type": "numeric",
+  "prompt": "L1 has hit rate 0.9 and L2 has a local hit rate of 0.8. What fraction of all processor accesses reach main memory? Answer as a decimal.",
+  "answer": 0.02,
+  "tolerance": 0.0001,
+  "explain_correct": "An access reaches memory only if it misses in L1 (probability 0.1) and then misses in L2 (local probability 0.2): 0.1 × 0.2 = 0.02, or 2%. This is L2's global miss rate.",
+  "explain_wrong": "The local L2 miss rate 0.2 applies only to the accesses that reach L2, which are the L1 misses. Answering 0.2 treats it as a fraction of all accesses; answering 0.1 ignores L2; answering 0.3 adds the two miss rates instead of multiplying them."
+ },
+ {
+  "id": "q4",
+  "after_section": "measured-hierarchy",
+  "type": "mcq",
+  "prompt": "The pointer-chase program links its 64-byte blocks in one random cycle and follows the links one load at a time. Why does it use dependent loads in a random order?",
+  "choices": [
+   "So that loads cannot overlap and the prefetcher cannot guess the next block, which makes the time per load equal to one full access",
+   "So that every access is a compulsory miss, whatever the array size",
+   "So that the loads map to the same cache set and cause conflict misses",
+   "Because sequential loads would be too fast to time with the clock"
+  ],
+  "answer": "So that loads cannot overlap and the prefetcher cannot guess the next block, which makes the time per load equal to one full access",
+  "explain_correct": "Each address comes from the previous load, so a core cannot start the next load early, and a random order gives the hardware prefetcher no pattern to follow. The time divided by the number of loads is then the latency of one access at the level where the array fits.",
+  "explain_wrong": {
+   "So that every access is a compulsory miss, whatever the array size": "Only the first touch of a block is compulsory. A 16 KiB array stays in L1 and its loads hit; that is how the program measures the L1 time.",
+   "So that the loads map to the same cache set and cause conflict misses": "Random addresses spread over all sets. The program measures the latency of the level the array fits in, and a conflict pattern would distort that.",
+   "Because sequential loads would be too fast to time with the clock": "Timing is done over millions of loads, so speed is not the issue. Sequential independent loads would overlap and be prefetched, which would hide the latency the program wants to measure."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "three-cs",
+  "type": "mcq",
+  "prompt": "A program's direct-mapped L1 is replaced by a fully associative cache of the same size and block size, with LRU replacement. Which class of misses does this change remove?",
+  "choices": [
+   "Conflict misses",
+   "Capacity misses",
+   "Compulsory misses",
+   "All three classes equally"
+  ],
+  "answer": "Conflict misses",
+  "explain_correct": "Conflict misses are defined as the misses that a fully associative cache of the same size would not take. The trace in this section drops from 3 conflict misses to 0, while its 6 compulsory misses and 1 capacity miss remain.",
+  "explain_wrong": {
+   "Capacity misses": "Capacity misses are the ones a fully associative cache of the same size still takes, because the program uses more blocks than fit. Only a larger cache reduces them.",
+   "Compulsory misses": "The first access to a block misses in any cache. Larger blocks or prefetching reduce compulsory misses; associativity does not.",
+   "All three classes equally": "Associativity only changes where a block may go. It cannot add capacity or avoid first touches, so it affects one class."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "size-and-associativity",
+  "type": "tf",
+  "prompt": "Making an L1 cache more associative, with its size and block size unchanged, raises its miss penalty.",
+  "answer": false,
+  "explain_correct": "The miss penalty is the time to get the block from the next level, which associativity does not change. More ways lower the conflict misses and lengthen the hit time (more tags to compare, a wider multiplexer), and they cost power.",
+  "explain_wrong": "Associativity changes the miss rate and the hit time. The penalty depends on the level below: L2's access time, the bus, the block size. Confusing hit time with miss penalty is a common slip."
+ },
+ {
+  "id": "q7",
+  "after_section": "read-priority",
+  "type": "mcq",
+  "prompt": "A write-through cache has a write buffer, and reads go ahead of buffered writes. A read miss finds its address in a waiting buffer entry. What should happen?",
+  "choices": [
+   "The read takes its data from the buffer entry",
+   "The read goes to memory, which already holds the new value",
+   "The read stalls until the whole buffer has drained, every time",
+   "The buffer entry is discarded and the read goes to memory"
+  ],
+  "answer": "The read takes its data from the buffer entry",
+  "explain_correct": "The buffered write holds the newest value and memory still has the old one, as with address 2040h in the example (7 in the buffer, 3 in memory). Forwarding from the buffer is correct and fast.",
+  "explain_wrong": {
+   "The read goes to memory, which already holds the new value": "The write has not reached memory yet; that is why it is in the buffer. Memory would return the stale value.",
+   "The read stalls until the whole buffer has drained, every time": "Draining first is correct but slow, and it gives up the benefit of letting reads go first. Taking the value from the matching entry is just as correct.",
+   "The buffer entry is discarded and the read goes to memory": "Discarding the entry would lose the write, and the read would get the old value."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "practice",
+  "type": "numeric",
+  "prompt": "A cache hit takes 2 cycles, a miss takes 50 cycles in total, and with the cache turned off every access takes 40 cycles. Above what miss rate does the cache make the average access slower than no cache? Answer as a decimal.",
+  "answer": 0.7917,
+  "tolerance": 0.001,
+  "explain_correct": "A hit saves 40 − 2 = 38 cycles and a miss loses 50 − 40 = 10 cycles. The cache helps while 38(1 − m) > 10m, that is m < 38/48 = 0.7917. Check: 2 + 48m = 40 at m = 0.7917.",
+  "explain_wrong": "The gain of a hit is measured against the uncached access (40 − 2 = 38), not against a miss (50 − 2 = 48). Using 48 gives 48/58 = 0.828, which is too high. If you got 0.2083, you found the hit rate at break-even instead of the miss rate."
+ }
+]

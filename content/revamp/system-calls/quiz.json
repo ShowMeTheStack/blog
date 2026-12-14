@@ -1,0 +1,94 @@
+[
+ {
+  "id": "q1",
+  "after_section": "counting-calls",
+  "type": "numeric",
+  "prompt": "mycp copies a 6000-byte file with a 2048-byte buffer. How many read system calls does it make?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The reads deliver 2048, 2048 and the remaining 6000 - 4096 = 1904 bytes, and a fourth read returns 0, which is how the program learns that the file has ended. There are 3 writes, one after each read that returned data.",
+  "explain_wrong": "Count the read that returns 0. The loop cannot know that the third read reached the end of the file, so it calls read once more; that call returns 0 and is a system call too. If you answered 3, you counted only the reads that delivered data."
+ },
+ {
+  "id": "q2",
+  "after_section": "stdio-buffer",
+  "type": "numeric",
+  "prompt": "The program lines prints 'line 1' to 'line 50' with printf. Its stdout is redirected to a file, and stdio uses a 4096-byte buffer. How many write system calls does it make?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "Lines 1 to 9 take 7 bytes each and lines 10 to 50 take 8 bytes each: 9 x 7 + 41 x 8 = 63 + 328 = 391 bytes. That fits in one buffer, which is flushed once at exit, so there is 1 write. On a terminal the same program makes 50 writes, one per newline.",
+  "explain_wrong": "With stdout going to a file the library uses full buffering: it flushes only when the 4096-byte buffer is full or when the program exits. The 50 lines are 391 bytes, far less than a buffer. If you answered 50, you applied the terminal's line buffering, which flushes at every newline."
+ },
+ {
+  "id": "q3",
+  "after_section": "errno",
+  "type": "mcq",
+  "prompt": "A program calls open on a file that does not exist, and the kernel returns -2 in rax. What does the C program see?",
+  "choices": ["open returns -1 and errno is 2", "open returns -2 and errno is unchanged", "open returns -1 and errno is -2", "open returns 0 and errno is 2"],
+  "answer": "open returns -1 and errno is 2",
+  "explain_correct": "A raw result between -4095 and -1 means minus an error number. The wrapper stores the positive number, 2 (ENOENT), in errno and returns -1, so the program never sees -2.",
+  "explain_wrong": {
+   "open returns -2 and errno is unchanged": "That is what a raw syscall instruction gives, as raw3 showed with -9 and -38. The C library wrapper converts the negative result into the C convention of -1 plus errno.",
+   "open returns -1 and errno is -2": "errno holds a positive error code; ENOENT is 2. The wrapper negates the kernel's result before storing it.",
+   "open returns 0 and errno is 2": "0 would be a valid file descriptor (stdin's), so it cannot signal failure. A failed open returns -1."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "registers-example",
+  "type": "mcq",
+  "prompt": "On x86-64 Linux, in which register does the fourth argument of a system call travel?",
+  "choices": ["r10, because the syscall instruction overwrites rcx with the return address", "rcx, as in an ordinary C function call", "r8, because rdx holds the call's number", "on the user stack, because only three arguments fit in registers"],
+  "answer": "r10, because the syscall instruction overwrites rcx with the return address",
+  "explain_correct": "The number goes in rax and the arguments in rdi, rsi, rdx, r10, r8 and r9. The System V function-call ABI uses rcx for the fourth argument, but syscall stores the return address in rcx (and the flags in r11), so the kernel's convention moves the fourth argument to r10.",
+  "explain_wrong": {
+   "rcx, as in an ordinary C function call": "That is the function-call ABI. The syscall instruction writes the address of the next instruction into rcx, so a value placed there would be lost; reading the fourth argument from rcx is the classic mistake in the registers example.",
+   "r8, because rdx holds the call's number": "The number goes in rax. rdx carries the third argument, r8 the fifth.",
+   "on the user stack, because only three arguments fit in registers": "Linux passes up to six arguments in registers on x86-64. Larger data travels in a block whose address is in a register, but the fourth argument itself is in r10."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "cost",
+  "type": "numeric",
+  "prompt": "A server core handles 80000 requests per second. Each request makes 4 system calls at 55 ns each and 2 clock_gettime calls through the vDSO at 9.6 ns each. What percentage of the core do these calls use? (Give the percentage, for example 2.5.)",
+  "answer": 1.91,
+  "tolerance": 0.02,
+  "explain_correct": "One request costs 4 x 55 + 2 x 9.6 = 220 + 19.2 = 239.2 ns. Per second that is 80000 x 239.2 ns = 19.14 ms, which is 1.91 % of 1000 ms.",
+  "explain_wrong": "Charge 55 ns only to the real system calls. The vDSO clock reads do not trap and cost 9.6 ns each. If you got 2.64, you charged all 6 calls 55 ns (80000 x 330 ns = 26.4 ms). Then divide the milliseconds per second by 1000 and multiply by 100."
+ },
+ {
+  "id": "q6",
+  "after_section": "vdso",
+  "type": "numeric",
+  "prompt": "A loop runs 5 times. Each pass calls clock_gettime(CLOCK_MONOTONIC, &ts), time(NULL) and getppid(). How many times does the loop enter the kernel?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "clock_gettime with CLOCK_MONOTONIC and time are answered by the vDSO in user mode from the kernel's published clock data, so they do not trap. getppid needs the kernel, which alone knows the parent: one trap per pass, 5 in all.",
+  "explain_wrong": "Count the traps; the number of library calls does not matter. The loop makes 15 library calls, but only getppid enters the kernel. If you answered 15, you counted every call as a system call; if you answered 0, remember that the vDSO has no getppid or getpid."
+ },
+ {
+  "id": "q7",
+  "after_section": "elf",
+  "type": "numeric",
+  "prompt": "A LOAD segment in a program header has FileSiz 0x100 and MemSiz 0x1100. How many bytes of the segment does the loader fill with zeros?",
+  "answer": 4096,
+  "tolerance": 0,
+  "explain_correct": "The loader maps FileSiz bytes from the file and fills the rest of MemSiz with zeros: 0x1100 - 0x100 = 0x1000 = 4096 bytes. Only 0x100 = 256 bytes come from the file. This is how .bss gets memory without taking space in the file.",
+  "explain_wrong": "Subtract FileSiz from MemSiz, then convert from hexadecimal: 0x1100 - 0x100 = 0x1000, and 0x1000 = 16^3 = 4096. If you answered 1000, you left the result in hexadecimal; if you answered 4352, you converted MemSiz (0x1100 = 4352) without subtracting."
+ },
+ {
+  "id": "q8",
+  "after_section": "design",
+  "type": "mcq",
+  "prompt": "Which of these is a policy rather than a mechanism?",
+  "choices": ["The out-of-memory killer's choice of which process to kill", "The page-fault trap", "The context-switch code", "The permission check in open"],
+  "answer": "The out-of-memory killer's choice of which process to kill",
+  "explain_correct": "A policy decides what happens; a mechanism carries out a decision. Choosing a victim is a decision, even though the code that makes it lives inside the kernel.",
+  "explain_wrong": {
+   "The page-fault trap": "The trap says how a missing page is caught. Which page to bring in, or which to evict, is decided elsewhere, so the trap is a mechanism.",
+   "The context-switch code": "It switches to whichever thread the scheduler chose; the choosing is the policy, the switching is the mechanism.",
+   "The permission check in open": "It applies whatever mode the owner set. The mode, for example 640, is the policy; the check is the mechanism."
+  }
+ }
+]

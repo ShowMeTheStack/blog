@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "busy-semaphore",
+  "type": "mcq",
+  "prompt": "In the busy-waiting semaphore, threads A and B have both loaded v = 1 from S. A's compare-and-swap succeeds first. What does B's compare-and-swap do?",
+  "choices": [
+   "It fails and copies the current value of S, 0, into B's v",
+   "It succeeds, because B's v still equals 1",
+   "It stores v - 1 = 0 into S again and returns true",
+   "It blocks B until A signals"
+  ],
+  "answer": "It fails and copies the current value of S, 0, into B's v",
+  "explain_correct": "Compare-and-swap writes only if S still holds the expected value. S is now 0, not B's 1, so it fails and overwrites B's v with 0. On the next pass v > 0 is false, so B keeps loading until A's signal makes S equal 1 again.",
+  "explain_wrong": {
+   "It succeeds, because B's v still equals 1": "The comparison is against the current contents of S, which A has already changed to 0. Two threads holding the same stale v cannot both succeed; that is the point of compare-and-swap.",
+   "It stores v - 1 = 0 into S again and returns true": "That would let both threads take the last permit. The store happens only when S equals v, and S is 0 while v is 1.",
+   "It blocks B until A signals": "Compare-and-swap never blocks. It returns false at once, and the busy semaphore's loop then spins; sleeping requires the waiting-queue version."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "spinning-cost",
+  "type": "numeric",
+  "prompt": "A busy-waiting semaphore starts at S = 2. Six threads each wait, work for 2 seconds without using the CPU, and signal. Every thread has a CPU of its own, and the threads get the permits in rounds of two. How many CPU-seconds in total are spent spinning?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Round 1 (0 to 2 s): two threads work and four spin, 4 x 2 = 8 CPU-seconds. Round 2 (2 to 4 s): two work and two spin, 2 x 2 = 4. Round 3: nobody spins. The total is 8 + 4 = 12 CPU-seconds, for a job that takes 6 seconds of elapsed time. A sleeping semaphore would spend almost none.",
+  "explain_wrong": "Count the spinners in each round: everyone who has not yet received a permit spins for the whole round. That is 4 threads in the first round and 2 in the second, each for 2 seconds. An answer of 8 forgets the second round; an answer of 4 is the four-thread case from the chapter."
+ },
+ {
+  "id": "q3",
+  "after_section": "wait-queue",
+  "type": "numeric",
+  "prompt": "A semaphore with a waiting queue starts at 3. Eight different threads call wait, and after that two other threads call signal; there were no earlier operations. How many threads are asleep on the semaphore at the end?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The value is 3 - 8 + 2 = -3. A negative value counts the sleepers, so 3 threads are on the list. In detail: three waits pass, five threads sleep (value -5), and each signal wakes one of them (value -4, then -3).",
+  "explain_wrong": "Use the invariant value = initial - waits + signals = 3 - 8 + 2 = -3, and read a negative value as the number of sleepers. An answer of 5 forgets that each signal wakes a sleeper; an answer of 0 applies the busy-waiting definition, in which the value stops at 0."
+ },
+ {
+  "id": "q4",
+  "after_section": "atomicity",
+  "type": "mcq",
+  "prompt": "On a machine with several CPUs, how does a kernel make the body of wait and signal atomic?",
+  "choices": [
+   "It holds a spinlock on the semaphore for the few instructions of wait or signal",
+   "It disables interrupts on the CPU that runs wait or signal",
+   "It declares the semaphore's value volatile",
+   "It protects each semaphore with a second semaphore"
+  ],
+  "answer": "It holds a spinlock on the semaphore for the few instructions of wait or signal",
+  "explain_correct": "A spinlock built on test-and-set or compare-and-swap excludes the other CPUs. The spinning is short because wait and signal are only a few instructions long, so busy waiting has moved from the application's critical section to the semaphore's own code.",
+  "explain_wrong": {
+   "It disables interrupts on the CPU that runs wait or signal": "Disabling interrupts alone is enough with a single CPU, but on a multiprocessor it stops only the local CPU, and a thread on another CPU can still run wait on the same semaphore at the same moment. A kernel may also disable local interrupts while it holds the spinlock, but the spinlock is what keeps the other CPUs out.",
+   "It declares the semaphore's value volatile": "volatile makes no operation atomic: value++ is still a separate load and store, and two signals can lose an update.",
+   "It protects each semaphore with a second semaphore": "The second semaphore would need its own atomic wait and signal, and so on forever. The recursion has to end in a hardware atomic instruction, which is what the spinlock uses."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "posix",
+  "type": "tf",
+  "prompt": "POSIX guarantees that a semaphore initialised to 1 never rises above 1, so even an extra sem_post somewhere in the program cannot let two threads into the critical section.",
+  "answer": false,
+  "explain_correct": "POSIX semaphores are counting semaphores, and nothing caps the value at 1. If some path calls sem_post once too often, the value becomes 2 and two waits pass together. A mutex cannot be over-released this way, because only its owner may release it, and only once per lock.",
+  "explain_wrong": "The value 1 is only a starting point. Every sem_post adds 1, so an extra post, for example on an error path, leaves the value at 2 and admits two threads."
+ },
+ {
+  "id": "q6",
+  "after_section": "semaphore-vs-mutex",
+  "type": "mcq",
+  "prompt": "Which of these does a pthread mutex have that a semaphore lacks?",
+  "choices": [
+   "An owner: only the thread that locked it may release it",
+   "The ability to wake a sleeping thread",
+   "Atomic operations",
+   "A value that counts more than one free unit"
+  ],
+  "answer": "An owner: only the thread that locked it may release it",
+  "explain_correct": "Ownership is the difference, and it is what makes priority inheritance, error checking, recursive locking and robust recovery possible. Its absence is also why any thread may post a semaphore, which is what signalling between threads needs.",
+  "explain_wrong": {
+   "The ability to wake a sleeping thread": "Both wake sleepers: sem_post wakes a thread blocked in sem_wait, just as releasing a mutex wakes a thread blocked on it.",
+   "Atomic operations": "Both have them; a semaphore whose wait and signal were not atomic would be useless.",
+   "A value that counts more than one free unit": "That is what a counting semaphore has and a mutex lacks, the reverse of what the question asks."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "ordering",
+  "type": "mcq",
+  "prompt": "In the precedence program, suppose P4 called sem_wait(&p23_done) only once instead of twice. What can happen?",
+  "choices": [
+   "P4 can run after P2 but before P3 has finished",
+   "Nothing changes, because P2 and P3 both post p23_done",
+   "P4 waits forever",
+   "P2 and P3 can run before P1"
+  ],
+  "answer": "P4 can run after P2 but before P3 has finished",
+  "explain_correct": "One wait completes after the first post, from whichever of P2 and P3 finishes first. If P2 finishes first, P4 runs while P3 may still be working, which breaks the arrow from P3 to P4. Waiting once per predecessor is the rule; exploring every interleaving finds such orders, for example P1, P2, P4, P3.",
+  "explain_wrong": {
+   "Nothing changes, because P2 and P3 both post p23_done": "The second post arrives too late to matter: P4's single wait is satisfied by the first one. The extra post only leaves the value at 1 afterwards.",
+   "P4 waits forever": "Two posts arrive and only one wait consumes one of them, so P4 is released earlier than before.",
+   "P2 and P3 can run before P1": "Their waits on p1_done are unchanged, and P1 posts only after its work, so P1 still comes first."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "ordering",
+  "type": "mcq",
+  "prompt": "For a rendezvous, a student writes A as a1, wait(b_arrived), signal(a_arrived), a2 and B as b1, wait(a_arrived), signal(b_arrived), b2, with both semaphores starting at 0. What happens?",
+  "choices": [
+   "Both threads block forever on every run",
+   "It works on every run",
+   "It works only if A happens to run first",
+   "It sometimes lets a2 run before b1"
+  ],
+  "answer": "Both threads block forever on every run",
+  "explain_correct": "Each thread waits for a signal that the other sends only after its own wait. Both semaphores are 0, so both waits block, and neither signal is ever sent. No interleaving finishes, so this is a deadlock on every run. Signalling before waiting in at least one thread fixes it.",
+  "explain_wrong": {
+   "It works on every run": "Neither thread can get past its wait, because the matching signal comes after the other thread's wait. Trying every interleaving finds none that finishes.",
+   "It works only if A happens to run first": "If A runs first, it blocks on b_arrived before sending its signal, and then B blocks on a_arrived. The order of arrival does not help.",
+   "It sometimes lets a2 run before b1": "a2 never runs at all, because A never gets past wait(b_arrived)."
+  }
+ }
+]

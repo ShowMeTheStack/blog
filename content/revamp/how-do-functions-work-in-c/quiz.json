@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "prototypes",
+    "type": "mcq",
+    "prompt": "Which declaration is a prototype for a function `area` that takes two `double` arguments and returns a `double`?",
+    "choices": {
+      "A": "`double area();`",
+      "B": "`double area(double, double);`",
+      "C": "`area(double w, double h);`",
+      "D": "`double area(w, h);`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A prototype lists the parameter types. The parameter names are optional, so `double area(double, double);` is a complete prototype, and the compiler can now check every call and convert its arguments to `double`.",
+    "explain_wrong": {
+      "A": "Before C23, empty parentheses declare the return type only and say nothing about the parameters, so this is not a prototype and calls are not checked. In C23 it declares a function with no parameters, which is also wrong here.",
+      "C": "The return type is missing. Since C99 there is no implicit `int`, so this line is not a valid declaration.",
+      "D": "A list of bare names is the old-style form used in definitions; it gives no types, so it is not a prototype, and as a declaration it does not compile."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "empty-parens",
+    "type": "tf",
+    "prompt": "True or false: compiled as C17, a file that declares `int twice();` and later calls `twice(1, 2, 3)` is rejected by the compiler.",
+    "answer": false,
+    "explain_correct": "Correct. Before C23, `int twice();` gives no parameter information, so the compiler cannot check the number of arguments, and gcc accepts the call without even a warning. If the definition takes one `int`, the call has undefined behaviour at run time. In C23, `()` means `(void)` and the call is an error.",
+    "explain_wrong": "In C17 the declaration `int twice();` is not a prototype. It says nothing about the parameters, so the compiler has nothing to check the call against and accepts it. Only C23, where `()` means `(void)`, rejects the call."
+  },
+  {
+    "id": "q3",
+    "after_section": "arguments",
+    "type": "numeric",
+    "prompt": "`int half(int n) { return n / 2; }` is called as `half(9.99)`. What value does it return?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. The argument 9.99 is converted to the `int` parameter, which discards the fraction and gives 9. Then 9 / 2 is integer division, which gives 4.",
+    "explain_wrong": "Follow the two conversions. The `double` 9.99 is converted to the parameter type `int`, which drops the fraction: `n` is 9. Then `n / 2` divides two integers and truncates toward zero: 9 / 2 is 4. Nothing is rounded up."
+  },
+  {
+    "id": "q4",
+    "after_section": "return-values",
+    "type": "tf",
+    "prompt": "True or false: if an `int` function can reach its closing brace without a `return`, every program that calls it has undefined behaviour, even when the caller ignores the result.",
+    "answer": false,
+    "explain_correct": "Correct. The C standard makes it undefined only when the caller uses the value of a call that ended this way. A call whose result is ignored is fine, although gcc's `-Wall` still warns, because a missing `return` is almost always a bug. `main` is a special case: reaching its closing brace returns 0.",
+    "explain_wrong": "The rule is narrower. Falling off the end of a non-void function is undefined only if the caller uses the returned value. If the result is ignored, the program is well defined, and for `main` reaching the closing brace behaves like `return 0;`."
+  },
+  {
+    "id": "q5",
+    "after_section": "pass-by-value",
+    "type": "mcq",
+    "prompt": "Given `int f(int n) { n = n * 2; return n + 1; }`, `main` runs `int k = 4; int r = f(k); printf(\"%d %d\\n\", k, r);`. What does it print?",
+    "choices": {
+      "A": "`4 9`",
+      "B": "`8 9`",
+      "C": "`8 17`",
+      "D": "`4 5`"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. `n` starts as a copy of 4, becomes 8, and the function returns 9. `main`'s `k` was never touched, so it is still 4.",
+    "explain_wrong": {
+      "B": "The function doubled its own parameter `n`, a copy of `k`. C passes arguments by value, so `k` in `main` stays 4.",
+      "C": "Only the copy `n` changes, and only once: it becomes 8, and the function returns 8 + 1 = 9. `k` stays 4.",
+      "D": "The assignment `n = n * 2` happens before the `return`, so the function returns 8 + 1 = 9. By then `n` no longer holds the original 4."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "call-stack",
+    "type": "numeric",
+    "prompt": "`main` calls `a`. `a` calls `b`, then `c`, then returns. `b` calls `c`, then returns. `c` calls nothing. Counting `main`, what is the largest number of stack frames that exist at the same time?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. While `c` runs inside `b`, the frames are `main`, `a`, `b` and `c`. When `a` calls `c` later, `b` has already returned, so the stack holds only `main`, `a` and `c`.",
+    "explain_wrong": "Count the frames that are active at the same time. The deepest moment is `c` running inside `b` inside `a` inside `main`: four frames. The second call to `c` happens after `b` has returned, so it reaches a depth of only three."
+  },
+  {
+    "id": "q7",
+    "after_section": "calling-convention",
+    "type": "mcq",
+    "prompt": "In a 32-bit x86 cdecl call `f(1, 2)`, in what order are the values written to the stack?",
+    "choices": {
+      "A": "2, then 1, then the return address",
+      "B": "The return address, then 1, then 2",
+      "C": "1, then 2, then the return address",
+      "D": "The return address, then 2, then 1"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. The caller pushes the arguments from right to left, so 2 goes first and 1 ends up at the lower address. The `call` instruction pushes the return address last, just before jumping, so the callee finds it at `ebp + 4` and its first argument at `ebp + 8`.",
+    "explain_wrong": {
+      "B": "The return address is pushed by the `call` instruction itself, which is the last step on the caller's side. The arguments must already be in place before it runs.",
+      "C": "cdecl pushes from right to left, so 2 is pushed before 1. That puts the first argument at the lowest address, right above the return address.",
+      "D": "The `call` instruction pushes the return address after the arguments have been pushed."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "argument-order",
+    "type": "mcq",
+    "prompt": "`int sub(int a, int b) { return a - b; }` is called as `sub(show(10), show(3))`, where `show` prints its argument and returns it. Which statement is true?",
+    "choices": {
+      "A": "The program always prints 10 before 3, because arguments are evaluated from left to right.",
+      "B": "The program always prints 3 before 10, because arguments are pushed from right to left.",
+      "C": "The order of the two lines is unspecified, and the result is 7 either way.",
+      "D": "The call has undefined behaviour, so the result may not be 7."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. C does not fix the order in which arguments are evaluated: gcc on x86-64 prints 3 first and clang prints 10 first. Each value still goes to its own parameter, so `a` is 10, `b` is 3 and the result is 7. The behaviour is unspecified, not undefined, because the two arguments do not modify the same object.",
+    "explain_wrong": {
+      "A": "The commas in a call are separators, not the comma operator, so they impose no left-to-right order. clang happens to evaluate left to right here, but gcc does not.",
+      "B": "The push order of a calling convention does not fix the evaluation order, and on x86-64 these arguments are passed in registers anyway. gcc happens to print 3 first, but clang prints 10 first.",
+      "D": "Undefined behaviour needs something like two unsequenced modifications of one object, as in `sub(i++, i++)`. Here the order is merely unspecified, and both orders give `a = 10`, `b = 3` and a result of 7."
+    }
+  }
+]

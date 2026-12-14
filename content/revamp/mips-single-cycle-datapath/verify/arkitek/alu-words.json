@@ -1,0 +1,6 @@
+{
+ "recipe": "encode",
+ "note": "the walkthrough's words, addi x5, x6, -1 (bit 30 set by the immediate) and a branch 16 bytes back",
+ "program": "        .data\nbuf:    .word 0, 0, 0, 0, 0, 77   # the word at buf + 20 is 77\n        .text\nmain:   lui  x4, 0x10000          # x4 = 0x1000_0000, the address of buf\n        addi x3, x0, 25\n        addi x12, x0, 17\n        addi x10, x0, 55\n        add  x7, x3, x12          # 0x10010: x7 = 25 + 17 = 42\n        lw   x8, 20(x4)           # 0x10014: x8 = 77\n        sw   x10, 12(x4)          # 0x10018: the word at x4 + 12 = 55\n        beq  x7, x8, done         # 0x1001c: 42 is not 77, not taken\n        jal  x1, done             # 0x10020: x1 = 0x10024\n        addi x9, x0, 1            # skipped by the jal\ndone:   sub  x11, x8, x7          # 0x10028: x11 = 77 - 42 = 35\n        addi x5, x6, -1           # imm 0xFFF: bit 30 of the word is 1\nloop:   addi x5, x5, 1            # 0x10030\n        addi x6, x6, 1\n        addi x7, x7, 1\n        addi x28, x28, 1\n        beq  x5, x6, loop         # 0x10040: 16 bytes back\n        li   a7, 10               # exit\n        ecall\n",
+ "step": 11
+}

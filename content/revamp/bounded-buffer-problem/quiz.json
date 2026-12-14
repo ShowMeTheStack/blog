@@ -1,0 +1,128 @@
+[
+ {
+  "id": "q1",
+  "after_section": "ring",
+  "type": "numeric",
+  "prompt": "A circular buffer has 4 slots, and in and out both start at 0. The producer puts three items, the consumer takes two, the producer puts two more, the consumer takes one, and the producer puts one more. No thread ever has to wait. Which slot does in point to now?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Only puts move in, and there were 3 + 2 + 1 = 6 of them. Each put advances in by one, modulo 4, so in = 6 mod 4 = 2. The takes move out instead: after 3 takes, out is 3. The buffer then holds 6 - 3 = 3 items, so empty is 1 and full is 3.",
+  "explain_wrong": "Count only the puts: in moves once per put and wraps around with (in + 1) % 4. Six puts give 6 mod 4 = 2. If you answered 3, you counted the takes, which move out. If you answered 6, you forgot the wrap-around after slot 3. If you answered 1, you stopped one put early."
+ },
+ {
+  "id": "q2",
+  "after_section": "counter-race",
+  "type": "tf",
+  "prompt": "In the busy-waiting counter version with exactly one producer and one consumer, a lost update can drive counter below 0.",
+  "answer": false,
+  "explain_correct": "The consumer is the only thread that decrements counter, and it does so only after seeing a value of at least 1. Between that test and its load only the producer can change counter, and only upwards, so the consumer stores at least 0. The producer mirrors this at SIZE. A lost update makes counter disagree with the number of items, which leads to an overwritten item (overrun) or an item read twice (underrun), while counter itself stays between 0 and SIZE. An exhaustive search over a small model confirms it; with two consumers counter can go negative.",
+  "explain_wrong": "A lost update makes counter wrong by one, for example 1 or 3 when 2 items are in the buffer, but with a single consumer it cannot push counter below 0: the consumer decrements only after seeing at least 1, and the producer can only raise counter in between. The damage shows up elsewhere: the producer overwrites an unconsumed item, or the consumer reads an old item again."
+ },
+ {
+  "id": "q3",
+  "after_section": "semaphore-invariant",
+  "type": "mcq",
+  "prompt": "In the semaphore solution for a buffer of N slots, what are the initial values of empty, full and mutex?",
+  "choices": [
+   "N, 0 and 1",
+   "0, N and 1",
+   "N, 0 and 0",
+   "N, N and 1"
+  ],
+  "answer": "N, 0 and 1",
+  "explain_correct": "At the start all N slots are free, so empty is N; no item is in the buffer, so full is 0; and the buffer is open, so mutex is 1.",
+  "explain_wrong": {
+   "0, N and 1": "This swaps empty and full. empty counts free slots, and an empty buffer has N of them; full counts items, of which there are none.",
+   "N, 0 and 0": "A mutex semaphore that starts at 0 is closed: the first thread to wait on it sleeps forever, because no thread holds it to release it.",
+   "N, N and 1": "full counts items in the buffer, and there are none at the start. With full = N the consumer would take N items that were never produced."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "semaphore-invariant",
+  "type": "numeric",
+  "prompt": "A buffer has 8 slots and starts empty. The producer has completed 5 puts and the consumer has completed 2 takes, and neither thread is between its two semaphore operations. What is the value of empty?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "Each completed put lowered empty by one and each completed take raised it by one: 8 - 5 + 2 = 5. The buffer holds 5 - 2 = 3 items, so full is 3, and empty + full = 8 as it must be when no thread is in the middle of an operation. mutex is 1.",
+  "explain_wrong": "Start from 8 free slots, subtract one for each of the 5 puts and add one for each of the 2 takes: 8 - 5 + 2 = 5. If you answered 3, you computed full, the number of items. If you answered 1, you subtracted the takes instead of adding them."
+ },
+ {
+  "id": "q5",
+  "after_section": "wait-order",
+  "type": "mcq",
+  "prompt": "Which single change to the textbook semaphore solution can make the producer and the consumer deadlock?",
+  "choices": [
+   "The producer waits on mutex before it waits on empty",
+   "The producer posts full before it releases mutex",
+   "The consumer posts empty before it releases mutex",
+   "The consumer processes the item after posting empty"
+  ],
+  "answer": "The producer waits on mutex before it waits on empty",
+  "explain_correct": "When the buffer is full, the producer takes mutex and then sleeps on empty while it holds mutex. The consumer passes full and then sleeps on mutex, so each waits for the other forever. The program in the chapter stopped with empty = 0, full = 3 and mutex = 0.",
+  "explain_wrong": {
+   "The producer posts full before it releases mutex": "Changing the order of the posts is harmless, because sem_post never blocks. A consumer woken by the post may wait briefly on mutex, but the producer releases it at once.",
+   "The consumer posts empty before it releases mutex": "Posts never block, so their order cannot cause a deadlock. Only the order of the waits matters.",
+   "The consumer processes the item after posting empty": "This is how the solution should be written: the item is a private copy by then, so processing it outside the critical section is correct and keeps the critical section short."
+  },
+  "figure": "figures/wait-order-deadlock.svg"
+ },
+ {
+  "id": "q6",
+  "after_section": "why-wait-takes-mutex",
+  "type": "mcq",
+  "prompt": "Thread A calls pthread_cond_signal(&cv) while no thread is waiting on cv. A moment later thread B, holding m, calls pthread_cond_wait(&cv, &m). What happens to B?",
+  "choices": [
+   "B sleeps until a later signal or broadcast; the earlier signal was lost",
+   "B returns at once, because the earlier signal was saved",
+   "The earlier call to pthread_cond_signal failed with an error",
+   "B returns at once with an error, because nobody is signalling"
+  ],
+  "answer": "B sleeps until a later signal or broadcast; the earlier signal was lost",
+  "explain_correct": "A condition variable has no memory. A signal with no waiter does nothing, so B sleeps until another signal or broadcast arrives (or a rare spurious wake-up). A semaphore would have counted the post, and B's wait would have passed at once. This is why B must test the real state, such as count, before it waits.",
+  "explain_wrong": {
+   "B returns at once, because the earlier signal was saved": "That is how a semaphore behaves: its count remembers the post. A condition variable keeps no count, so the signal is lost.",
+   "The earlier call to pthread_cond_signal failed with an error": "Signalling a condition variable that has no waiters is allowed and returns 0; it simply has no effect.",
+   "B returns at once with an error, because nobody is signalling": "pthread_cond_wait has no way to know whether anyone will signal later. B releases m and sleeps."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "while-not-if",
+  "type": "mcq",
+  "prompt": "Why must the call to pthread_cond_wait sit inside a while loop that tests the condition, rather than under an if?",
+  "choices": [
+   "Another thread may run first and change the state, and spurious wake-ups are allowed",
+   "pthread_cond_wait does not take the mutex again before it returns",
+   "A signal sent before the wait is remembered and must be cleared by the loop",
+   "The if version is correct; while only avoids an extra system call"
+  ],
+  "answer": "Another thread may run first and change the state, and spurious wake-ups are allowed",
+  "explain_correct": "Under Mesa semantics a woken thread must win the mutex again before its wait returns, and another thread may take the mutex first and use up the item, as C1 did in the chapter's trace. POSIX also lets a wait return with no signal at all. Re-testing the condition after every wake-up handles both cases.",
+  "explain_wrong": {
+   "pthread_cond_wait does not take the mutex again before it returns": "It does: the call returns only after the thread holds the mutex again. The problem is what other threads did while it was waiting for the mutex.",
+   "A signal sent before the wait is remembered and must be cleared by the loop": "Condition variables remember nothing; a signal with no waiter is lost.",
+   "The if version is correct; while only avoids an extra system call": "The if version took an item from an empty buffer in every run in the chapter, and the trace in Figure 4 shows why."
+  },
+  "figure": "figures/if-vs-while.svg"
+ },
+ {
+  "id": "q8",
+  "after_section": "signal-or-broadcast",
+  "type": "mcq",
+  "prompt": "One producer and two consumers share a buffer with one slot, one mutex and a single condition variable. Every wait sits in a while loop, and every wake-up uses pthread_cond_signal. What can happen?",
+  "choices": [
+   "All three threads end up asleep, a deadlock",
+   "A consumer takes an item from an empty buffer",
+   "Nothing can go wrong, because the waits are in while loops",
+   "The producer overwrites an item that was not consumed"
+  ],
+  "answer": "All three threads end up asleep, a deadlock",
+  "explain_correct": "A consumer's signal, meant for the sleeping producer, can wake the other consumer instead. That consumer finds the buffer empty and sleeps again, the first consumer sleeps too, and nobody is left to signal. An exhaustive search over the interleavings finds this deadlock; two condition variables, or broadcast, remove it.",
+  "explain_wrong": {
+   "A consumer takes an item from an empty buffer": "The while loops prevent that: a consumer always re-tests count after it wakes. The danger lies in who gets woken.",
+   "Nothing can go wrong, because the waits are in while loops": "The while loops keep every thread safe, but they cannot help if the only signal goes to a thread that cannot use it. Then all three threads can end up asleep.",
+   "The producer overwrites an item that was not consumed": "The producer re-tests count == SIZE in its while loop and only puts into a free slot. The failure is a deadlock."
+  }
+ }
+]

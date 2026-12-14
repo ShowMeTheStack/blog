@@ -1,0 +1,121 @@
+[
+ {
+  "id": "q1",
+  "after_section": "model",
+  "type": "numeric",
+  "prompt": "At T0, Available is (3,3,2) and P3 holds Allocation (2,1,1) with Max (2,2,2). Suppose P3 receives its remaining Need, runs to completion and releases everything it holds. How many instances of B are free afterwards?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "P3's Need for B is 2 - 1 = 1. It takes that 1, leaving 3 - 1 = 2 free, and then returns everything it holds, which is its Max of 2: 2 + 2 = 4. The net effect is Available + Allocation_3 in column B, 3 + 1 = 4: a finish raises the free count by what the process held, as in the 12-unit example.",
+  "explain_wrong": "The net change to Available when a process finishes is its Allocation, because it first takes its Need and then returns Need + Allocation = Max. If you answered 5, you added P3's Max (2) to Available without first taking out the Need it received. If you answered 3, you left Available unchanged. If you answered 2, you subtracted the Need and forgot that P3 returns everything when it finishes."
+ },
+ {
+  "id": "q2",
+  "after_section": "unsafe-not-deadlock",
+  "type": "tf",
+  "prompt": "If the Banker's safety algorithm reports that a state is unsafe, the processes in that state are already deadlocked.",
+  "answer": false,
+  "explain_correct": "Unsafe means that no order lets every process finish if each one asks for its full remaining Need. Processes may ask for less or release early. In the 12-unit example the same unsafe state leads to a deadlock in one future and to every process finishing in another.",
+  "explain_wrong": "The safety algorithm tests Need, which is an upper bound on what each process may still ask for. A deadlock is about what processes are waiting for right now, which the detection algorithm reads from the Request matrix. The figure shows one unsafe state with two futures: in the left column every process asks for its full Need and P0 and P2 block forever; in the right column P0 needs only one more unit, finishes, and everyone completes. Since the state can still end well, it is not yet a deadlock.",
+  "figure": "figures/unsafe-two-futures.svg"
+ },
+ {
+  "id": "q3",
+  "after_section": "greedy-is-enough",
+  "type": "mcq",
+  "prompt": "Which of these is a safe sequence for the T0 snapshot (Available (3,3,2))?",
+  "choices": [
+   "<P1, P0, P3, P2, P4>",
+   "<P3, P4, P1, P2, P0>",
+   "<P4, P1, P3, P0, P2>",
+   "<P3, P2, P1, P0, P4>"
+  ],
+  "answer": "<P3, P4, P1, P2, P0>",
+  "explain_correct": "Follow the order and update Work after each finish. P3 fits (3,3,2) and Work becomes (5,4,3). P4's Need (4,3,1) fits, Work becomes (5,4,5). P1's Need (1,2,2) fits, Work becomes (7,4,5). P2's Need (6,0,0) fits, Work becomes (10,4,7). P0's Need (7,4,3) fits, and Work ends at (10,5,7), which equals Total. It is one of the 16 safe sequences of T0, and one of the eight in the tree that start with P3.",
+  "explain_wrong": {
+   "<P1, P0, P3, P2, P4>": "P1 fits and Work becomes (5,3,2), but P0 then needs (7,4,3) and only 5 instances of A are free. A sequence must pass at every step, and this one fails at the second.",
+   "<P4, P1, P3, P0, P2>": "P4 cannot go first: its Need (4,3,1) asks for 4 instances of A while Available has 3. One failing column is enough to rule a process out. Only P1 and P3 can start a safe sequence at T0, because only their Needs fit Available (3,3,2).",
+   "<P3, P2, P1, P0, P4>": "P3 fits and Work becomes (5,4,3), but P2 then needs 6 instances of A and only 5 are free. At Work (5,4,3) only P1 and P4 fit."
+  },
+  "figure": "figures/safe-sequence-tree-t0.svg"
+ },
+ {
+  "id": "q4",
+  "after_section": "same-request-two-states",
+  "type": "mcq",
+  "prompt": "After P1's request (1,0,2) has been granted (Available (2,3,0)), P0 asks for (0,1,0) instead of (0,2,0). What does the banker do?",
+  "choices": [
+   "ERROR",
+   "WAIT",
+   "REFUSE (unsafe, P0 waits)",
+   "GRANT"
+  ],
+  "answer": "GRANT",
+  "explain_correct": "The pretended Available is (2,2,0). P1's Need (0,2,0) fits, and Work becomes (5,2,2); P3 fits next, Work (7,3,3); then P0 with Need (7,3,3) fits exactly, followed by P2 and P4. The state is safe, so the request is granted. The second unit of B in (0,2,0) is the unit P1 needs, which is why the larger request is refused.",
+  "explain_wrong": {
+   "ERROR": "ERROR means the request exceeds the process's remaining claim. Here (0,1,0) ≤ Need_0 = (7,4,3), so step 1 passes.",
+   "WAIT": "WAIT means some requested instance is not free right now. Here (0,1,0) ≤ Available (2,3,0), so step 2 passes.",
+   "REFUSE (unsafe, P0 waits)": "Compare with the lower panel of the figure, where (0,2,0) leaves Available (2,1,0) and every row fails. With (0,1,0) the pretended Available is (2,2,0), so P1's Need (0,2,0) fits; after P1 releases (3,0,2), Work is (5,2,2) and the rest finish. The second unit of B in (0,2,0) is the one P1 needs, which is why the larger request is refused and this one is granted."
+  },
+  "figure": "figures/same-request-two-states.svg"
+ },
+ {
+  "id": "q5",
+  "after_section": "same-request-two-states",
+  "type": "tf",
+  "prompt": "Four processes share three resource types with Total (6,4,5) and Available (2,2,3). Max: P0 (4,3,2), P1 (3,2,2), P2 (2,2,2), P3 (2,1,3). Allocation: P0 (1,1,0), P1 (2,0,1), P2 (0,1,1), P3 (1,0,0). The state is safe. P0's request (1,0,0) is grantable on its own, and so is P2's request (1,0,0). True or false: if P0's request arrives first and P2's right after it, the banker grants P0's request and refuses P2's.",
+  "answer": true,
+  "explain_correct": "Each request is checked against the state left by the previous decision. P0's request is granted, and Available becomes (1,2,3). P2's (1,0,0) passes the Need and Available checks but would leave Available (0,2,3). In that pretended state the Needs are (2,2,2), (1,2,1), (1,1,1) and (1,1,3), and every one asks for at least one A, so no row fits, the request is refused and P2 waits. In the opposite order P2 is granted and P0 is refused.",
+  "explain_wrong": "Safety is a property of the whole state, and the first grant changes the state. Run the flowchart twice. P0's request is granted, which leaves Available (1,2,3). P2's (1,0,0) then passes the Need and Available checks but leaves Available (0,2,3) with no free A, and in that pretended state every process still needs at least one A, so no row fits and the request is refused, although it would have been granted on its own.",
+  "figure": "figures/request-flowchart.svg"
+ },
+ {
+  "id": "q6",
+  "after_section": "complexity",
+  "type": "numeric",
+  "prompt": "With the scan that restarts from P0 after every finish (the lowest-index-first scan of this chapter) and stops testing a row at its first failing column, what is the largest possible number of single-number comparisons Need[i][j] ≤ Work[j] for n = 10 processes and m = 4 resource types?",
+  "answer": 220,
+  "tolerance": 0,
+  "explain_correct": "Round k (k processes already finished) tests at most n - k rows, so there are at most 10 + 9 + ... + 1 = 55 row tests, each with at most m = 4 comparisons: 4 x 55 = 220. The state with Allocation (0,0,0,1) for every process, Need_i = (0,0,0,9-i) and Available (0,0,0,0) reaches exactly 220.",
+  "explain_wrong": "If you answered 400, you used m x n^2, which is the usual O-bound but counts n rows in every round; finished rows are skipped, so round k tests at most n - k rows. If you answered 55, you counted row tests and left out the m comparisons inside each row. If you answered 180, you summed 9 + 8 + ... + 1 and missed the first round, which tests all 10 rows. The figure shows the staircase for n = 5: 5 + 4 + 3 + 2 + 1 = 15 row tests.",
+  "figure": "figures/scan-triangle.svg"
+ },
+ {
+  "id": "q7",
+  "after_section": "claim-edges",
+  "type": "mcq",
+  "prompt": "R1 has one instance and R2 has two. P1 holds R1 and has a claim edge to R2. P2 holds one instance of R2 and has a claim edge to R1. The other instance of R2 is free. Counting claim edges, the graph contains the cycle P1 → R2 → P2 → R1 → P1. What follows?",
+  "choices": [
+   "The state is unsafe, because the graph has a cycle",
+   "The state is safe: P1 can get the free R2, finish and release R1, and then P2 fits",
+   "P1 and P2 are deadlocked now",
+   "Nothing, because the Banker's algorithm cannot handle a mix of single and multiple instances"
+  ],
+  "answer": "The state is safe: P1 can get the free R2, finish and release R1, and then P2 fits",
+  "explain_correct": "With several instances of a type the cycle test no longer decides safety, so apply the Banker's test. Total is (1,2), Allocation is P1 (1,0) and P2 (0,1), and Need is P1 (0,1) and P2 (1,0), so Available is (0,1). P1's Need fits; when P1 finishes, Work is (1,1), and P2's Need (1,0) fits. So <P1, P2> is a safe sequence, although the graph has a cycle.",
+  "explain_wrong": {
+   "The state is unsafe, because the graph has a cycle": "The cycle test is valid only when every resource type has a single instance. Here R2 has two, and P1's claim on R2 can be met by the free instance instead of the one P2 holds. The Banker's test finds the safe sequence <P1, P2>.",
+   "P1 and P2 are deadlocked now": "Claim edges record possible future requests, so nobody is waiting now. Even if both processes asked for everything they claim, P1 could take the free R2, finish and release R1 for P2.",
+   "Nothing, because the Banker's algorithm cannot handle a mix of single and multiple instances": "The Banker's algorithm handles any number of instances per type. With Total (1,2), Available (0,1), Need P1 (0,1) and Need P2 (1,0), it finds the safe sequence <P1, P2>."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "A system is in a safe state. Which one of these events can make the state unsafe without any request being granted?",
+  "choices": [
+   "A process gives back part of what it holds and keeps running",
+   "A process finishes and releases everything it holds",
+   "A free instance of a resource fails and is removed from the system",
+   "A new process arrives with Allocation zero and Max at most Total"
+  ],
+  "answer": "A free instance of a resource fails and is removed from the system",
+  "explain_correct": "Losing an instance lowers Work at every step of every sequence, and that can break all of them. In the 12-unit example (Needs 5, 2, 7 and 3 free) the state is safe with sequence <P1, P0, P2>. With one free unit lost, 2 are free: P1 fits and leaves 4, and then P0 needs 5 and P2 needs 7, so no safe sequence exists. This is why assumption A3 requires that instances do not disappear.",
+  "explain_wrong": {
+   "A process gives back part of what it holds and keeps running": "A partial release keeps every safe sequence safe. Processes before the releasing one see more Work, its own Need and Work grow by the same amount, and for later processes the extra free instances and the missing holdings cancel.",
+   "A process finishes and releases everything it holds": "Remove the finished process from a safe sequence. Processes before it see more Work, and processes after it see the same Work as before, so the shortened sequence is still safe.",
+   "A new process arrives with Allocation zero and Max at most Total": "A newcomer that holds nothing can be appended to the end of any safe sequence. It changes nobody's Work, and when its turn comes all of Total is free, which covers its Max. The banker does not need the set of processes to stay fixed."
+  }
+ }
+]

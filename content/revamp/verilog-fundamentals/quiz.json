@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "wire-reg",
+  "type": "tf",
+  "prompt": "Declaring a signal as reg makes synthesis build a flip-flop or latch for it.",
+  "answer": false,
+  "explain_correct": "The keyword only says that procedural blocks assign the signal. A reg assigned in an always @(*) block that sets it on every path becomes plain combinational logic; a reg assigned in an always @(posedge clk) block becomes a flip-flop. The kind of block decides the hardware.",
+  "explain_wrong": "The name misleads. A reg written in a complete combinational block, such as the decoder's grp, synthesizes to logic gates with no storage at all. Storage appears only for a clocked block, or for a combinational block that leaves the signal unassigned on some path (a latch)."
+ },
+ {
+  "id": "q2",
+  "after_section": "assign",
+  "type": "mcq",
+  "prompt": "a and b are 8-bit, cin is 1 bit, and a = 200, b = 100, cin = 0. What do the wire cout_bad = (a + b + cin) > 8'hFF and the assignment {cout, sum} = a + b + cin give?",
+  "choices": [
+   "cout_bad = 0; cout = 1 and sum = 44",
+   "cout_bad = 1; cout = 1 and sum = 44",
+   "cout_bad = 1; cout = 0 and sum = 44",
+   "cout_bad = 0; cout = 0 and sum = 300"
+  ],
+  "answer": "cout_bad = 0; cout = 1 and sum = 44",
+  "explain_correct": "In the comparison every operand is at most 8 bits wide, so a + b + cin is computed in 8 bits: 300 wraps to 44, which is not greater than 255. The concatenation {cout, sum} is a 9-bit target, so the sum is computed in 9 bits as 300 = 1 0010 1100: cout = 1 and sum = 44.",
+  "explain_wrong": {
+   "cout_bad = 1; cout = 1 and sum = 44": "This assumes the comparison sees 300. Its operands are sized to the widest of them, 8 bits, so the sum wraps to 44 before it is compared with 255.",
+   "cout_bad = 1; cout = 0 and sum = 44": "Both parts are reversed. The comparison is evaluated in 8 bits and gives 0; the 9-bit target {cout, sum} keeps the carry, so cout = 1.",
+   "cout_bad = 0; cout = 0 and sum = 300": "sum is only 8 bits wide and cannot hold 300. The ninth bit of the 9-bit result goes to cout, leaving 44 in sum."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "generate",
+  "type": "numeric",
+  "prompt": "rca with N = 16 is built from the full_adder whose logic gates each have a delay of 1. Its inputs change from all zeros to 0xFFFF + 0x0001. How many time units after the change is c16 final?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "Every stage propagates a carry, so the carry ripples through all 16 stages at 2 gate delays each (an AND, then the OR): c_i is final at 2i, and c16 at 2 x 16 = 32. The simulation prints exactly this.",
+  "explain_wrong": "Each stage passes the carry through an AND gate and an OR gate, 2 units, and all 16 stages must pass it here because 0xFFFF + 1 propagates a carry from bit 0 to bit 16. If you answered 31, you gave the time of s15, which is one XOR after c15 at 30. If you answered 16, you counted one unit per stage."
+ },
+ {
+  "id": "q4",
+  "after_section": "comb-always",
+  "type": "mcq",
+  "prompt": "Which body of an always @(*) block makes synthesis build a latch for y?",
+  "choices": [
+   "if (en) y = a;",
+   "y = 1'b0; if (en) y = a;",
+   "if (en) y = a; else y = b;",
+   "y = en ? a : b;"
+  ],
+  "answer": "if (en) y = a;",
+  "explain_correct": "When en is 0 nothing assigns y, so the block must keep y's old value. Remembering without a clock is a latch, transparent while en is 1.",
+  "explain_wrong": {
+   "y = 1'b0; if (en) y = a;": "The default assignment at the top gives y a value on every path, so this is an AND of en and a with no storage.",
+   "if (en) y = a; else y = b;": "Both branches assign y, so this is a 2-to-1 multiplexer.",
+   "y = en ? a : b;": "The conditional operator always produces a value; this is the same multiplexer written as an expression."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "blocking",
+  "type": "mcq",
+  "prompt": "Before a rising edge, a = 1 and b = 0. One always @(posedge clk) block contains a = b; b = a; and another, for different registers with the same starting values, contains a <= b; b <= a;. What do the two pairs hold after the edge?",
+  "choices": [
+   "blocking: a = 0, b = 0; nonblocking: a = 0, b = 1",
+   "blocking: a = 0, b = 1; nonblocking: a = 0, b = 1",
+   "blocking: a = 0, b = 1; nonblocking: a = 0, b = 0",
+   "blocking: a = 1, b = 1; nonblocking: a = 0, b = 1"
+  ],
+  "answer": "blocking: a = 0, b = 0; nonblocking: a = 0, b = 1",
+  "explain_correct": "With =, a becomes 0 at once and b = a then copies the new 0, so the old 1 is lost. With <=, both right-hand sides (b = 0, a = 1) are read before either register changes, so the values swap. The simulation prints exactly these values.",
+  "explain_wrong": {
+   "blocking: a = 0, b = 1; nonblocking: a = 0, b = 1": "Blocking assignments take effect immediately, so the second statement reads the a that the first one just overwrote. Only the nonblocking version swaps.",
+   "blocking: a = 0, b = 1; nonblocking: a = 0, b = 0": "This reverses the two rules. Nonblocking assignments read all right-hand sides first, which is what makes the swap work.",
+   "blocking: a = 1, b = 1; nonblocking: a = 0, b = 1": "The statements run in order: a = b runs first and sets a to 0, then b = a copies that 0."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "fsm",
+  "type": "numeric",
+  "prompt": "Run the step counter on the same load, but now both the fetch and the data read take 4 cycles (MFC comes in the fourth cycle of each). How many clock cycles does the instruction take from the start of T1 to the end of T5?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "T1 lasts 4 cycles, T2 and T3 one each, T4 now 4 cycles because Counter_enable = not WMFC + MFC stays 0 until MFC, and T5 one: 4 + 1 + 1 + 4 + 1 = 11. Simulating the module with both latencies set to 4 gives 11.",
+  "explain_wrong": "Only the steps with WMFC = 1, T1 and the load's T4, wait for MFC; every other step takes one cycle. If you answered 8, you kept the one-cycle data read of the chapter's run. If you answered 20, you made every step wait 4 cycles."
+ },
+ {
+  "id": "q7",
+  "after_section": "uart",
+  "type": "numeric",
+  "prompt": "uart_tx is instantiated with CLOCK_HZ = 100_000_000 and BAUD = 9600. How many bits wide is its ticks counter?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "CLKS_PER_BIT = floor(100 000 000 / 9600) = 10416, so ticks counts 0 to 10415. 2^13 = 8192 is too small and 2^14 = 16384 is enough, so $clog2(10416) = 14.",
+  "explain_wrong": "First compute CLKS_PER_BIT = 100 000 000 / 9600 with integer division, which is 10416. The width is the smallest w with 2^w >= 10416. If you answered 13, note that 2^13 = 8192 cannot count to 10415. If you answered 9, you kept the 434 cycles of the 50 MHz, 115200-baud default."
+ },
+ {
+  "id": "q8",
+  "after_section": "synthesis",
+  "type": "mcq",
+  "prompt": "Which of these can a synthesis tool turn into hardware?",
+  "choices": [
+   "a for loop with the constant bound 8 inside always @(*)",
+   "a while loop that shifts a value right until it is zero",
+   "repeat (shift_amount) with shift_amount an input port",
+   "a task containing @(posedge clk), called from a clocked block"
+  ],
+  "answer": "a for loop with the constant bound 8 inside always @(*)",
+  "explain_correct": "A loop with a constant bound is unrolled into a fixed number of copies of its body, 8 here, which is ordinary combinational logic.",
+  "explain_wrong": {
+   "a while loop that shifts a value right until it is zero": "The number of iterations depends on the data, so the amount of hardware is not fixed. Synthesis tools reject data-dependent while loops.",
+   "repeat (shift_amount) with shift_amount an input port": "repeat needs a constant count to be unrolled. A variable shift is written with the shift operator, a << shift_amount, which synthesizes to a barrel shifter.",
+   "a task containing @(posedge clk), called from a clocked block": "Waiting for clock edges inside a procedure is a testbench construct. Hardware that spans several cycles has to be written as a state machine."
+  }
+ }
+]

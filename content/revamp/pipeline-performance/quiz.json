@@ -1,0 +1,94 @@
+[
+ {
+  "id": "q1",
+  "after_section": "real-core",
+  "type": "mcq",
+  "prompt": "The conditional-move build takes the same time on unsorted and on sorted bytes. Why?",
+  "choices": [
+   "Its loop has no branch that depends on the data, so there is nothing to mispredict",
+   "The conditional move is predicted perfectly by the branch predictor",
+   "Sorting moves the bytes into the cache, which helps both builds equally",
+   "The conditional move skips the addition for bytes below 128, so it does less work"
+  ],
+  "answer": "Its loop has no branch that depends on the data, so there is nothing to mispredict",
+  "explain_correct": "The cmovs instruction always computes the sum and only chooses whether to keep it. The only branch left is the loop branch, which is taken every time but the last, so the order of the bytes does not matter.",
+  "explain_wrong": {
+   "The conditional move is predicted perfectly by the branch predictor": "A conditional move is not a branch: the fetch never has to guess where to go next, so the predictor plays no part.",
+   "Sorting moves the bytes into the cache, which helps both builds equally": "The 32768 bytes fit in the cache in both orders. If the cache were the cause, the branch build would not slow down by a factor of 12.",
+   "The conditional move skips the addition for bytes below 128, so it does less work": "It adds every byte into a temporary and then decides whether to copy it, so it does the same work for every byte; that is why its time does not depend on the data."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "backwards-and-nops",
+  "type": "numeric",
+  "prompt": "No forwarding, register file written at the end of W. The code is add x5, x6, x7, then or x8, x9, x10, then sub x11, x5, x12, with nothing delayed before. How many cycles is the sub held in Decode?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The sub is d = 2 places after the add, so it waits 4 - 2 = 2 cycles: the add writes x5 in cycle 5, and the sub reaches Decode in cycle 4 and reads in cycle 6. With the split-cycle register file it would wait 3 - 2 = 1.",
+  "explain_wrong": "Count from the add's Write in cycle 5: the value can be read from cycle 6. The sub is fetched in cycle 3 and reaches Decode in cycle 4, so it is held in cycles 5 and 6 beyond its own decode cycle, giving 4 - d = 2."
+ },
+ {
+  "id": "q3",
+  "after_section": "resource-limits",
+  "type": "numeric",
+  "prompt": "One cache with a single port serves instructions and data. 35% of the executed instructions are loads or stores, and nothing else stalls. By what percentage does the program's cycle count grow?",
+  "answer": 35,
+  "tolerance": 0.5,
+  "explain_correct": "Each load or store blocks one fetch for one cycle, so every 100 instructions take 35 extra cycles: 35% more time.",
+  "explain_wrong": "Every load or store, dependent or not, costs one lost fetch cycle. Per instruction that is 0.35 extra cycles on a base of 1, so the time grows by 35%."
+ },
+ {
+  "id": "q4",
+  "after_section": "branch-penalties",
+  "type": "numeric",
+  "prompt": "Branches are 25% of the executed instructions, the predictor is right 80% of the time, and a misprediction costs 2 cycles. What is the branch term of S?",
+  "answer": 0.1,
+  "tolerance": 0.001,
+  "explain_correct": "0.25 x (1 - 0.80) x 2 = 0.25 x 0.20 x 2 = 0.1 extra cycles per instruction.",
+  "explain_wrong": "Multiply the branch fraction by the fraction mispredicted (1 - 0.80 = 0.20) and by the penalty: 0.25 x 0.20 x 2 = 0.1. Using the accuracy 0.80 in place of the miss fraction gives 0.4, which is the cost of the correct guesses."
+ },
+ {
+  "id": "q5",
+  "after_section": "cache-misses",
+  "type": "mcq",
+  "prompt": "m_i = 1%, half of the instructions are loads or stores, m_d = 4% and p_m = 20 cycles. What is the cache-miss term of S?",
+  "choices": ["0.6", "1.0", "0.24", "0.4"],
+  "answer": "0.6",
+  "explain_correct": "(0.01 + 0.5 x 0.04) x 20 = (0.01 + 0.02) x 20 = 0.6. The data miss rate counts misses per data access, so it is first scaled by the 50% of instructions that make one.",
+  "explain_wrong": {
+   "1.0": "This adds m_d straight to m_i: (0.01 + 0.04) x 20. But m_d is per data access, and only half of the instructions access data, so the data term is 0.5 x 0.04 = 0.02.",
+   "0.24": "Only the fetch misses were multiplied by the penalty here. Both kinds of miss cost p_m cycles: (0.01 + 0.02) x 20 = 0.6.",
+   "0.4": "This counts only the data misses, 0.5 x 0.04 x 20. Every instruction is also fetched, and 1% of fetches miss, adding 0.01 x 20 = 0.2."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "speedup-with-stalls",
+  "type": "numeric",
+  "prompt": "A five-stage pipeline has S = 1 + 0.2 (stalls and penalties) + 0.3 (misses). The unpipelined processor with the same clock and caches takes 5 cycles per instruction plus the same misses. What is the speedup of the pipeline for a long run? Give two decimals.",
+  "answer": 3.53,
+  "tolerance": 0.01,
+  "explain_correct": "The unpipelined S is 5 + 0.3 = 5.3, since it has no stalls or branch penalties but waits for every miss. The speedup is 5.3 / 1.5 = 3.53.",
+  "explain_wrong": "Both machines pay the 0.3 miss cycles; only the pipeline pays the 0.2 stall cycles. So the ratio is (5 + 0.3) / (1 + 0.2 + 0.3) = 5.3 / 1.5 = 3.53. Leaving the misses out of the unpipelined machine gives 5 / 1.5 = 3.33, and ignoring them entirely gives 5 / 1.2 = 4.17."
+ },
+ {
+  "id": "q7",
+  "after_section": "pipeline-depth",
+  "type": "numeric",
+  "prompt": "In a deep pipeline a misprediction costs 10 cycles and 20% of the instructions are branches. What prediction accuracy, in percent, keeps the branch term of S at or below 0.05?",
+  "answer": 97.5,
+  "tolerance": 0.05,
+  "explain_correct": "0.20 x (1 - a) x 10 <= 0.05 gives 1 - a <= 0.025, so a >= 97.5%. With a 1-cycle penalty, 75% would have been enough.",
+  "explain_wrong": "Solve 0.20 x (1 - a) x 10 <= 0.05: the miss fraction may be at most 0.05 / 2 = 0.025, so the accuracy must be at least 97.5%."
+ },
+ {
+  "id": "q8",
+  "after_section": "beyond-one-ipc",
+  "type": "tf",
+  "prompt": "The average number of cycles per instruction, S, can never be less than 1.",
+  "answer": false,
+  "explain_correct": "False. A single pipeline starts at most one instruction per cycle, so for it S is at least 1. A processor that issues several instructions per cycle can reach S below 1, such as 0.667 at an IPC of 1.5.",
+  "explain_wrong": "It holds for a single pipeline, which starts at most one instruction per cycle. A multiple-issue processor can complete several per cycle, so its S can drop below 1; the desktop core ran 6 or 7 instructions per byte in about one cycle."
+ }
+]

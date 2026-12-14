@@ -1,0 +1,71 @@
+[
+ {
+  "id": "q1",
+  "after_section": "contiguous",
+  "type": "numeric",
+  "prompt": "On a base-and-limit machine a process has base 30000 and limit 5000. What is the highest physical address it may use?",
+  "answer": 34999,
+  "tolerance": 0,
+  "explain_correct": "The legal addresses run from base to base + limit - 1, which is 30000 to 34999: exactly 5000 addresses.",
+  "explain_wrong": "The hardware tests address < base + limit. So 35000 = base + limit is the first address that traps, and the last legal one is 34999. If you answered 5000 or 4999, you gave a logical address; the limit is a size, and the base is added to every address."
+ },
+ {
+  "id": "q2",
+  "after_section": "table-sizing",
+  "type": "numeric",
+  "prompt": "A machine has 32-bit virtual addresses, 24-bit physical addresses, 4 KiB pages and 32-bit page-table entries. How many bits of each entry are left for protection and other flags?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "The offset is 12 bits, so a frame number needs 24 - 12 = 12 bits, and 32 - 12 = 20 bits remain for flags.",
+  "explain_wrong": "The frame number comes from the physical address: 24 - 12 = 12 bits. The virtual page number (32 - 12 = 20 bits) is the index of the entry and is not stored in it. If you answered 12, you subtracted the page-number bits instead of the frame-number bits; if you answered 8, you subtracted the whole physical address."
+ },
+ {
+  "id": "q3",
+  "after_section": "multi-level",
+  "type": "numeric",
+  "prompt": "Virtual addresses have 39 bits, pages are 4 KiB and page-table entries 8 bytes, and every table must fit in one page. How many levels does the page table need?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The offset is 12 bits, leaving 27 bits of page number. A 4 KiB page holds 512 = 2^9 entries, so each level indexes 9 bits, and 27 / 9 = 3 levels exactly. RISC-V calls this layout Sv39.",
+  "explain_wrong": "Count bits per level first: 4096 / 8 = 512 entries, 9 bits. The page number is 39 - 12 = 27 bits, and 27 / 9 = 3. If you answered 5, you divided all 39 bits by 9 and forgot to subtract the offset; if you answered 4, you did that with 10 bits per level (4-byte entries), since 39 / 10 rounds up to 4."
+ },
+ {
+  "id": "q4",
+  "after_section": "emat",
+  "type": "numeric",
+  "prompt": "Ignore the TLB lookup time. The hit ratio is 99%, a memory access takes 100 ns and the page table has 4 levels. What is the effective access time in ns?",
+  "answer": 104,
+  "tolerance": 0,
+  "explain_correct": "A hit costs one access, 100 ns; a miss reads 4 entries and then the data, 500 ns. EAT = 0.99 x 100 + 0.01 x 500 = 99 + 5 = 104 ns.",
+  "explain_wrong": "A miss with an n-level table costs n + 1 memory accesses. If you answered 101, you charged a miss two accesses as for a one-level table; if you answered 105, you added 0.01 x 500 to 100 ns, charging every access the full hit cost and the misses again."
+ },
+ {
+  "id": "q5",
+  "after_section": "hashed-inverted",
+  "type": "numeric",
+  "prompt": "A machine has 512 MiB of RAM and 4 KiB pages, and uses one inverted page table with 8-byte entries. How large is the table, in KiB?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "An inverted table has one entry per frame: 512 MiB / 4 KiB = 131072 frames, times 8 bytes = 1048576 bytes = 1024 KiB, 1 MiB for the whole system, however many processes run.",
+  "explain_wrong": "Count frames, not virtual pages: 2^29 / 2^12 = 2^17 = 131072 entries of 8 bytes. If you answered 512 or 2048, check the factor of 8 bytes per entry; if your answer depends on the virtual address size, you sized a per-process table instead of the inverted one."
+ },
+ {
+  "id": "q6",
+  "after_section": "segmentation",
+  "type": "mcq",
+  "prompt": "Limits are lengths. The STLR holds 4, and segment 3 has base 7000 hex and limit 1000 hex. What happens at the logical address (3, 1000 hex)?",
+  "choices": [
+   "It goes to physical 8000 hex",
+   "A limit trap",
+   "A segment-number trap",
+   "A page fault"
+  ],
+  "answer": "A limit trap",
+  "explain_correct": "3 < 4 passes the STLR check, but the offset must satisfy d < limit, and 1000 hex < 1000 hex is false. The legal offsets are 0 to FFF hex.",
+  "explain_wrong": {
+   "It goes to physical 8000 hex": "8000 hex = 7000 + 1000 is the byte just after the segment. With the limit as a length, the last legal offset is FFF hex.",
+   "A segment-number trap": "The segment-number check is s < STLR, and 3 < 4 holds. Only segment numbers 4 and above fail it.",
+   "A page fault": "This is plain segmentation, and the limit check fails before any page table would be consulted."
+  }
+ }
+]

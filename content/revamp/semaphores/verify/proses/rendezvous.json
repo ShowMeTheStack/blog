@@ -1,0 +1,16 @@
+{
+ "lab": "sync",
+ "setup": {
+  "source": "c",
+  "src": "#include <pthread.h>\n#include <semaphore.h>\n#include <assert.h>\n\nint a1_done = 0, b1_done = 0;\nsem_t a_arrived, b_arrived;\n\nvoid *thread_a(void *arg) {\n    a1_done = 1;\n    sem_post(&a_arrived);\n    sem_wait(&b_arrived);\n    assert(b1_done == 1);\n    return NULL;\n}\n\nvoid *thread_b(void *arg) {\n    b1_done = 1;\n    sem_post(&b_arrived);\n    sem_wait(&a_arrived);\n    assert(a1_done == 1);\n    return NULL;\n}\n\nint main(void) {\n    pthread_t a, b;\n    sem_init(&a_arrived, 0, 0);\n    sem_init(&b_arrived, 0, 0);\n    pthread_create(&a, NULL, thread_a, NULL);\n    pthread_create(&b, NULL, thread_b, NULL);\n    pthread_join(a, NULL);\n    pthread_join(b, NULL);\n    return 0;\n}\n",
+  "spec": [
+   {
+    "kind": "deadlock",
+    "what": ""
+   }
+  ],
+  "gran": "statement",
+  "mode": "check"
+ },
+ "seed": 1
+}

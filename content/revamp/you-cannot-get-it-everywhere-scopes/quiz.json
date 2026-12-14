@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "shadowing",
+    "type": "numeric",
+    "prompt": "What does this program print?\n\n```c\n#include <stdio.h>\n\nint x = 1;\n\nint main(void) {\n    int sum = x;\n    int x = 2;\n    {\n        sum += x;\n        int x = 3;\n        sum += x;\n    }\n    sum += x;\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n```",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Correct. `sum = x` comes before `main` declares its own `x`, so it reads the file-scope `x`, 1. The first `sum += x` in the block comes before the inner declaration and reads `main`'s `x`, 2. The second reads the inner `x`, 3. After the block, `x` is `main`'s again, 2. The total is 1 + 2 + 3 + 2 = 8.",
+    "explain_wrong": "Each use of `x` refers to the declaration that is in scope at that point of the text. A declaration's scope starts at its own declarator, so a use written above `int x = 2;` still sees the file-scope `x` (1), and a use in the inner block above `int x = 3;` still sees `main`'s `x` (2). Add 1 + 2 + 3 + 2."
+  },
+  {
+    "id": "q2",
+    "after_section": "file-scope",
+    "type": "tf",
+    "prompt": "True or false: writing `static int counter = 0;` outside every function gives `counter` file scope, while the same declaration without `static` would give it global scope, visible in every file of the program.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. Both versions have file scope, and C has no global scope. What `static` changes at file level is the linkage: without it, `counter` has external linkage and other files can refer to the same object through an `extern` declaration; with it, the linkage is internal and other translation units cannot refer to it.",
+    "explain_wrong": "It is false. Every name declared outside all functions has file scope, with or without `static`. The keyword changes the linkage, from external to internal. Even a variable with external linkage is not visible in another file until that file declares it, usually with `extern`."
+  },
+  {
+    "id": "q3",
+    "after_section": "prototype-scope",
+    "type": "mcq",
+    "prompt": "In the function below, which identifier has function scope?\n\n```c\nint sum(int n) {\n    int total = 0;\nagain:\n    total += n--;\n    if (n > 0)\n        goto again;\n    return total;\n}\n```",
+    "choices": {
+      "A": "`n`, because it is a parameter of the function",
+      "B": "`total`, because it is declared at the outermost level of the function body",
+      "C": "`again`, because it is a label",
+      "D": "`sum`, because it is the name of the function"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Labels are the only identifiers with function scope. A label is visible in the whole function body, even before the point where it appears, and it lives in its own name space.",
+    "explain_wrong": {
+      "A": "A parameter of a function definition has block scope: its scope is the function body. Function scope belongs only to labels.",
+      "B": "A variable declared at the outermost level of the body still has block scope, from its declarator to the closing brace of the body. Only labels have function scope.",
+      "D": "The function name is declared outside every function, so it has file scope. Only labels, such as `again`, have function scope."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "automatic-storage",
+    "type": "mcq",
+    "prompt": "A loop body declares `int seen;` with no initialiser, and later in the same body `static int total;`, also with no initialiser. Before anything is stored in them, what does the C standard say about their values?",
+    "choices": {
+      "A": "Both are 0, because C zero-fills every variable that has no initialiser.",
+      "B": "`seen` is indeterminate, and reading it is undefined behaviour; `total` is 0.",
+      "C": "Both are indeterminate, because neither has an initialiser.",
+      "D": "`seen` is 0 on the first pass and keeps its value on later passes, like `total`."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `seen` has automatic storage, so each pass through the body creates a new object with an indeterminate value. `total` has static storage: it exists for the whole run and, with no initialiser, starts at 0 before the program begins.",
+    "explain_wrong": {
+      "A": "Only objects with static storage duration are zero-initialised automatically. An automatic variable without an initialiser holds an indeterminate value.",
+      "C": "Static storage differs: an object with static storage duration and no initialiser starts at 0. Only the automatic `seen` is indeterminate.",
+      "D": "An automatic variable is a new object on each pass through the block, and without an initialiser it is indeterminate each time. Only `total` keeps its value across passes."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "static-storage",
+    "type": "mcq",
+    "prompt": "A C file contains `int read_limit(void) { return 3; }` and, inside another function, `static int start = read_limit();`. What happens?",
+    "choices": {
+      "A": "It compiles; `start` is set to 3 the first time execution reaches the declaration.",
+      "B": "It compiles; `start` is set to 3 every time the function is called.",
+      "C": "It does not compile, because the initialiser of an object with static storage duration must be a constant expression.",
+      "D": "It compiles, but `start` is 0, because static variables ignore their initialisers."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. Static objects are initialised before program startup, when no code has run, so the initialiser must be computable at compile time. gcc reports `initializer element is not constant`. Choice A describes C++, which allows this form.",
+    "explain_wrong": {
+      "A": "That is the C++ rule. In C, a static local is initialised before startup, so its initialiser must be a constant expression, and a function call is not one.",
+      "B": "A static local is initialised only once, before startup, and its initialiser must be a constant expression; this one is not, so the code does not compile.",
+      "D": "Static variables use their initialisers, but those must be constant expressions. A function call is not, so the compiler rejects the line."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "static-costs",
+    "type": "numeric",
+    "prompt": "`g` below is called three times in a row. What does the third call return?\n\n```c\nint g(void) {\n    static int n = 5;\n    int m = 5;\n    n += 2;\n    m += 2;\n    return n + m;\n}\n```",
+    "answer": 18,
+    "tolerance": 0,
+    "explain_correct": "Correct. `n` is one object for the whole run, so it goes 7, 9, 11 over the three calls. `m` is a new automatic object on every call and is 7 each time. The calls return 14, 16 and 18.",
+    "explain_wrong": "The initialiser of the static `n` runs once, before startup, so `n` keeps growing: 7, 9, 11. The automatic `m` is created and set to 5 on every call, so it is always 7. The third call returns 11 + 7."
+  },
+  {
+    "id": "q7",
+    "after_section": "memory-layout",
+    "type": "mcq",
+    "prompt": "With gcc on Linux, where do `static int a = 3;` and `static int b = 0;`, both declared inside a function, end up?",
+    "choices": {
+      "A": "Both on the stack, in the frame of the function, because they are declared inside it.",
+      "B": "`a` in data and `b` in bss.",
+      "C": "Both in bss, because static local variables are uninitialised until the first call.",
+      "D": "`a` in data and `b` in data too, because `b` has an explicit initialiser."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Both have static storage duration, so neither is in a frame. `a` has a nonzero initial value, which must be stored in the executable, so it goes to data. `b` starts at zero, and an explicit `= 0` changes nothing: it goes to bss, which the file records only as a size.",
+    "explain_wrong": {
+      "A": "The keyword `static` gives a local variable static storage duration. Such objects are not part of any stack frame; they live in data or bss for the whole run.",
+      "C": "Static locals are initialised before the program starts. `a` holds 3 from the start, so the value is stored in data; only zero-initialised objects go to bss.",
+      "D": "gcc places zero-initialised static objects in bss whether the zero is written explicitly or not. Only nonzero initial values need space in data."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "stack-vs-heap",
+    "type": "mcq",
+    "prompt": "What does this program print?\n\n```c\n#include <stdio.h>\n\nint *counter(void) {\n    static int n = 0;\n    n++;\n    return &n;\n}\n\nint main(void) {\n    int *a = counter();\n    int *b = counter();\n    printf(\"%d %d %d\\n\", *a, *b, a == b);\n    return 0;\n}\n```",
+    "choices": {
+      "A": "`1 2 0`",
+      "B": "`2 2 1`",
+      "C": "`1 2 1`",
+      "D": "Nothing defined: returning the address of a local variable is undefined behaviour."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `n` has static storage, so returning its address is valid. Both calls return the address of the same object, so `a == b` is 1, and by the time `printf` runs, `n` has been incremented twice, so both `*a` and `*b` read 2.",
+    "explain_wrong": {
+      "A": "`a` and `b` hold the same address, the address of the single static `n`, so they compare equal, and both read its current value, 2.",
+      "C": "The first call does not save a copy of 1. `a` points at `n`, and the second call changes `n` to 2 before `*a` is read.",
+      "D": "Returning the address of an automatic local would leave a dangling pointer, but `n` is static and exists for the whole run, so its address stays valid."
+    }
+  }
+]

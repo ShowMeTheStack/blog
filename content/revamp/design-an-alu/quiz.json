@@ -1,0 +1,88 @@
+[
+  {
+    "id": "q1",
+    "after_section": "budgets",
+    "type": "numeric",
+    "prompt": "A different processor also runs at 1 GHz, but reading the operands and setting up the result register take 0.25 ns, and a gate delay is 50 ps. How many gate delays may its ALU use?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "The ALU gets 1 − 0.25 = 0.75 ns, and 0.75 ns / 50 ps = 15 gate delays.",
+    "explain_wrong": "Subtract the register overhead from the 1 ns cycle first: 1 − 0.25 = 0.75 ns. Then divide by the gate delay: 0.75 ns / 50 ps = 15."
+  },
+  {
+    "id": "q2",
+    "after_section": "adder-choice",
+    "type": "tf",
+    "prompt": "True or false: replacing the 32-bit two-level adder with a three-level lookahead adder makes this chapter's ALU faster.",
+    "answer": false,
+    "explain_correct": "At 32 bits the third level only delays the block carries: c16 arrives at 6 instead of 5 and s31 at 11 instead of 10. A third level pays off at 64 bits.",
+    "explain_wrong": "More levels are not always faster. At 32 bits there are only two 16-bit groups, so the third level adds gates in front of the block carries: c16 moves from 5 to 6 and s31 from 10 to 11."
+  },
+  {
+    "id": "q3",
+    "after_section": "no-flags",
+    "type": "mcq",
+    "prompt": "After Compare X, Y (which computes X − Y), which flag test means that X is less than Y as signed numbers?",
+    "choices": ["N = 1", "N ⊕ V = 1", "C = 0", "Z = 0 and N = 1"],
+    "answer": "N ⊕ V = 1",
+    "explain_correct": "When the subtraction overflows, the sign bit N shows the opposite of the true sign, and V = 1 flags exactly that case, so the signed test is N ⊕ V.",
+    "explain_wrong": {
+      "N = 1": "N alone fails when the subtraction overflows. For 0101 − 1100 in 4 bits, N = 1 although +5 is greater than −4; V = 1 corrects it.",
+      "C = 0": "C = 0 is the unsigned test: it means a borrow occurred, so X < Y as unsigned numbers.",
+      "Z = 0 and N = 1": "Excluding equality does not fix the overflow case. When V = 1 the sign bit is wrong, so the test must use N ⊕ V."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "no-flags",
+    "type": "mcq",
+    "prompt": "This chapter's ALU subtracts by computing X + NOT(Y) + 1 and sets C to the carry out. After an 8-bit subtraction 20 − 90, what are this C and the x86 carry flag CF?",
+    "choices": ["C = 0, CF = 1", "C = 1, CF = 0", "C = 0, CF = 0", "C = 1, CF = 1"],
+    "answer": "C = 0, CF = 1",
+    "explain_correct": "20 < 90 as unsigned numbers, so the subtraction borrows. The carry out of X + NOT(Y) + 1 is 0, and x86 reports the borrow itself, CF = 1. ARM's C behaves like this chapter's C.",
+    "explain_wrong": {
+      "C = 1, CF = 0": "That would mean 20 ≥ 90 unsigned. The subtraction borrows, so the carry out is 0 and x86's borrow flag CF is 1.",
+      "C = 0, CF = 0": "The carry out is 0, but x86 does not copy it: after a subtraction CF is the borrow, which is 1 here.",
+      "C = 1, CF = 1": "The two flags are complements after a subtraction. Here a borrow occurs, so C = 0 and CF = 1."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "bitpair-trace",
+    "type": "numeric",
+    "prompt": "Suppose a different workload has multiplies as 10% of its instructions, with the same base CPI of 1.4. What is the CPI with the 16-cycle bit-pair multiply unit (ignore shifts)?",
+    "answer": 2.9,
+    "tolerance": 0.005,
+    "explain_correct": "A 16-cycle multiply adds 15 cycles, so CPI = 1.4 + 0.10 × 15 = 2.9. Booth would give 1.4 + 0.10 × 31 = 4.5, so at this share a faster multiplier is worth far more than at 2%.",
+    "explain_wrong": "Count the extra cycles: a 16-cycle multiply costs 16 − 1 = 15 more than an ordinary instruction, so CPI = 1.4 + 0.10 × 15 = 2.9."
+  },
+  {
+    "id": "q6",
+    "after_section": "bitpair-trace",
+    "type": "mcq",
+    "prompt": "Why does the bit-pair multiply unit get its own 34-bit adder when the ALU already has a 32-bit adder?",
+    "choices": [
+      "Sharing would put a select in front of the ALU's adder, on the ALU's longest path",
+      "The ALU's adder cannot subtract",
+      "A lookahead adder cannot add negative numbers",
+      "The multiply unit must run at a different clock rate"
+    ],
+    "answer": "Sharing would put a select in front of the ALU's adder, on the ALU's longest path",
+    "explain_correct": "A shared adder needs a select to choose between the ALU's operands and the multiplier's, and that select lies on the path that sets the clock. The unit's own adder costs gates but keeps the ALU's 4 gate delays of slack. It is also 34 bits wide because A + 2M needs two bits more than M.",
+    "explain_wrong": {
+      "The ALU's adder cannot subtract": "It can: the XOR gates on Y and the carry-in make it an add/subtract unit. The reason is the select that sharing would add to the ALU's critical path.",
+      "A lookahead adder cannot add negative numbers": "Two's complement addition works the same for negative numbers in any adder. The issue is the extra select on the ALU's critical path.",
+      "The multiply unit must run at a different clock rate": "Both use the same 1 GHz clock; one bit-pair cycle takes 15 gate delays, inside the 20. The reason is the select sharing would add to the ALU's longest path."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "final",
+    "type": "numeric",
+    "prompt": "A 64-bit result needs a zero flag built from gates of at most 5 inputs, as in this chapter (OR gates, then a NOR at the top). How many gates does the tree need?",
+    "answer": 17,
+    "tolerance": 0,
+    "explain_correct": "64 bits need ⌈64/5⌉ = 13 OR gates, their outputs ⌈13/5⌉ = 3 OR gates, and a NOR combines those 3: 13 + 3 + 1 = 17 gates in 3 levels.",
+    "explain_wrong": "Group by fives level by level: 64 inputs need 13 gates, 13 outputs need 3 gates, and 3 outputs need 1 NOR, so 13 + 3 + 1 = 17."
+  }
+]

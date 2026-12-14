@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "exception-classes",
+    "type": "mcq",
+    "prompt": "A load touches a page that is not in main memory. How is this page fault classified?",
+    "choices": [
+      "Synchronous, coerced, not maskable by the user, within the instruction, resume",
+      "Asynchronous, coerced, maskable by the user, between instructions, resume",
+      "Synchronous, user requested, not maskable by the user, between instructions, terminate",
+      "Synchronous, coerced, not maskable by the user, within the instruction, terminate"
+    ],
+    "answer": "Synchronous, coerced, not maskable by the user, within the instruction, resume",
+    "explain_correct": "The same load faults every time the program runs with the same data and layout (synchronous), the program did not ask for it (coerced), it cannot be switched off, it stops the load part way, and after the page is brought in the program continues. That combination is the hardest one to implement.",
+    "explain_wrong": {
+      "Asynchronous, coerced, maskable by the user, between instructions, resume": "A page fault is caused by the instruction itself, so it is synchronous, and it happens inside the load. Ignoring page faults is not an option a program has.",
+      "Synchronous, user requested, not maskable by the user, between instructions, terminate": "That fits a system call better, except for the last item. A page fault is not requested, and the program resumes after it.",
+      "Synchronous, coerced, not maskable by the user, within the instruction, terminate": "Everything is right except the end. The handler brings in the page and the load runs again; terminating is for events such as an illegal instruction."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "restartable",
+    "type": "tf",
+    "prompt": "Because of delayed branches, a RISC-V processor must save two PCs when an instruction right after a branch takes an exception.",
+    "answer": false,
+    "explain_correct": "RISC-V has no delay slots, so the PC of the faulting instruction in sepc is enough to restart. The problem is real on MIPS, which saves the branch's PC in EPC and sets the BD bit so that the branch and its slot run again.",
+    "explain_wrong": "The multiple-PC problem belongs to instruction sets with a delay slot, such as MIPS. A RISC-V branch has no slot, so the instruction after it is not tied to the branch and sepc alone describes the restart point."
+  },
+  {
+    "id": "q3",
+    "after_section": "five-stage-precise",
+    "type": "mcq",
+    "prompt": "In the five-stage pipeline, a load raises a data page fault in MEM in cycle 4, and the next instruction raised an instruction page fault in IF in cycle 2. With exception status vectors, what happens?",
+    "choices": [
+      "The load's page fault is handled first, when the load reaches WB in cycle 5",
+      "The instruction page fault is handled first, because it happened first",
+      "Both are handled together in cycle 4",
+      "The instruction page fault is handled in cycle 2 and the load is restarted afterwards"
+    ],
+    "answer": "The load's page fault is handled first, when the load reaches WB in cycle 5",
+    "explain_correct": "Each cause is only recorded in its own instruction's vector. Vectors are examined at WB, which instructions reach in program order, so the older load wins. The younger instruction is squashed and refetched; if its page is still missing, its fault will happen again later.",
+    "explain_wrong": {
+      "The instruction page fault is handled first, because it happened first": "Handling in time order would leave the older load unfinished while the handler sees the younger instruction's fault, which is not precise.",
+      "Both are handled together in cycle 4": "A trap has one cause and one saved PC. The handler deals with the oldest exception, and the other is found again after the restart.",
+      "The instruction page fault is handled in cycle 2 and the load is restarted afterwards": "Acting at detection time is exactly what the status vector avoids. In cycle 2 the load has not even reached MEM."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "isa-complications",
+    "type": "mcq",
+    "prompt": "Why does an autoincrement operand such as (R9)+ make precise exceptions harder?",
+    "choices": [
+      "The instruction changes R9 before it commits, so a later fault leaves R9 already modified",
+      "It needs a second memory access, which the pipeline cannot do",
+      "R9 is read after it is written by a later instruction, a WAR hazard",
+      "Autoincrement instructions cannot raise exceptions, so the hardware cannot stop them"
+    ],
+    "answer": "The instruction changes R9 before it commits, so a later fault leaves R9 already modified",
+    "explain_correct": "The update of R9 is a second result written in the middle of the instruction. If the instruction faults afterwards, rerunning it would use the new R9. The processor must delay the update or record the old value and back it out on an exception.",
+    "explain_wrong": {
+      "It needs a second memory access, which the pipeline cannot do": "The increment is a register update; it needs no extra memory access. The trouble is that the register changes before the instruction is known to complete.",
+      "R9 is read after it is written by a later instruction, a WAR hazard": "The problem lies inside a single instruction. In the five-stage pipeline every read happens in ID and every write in WB, so WAR hazards between instructions cannot occur there. Early writes such as an autoincrement are in fact one way they can reappear in other pipelines.",
+      "Autoincrement instructions cannot raise exceptions, so the hardware cannot stop them": "They can: the memory operand can cause a page fault, which is exactly the case where the early update of R9 must be undone."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "multicycle",
+    "type": "numeric",
+    "prompt": "In the pipeline with a 7-stage pipelined multiplier and a 4-stage adder (full forwarding, all hazards resolved in ID), fadd.d f2, f0, f8 immediately follows fmul.d f0, f4, f6. How many cycles does the add stall?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The multiply's result is ready at the end of M7, so the add can start A1 in the cycle after. That is 7 cycles after the multiply's M1, while an unstalled add would start one cycle after it: 6 stall cycles, which is the multiplier's latency.",
+    "explain_wrong": "Count from the multiply's M1 in cycle t: M7 ends in cycle t + 6, so the add's A1 can be in cycle t + 7 at the earliest. Without the dependence it would be in t + 1, so the add waits 6 cycles, the latency of a 7-stage unit."
+  },
+  {
+    "id": "q6",
+    "after_section": "fp-hazards",
+    "type": "mcq",
+    "prompt": "The pipeline issues in order but lets FP operations of different lengths complete out of order. Which hazard still cannot occur?",
+    "choices": [
+      "WAR",
+      "WAW",
+      "RAW",
+      "A structural hazard on the register write port"
+    ],
+    "answer": "WAR",
+    "explain_correct": "Every instruction reads its registers in ID, and instructions pass through ID in program order. An older instruction has therefore always read its operands before any younger instruction can write them.",
+    "explain_wrong": {
+      "WAW": "WAW is new here: a short operation issued after a long one can write the same register first, leaving the older value at the end.",
+      "RAW": "RAW stalls become more frequent and longer, since a dependent instruction must wait for the producer's whole latency.",
+      "A structural hazard on the register write port": "Instructions of different lengths can reach WB in the same cycle, so one write port is a structural hazard that must be scheduled."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "out-of-order-completion",
+    "type": "mcq",
+    "prompt": "fdiv.d is still running when two younger FP instructions finish, and then fdiv.d raises an exception. Which statement is true?",
+    "choices": [
+      "With a future file, the architectural register file already holds the precise state, and the future file is discarded",
+      "With a history file, the register file already holds the precise state",
+      "With a future file, the old values must be copied back from it",
+      "Neither scheme can give a precise state, because the younger instructions have completed"
+    ],
+    "answer": "With a future file, the architectural register file already holds the precise state, and the future file is discarded",
+    "explain_correct": "The future file receives results as they finish, but the architectural file is updated only in program order, which stopped at the unfinished divide. So the architectural file is precise already.",
+    "explain_wrong": {
+      "With a history file, the register file already holds the precise state": "A history file lets results go straight into the register file, so the younger results are there. The logged old values must be copied back first.",
+      "With a future file, the old values must be copied back from it": "The future file holds the new values. Copying back old values is how a history file recovers.",
+      "Neither scheme can give a precise state, because the younger instructions have completed": "Recovering exactly this case is what both schemes are for: one undoes the early writes, the other never made them architectural."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "r4000",
+    "type": "numeric",
+    "prompt": "On the R4000, a taken branch has its delay slot filled with a no-op. How many cycles does the branch waste in total, counting the slot?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The condition is known in EX, three instructions after the branch was fetched. The slot runs but does no work (1 cycle), and the two instructions fetched after it under predict-not-taken are squashed (2 cycles): 3 in all, the full branch delay.",
+    "explain_wrong": "The R4000's branch delay is 3: one architectural delay slot plus two cycles covered by predict-not-taken. A taken branch loses the two predicted instructions, and an empty slot loses the third cycle."
+  }
+]

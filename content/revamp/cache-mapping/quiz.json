@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "direct-fields",
+    "type": "numeric",
+    "prompt": "In the book's direct-mapped cache (128 positions of 16 words), memory block 300 is loaded. Which cache position does it go to?",
+    "answer": 44,
+    "tolerance": 0,
+    "explain_correct": "The position is 300 mod 128. Since 2 × 128 = 256 and 300 − 256 = 44, block 300 goes to position 44, and its tag is the quotient, 2.",
+    "explain_wrong": "Divide by the number of positions and keep the remainder: 300 = 2 × 128 + 44, so the position is 44 and the tag is 2."
+  },
+  {
+    "id": "q2",
+    "after_section": "address-split",
+    "type": "numeric",
+    "prompt": "A 64 KB direct-mapped cache has 16-byte blocks, and memory uses 24-bit byte addresses. How many bits wide is the tag?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "There are 65536 / 16 = 4096 lines, so the index is 12 bits; the offset is 4 bits; the tag is 24 − 12 − 4 = 8 bits.",
+    "explain_wrong": "Count the lines first: 65536 / 16 = 4096 = 2^12, so 12 index bits. With 4 offset bits the tag is 24 − 12 − 4 = 8 bits."
+  },
+  {
+    "id": "q3",
+    "after_section": "arrays-conflict",
+    "type": "mcq",
+    "prompt": "In the loop sum += A[i] + B[i] on the 32 KB direct-mapped cache with 64-byte blocks, A starts at 0x10000 and B at 0x18000, and every read misses. Which change, on its own, brings the hit rate back to 93.75%?",
+    "choices": [
+      "Move B to 0x19000",
+      "Move B to 0x20000",
+      "Use 128-byte blocks in the same 32 KB cache"
+    ],
+    "answer": "Move B to 0x19000",
+    "explain_correct": "At 0x19000 the arrays are 36 KB apart, which is not a multiple of 32 KB. B's blocks take indexes 64 to 127 while A keeps 0 to 63, so each block misses once and hits 15 times.",
+    "explain_wrong": {
+      "Move B to 0x20000": "0x20000 is 64 KB above A, again a multiple of the 32 KB cache size, so A[i] and B[i] still share every index and every read still misses.",
+      "Use 128-byte blocks in the same 32 KB cache": "The arrays are still exactly one cache size apart, so A[i] and B[i] still map to the same line and evict each other on every read."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "three-splits",
+    "type": "numeric",
+    "prompt": "In the 4-way cache of the worked problem (64 blocks of 8 words, 16 sets, 16-bit word addresses), which set does the word at 7F35 (hex) go to?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The block number is 7F35 / 8 = 4070. The set is 4070 mod 16 = 6, and the tag is 4070 / 16 = 254 (rounded down).",
+    "explain_wrong": "Drop the 3 word bits to get the block number, 4070, then take it modulo the number of sets, 16, not the number of blocks: 4070 = 254 × 16 + 6."
+  },
+  {
+    "id": "q5",
+    "after_section": "associativity-cost",
+    "type": "mcq",
+    "prompt": "A cache keeps its size and block size but goes from 2 ways to 4 ways. What happens to the address fields?",
+    "choices": [
+      "The index loses one bit and the tag gains one",
+      "The offset gains one bit",
+      "Nothing changes, because ways are not part of the address",
+      "The index gains one bit and the tag loses one"
+    ],
+    "answer": "The index loses one bit and the tag gains one",
+    "explain_correct": "Twice the ways at the same size means half as many sets, so one bit moves from the index to the tag. The offset depends only on the block size.",
+    "explain_wrong": {
+      "The offset gains one bit": "The offset is log2 of the block size, which did not change.",
+      "Nothing changes, because ways are not part of the address": "Ways have no field of their own, but at a fixed size more ways mean fewer sets, and that shrinks the index.",
+      "The index gains one bit and the tag loses one": "This is the reverse. More ways at the same size mean fewer sets, so the index shrinks."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "real-l1",
+    "type": "numeric",
+    "prompt": "The E-core's L1 data cache is 32 KB, 8-way, with 64-byte lines. Two addresses fall in the same set whenever their distance is a multiple of how many bytes?",
+    "answer": 4096,
+    "tolerance": 0,
+    "explain_correct": "It has 32768 / (8 × 64) = 64 sets, so set and offset together cover 64 × 64 = 4096 bytes, which is also the cache size divided by the ways.",
+    "explain_wrong": "Compute the sets, 32768 / (8 × 64) = 64. The set and offset bits repeat every 64 × 64 = 4096 bytes, the cache size divided by the ways, and not every 32 KB."
+  },
+  {
+    "id": "q7",
+    "after_section": "mappings-compared",
+    "type": "numeric",
+    "prompt": "Repeat the row-0 task with an array of 4 rows and 12 columns, stored column by column from 6C40 (hex), on the direct-mapped 8-block cache of one-word blocks. How many of the 24 accesses hit?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Row 0 now has stride 4, so its elements fall in positions 0 and 4 alternately. After the first loop those positions hold elements 10 and 11, and the second loop hits only at i = 11 and i = 10.",
+    "explain_wrong": "List the positions: 6C40 + 4j has low 3 bits 0, 4, 0, 4, ... Only positions 0 and 4 are used, so the second loop finds just the last two elements, 11 and 10."
+  },
+  {
+    "id": "q8",
+    "after_section": "practice",
+    "type": "tf",
+    "prompt": "For the same size and block size, a fully associative cache with LRU replacement never gets fewer hits on a trace than a direct-mapped cache.",
+    "answer": false,
+    "explain_correct": "False. In Problem 5 five blocks circulate through a 4-block cache: the direct-mapped cache gets 3 hits because lines 1 to 3 stay fixed, while LRU in the fully associative cache always evicts the block needed next and gets none.",
+    "explain_wrong": "Full associativity removes conflicts, but LRU can still choose badly. In Problem 5 the direct-mapped cache gets 3 hits and the fully associative LRU cache gets 0."
+  }
+]

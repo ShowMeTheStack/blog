@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "measure",
+  "type": "tf",
+  "prompt": "Design A takes S = 1.5 cycles per instruction and design B takes S = 2.1, so design A runs the program faster.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. Speed is the time per instruction, S times the clock period. If A has a 2.7 ns clock and B a 1.5 ns clock, A takes 4.05 ns and B 3.15 ns per instruction, so B is faster despite its larger S.",
+  "explain_wrong": "S alone says nothing about speed. The time per instruction is S times the clock period, and a deeper design usually has a larger S together with a shorter clock. With clocks of 2.7 ns and 1.5 ns, A takes 4.05 ns and B 3.15 ns."
+ },
+ {
+  "id": "q2",
+  "after_section": "cutting",
+  "type": "numeric",
+  "prompt": "Every step is cut into k = 3 parts (15 stages). There is no forwarding and the register file follows the plain convention. How many cycles does an instruction wait for a producer two instructions ahead of it (d = 2)?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "Right. The producer writes at the end of cycle 5k = 15, and the user would reach D1 in cycle k + 1 + d = 6, so it waits 16 - 6 = 4k - d = 10 cycles.",
+  "explain_wrong": "Count cycles: the producer writes in its last Write part, at the end of cycle 5k = 15, so the user may read from cycle 16. Without stalling it would reach D1 in cycle k + 1 + d = 6. The wait is 4k - d = 12 - 2 = 10."
+ },
+ {
+  "id": "q3",
+  "after_section": "naive",
+  "type": "mcq",
+  "prompt": "The naive design (20 stages, no forwarding, branches decided in Compute) has S = 10.057. Which term contributes the most to it?",
+  "choices": [
+   "Data stalls",
+   "Taken branches",
+   "Cache misses",
+   "The ideal 1 cycle per instruction"
+  ],
+  "answer": "Data stalls",
+  "explain_correct": "Yes. Data stalls give 6.92 of the 10.057 cycles: without forwarding every adjacent user waits 15 cycles, and 0.28 of all instructions are adjacent users.",
+  "explain_wrong": {
+   "Taken branches": "Branches add 1.287 cycles (11 on each taken branch). That is large, but the data stalls add 6.92.",
+   "Cache misses": "Misses add 0.85 cycles per instruction. The data stalls, at 6.92, are eight times larger.",
+   "The ideal 1 cycle per instruction": "The ideal term is 1 cycle. The data stalls add 6.92, because without forwarding a user waits 16 - d cycles on 20 stages."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "forwarding",
+  "type": "mcq",
+  "prompt": "The five-stage pipeline forwards from RZ and RY and has the split register file. Which dependence still costs a stall cycle?",
+  "choices": [
+   "An ALU result used by the next instruction",
+   "An ALU result used three instructions later",
+   "A loaded value used by the next instruction",
+   "A loaded value used three instructions later"
+  ],
+  "answer": "A loaded value used by the next instruction",
+  "explain_correct": "Right. Loaded data exists only at the end of Memory, one cycle after the next instruction needs it in Compute. No forwarding path can send a value back in time, so the interlock inserts one cycle.",
+  "explain_wrong": {
+   "An ALU result used by the next instruction": "That result is in RZ when the user reaches Compute, and the RZ path delivers it with no wait.",
+   "An ALU result used three instructions later": "This stalled with RZ and RY alone, because the producer writes in the cycle the user reads. The split register file writes first and reads second, so the user reads the new value.",
+   "A loaded value used three instructions later": "As with the ALU case at d = 3, the split register file lets the user read the value in the cycle it is written, so there is no stall."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "branches",
+  "type": "numeric",
+  "prompt": "Branches are 18% of instructions and are decided in Decode at five stages, with one delay slot. A better compiler now fills 75% of the slots. A quarter of the branches still test a register written just before them. What is the branch term, in cycles per instruction?",
+  "answer": 0.09,
+  "tolerance": 0.0005,
+  "explain_correct": "Right. Empty slots cost 0.18 x 0.25 x 1 = 0.045, and the dependent branches still wait 0.18 x 0.25 x 1 = 0.045, for 0.09 in all.",
+  "explain_wrong": "Two parts add up. Each empty slot costs one cycle on every branch, taken or not: 0.18 x 0.25 = 0.045. The register wait of a Decode decision does not depend on the slot: 0.18 x 0.25 x 1 = 0.045. The total is 0.09."
+ },
+ {
+  "id": "q6",
+  "after_section": "branches",
+  "type": "tf",
+  "prompt": "With branches decided in Decode, replacing not-taken prediction by a 92% accurate predictor with a BTB also removes the cycle a branch waits for a register computed just before it.",
+  "answer": false,
+  "explain_correct": "Correct, it is false. The predictor decides what to fetch next. The comparison still needs the register, so the branch still waits in Decode, and the 0.045 cycles per instruction appear in every Decode option.",
+  "explain_wrong": "The predictor only chooses the next fetch address. The branch must still compare its register in Decode to confirm the guess, and that register is ready only after the ALU instruction before it has computed. The wait stays at 0.045 cycles per instruction."
+ },
+ {
+  "id": "q7",
+  "after_section": "depth",
+  "type": "numeric",
+  "prompt": "At 10 stages (k = 2), 18% of instructions are branches and a quarter of them depend on the instruction just before. Deciding in Decode costs 3 cycles per misprediction plus 1 cycle per dependent branch; deciding in Compute costs 5 cycles per misprediction. At what predictor accuracy, in percent, do the two places cost the same?",
+  "answer": 87.5,
+  "tolerance": 0.05,
+  "explain_correct": "Right. Compute costs 0.18(1 - a)(5) and Decode 0.18(1 - a)(3) + 0.045. They are equal when 0.36(1 - a) = 0.045, so 1 - a = 0.125 and a = 87.5%. Above that, Compute is cheaper.",
+  "explain_wrong": "Set the two costs equal: 0.18(1 - a) x 5 = 0.18(1 - a) x 3 + 0.18 x 0.25. That gives 0.36(1 - a) = 0.045, so 1 - a = 0.125 and a = 87.5%."
+ },
+ {
+  "id": "q8",
+  "after_section": "practice",
+  "type": "numeric",
+  "prompt": "One instruction in 8 is a branch and a misprediction costs 9 cycles. What predictor accuracy, in percent, keeps branch losses at or below 0.05 cycles per instruction?",
+  "answer": 95.56,
+  "tolerance": 0.01,
+  "explain_correct": "Right. 0.125(1 - a)(9) <= 0.05 gives 1 - a <= 0.0444, so a >= 95.56%.",
+  "explain_wrong": "The loss per instruction is (fraction of branches) x (miss rate) x (penalty): 0.125(1 - a)(9) <= 0.05. So 1 - a <= 0.05 / 1.125 = 0.0444 and a >= 95.56%."
+ }
+]

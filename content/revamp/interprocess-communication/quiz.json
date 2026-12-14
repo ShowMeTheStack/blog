@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "bounded-buffer",
+    "type": "numeric",
+    "prompt": "In the textbook shared-memory buffer, BUFFER_SIZE is 10, in is 3 and out is 7. How many items are in the buffer?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "(in - out + BUFFER_SIZE) mod BUFFER_SIZE = (3 - 7 + 10) mod 10 = 6. The index in has wrapped around, so the items sit in slots 7, 8, 9, 0, 1 and 2.",
+    "explain_wrong": "Use (in - out + BUFFER_SIZE) mod BUFFER_SIZE. If you answered -4 or 4, you computed in - out without adding the size: in has wrapped past the end and is now smaller than out. If you answered 10 or 9, check the full condition: the buffer is full only when (in + 1) mod 10 equals out, which would need in = 6."
+  },
+  {
+    "id": "q2",
+    "after_section": "posix-shm",
+    "type": "mcq",
+    "prompt": "The textbook bounded buffer in shared memory, with one producer and one consumer, works without a lock. Which property makes that possible?",
+    "choices": [
+      "Each shared index has exactly one writer, and the producer fills a slot before it advances in",
+      "Marking the shared pointer volatile makes each loop iteration atomic",
+      "The kernel serializes all accesses to a page mapped with MAP_SHARED",
+      "The buffer never holds more than BUFFER_SIZE - 1 items"
+    ],
+    "answer": "Each shared index has exactly one writer, and the producer fills a slot before it advances in",
+    "explain_correct": "Only the producer writes in and only the consumer writes out, so no read-modify-write of one variable is shared. Because the item is stored before in moves, a consumer that sees the new in also sees the item, provided neither the compiler nor the hardware reorders them (x86 hardware keeps them in order; elsewhere, and for the compiler, atomics are needed). A second producer or a shared count variable breaks this.",
+    "explain_wrong": {
+      "Marking the shared pointer volatile makes each loop iteration atomic": "volatile only makes the compiler re-read memory on every access; it makes nothing atomic and gives no ordering between processors. The scheme works because each index has one writer.",
+      "The kernel serializes all accesses to a page mapped with MAP_SHARED": "After the mapping is set up, the kernel takes no part in loads and stores to the region. Two processes adding to a shared counter lose updates, as the real run showed.",
+      "The buffer never holds more than BUFFER_SIZE - 1 items": "Leaving one slot free is how full and empty are told apart; it does not prevent races. The absence of races comes from each index having a single writer."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "sync-buffering",
+    "type": "numeric",
+    "prompt": "A POSIX message queue has 3 slots, and both calls block. The sender sends m1 to m6: the first send is at 0 ms and each next send is called 50 ms after the previous send returned. The receiver receives at 120, 270, 420, 570, 720 and 870 ms. At what time, in ms, does the send of m6 return?",
+    "answer": 420,
+    "tolerance": 0,
+    "explain_correct": "m1, m2 and m3 go in at 0, 50 and 100 and fill the slots. The receive at 120 frees one, so m4 at 150 returns at once. m5 at 200 finds m2, m3 and m4 and waits until the receive at 270. m6 is called at 270 + 50 = 320, finds the queue full again and waits until the receive at 420. In total the sender waited 70 + 100 = 170 ms.",
+    "explain_wrong": "Track the queue: m1 to m3 fill the 3 slots by 100 ms, the receive at 120 makes room for m4 at 150, and m5 at 200 waits until 270. If you answered 320, you forgot that m6, called at 320, finds 3 messages waiting and must wait for the receive at 420. If you answered 250, you placed m6 at 0 + 5 x 50, as if no send had waited; the next send starts 50 ms after the previous one returns."
+  },
+  {
+    "id": "q4",
+    "after_section": "posix-mq",
+    "type": "mcq",
+    "prompt": "Server S2 and client C both have the POSIX queue /M open. Some process calls mq_unlink(\"/M\"). Then C sends r4 on its descriptor, and a new client D opens /M with O_CREAT and sends r5. S2 keeps receiving on its old descriptor. What does S2 get?",
+    "choices": [
+      "r4 only; r5 is in a new, different queue under the same name",
+      "Both r4 and r5",
+      "Nothing; mq_unlink destroyed the queue and its messages",
+      "r5 only"
+    ],
+    "answer": "r4 only; r5 is in a new, different queue under the same name",
+    "explain_correct": "mq_unlink removes the name only. The old queue lives while S2 and C hold descriptors, so r4 reaches S2. D finds no name, creates a new empty queue called /M and sends r5 into it, which S2 never sees: one name, two mailboxes.",
+    "explain_wrong": {
+      "Both r4 and r5": "D's open with O_CREAT found no queue called /M, because the name was gone, and created a different queue. S2's descriptor still refers to the old one.",
+      "Nothing; mq_unlink destroyed the queue and its messages": "On Linux, as for files, unlinking removes the name; the queue itself disappears only when the last descriptor is closed. C's send of r4 succeeds and S2 receives it.",
+      "r5 only": "r5 went into a new queue that S2 does not have open. r4, sent on C's old descriptor, is the one S2 receives."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "sysv-mq",
+    "type": "mcq",
+    "prompt": "A System V queue holds, oldest first, p (type 3), q (type 1), r (type 2), s (type 1) and t (type 4). A worker calls msgrcv five times with the same type T and IPC_NOWAIT and gets q, s, r, p, and then ENOMSG although t is still queued. What is T?",
+    "choices": [
+      "0",
+      "1",
+      "-2",
+      "-3",
+      "-4"
+    ],
+    "answer": "-3",
+    "explain_correct": "A negative type takes the lowest type that is at most |T|, oldest first within it. With T = -3, types 1, 2 and 3 qualify: q and s (type 1), then r (type 2), then p (type 3), and then nothing, because t has type 4.",
+    "explain_wrong": {
+      "0": "Type 0 takes the front message whatever its type, so the first call would return p.",
+      "1": "Type 1 matches only q and s; the third call would already fail with ENOMSG.",
+      "-2": "Types 1 and 2 qualify, so p (type 3) would never be returned.",
+      "-4": "The first four calls match, but the fifth would take t (type 4) instead of failing. The ENOMSG while t is queued is what pins the limit at 3."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "pipes-fifos",
+    "type": "numeric",
+    "prompt": "On Linux, a process makes one blocking write of 100000 bytes into a new ordinary pipe whose read end is still open but from which no process reads. How many bytes are in the pipe when the write blocks?",
+    "answer": 65536,
+    "tolerance": 0,
+    "explain_correct": "A Linux pipe holds 65536 bytes by default. The write puts in that much and then sleeps until a reader makes room. Because 100000 is more than PIPE_BUF (4096), the write is not atomic and may go in pieces.",
+    "explain_wrong": "The kernel buffer of a Linux pipe is 65536 bytes by default; the nonblocking test wrote exactly that many bytes before EAGAIN. If you answered 4096, that is PIPE_BUF, the largest write that is guaranteed not to be interleaved with other writers, which is a different limit. If you answered 0, a blocking write does not wait for a reader before it starts; it fills the buffer first. If you answered 100000, the pipe cannot hold that much without a reader. If every read end were closed, the write would instead get SIGPIPE, or EPIPE if the signal is ignored, and buffer nothing."
+  },
+  {
+    "id": "q7",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "A client sends 16 KB requests one at a time and waits for each reply, and it must sustain 125000 requests per second including its own work per request. Using the 16384-byte round trips of the table, how many microseconds per request are left for the client's work over a Unix socket?",
+    "answer": 1.86,
+    "tolerance": 0.005,
+    "explain_correct": "The budget is 1 / 125000 s = 8 microseconds per request, covering both the round trip and the work. Over a Unix socket, 8 - 6.14 = 1.86 microseconds remain. The pipe leaves 2.70 and shared memory 5.28, while TCP at 11.27 already exceeds the budget.",
+    "explain_wrong": "The rate is 1 / (work + round trip), so the work may take 1/125000 s = 8 microseconds minus the round trip. If you answered 6.14, you gave the round trip instead of what is left. If you answered -3.27, you used the TCP value 11.27, which leaves no time at all. If you answered 4.93, you halved the round trip; the table already gives the full request-and-reply time."
+  },
+  {
+    "id": "q8",
+    "after_section": "rpc",
+    "type": "numeric",
+    "prompt": "A booking server has 40 free seats. Request 61 books 3 seats and request 62 books 2. In order: 61 is sent and lost; after a timeout 61 is resent, runs, and its reply is lost; after another timeout 61 is resent and the reply arrives; 62 is sent, runs, and its reply arrives; finally a delayed old copy of 61 reaches the server. The server uses at-most-once semantics with a history of request IDs kept in memory, and it crashes and restarts with an empty history right after handling 62. How many seats are free at the end?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "The lost request changes nothing (40). The second copy of 61 runs: 37. The third is recognized from the history, so the server only resends the reply: 37. Request 62 runs: 35. The crash empties the history, so the delayed copy of 61 runs again: 32. With a history that survived the crash the answer would be 35, and with no duplicate check at all 29.",
+    "explain_wrong": "Go step by step: lost request (40), first execution of 61 (37), duplicate ignored (37), 62 (35), and the stale copy of 61 after the crash, which is no longer in the empty history and runs again (32). If you answered 35, the history would have had to survive the crash, for example on disk. If you answered 29, you ran every arriving copy of 61, which is the behaviour without any duplicate check."
+  }
+]

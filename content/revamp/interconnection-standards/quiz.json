@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "firewire",
+    "type": "tf",
+    "prompt": "A camcorder on a FireWire chain sends video to a display on the same chain. The host computer must receive the video and forward it to the display.",
+    "choices": ["True", "False"],
+    "answer": false,
+    "explain_correct": "FireWire is peer to peer: the camcorder addresses the display directly, and the data passes along the chain without the host taking part. On USB the host would have to receive the data and send it on.",
+    "explain_wrong": "That is how USB works, where every transfer goes through the host. FireWire nodes can transfer to each other directly, so the host is not involved."
+  },
+  {
+    "id": "q2",
+    "after_section": "burst-rate",
+    "type": "numeric",
+    "prompt": "A 32-bit PCI bus at 33 MHz needs n + 2 cycles for a read burst of n words. What is the smallest n for which one burst reaches at least 90% of the 132 MB/s peak?",
+    "answer": 18,
+    "tolerance": 0,
+    "explain_correct": "The fraction of the peak is n/(n + 2). It reaches 0.9 when n ≥ 0.9n + 1.8, that is n ≥ 18. With 18 words the burst takes 20 cycles and gives 118.8 MB/s, exactly 90% of the peak; 17 words give only 89.5%.",
+    "explain_wrong": "Write the share of the peak as n/(n + 2) and solve n/(n + 2) ≥ 0.9, which gives 0.1n ≥ 1.8. The 16-word burst of the worked example reaches only 89%."
+  },
+  {
+    "id": "q3",
+    "after_section": "pci-configuration",
+    "type": "mcq",
+    "prompt": "In the textbook's configuration scheme, a slot's IDSEL is wired to AD20. Which address reads location 4 of that device's configuration ROM?",
+    "choices": ["0x00100004", "0x00000018", "0x00200004", "0x00140000"],
+    "answer": "0x00100004",
+    "explain_correct": "The slot's line AD20 is the only upper line at 1, which is 2^20 = 0x00100000, and the location 4 goes in the low lines AD0 to AD10. Together they give 0x00100004.",
+    "explain_wrong": {
+      "0x00000018": "This is 20 + 4 = 24 as a plain number. The slot is selected by setting the single bit 20 to 1; the number 20 itself never appears in the address.",
+      "0x00200004": "0x00200000 is 2^21, which would select the slot wired to AD21. Bit 20 is 0x00100000.",
+      "0x00140000": "This sets bits 20 and 18 and puts nothing in the location lines. The location 4 belongs in the low bits AD0 to AD10, as 0x4."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "pci-configuration",
+    "type": "numeric",
+    "prompt": "Software writes all ones to a device's 32-bit memory base address register and reads back 0xFFF00000. How large is the region the device needs, in KiB?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "The bits the device keeps at zero give the size. Inverting 0xFFF00000 gives 0x000FFFFF, and adding 1 gives 0x00100000 = 2^20 bytes, which is 1 MiB or 1024 KiB. Software then places the region at a 1 MiB boundary.",
+    "explain_wrong": "Clear the 4 low flag bits, invert the value and add 1: the result 0x00100000 is the size in bytes, 2^20. Divide by 1024 to get KiB."
+  },
+  {
+    "id": "q5",
+    "after_section": "scsi-read",
+    "type": "mcq",
+    "prompt": "Why does a SCSI disk controller suspend the connection and release the bus before it seeks?",
+    "choices": [
+      "So that other devices can use the bus during a seek that lasts milliseconds",
+      "Because the bus cannot carry any data while a disk head is moving",
+      "So that the processor can read the sector straight from the disk's buffer",
+      "Because only the initiator is allowed to own the bus during a transfer"
+    ],
+    "answer": "So that other devices can use the bus during a seek that lasts milliseconds",
+    "explain_correct": "A seek lasts milliseconds, far longer than sending a command or a sector over the bus. Releasing the bus lets other disks receive commands or send data in the meantime, and the target reselects the initiator when its sector is in the buffer.",
+    "explain_wrong": {
+      "Because the bus cannot carry any data while a disk head is moving": "The bus is independent of any one disk's head. Other devices use it during the seek, which is exactly why the target releases it.",
+      "So that the processor can read the sector straight from the disk's buffer": "SCSI devices are not in the processor's address space. The data reaches memory through the SCSI controller by DMA.",
+      "Because only the initiator is allowed to own the bus during a transfer": "The target owns the bus when it reselects the initiator and sends the sectors. Either side can win arbitration."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "sata-sas",
+    "type": "numeric",
+    "prompt": "A SATA link signals at 3.0 Gb/s and uses 8b/10b encoding. What is the most data it can carry, in MB/s?",
+    "answer": 300,
+    "tolerance": 0,
+    "explain_correct": "Only 8 of every 10 bits on the wire are data, so 3.0 Gb/s carries 2.4 Gb/s of data, and 2.4 Gb/s divided by 8 bits per byte is 300 MB/s.",
+    "explain_wrong": "Dividing 3.0 Gb/s by 8 gives 375 MB/s, which ignores the encoding. Multiply by 8/10 first: 2.4 Gb/s of data is 300 MB/s."
+  },
+  {
+    "id": "q7",
+    "after_section": "sizing-links",
+    "type": "mcq",
+    "prompt": "With the textbook's 200 MB/s per lane in each direction, which PCI Express link does a device need to move 1 GB/s in one direction?",
+    "choices": ["x4", "x5", "x8", "x16"],
+    "answer": "x8",
+    "explain_correct": "1000 MB/s divided by 200 MB/s per lane is 5 lanes. Links come in widths of 1, 2, 4, 8 and 16 lanes, so the smallest one that is wide enough is x8.",
+    "explain_wrong": {
+      "x4": "An x4 link gives 800 MB/s in one direction. Its 1600 MB/s counts both directions, which a one-way transfer cannot use.",
+      "x5": "Five lanes are enough in arithmetic, but there is no x5 link. The next width up is x8.",
+      "x16": "An x16 link works but is twice as wide as needed. x8 already gives 1600 MB/s in one direction."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "real-link",
+    "type": "numeric",
+    "prompt": "A PCIe 3.0 x16 graphics card (8 GT/s per lane, 128b/130b encoding) sits in a slot that is x16 in size but wired with only 4 lanes. Counting only the encoding, what is the link's rate in one direction, in GB/s?",
+    "answer": 3.94,
+    "tolerance": 0.01,
+    "explain_correct": "Link training settles on the width both ends support, here 4 lanes. Each lane carries 8 × 128/130 = 7.877 Gb/s, or 0.985 GB/s, so 4 lanes give 3.94 GB/s, a quarter of the 15.75 GB/s the card could reach in a full x16 slot.",
+    "explain_wrong": "The card trains to the 4 lanes that are wired, whatever the size of the slot. Compute 8 GT/s × 128/130 ÷ 8 bits = 0.985 GB/s per lane and multiply by 4."
+  }
+]

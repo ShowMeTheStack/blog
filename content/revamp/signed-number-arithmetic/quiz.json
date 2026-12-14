@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "twos-complement-addition",
+  "type": "tf",
+  "prompt": "In 4-bit two's complement, adding 1110 and 1011 gives 1001 with a carry out of 1. The carry out shows that 1001 is the wrong answer.",
+  "answer": false,
+  "explain_correct": "Right. The operands are −2 and −5, and 1001 is −7, the correct sum. The add rule ignores the carry out of the sign bit; on the circle it is just the step from 1111 to 0000.",
+  "explain_wrong": "The operands are −2 and −5, and 1001 is −7, which is correct. For two's complement the carry out is ignored; it is not an error signal for signed numbers."
+ },
+ {
+  "id": "q2",
+  "after_section": "subtraction",
+  "type": "mcq",
+  "prompt": "An adder computes X − Y. Which inputs does it receive?",
+  "choices": [
+   "X, the inverted bits of Y, and a carry in of 1",
+   "X, Y, and a carry in of 1",
+   "X, the inverted bits of Y, and a carry in of 0",
+   "The inverted bits of X, Y, and a carry in of 1"
+  ],
+  "answer": "X, the inverted bits of Y, and a carry in of 1",
+  "explain_correct": "Right. Inverting Y and adding 1 forms the two's complement of Y, and the carry into bit 0 supplies the 1 without a second addition.",
+  "explain_wrong": {
+   "X, Y, and a carry in of 1": "That computes X + Y + 1. Subtraction needs −Y, which is the inverted bits of Y plus 1.",
+   "X, the inverted bits of Y, and a carry in of 0": "That computes X + (−Y − 1), the ones' complement difference, which is 1 too small. The carry in of 1 supplies the missing 1.",
+   "The inverted bits of X, Y, and a carry in of 1": "That computes −X + Y, which is Y − X. The subtrahend Y is the operand that gets inverted."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "overflow",
+  "type": "numeric",
+  "prompt": "In 4-bit two's complement the adder computes 0111 + 0001. What value does the 4-bit result represent? (Enter a signed integer.)",
+  "answer": -8,
+  "tolerance": 0,
+  "explain_correct": "Right. The result is 1000, which is −8. Two positive operands gave a negative result, so the addition overflowed; the true sum, +8, does not fit in 4 bits.",
+  "explain_wrong": "Add the bits: 0111 + 0001 = 1000, with carry out 0. Read 1000 in two's complement: it is −8. The sign rule flags overflow, because both operands are positive and the result is negative."
+ },
+ {
+  "id": "q4",
+  "after_section": "overflow-in-subtraction",
+  "type": "mcq",
+  "prompt": "An ALU computes X − Y as X + comp(Y), where comp(Y) is the two's complement of Y, and then applies the add rule (same signs in, different sign out) to X and comp(Y). For which Y does this overflow check give wrong answers?",
+  "choices": [
+   "Only when Y is the most negative value, such as 1000 in 4 bits",
+   "Only when Y is 0",
+   "Only when Y is −1, such as 1111 in 4 bits",
+   "Whenever Y is negative"
+  ],
+  "answer": "Only when Y is the most negative value, such as 1000 in 4 bits",
+  "explain_correct": "Right. For every other Y, comp(Y) really is −Y, so the add rule is correct. The most negative value is its own two's complement, so comp(Y) has the wrong sign, and the check is wrong for every X: 3 − (−8) gives 1011 and is not flagged.",
+  "explain_wrong": {
+   "Only when Y is 0": "comp(0) is 0, which is −0, so X + 0 is checked correctly, and it never overflows anyway.",
+   "Only when Y is −1, such as 1111 in 4 bits": "comp(1111) is 0001, which is +1 = −(−1), so the add rule sees the right operand. The failing case is the value that has no positive counterpart.",
+   "Whenever Y is negative": "For every negative Y except the most negative value, comp(Y) is the correct positive number, so the add rule works. Only the most negative value, whose negation does not fit, breaks it."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "fixed-point",
+  "type": "numeric",
+  "prompt": "A signed Q4.4 number has 8 bits: 4 integer bits, counting the sign bit, and 4 fraction bits. What is the largest value it can hold?",
+  "answer": 7.9375,
+  "tolerance": 0,
+  "explain_correct": "Right. The largest pattern is 0111 1111, which is 127 as an integer; divided by 2^4 = 16 it is 7.9375, that is 8 − 1/16.",
+  "explain_wrong": "The value is the 8-bit two's complement integer divided by 2^4. The largest 8-bit integer is 127, and 127/16 = 7.9375. The resolution is 1/16 = 0.0625, so the maximum is one step below 8."
+ },
+ {
+  "id": "q6",
+  "after_section": "point-one",
+  "type": "numeric",
+  "prompt": "What decimal value does the IEEE single-precision pattern 0 10000000 01000000000000000000000 represent?",
+  "answer": 2.5,
+  "tolerance": 0,
+  "explain_correct": "Right. S = 0, E′ = 128, so E = 128 − 127 = 1. The significand is 1.01 in binary, and 1.01 × 2^1 = 10.1 in binary, which is 2.5.",
+  "explain_wrong": "Decode the fields: S = 0 (positive), E′ = 10000000 = 128, so E = 1. M = 0100…, so the significand is 1.01 in binary = 1.25. The value is 1.25 × 2 = 2.5."
+ },
+ {
+  "id": "q7",
+  "after_section": "ascii",
+  "type": "mcq",
+  "prompt": "In ASCII the letter a is 0x61. What are the codes of q and Q?",
+  "choices": [
+   "0x71 and 0x51",
+   "0x71 and 0x61",
+   "0x81 and 0x61",
+   "0x70 and 0x50"
+  ],
+  "answer": "0x71 and 0x51",
+  "explain_correct": "Right. q is 16 letters after a, so 0x61 + 0x10 = 0x71, and the capital differs only in bit 5: 0x71 − 0x20 = 0x51.",
+  "explain_wrong": {
+   "0x71 and 0x61": "0x71 for q is right, but a capital letter is 0x20 lower than its small letter, so Q is 0x51; 0x61 is a.",
+   "0x81 and 0x61": "q is 16 letters after a, and 16 is 0x10 in hex, so q is 0x71. Codes above 0x7F are not ASCII at all.",
+   "0x70 and 0x50": "Count again: a is 0x61, so the 16th letter after it is 0x71. 0x70 is p, one letter earlier."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "utf8",
+  "type": "numeric",
+  "prompt": "How many bytes does the UTF-8 encoding of the four-character string Añ€😀 take? (ñ is U+00F1, € is U+20AC and 😀 is U+1F600.)",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "Right. A is ASCII, 1 byte; U+00F1 needs 8 bits, so 2 bytes; U+20AC needs 14 bits, so 3 bytes; U+1F600 is above U+FFFF, so 4 bytes. The total is 1 + 2 + 3 + 4 = 10.",
+  "explain_wrong": "Use the form table: up to U+007F takes 1 byte, up to U+07FF 2 bytes, up to U+FFFF 3 bytes, and the rest 4 bytes. That gives 1 + 2 + 3 + 4 = 10 bytes for 4 characters."
+ }
+]

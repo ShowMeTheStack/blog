@@ -1,0 +1,103 @@
+[
+ {
+  "id": "q1",
+  "after_section": "choosing-alpha",
+  "type": "numeric",
+  "prompt": "A process's bursts are predicted by exponential averaging with alpha = 0.5 and an initial guess of 12. Its first two bursts are 8 and 6. What is the prediction for its third burst?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The first update gives 0.5 × 8 + 0.5 × 12 = 4 + 6 = 10. The second gives 0.5 × 6 + 0.5 × 10 = 3 + 5 = 8. Each step averages the newest burst with the previous prediction.",
+  "explain_wrong": "Apply the formula once per finished burst, always with the previous prediction: tau1 = 0.5 × 8 + 0.5 × 12 = 10, then tau2 = 0.5 × 6 + 0.5 × 10 = 8. If you answered 7, you averaged the two bursts and ignored the initial guess. If you answered 9, you averaged 6 with the initial guess 12 and skipped the first update. If you answered 6, you used alpha = 1, which keeps only the last burst."
+ },
+ {
+  "id": "q2",
+  "after_section": "mlq-example",
+  "type": "mcq",
+  "prompt": "In a multilevel queue, system processes keep arriving so often that the system queue is never empty. Which rule between the queues still lets the batch queue run?",
+  "choices": [
+   "Fixed priority with preemption",
+   "Fixed priority without preemption",
+   "Time slicing, for example 80 percent system and 20 percent batch",
+   "Round robin inside the system queue"
+  ],
+  "answer": "Time slicing, for example 80 percent system and 20 percent batch",
+  "explain_correct": "With time slicing each queue owns a fixed share of the CPU, so the batch queue gets its 20 percent however busy the system queue is. Under fixed priority the batch queue runs only when every higher queue is empty, which never happens here.",
+  "explain_wrong": {
+   "Fixed priority with preemption": "Under fixed priority the batch queue runs only when the system queue is empty. Here it never is, so batch jobs starve, and preemption only makes it worse: B1 and B2 in the example were interrupted each time a system process arrived.",
+   "Fixed priority without preemption": "Without preemption a batch job that is already running may finish, but a new batch job is dispatched only when the system queue is empty, which never happens here. The batch queue still starves.",
+   "Round robin inside the system queue": "Round robin decides the order among system processes. It does not give any CPU time to a lower queue, so the batch queue still waits for the system queue to empty."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "mlfq-example",
+  "type": "numeric",
+  "prompt": "Rerun the MLFQ example (Q0: RR q = 2, Q1: RR q = 4, Q2: FCFS; P1 to P3 arrive at 0, 1, 3 with bursts 7, 3, 10) with one change: P4, with burst 2, arrives at 5 instead of 9. At what time does P1 move down to Q2?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "P1 0–2, P2 2–4 and P3 4–6 run in Q0 as before. P4 arrives at 5 while P3 is in Q0, so it cannot preempt P3 (same queue) and runs 6–8. Q1 then holds P1 (5 left), P2 and P3. P1 runs a full quantum 8–12, still has 1 unit left, and drops to Q2 at 12.",
+  "explain_wrong": "P4 now arrives while Q0 is still busy, so it waits for P3's quantum to end and runs 6–8; it preempts nobody. Then Q1 runs P1 first, from 8, and P1 uses its whole quantum of 4 with 1 unit still to do, so rule 2 moves it to Q2 at 8 + 4 = 12. In the original example P1 never reached Q2, because P4's arrival at 9 cut its Q1 turn short. An answer of 9 assumes the old preemption still happens; an answer of 16 or 18 forgets that a full quantum in Q1 means demotion."
+ },
+ {
+  "id": "q4",
+  "after_section": "mlfq-fixes",
+  "type": "mcq",
+  "prompt": "The top queue of an MLFQ has a 10 ms quantum. A program repeatedly computes for 9 ms and then does a 1 ms I/O. Under the original rule 3 (giving up the CPU early keeps your level), what happens, and what fixes it?",
+  "choices": [
+   "It stays in the top queue forever; counting its total CPU time at the level (allotment) fixes it",
+   "It drops one level after every burst; the priority boost fixes it",
+   "It starves in the bottom queue; a larger top quantum fixes it",
+   "It is demoted after 10 bursts; nothing needs fixing"
+  ],
+  "answer": "It stays in the top queue forever; counting its total CPU time at the level (allotment) fixes it",
+  "explain_correct": "Each 9 ms burst ends before the 10 ms quantum, so rule 3 keeps it at the top while it uses 90 percent of the CPU. Counting the total time used at the level demotes it during its second burst, once its total reaches 10 ms.",
+  "explain_wrong": {
+   "It drops one level after every burst; the priority boost fixes it": "It never uses a whole quantum, so rule 2 never fires. The priority boost moves processes up; it is the remedy for starvation and does nothing against gaming.",
+   "It starves in the bottom queue; a larger top quantum fixes it": "The program is never demoted, so it never reaches the bottom queue. A larger top quantum would only make the gaming easier.",
+   "It is demoted after 10 bursts; nothing needs fixing": "Under the per-burst rule nothing ever counts its bursts together, so it is never demoted. This is the gaming problem, and it does need a fix: allotment accounting."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "hrrn-comparison",
+  "type": "mcq",
+  "prompt": "In the HRRN example, suppose E (arrival 8) needed 4 units instead of 2, and everything else is unchanged, so C still runs from 9 to 13. Which process runs at 13?",
+  "choices": ["D", "E", "They tie, so the earlier arrival D runs", "They tie, so the shorter job runs"],
+  "answer": "D",
+  "explain_correct": "At 13, D has waited 7 with burst 5: (7 + 5)/5 = 2.4. E has waited 5 with burst 4: (5 + 4)/4 = 2.25. D has the larger ratio and runs. With E's burst 2, E's ratio was 3.5 and E won: the short burst is what made a small wait count for so much.",
+  "explain_wrong": {
+   "E": "E's ratio is now (5 + 4)/4 = 2.25, below D's (7 + 5)/5 = 2.4. With a burst of 4 instead of 2, E's 5 units of waiting count for half as much.",
+   "They tie, so the earlier arrival D runs": "The ratios differ: D has 12/5 = 2.4 and E has 9/4 = 2.25. D does run, and the reason is its larger ratio; no tie rule is involved.",
+   "They tie, so the shorter job runs": "There is no tie: D's ratio is 2.4 and E's is 2.25. HRRN compares ratios, and D's is larger."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ticket-mechanisms",
+  "type": "numeric",
+  "prompt": "A holds 75 lottery tickets and B holds 25. What is the probability that B wins none of the first 10 draws? Give a decimal to three places.",
+  "answer": 0.056,
+  "tolerance": 0.001,
+  "explain_correct": "Each draw is independent and B loses it with probability 0.75, so B loses all 10 with probability 0.75^10 ≈ 0.0563, about 1 run in 18. The run with seed 3 in the chapter was one such run.",
+  "explain_wrong": "The draws are independent, so the probabilities multiply: 0.75^10 ≈ 0.056. An answer of 0.25 or 0.75 is the probability for a single draw. An answer of 0 confuses \"B gets 25 percent on average\" with a guarantee over a short window; lottery scheduling gives no such guarantee."
+ },
+ {
+  "id": "q7",
+  "after_section": "vruntime",
+  "type": "numeric",
+  "prompt": "Two CPU-bound tasks share one CPU under virtual runtime scheduling. One has nice 0 (weight 1024) and the other nice 1 (weight 820). What percentage of the CPU does the nice-0 task receive? Give one decimal place.",
+  "answer": 55.5,
+  "tolerance": 0.2,
+  "explain_correct": "Shares follow the weights: 1024 / (1024 + 820) = 1024 / 1844 ≈ 55.5 percent, and the nice-1 task gets about 44.5 percent. A single nice step moves the split from 50/50 to roughly 55/45.",
+  "explain_wrong": "Divide the weight by the sum of the weights: 1024 / (1024 + 820) ≈ 0.555, so about 55.5 percent. An answer near 80 divides 820 by 1024, which is the ratio of the weights rather than a share of the CPU. An answer of 50 ignores the weights altogether."
+ },
+ {
+  "id": "q8",
+  "after_section": "comparison",
+  "type": "tf",
+  "prompt": "HRRN avoids starvation without any separate aging mechanism, yet like SJF it cannot be implemented exactly in a general-purpose operating system.",
+  "answer": true,
+  "explain_correct": "The waiting time w in R = (w + s)/s grows while a job waits, so aging is built into the ratio. But the ratio also needs the burst s, which is unknown in advance, so a real system can run HRRN only on predicted bursts.",
+  "explain_wrong": "Both halves hold. Aging is inside the formula: a job's ratio grows by 1/s per unit of waiting, so eventually it is the largest. And s, the burst length, is not known in advance, so a real system must use a prediction such as exponential averaging, exactly as with SJF."
+ }
+]

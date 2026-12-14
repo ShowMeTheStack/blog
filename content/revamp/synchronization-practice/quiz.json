@@ -1,0 +1,69 @@
+[
+ {
+  "id": "q1",
+  "after_section": "interleavings",
+  "type": "mcq",
+  "prompt": "Thread A prints A and then B. Thread B prints C and then D. Which output is impossible?",
+  "choices": [
+   "A C B D",
+   "C D A B",
+   "B A C D",
+   "C A D B"
+  ],
+  "answer": "B A C D",
+  "explain_correct": "Interleaving mixes the steps of the two threads but never reorders the steps of one thread. Every output keeps A before B and C before D; B A C D prints B before A. There are 6 possible outputs in all, one for each way of choosing A's 2 slots out of 4.",
+  "explain_wrong": {
+   "A C B D": "A C B D keeps A before B and C before D: A prints, then C, then B, then D. It is possible.",
+   "C D A B": "Thread B can run completely before thread A, which gives C D A B.",
+   "C A D B": "C, then A, then D, then B keeps each thread's own order, so it is possible."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "semaphore-arithmetic",
+  "type": "numeric",
+  "prompt": "Some threads make 7 P calls and 3 V calls on a semaphore S, in some order you are not told. When nothing more can run, all 10 calls have been made and exactly 2 threads sleep on S. What was S's initial value?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Every P subtracts 1 even if its caller sleeps, and every V adds 1, so the final value is initial - 7 + 3 = initial - 4. Two sleepers means the final value is -2, so the initial value is 2.",
+  "explain_wrong": "If you answered 4, you assumed the value stops at 0 when threads sleep. In the textbook semaphore each sleeper has already subtracted its 1, so two sleepers mean a final value of -2, and initial - 4 = -2 gives 2. Starting at 4, the waits never get ahead of the signals and nobody sleeps."
+ },
+ {
+  "id": "q3",
+  "after_section": "print-orders",
+  "type": "mcq",
+  "prompt": "S = 1 and T = 0. P runs P(S); print 0; V(T); print 0 twice, and Q runs P(T); print 1; V(S); print 1 twice. Which output is impossible?",
+  "choices": [
+   "0 1 0 1 0 1 0 1",
+   "0 0 1 0 0 1 1 1",
+   "0 1 0 1 1 0 0 1",
+   "0 1 1 0 0 1 1 0"
+  ],
+  "answer": "0 1 0 1 1 0 0 1",
+  "explain_correct": "Q's third 1 belongs to its second round, which needs a V(T) from P's second round, and that round starts by printing a 0. So the third 1 needs three 0s before it, and 0 1 0 1 1 has only two. The program has 17 possible outputs; this is not one of them.",
+  "explain_wrong": {
+   "0 1 0 1 0 1 0 1": "Possible: P prints a 0 and signals T, Q prints a 1 and signals S, P prints its second 0, Q its second 1, and the second rounds repeat the pattern.",
+   "0 0 1 0 0 1 1 1": "This one is possible: P prints both 0s of its first round, Q prints one 1 and signals S, P runs its whole second round, and Q prints its remaining three 1s.",
+   "0 1 1 0 0 1 1 0": "Possible: P prints 0 and signals T, Q's first round prints 1 1, P prints its second 0 and then the first 0 of its second round, Q's second round prints 1 1, and P prints its last 0."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lock-ordering",
+  "type": "numeric",
+  "prompt": "Three identical units of a resource are shared, and each process needs two of them at once, taking them one at a time. A counting semaphore G, taken before a process asks for units and released after it finishes, limits how many processes may compete for units at the same time. What is the largest initial value of G that rules out deadlock?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "With 2 competitors, the worst case is one unit each, which leaves 1 free, so one of them can take its second unit, finish and release both. With 3 competitors, each can hold one unit and all three wait forever. In general c competitors needing k units each are safe when c(k - 1) + 1 units exist: 2(2 - 1) + 1 = 3. [Deadlock prevention](/deadlock-prevention#enough-units) derives this bound.",
+  "explain_wrong": "Try the worst case: every competitor holds one unit and waits for a second. With 3 competitors that uses all 3 units and nobody can finish, so 3 is too many; with 2, one unit stays free."
+ },
+ {
+  "id": "q5",
+  "after_section": "sleeping-barber",
+  "type": "tf",
+  "prompt": "The barber code is unchanged, but the shop has 0 waiting chairs, so a customer sits only if waiting < 0. True or false: the first customer still gets a haircut, because the barber's own chair is free.",
+  "answer": false,
+  "explain_correct": "In this code a customer reaches the barber only through a waiting chair: only a seated customer signals customers. With 0 chairs nobody ever sits, so the barber sleeps forever and every customer leaves. The design assumes at least one waiting chair.",
+  "explain_wrong": "Trace it: the barber sleeps on customers. A customer takes the mutex, finds waiting = 0, which is not less than 0, releases the mutex and leaves without signalling. Nobody ever signals customers, so nobody is ever served."
+ }
+]

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "access-and-cycle-time",
+  "type": "tf",
+  "prompt": "A memory has an access time of 8 ns and a cycle time of 10 ns. True or false: 1000 reads issued back to back take about 8 µs.",
+  "answer": false,
+  "explain_correct": "A new read can start only one cycle time after the previous one, so 1000 reads take 1000 × 10 ns = 10 µs; the last data arrives at 999 × 10 + 8 = 9998 ns. The access time tells how long one read waits, while the cycle time sets the rate.",
+  "explain_wrong": "8 µs is 1000 × 8 ns, which assumes a read can start as soon as the previous data is out. The memory still needs the rest of its 10 ns cycle to recover, so the rate is one read per 10 ns and 1000 reads take 10 µs."
+ },
+ {
+  "id": "q2",
+  "after_section": "chip-organization",
+  "type": "mcq",
+  "prompt": "An 8 Mbit SRAM chip can be organized as 8M × 1, 2M × 4, 1M × 8 or 512K × 16. Each version has CS and R/W, two power pins and non-multiplexed address lines. Which is the widest version that fits a 36-pin package?",
+  "choices": [
+   "8M × 1",
+   "2M × 4",
+   "1M × 8",
+   "512K × 16"
+  ],
+  "answer": "1M × 8",
+  "explain_correct": "Connections are address bits + data bits + 2 control + 2 power: 23 + 1 + 4 = 28, 21 + 4 + 4 = 29, 20 + 8 + 4 = 32 and 19 + 16 + 4 = 39. The 1M × 8 version needs 32 and fits; 512K × 16 needs 39 and does not. Built as a DRAM with 1024 rows, the 512K × 16 version would send 10 row bits and then 9 column bits over the same 10 pins and add RAS and CAS: 10 + 16 + 4 + 2 = 32, which fits.",
+  "explain_wrong": {
+   "8M × 1": "It fits, with 23 + 1 + 2 + 2 = 28 connections, but it is the narrowest version. The question asks for the widest that fits.",
+   "2M × 4": "It fits with 29 connections, but 1M × 8 is wider and still fits with 32.",
+   "512K × 16": "It needs 19 address lines and 16 data lines, 19 + 16 + 2 + 2 = 39 connections, more than 36. The address width counts words, so it shrinks by only one bit each time the width doubles."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "dram-cell",
+  "type": "numeric",
+  "prompt": "An SDRAM chip refreshes all its rows with 4096 refresh operations of 120 ns each, and every row must be refreshed every 32 ms. What percentage of the time is the chip busy refreshing? A module of 8 such chips refreshes them all in parallel; what is the module's percentage?",
+  "answer": 1.536,
+  "tolerance": 0.002,
+  "explain_correct": "All rows take 4096 × 120 ns = 0.49152 ms, once every 32 ms: 0.49152 / 32 = 1.536%. The module's chips refresh during the same 0.49 ms, so its overhead is also 1.536%. Spread evenly, a refresh starts every 32 ms / 4096 = 7.8125 µs, and a read that arrives just as one starts waits up to 120 ns.",
+  "explain_wrong": "The overhead is a fraction of time: (number of refresh operations × time per operation) / refresh period. Multiplying by the 8 chips (12.3%) is the usual trap; the chips lose the same 0.49 ms together, at the same moment."
+ },
+ {
+  "id": "q4",
+  "after_section": "fast-page-mode",
+  "type": "mcq",
+  "prompt": "A DRAM controller leaves each row open in its bank's row buffer after an access. Which stream of reads suffers most from this policy?",
+  "choices": [
+   "Reads that alternate between two rows of the same bank",
+   "Reads of consecutive blocks in one row",
+   "Reads that visit four banks in turn, one row in each",
+   "Reads that alternate between two rows in two different banks"
+  ],
+  "answer": "Reads that alternate between two rows of the same bank",
+  "explain_correct": "Every read finds the other row in the buffer: a row conflict, which needs a precharge to close the open row, an activate to open the new one, and then the column access. Nothing is gained from keeping rows open, and each read pays the longest path.",
+  "explain_wrong": {
+   "Reads of consecutive blocks in one row": "This is the case open rows are made for: after the first activate every read is a row hit and costs only the column access, which is fast page mode.",
+   "Reads that visit four banks in turn, one row in each": "Each bank keeps its own row open, so after one activate per bank every read is a row hit.",
+   "Reads that alternate between two rows in two different banks": "The two rows sit in different banks, each with its own row buffer, so both stay open and every read after the first two is a row hit."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "sdram",
+  "type": "numeric",
+  "prompt": "An SDRAM takes 5 cycles to activate a row (RAS in cycle 1); CAS follows in cycle 6, cycle 7 is a one-cycle delay, and then one word comes out per cycle. The clock is 250 MHz, the data path is 32 bits and the burst length is 8. Every burst starts with its own RAS. How many nanoseconds does it take to read 64 bytes?",
+  "answer": 120,
+  "tolerance": 0.5,
+  "explain_correct": "D0 arrives in cycle 8 (latency 8 cycles = 32 ns at 4 ns per cycle) and D7 in cycle 15, so one burst of 8 four-byte words, 32 bytes, takes 15 cycles = 60 ns. 64 bytes need two bursts, and each pays its own latency: 30 cycles = 120 ns, a rate of about 0.53 GB/s against a peak of 1 GB/s. A 64-bit path would bring the 64 bytes in one 60 ns burst.",
+  "explain_wrong": "Two traps: copying the 5-cycle latency of a two-cycle activation (here D0 comes in cycle 8), and writing 8 + 15 = 23 cycles for 64 bytes. A burst stops after 8 words, so the second 32 bytes need a new RAS and pay the whole 15 cycles again: 2 × 15 × 4 ns = 120 ns."
+ },
+ {
+  "id": "q6",
+  "after_section": "real-latency",
+  "type": "numeric",
+  "prompt": "The measured sequential read rate was 44.3 GB/s. A 64-bit DDR2 channel with a 400 MHz clock is the unit of supply. At least how many such channels would it take to reach 44.3 GB/s at their peak rate?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "DDR transfers on both clock edges: 2 × 400 MHz = 800 MT/s of 8 bytes, 6.4 GB/s per channel. 44.3 / 6.4 = 6.92, so 6 channels (38.4 GB/s) fall short and 7 are needed. A DDR4-3200 channel gives 25.6 GB/s, so 2 of those would do. Peak rates are upper limits, so these counts are minimums.",
+  "explain_wrong": "Check two things: DDR moves data on both edges, so the peak is 400 MHz × 2 × 8 B = 6.4 GB/s (3.2 GB/s is the single-edge SDRAM rate), and a count of channels must be rounded up, since 6 channels give only 38.4 GB/s."
+ },
+ {
+  "id": "q7",
+  "after_section": "nor-nand",
+  "type": "mcq",
+  "prompt": "A microcontroller must run its boot code directly from nonvolatile memory, fetching instructions one at a time at random addresses. Which memory fits best?",
+  "choices": [
+   "NOR flash",
+   "NAND flash",
+   "DRAM",
+   "EPROM erased by ultraviolet light before every boot"
+  ],
+  "answer": "NOR flash",
+  "explain_correct": "In NOR flash every cell connects to its bit line on its own, so any word can be read quickly at a random address and code can execute in place. It keeps its contents without power and can still be updated electrically.",
+  "explain_wrong": {
+   "NAND flash": "NAND chains its cells in series and is read a page at a time with a random-read time of tens of microseconds. It is dense storage; code stored in NAND is normally copied into RAM before it runs.",
+   "DRAM": "DRAM is volatile: it loses its contents without power, so it cannot hold boot code across a power cycle.",
+   "EPROM erased by ultraviolet light before every boot": "Erasing would destroy the code. An EPROM is erased only to reprogram it, by taking it out of the circuit."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "bank-conflicts",
+  "type": "numeric",
+  "prompt": "A memory has 8 low-order interleaved banks. A loop reads every 6th word (stride 6). How many different banks do its reads use?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The reads reach n / gcd(s, n) = 8 / gcd(6, 8) = 8 / 2 = 4 banks: word numbers 0, 6, 12, 18, 24 fall in banks 0, 6, 4, 2, 0. If a bank is busy for 8 cycles per access, four banks sustain only one read every 2 cycles, half the rate of stride 1.",
+  "explain_wrong": "List the banks: word k × 6 lies in bank (6k) mod 8, giving 0, 6, 4, 2, 0, 6, ... Only the even banks are used, because 6 and 8 share the factor 2. In general a stride s on n banks uses n / gcd(s, n) of them."
+ }
+]

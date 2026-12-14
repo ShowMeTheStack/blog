@@ -1,0 +1,103 @@
+[
+ {
+  "id": "q1",
+  "after_section": "three-schedulers",
+  "type": "mcq",
+  "prompt": "Memory is overcommitted and the system has become slow. Which scheduler lowers the degree of multiprogramming by moving a blocked process out to disk, to bring it back later?",
+  "choices": ["The long-term scheduler", "The medium-term scheduler", "The short-term scheduler", "The dispatcher"],
+  "answer": "The medium-term scheduler",
+  "explain_correct": "The medium-term scheduler swaps a process out of memory, usually one that is blocked for a long time, and later swaps it back in so it continues where it stopped. This lowers the degree of multiprogramming temporarily.",
+  "explain_wrong": {
+   "The long-term scheduler": "The long-term scheduler controls the degree of multiprogramming at admission time, by deciding which new jobs enter memory. It does not remove a process that is already running.",
+   "The short-term scheduler": "The short-term scheduler only chooses which ready process in memory gets the CPU next. It never moves a process out of memory.",
+   "The dispatcher": "The dispatcher carries out the short-term scheduler's choice by performing the context switch. It does not decide which processes stay in memory."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "metrics",
+  "type": "numeric",
+  "prompt": "A process with no I/O arrives at time 3, needs a CPU burst of 4, first gets the CPU at time 5 and finishes at time 14. What is its waiting time?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Turnaround is finish minus arrival, 14 - 3 = 11. Waiting is turnaround minus burst, 11 - 4 = 7. The first-run time 5 gives the response time, 5 - 3 = 2, so the process must have been preempted and waited again later.",
+  "explain_wrong": "Compute turnaround first: 14 - 3 = 11. Waiting time is the part of it not spent running, 11 - 4 = 7. An answer of 2 is the response time (5 - 3), which counts only the wait before the first run; an answer of 10 measures from time 0 instead of the arrival; an answer of 11 is the turnaround time."
+ },
+ {
+  "id": "q3",
+  "after_section": "convoy",
+  "type": "numeric",
+  "prompt": "Four processes arrive at time 0 in the order P1, P2, P3, P4, with bursts 12, 2, 2 and 2. What is the average waiting time under FCFS?",
+  "answer": 10.5,
+  "tolerance": 0.001,
+  "explain_correct": "FCFS runs P1 0-12, P2 12-14, P3 14-16 and P4 16-18. The waits are 0, 12, 14 and 16, so the average is 42/4 = 10.5. Running the three short jobs first would give waits 0, 2, 4 and 6 and an average of 3: the convoy behind P1 costs 7.5 units per process.",
+  "explain_wrong": "Each process waits for everything ahead of it in the queue: P1 waits 0, P2 waits 12, P3 waits 12 + 2 = 14 and P4 waits 12 + 2 + 2 = 16, which totals 42 over 4 processes. An answer of 3 is the shortest-first order; an answer of 15 is the average turnaround time, which adds each burst."
+ },
+ {
+  "id": "q4",
+  "after_section": "convoy",
+  "type": "mcq",
+  "prompt": "Which statement best describes the convoy effect under FCFS?",
+  "choices": [
+   "I/O-bound processes queue behind one CPU-bound process, so their devices sit idle; later, when all of them are doing I/O, the CPU sits idle.",
+   "The CPU sits idle during the I/O of a long process while short processes wait in the ready queue.",
+   "A long process is starved because short processes keep arriving ahead of it.",
+   "Processes are preempted so often that context switches use most of the CPU time."
+  ],
+  "answer": "I/O-bound processes queue behind one CPU-bound process, so their devices sit idle; later, when all of them are doing I/O, the CPU sits idle.",
+  "explain_correct": "The convoy is the line of I/O-bound processes stuck behind the CPU-bound one. While it computes, their devices are idle; when it finally does I/O, they all run their short bursts quickly and go to I/O as well, and the CPU idles. Both kinds of resource are badly used, in turn.",
+  "explain_wrong": {
+   "The CPU sits idle during the I/O of a long process while short processes wait in the ready queue.": "When the long process starts its I/O, it leaves the CPU, and FCFS immediately runs the waiting short processes, so the CPU is not idle while they wait. The CPU idles only later, once every process is doing I/O.",
+   "A long process is starved because short processes keep arriving ahead of it.": "That describes starvation under SJF or SRTF. FCFS cannot starve anyone, because every process reaches the head of the queue in arrival order.",
+   "Processes are preempted so often that context switches use most of the CPU time.": "FCFS is non-preemptive, so it never preempts at all. Excessive switching is the risk of a very small quantum in round robin."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "sjf",
+  "type": "numeric",
+  "prompt": "Under non-preemptive SJF, P1 arrives at 0 with burst 6, P2 at 2 with burst 2, P3 at 3 with burst 1 and P4 at 3 with burst 2. Ties go to the earlier arrival. What is the average waiting time?",
+  "answer": 3.5,
+  "tolerance": 0.001,
+  "explain_correct": "P1 is alone at 0 and runs 0-6. At 6 the bursts are P2 2, P3 1 and P4 2, so P3 runs 6-7. P2 and P4 tie at 2, and P2 arrived first, so P2 runs 7-9 and P4 9-11. The waits are 0, 7 - 2 = 5, 6 - 3 = 3 and 9 - 3 = 6, an average of 14/4 = 3.5.",
+  "explain_wrong": "SJF is non-preemptive, so P1 keeps the CPU until 6 although shorter jobs arrive. At 6, run P3 (1) first, then break the tie between P2 and P4 by arrival: P2 7-9, P4 9-11. Waiting is start minus arrival here: 0, 5, 3 and 6, total 14. If you got 3.75 you served the jobs in order of arrival (FCFS); if you got a smaller value you let a short job preempt P1."
+ },
+ {
+  "id": "q6",
+  "after_section": "srtf",
+  "type": "numeric",
+  "prompt": "Under SRTF, P1 arrives at 0 with burst 10 and P2 arrives at 2 with burst x, where x is a whole number. What is the smallest x for which P2 does not preempt P1 at time 2?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "At time 2, P1 has 10 - 2 = 8 units left. SRTF preempts only for a strictly shorter time, so x = 7 or less preempts, and x = 8 is the smallest value that does not: on a tie the running process keeps the CPU.",
+  "explain_wrong": "Compare P2's burst with P1's remaining time at the moment P2 arrives, 10 - 2 = 8, and remember that a tie does not preempt. An answer of 9 assumes ties preempt; an answer of 10 or 11 compares with P1's original burst instead of its remaining time."
+ },
+ {
+  "id": "q7",
+  "after_section": "sjf-optimality",
+  "type": "tf",
+  "prompt": "Among all non-preemptive schedules on one CPU, SJF always gives the least average waiting time, even when processes arrive at different times.",
+  "answer": false,
+  "explain_correct": "False. The optimality proof assumes every job is ready at the start. With P1 arriving at 0 (burst 8) and P2 at 1 (burst 1), SJF starts P1 at once and P2 waits 7, while a non-preemptive schedule that idles until time 1 and runs P2 first has a total waiting time of only 2. With arrivals over time, the optimal algorithm is the preemptive SRTF.",
+  "explain_wrong": "SJF chooses only among the processes already present. When a short job arrives just after a long one has started, SJF cannot take it back; with P1 (arrives 0, burst 8) and P2 (arrives 1, burst 1), SJF gives a total waiting time of 7, and idling for one unit first gives 2. The statement holds only when all jobs are ready together."
+ },
+ {
+  "id": "q8",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "Which statement about SRTF on one CPU, with zero-cost context switches, is true?",
+  "choices": [
+   "It minimises average waiting time, but a long process can starve if short ones keep arriving.",
+   "It also minimises average response time over all schedules.",
+   "It needs no knowledge of burst lengths, because it reacts only to arrivals.",
+   "It never performs more context switches than FCFS on the same input."
+  ],
+  "answer": "It minimises average waiting time, but a long process can starve if short ones keep arriving.",
+  "explain_correct": "SRTF is optimal for average waiting and turnaround time when arrivals are spread over time, and it always prefers the shortest remaining time, so a steady stream of short arrivals can postpone a long process indefinitely.",
+  "explain_wrong": {
+   "It also minimises average response time over all schedules.": "In the running example SRTF's average response time is 4.25, while a scheduler that gives each newcomer the CPU at once starts every process on arrival, for an average of 0. Response time is what round robin targets.",
+   "It needs no knowledge of burst lengths, because it reacts only to arrivals.": "Every SRTF decision compares remaining burst times, so it needs the burst lengths. Real systems can only predict them.",
+   "It never performs more context switches than FCFS on the same input.": "Preemption adds switches. In the running example SRTF switches between processes four times, against three for FCFS."
+  }
+ }
+]

@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "operator-puzzles",
+    "type": "numeric",
+    "prompt": "With `int a = 7, b = 2;`, what is the value of `a / b * b + a % b`?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Correct. `a / b` truncates 3.5 to 3, so `a / b * b` is 6, and `a % b` is 1. The sum gives back `a`, because C guarantees the identity a = (a / b) * b + a % b for every nonzero divisor whose quotient is representable.",
+    "explain_wrong": "Work left to right with integer division: `a / b` is 3 (the fraction is dropped), times 2 is 6, and `a % b` is 1. The total is 7, which is the division identity a = (a / b) * b + a % b."
+  },
+  {
+    "id": "q2",
+    "after_section": "type-puzzles",
+    "type": "numeric",
+    "prompt": "`unsigned char c = 200;` What does `printf(\"%d\\n\", c + c);` print on a machine with an 8-bit char and a 32-bit int?",
+    "answer": 400,
+    "tolerance": 0,
+    "explain_correct": "Correct. Both operands are promoted to `int` before the addition, so the sum 400 is computed in `int` and nothing wraps. Only storing the result back into an `unsigned char` would reduce it modulo 256, to 144.",
+    "explain_wrong": "An `unsigned char` never takes part in arithmetic as itself: integer promotion turns each operand into an `int` holding 200 first. The addition is done in `int`, where 400 fits, and `%d` prints 400. The answer 144 would appear only if the sum were stored back into an `unsigned char`."
+  },
+  {
+    "id": "q3",
+    "after_section": "type-puzzles",
+    "type": "tf",
+    "prompt": "True or false: on a machine with a 32-bit `int`, the expression `-1 < 1u` evaluates to 1.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. `int` and `unsigned int` have the same rank, so the usual arithmetic conversions convert -1 to `unsigned int`, giving 4294967295, and 4294967295 < 1 is 0. gcc's -Wextra warns about such signed and unsigned comparisons.",
+    "explain_wrong": "The comparison is not done on the mathematical values. Because the unsigned operand's rank is at least that of the signed one, -1 is converted to `unsigned int` and becomes 4294967295 (UINT_MAX), so the result is 0. Writing `-1 < (int)1u` or using `long` on 64-bit Linux gives 1."
+  },
+  {
+    "id": "q4",
+    "after_section": "memory-puzzles",
+    "type": "numeric",
+    "prompt": "On x86-64 Linux, a `double` is 8 bytes and must start at a multiple of 8. What is `sizeof(struct three)` for `struct three { char a; double d; char b; };`?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "Correct. `a` takes byte 0, seven padding bytes put `d` at offset 8, `b` sits at offset 16, and seven trailing padding bytes round the size up to 24, a multiple of 8, so that every element of an array of these structures keeps `d` aligned. Ordering the members `double d; char a; char b;` shrinks it to 16.",
+    "explain_wrong": "Count the padding. `d` must start at offset 8, so 7 bytes follow `a`. `b` is at offset 16, and the total is then rounded up to a multiple of 8 so that the next element of an array starts aligned: 17 rounds to 24. The members alone take only 10 bytes."
+  },
+  {
+    "id": "q5",
+    "after_section": "spot-ub",
+    "type": "mcq",
+    "prompt": "Assume a 16-bit `short` and a 32-bit `int`, with `int i = 1;`. Which statement has undefined behaviour?",
+    "choices": {
+      "A": "`i = i + 1;`",
+      "B": "`printf(\"%d %d\\n\", i, i++);`",
+      "C": "`unsigned u = 4294967295u; u++;`",
+      "D": "`short s = 32767; s++;`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The read of `i` for the second argument and the increment in the third argument are unsequenced, and an unsequenced side effect and access on the same object is undefined. Two common compilers print different results for this line, and both are allowed.",
+    "explain_wrong": {
+      "A": "This is defined. `i` is read to compute the value that is stored, and that read is sequenced before the store.",
+      "C": "This is defined. Unsigned arithmetic wraps modulo 2 to the power of the width, so `u` becomes 0.",
+      "D": "This is implementation-defined. `s++` computes 32768 in `int`, which does not overflow, and converting 32768 back to `short` gives a documented result, -32768 with gcc and clang."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "viva",
+    "type": "numeric",
+    "prompt": "`char s[10] = \"abc\";` What is the value of `sizeof s - strlen(s)`?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Correct. `sizeof s` is the size of the whole array, 10, and `strlen(s)` counts the 3 characters before the terminator, so the difference is 7. The remaining bytes hold the terminator and zeros, since an initialiser that is too short fills the rest with zeros.",
+    "explain_wrong": "`sizeof` measures the array, 10 bytes, regardless of what is stored in it. `strlen` counts characters up to the first '\\0', which is 3. The difference is 10 - 3 = 7."
+  },
+  {
+    "id": "q7",
+    "after_section": "graded",
+    "type": "numeric",
+    "prompt": "A decimal-to-binary program stores the binary digits as a decimal `int`: 5 becomes the number 101 and 1023 becomes 1111111111. With a 32-bit `int` (INT_MAX = 2147483647), what is the smallest positive input whose result does not fit?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "Correct. 1023 has 10 binary digits and becomes 1111111111, about 1.1 billion, which fits. 1024 has 11 binary digits and becomes 10000000000, ten billion, which exceeds INT_MAX, so the computation overflows, which is undefined behaviour. The usual loop that keeps `base *= 10` overflows `base` from 512 on, unless it stops multiplying after the last digit. Building the digits in a character array, or printing bits with shifts, avoids the limit.",
+    "explain_wrong": "Count digits. Every value up to 1023 has at most 10 binary digits, and the largest such decimal number, 1111111111, is below 2147483647. The input 1024 is 10000000000 in binary, an 11-digit number of ten billion, which does not fit in a 32-bit int."
+  },
+  {
+    "id": "q8",
+    "after_section": "capstone",
+    "type": "mcq",
+    "prompt": "In the library program, why does `check_out` return an `enum status` instead of printing a message itself?",
+    "choices": {
+      "A": "Because a function that receives a pointer parameter is not allowed to call `printf`.",
+      "B": "Because the caller can then decide how to react to each outcome, and the function can be reused and tested without depending on any output.",
+      "C": "Because returning an enum is faster than calling `printf`, which is the main reason for the design.",
+      "D": "Because `enum status` values are strings, so the caller can print them directly."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The function reports what happened and leaves the reaction to the caller. `main` turns the status into text with `message`, a different program could log it or retry, and a test can compare the returned value with the expected one.",
+    "explain_wrong": {
+      "A": "Any function may call `printf`. The design choice is about separating the decision from the reaction, so the function can be reused.",
+      "C": "Speed is not the point; a single `printf` call costs little here. Returning a status separates reporting from handling, which makes the function reusable and testable.",
+      "D": "Enumeration constants are integers (OK is 0, FULL is 1, and so on). The program converts them to text with the `message` function and its array of strings."
+    }
+  }
+]

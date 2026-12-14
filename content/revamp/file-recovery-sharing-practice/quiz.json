@@ -1,0 +1,59 @@
+[
+  {
+    "id": "q1",
+    "after_section": "free-space-recovery",
+    "type": "tf",
+    "prompt": "True or false: after fsck has repaired every error it reported, each file holds the data its program last wrote.",
+    "answer": false,
+    "explain_correct": "False. fsck makes the metadata consistent: block ownership, link counts, bitmaps. It cannot tell whose data a block really holds. In Problem 7 it cloned a shared block into the wrong file and freed b's real first block.",
+    "explain_wrong": "fsck only cross-checks metadata. In Problem 7, b ends up starting with a copy of a's data, and b's real first block, 140, is freed as a leak."
+  },
+  {
+    "id": "q2",
+    "after_section": "free-space-recovery",
+    "type": "numeric",
+    "prompt": "A cached read costs 1 µs and a miss costs 50 µs. The measured average is 6 µs. What is the hit ratio? Give three decimals.",
+    "answer": 0.898,
+    "tolerance": 0.001,
+    "explain_correct": "1h + 50(1 - h) = 6 gives 50 - 49h = 6, so h = 44/49 = 0.898, about 89.8% hits.",
+    "explain_wrong": "Weight each time by its share: h x 1 + (1 - h) x 50 = 6. Solving gives h = (50 - 6)/(50 - 1) = 44/49."
+  },
+  {
+    "id": "q3",
+    "after_section": "sharing",
+    "type": "mcq",
+    "prompt": "A parent opens a 50-byte file and forks. The child reads 20 bytes through its copy of the descriptor. Then the parent reads 10 bytes through its own descriptor. At which byte did the parent's read start?",
+    "choices": [
+      "20",
+      "0",
+      "10",
+      "30"
+    ],
+    "answer": "20",
+    "explain_correct": "fork copies the descriptor, and both copies point to one open-file entry with one offset. The child's read moved that offset to 20, so the parent's read covers bytes 20 to 29.",
+    "explain_wrong": {
+      "0": "That would need a separate open-file entry, which only a new open() creates. After fork, parent and child share the entry and its offset.",
+      "10": "The parent reads 10 bytes, but it starts where the shared offset stands after the child's 20 bytes.",
+      "30": "30 is where the offset stands after the parent's read; the read starts at 20."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "d-power",
+    "type": "numeric",
+    "prompt": "Photos average 4 MiB and the cluster size is 1 MiB. Using the model that a file's last cluster is on average half empty, what percentage of each photo's size is wasted as slack?",
+    "answer": 12.5,
+    "tolerance": 0.05,
+    "explain_correct": "Average slack is half a cluster, 0.5 MiB, and 0.5/4 = 12.5% of the photo. The camera design's 4 MiB clusters on 8 MiB photos give 25% by the same model.",
+    "explain_wrong": "Slack is about half a cluster per file regardless of the file's size: 0.5 MiB here. Divide by the 4 MiB photo."
+  },
+  {
+    "id": "q5",
+    "after_section": "d-power",
+    "type": "tf",
+    "prompt": "True or false: on ext4 with its journal, video data written without fsync or fdatasync survives a power cut, because the journal replays it at the next mount.",
+    "answer": false,
+    "explain_correct": "False. The journal keeps metadata consistent; by default it does not hold file data, and data still in the page cache is simply lost. In the measured cut, ext4 kept a 0-byte video.",
+    "explain_wrong": "By default ext4 journals metadata only. Unsynced data in the page cache never reached the disk, so after the cut the video was 0 bytes, and f2fs kept a video of zeros."
+  }
+]

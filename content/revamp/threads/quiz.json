@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "shared-vs-private",
+    "type": "mcq",
+    "prompt": "Main opens a log file and allocates a buffer with malloc, then starts four threads that each call a function with a local loop counter. Which of these does each thread have its own copy of?",
+    "choices": [
+      "The file descriptor of the log file",
+      "The malloc'd buffer",
+      "The global counter of lines written",
+      "errno"
+    ],
+    "answer": "errno",
+    "explain_correct": "errno looks like a global variable, but the C library makes it thread-local, one instance per thread. Otherwise a failing call in one thread could overwrite the error code that another thread is about to read. The file descriptor table, the heap and the globals exist once for the whole process.",
+    "explain_wrong": {
+      "The file descriptor of the log file": "The file-descriptor table belongs to the process. A file opened by main before the threads start can be used by every thread through the same descriptor number.",
+      "The malloc'd buffer": "There is one heap per process. Any thread that has the pointer reaches the same bytes; that is what the h pointer in shared.c showed.",
+      "The global counter of lines written": "Globals live in the data or bss segment, which exists once. In shared.c both threads changed the same g, which ended at 2."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "thread-stacks",
+    "type": "numeric",
+    "prompt": "With the default 8 MB thread stacks and one 4 KB guard page below each, three threads are created back to back as in stacks.c. How many KB apart are the local variables of T1 and T3?",
+    "answer": 16392,
+    "tolerance": 0,
+    "explain_correct": "One stack and its guard page take 8 MB + 4 KB = 8192 + 4 = 8196 KB. T1 and T3 are two such slots apart: 2 × 8196 = 16392 KB, which is 0x1002000 bytes.",
+    "explain_wrong": "Each slot is a stack plus its guard page, 8192 + 4 = 8196 KB, and T1 to T3 spans two slots. 16384 forgets the guard pages, 8196 counts only one slot, and 16388 counts only one guard page."
+  },
+  {
+    "id": "q3",
+    "after_section": "thread-cost",
+    "type": "numeric",
+    "prompt": "A process has touched 400 MB of memory with 4 KB pages. How many page-table entries must fork set up for the child, counting only that memory?",
+    "answer": 102400,
+    "tolerance": 0,
+    "explain_correct": "400 MB is 400 × 2^20 bytes, and each page holds 4096 bytes, so there are 400 × 256 = 102400 pages, one entry each. A new thread needs none of them, because it shares the process's page table.",
+    "explain_wrong": "Divide the memory by the page size: 400 × 2^20 / 4096 = 400 × 256 = 102400. If you got 100000, you used 1 MB = 10^6 bytes and 4 KB = 4000 bytes; page sizes and megabytes here are powers of two. If you got 819200, you multiplied by the 8 bytes of each entry, which gives the size of the entries in bytes; the question asks how many entries there are."
+  },
+  {
+    "id": "q4",
+    "after_section": "blocking-problem",
+    "type": "tf",
+    "prompt": "In a many-to-one thread library, a thread that calls read() on the keyboard blocks only itself, while the library keeps running the other threads of the process.",
+    "answer": false,
+    "explain_correct": "The kernel sees a single thread in the process. When that thread blocks in read(), the kernel puts the whole process to sleep, and the library, which runs in the same thread, cannot switch to anyone. Every user-level thread waits for the key press, as B waited for A's sleep(3) in gblock.c.",
+    "explain_wrong": "The library could only switch threads if it ran, and it runs inside the one kernel thread that is now asleep in read(). In gblock.c, B was ready the whole time and still ran only after A's 3-second sleep ended. Libraries that wrap blocking calls in non-blocking versions can avoid this for some calls, but a plain blocking read() stops everything."
+  },
+  {
+    "id": "q5",
+    "after_section": "models-in-practice",
+    "type": "mcq",
+    "prompt": "A Go server runs 100,000 goroutines on an 8-core machine with default settings. Which model is this, and about how many kernel threads execute Go code at any one moment?",
+    "choices": [
+      "Many-to-one, 1 kernel thread",
+      "One-to-one, 100,000 kernel threads",
+      "Many-to-many, about 8 kernel threads",
+      "Many-to-many, about 100,000 kernel threads"
+    ],
+    "answer": "Many-to-many, about 8 kernel threads",
+    "explain_correct": "Go's runtime spreads goroutines over a small set of kernel threads and by default executes Go code on as many threads as there are cores, 8 here. A few extra kernel threads may exist for goroutines blocked in system calls, but the 100,000 goroutines are multiplexed onto those few threads.",
+    "explain_wrong": {
+      "Many-to-one, 1 kernel thread": "A single kernel thread would use one core and stop every goroutine on each blocking call. Go uses several kernel threads, one per core by default, so goroutines run in parallel.",
+      "One-to-one, 100,000 kernel threads": "That would be pthreads. A goroutine is created and scheduled by the Go runtime in user space, and its stack starts at a few kilobytes; it is not a kernel thread.",
+      "Many-to-many, about 100,000 kernel threads": "The model is right, but the point of many-to-many is that N is much smaller than M. Go keeps the number of kernel threads running Go code near the number of cores."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "models-in-practice",
+    "type": "numeric",
+    "prompt": "On x86-64 Linux each kernel thread has a kernel stack of 16 KB (16384 bytes). A server creates one pthread per connection for 1,000,000 connections. How many GB (10^9 bytes) of kernel memory do the kernel stacks alone take? Round to one decimal place.",
+    "answer": 16.4,
+    "tolerance": 0.1,
+    "explain_correct": "1,000,000 × 16384 bytes = 16,384,000,000 bytes, about 16.4 GB, before counting each thread's task_struct or its user stack. This memory belongs to the kernel and cannot be swapped out, which is one reason servers with a million connections use goroutines, virtual threads or event loops.",
+    "explain_wrong": "Multiply the number of threads by the bytes per kernel stack: 10^6 × 16384 = 1.6384 × 10^10 bytes = 16.4 GB. If you got 15.3, you divided by 2^30 (that is GiB). If you got 16.0, you used 16 KB = 16000 bytes."
+  },
+  {
+    "id": "q7",
+    "after_section": "linux-threads",
+    "type": "numeric",
+    "prompt": "On Linux, a process's main thread has TID 5000, and the process creates three threads with TIDs 5002, 5003 and 5004. What does getpid() return when called in the thread whose TID is 5003?",
+    "answer": 5000,
+    "tolerance": 0,
+    "explain_correct": "All threads of a process form one thread group, and getpid() returns the thread-group ID, which is the TID of the first thread, 5000. gettid() in that thread would return 5003.",
+    "explain_wrong": "getpid() returns the same value in every thread of a process: the thread-group ID, equal to the main thread's TID, 5000. The value 5003 is what gettid() returns in that thread. In tid.c all four threads printed the same pid."
+  },
+  {
+    "id": "q8",
+    "after_section": "fork-and-threads",
+    "type": "mcq",
+    "prompt": "In a multithreaded program, thread B holds the mutex that protects the program's job list when thread A calls fork. Before calling exec, the child tries to lock the same mutex. What happens in the child?",
+    "choices": [
+      "It gets the mutex at once, because fork resets every lock",
+      "It waits forever for the mutex",
+      "The child's copy of B finishes its work and releases the mutex",
+      "The kernel releases the mutex because B was not copied"
+    ],
+    "answer": "It waits forever for the mutex",
+    "explain_correct": "The child gets a copy of all memory, so the mutex is copied in its locked state, but only the calling thread A is copied. No thread in the child will ever release the mutex, so the child waits forever. That is why a child of a multithreaded process should call exec soon and use only async-signal-safe functions before it.",
+    "explain_wrong": {
+      "It gets the mutex at once, because fork resets every lock": "fork copies memory as it is and knows nothing about the program's locks. The C library takes special care of a few locks of its own, such as malloc's, but a mutex of the program held by another thread stays locked in the child.",
+      "The child's copy of B finishes its work and releases the mutex": "fork copies only the thread that called it. The child has a copy of B's stack but no thread running on it, as forkthr.c showed with 3 threads in the parent and 1 in the child.",
+      "The kernel releases the mutex because B was not copied": "The mutex is an ordinary variable in user memory. The kernel does not know that it is a lock or who holds it, so it copies it unchanged."
+    }
+  }
+]

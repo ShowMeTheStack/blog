@@ -1,0 +1,68 @@
+[
+  {
+    "id": "q1",
+    "after_section": "access-matrix",
+    "type": "tf",
+    "prompt": "Only D1 holds read* on F1, and the system offers only limited copy. Then D4 can never read F1.",
+    "answer": false,
+    "explain_correct": "D1 keeps its star under limited copy and may give plain read to D2, D3 and D4 itself, so all four can read at once. Limited copy stops only the second step: D2's plain read cannot be passed on.",
+    "explain_wrong": "Limited copy limits how far a right travels from the holder of the star; it does not limit who may receive it. D1 can write read into D4's cell directly."
+  },
+  {
+    "id": "q2",
+    "after_section": "mechanisms",
+    "type": "mcq",
+    "prompt": "On ARMv8, an application running at EL0 executes SMC, the secure monitor call. Where is the resulting exception taken?",
+    "choices": [
+      "EL1, the kernel, as an undefined instruction",
+      "EL3, the secure monitor",
+      "EL2, the hypervisor",
+      "Nowhere: SMC acts as a no-op at EL0"
+    ],
+    "answer": "EL1, the kernel, as an undefined instruction",
+    "explain_correct": "SMC is undefined at EL0. The CPU raises an undefined-instruction exception, which goes to the level just above the application, EL1, and the kernel usually ends the program with SIGILL.",
+    "explain_wrong": {
+      "EL3, the secure monitor": "Less privileged code cannot jump straight to the top. At EL0 the SMC instruction does not reach the monitor; it faults, and the fault goes to EL1.",
+      "EL2, the hypervisor": "HVC from the kernel reaches EL2. An application's faulting instruction is handled by the level just above it, the kernel at EL1.",
+      "Nowhere: SMC acts as a no-op at EL0": "An undefined instruction does not silently do nothing; it raises an exception, here to EL1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "mechanisms",
+    "type": "tf",
+    "prompt": "A process with uid 0 whose effective capabilities are exactly chown, dac_override and net_bind_service can open another user's file of mode 0600 for reading.",
+    "answer": true,
+    "explain_correct": "dac_override skips the permission-bit checks on files, so the mode 0600 does not stop it. Only another layer could still refuse, such as a mandatory policy like SELinux, or a user namespace in which the file's owner is not mapped.",
+    "explain_wrong": "Judge by the bits themselves; neither uid 0 nor the shortness of the list decides. dac_override (bit 1) alone lets a process read and write files whatever their mode."
+  },
+  {
+    "id": "q4",
+    "after_section": "decision-limits",
+    "type": "numeric",
+    "prompt": "Using only setrlimit, a grader sets RLIMIT_AS to 128 MiB and RLIMIT_NPROC to 32 for each run. How many MiB of memory can one run use in the worst case?",
+    "answer": 4096,
+    "tolerance": 0,
+    "explain_correct": "RLIMIT_AS is checked per process, and every child gets its own copy after fork. With 32 processes the run may use 32 × 128 = 4096 MiB, 4 GiB.",
+    "explain_wrong": "128 MiB would be right for a cgroup's memory.max, which counts all processes of the group together. setrlimit counts each process separately, so the limit is multiplied by the number of processes, 32."
+  },
+  {
+    "id": "q5",
+    "after_section": "decision-calls",
+    "type": "mcq",
+    "prompt": "Which statement about seccomp allow lists and deny lists is correct?",
+    "choices": [
+      "A deny list allows every system call added to the kernel after the list was written",
+      "An allow list can never kill an honest program",
+      "A deny list that lists socket also stops io_uring",
+      "Seccomp can deny an open by inspecting the path the pointer argument names"
+    ],
+    "answer": "A deny list allows every system call added to the kernel after the list was written",
+    "explain_correct": "A deny list fails open: anything it does not name, including calls added later such as io_uring, is allowed. An allow list fails closed and needs review of its kills instead.",
+    "explain_wrong": {
+      "An allow list can never kill an honest program": "It can: the allow list traced from reference solutions killed the honest Python program that used clone, pipe2 and wait4. Its errors are false positives, which is why kills must be logged and reviewed.",
+      "A deny list that lists socket also stops io_uring": "io_uring is a separate set of calls. A list that does not name them lets them through, which is how the old deny list missed R2.",
+      "Seccomp can deny an open by inspecting the path the pointer argument names": "Seccomp sees the call number and the register values, never the memory behind a pointer. Restricting paths is the job of the mount namespace."
+    }
+  }
+]

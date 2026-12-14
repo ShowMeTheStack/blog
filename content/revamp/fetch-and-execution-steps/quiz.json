@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "field-positions",
+  "type": "mcq",
+  "prompt": "In step 2 of the RISC-V load `lw x5, -4(x10)`, which register does port B of the register file read?",
+  "choices": [
+   "x28",
+   "x5",
+   "x10",
+   "None: port B is idle in a load"
+  ],
+  "answer": "x28",
+  "explain_correct": "Address B is wired to bits 24–20 whatever the format. In the I format those bits are the low five bits of the 12-bit offset. −4 is 0xFFC, whose low five bits are 11100, so port B reads x28. RB receives its value and the load never uses it.",
+  "explain_wrong": {
+   "x5": "x5 is the destination, in bits 11–7, which go to Address C. On the textbook's immediate format the destination does sit where the second source sits, so port B would read it there; RISC-V keeps rd in bits 11–7.",
+   "x10": "x10 is the base register in rs1, bits 19–15, and port A reads it. Port B takes bits 24–20, which here hold the low bits of the offset −4 (0xFFC), naming x28.",
+   "None: port B is idle in a load": "The register file reads both ports in step 2 of every instruction, because the reads start before decoding has finished. Bits 24–20 of the load hold the low offset bits 11100, so port B reads x28 and the value is ignored."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "load-store",
+  "type": "mcq",
+  "prompt": "`lw x2, 8(x5)` executes with x5 = 0x2400. What does RZ hold after step 3, and which inputs do MuxMA and MuxY select in step 4?",
+  "choices": [
+   "RZ = 0x2408; MuxMA input 0 (RZ); MuxY input 1 (memory data)",
+   "RZ = 0x2408; MuxMA input 1 (PC); MuxY input 1 (memory data)",
+   "RZ = 0x2408; MuxMA input 0 (RZ); MuxY input 0 (RZ)",
+   "RZ = 0x2400; MuxMA input 0 (RZ); MuxY input 1 (memory data)"
+  ],
+  "answer": "RZ = 0x2408; MuxMA input 0 (RZ); MuxY input 1 (memory data)",
+  "explain_correct": "Step 3 adds the sign-extended offset to RA: 0x2400 + 8 = 0x2408. In step 4 the address must come from RZ (MuxMA input 0, since input 1 is PC for fetches), and the word read from memory must reach RY (MuxY input 1).",
+  "explain_wrong": {
+   "RZ = 0x2408; MuxMA input 1 (PC); MuxY input 1 (memory data)": "MuxMA selects PC only in step 1, for the fetch. In step 4 of a load the address is the effective address in RZ, input 0.",
+   "RZ = 0x2408; MuxMA input 0 (RZ); MuxY input 0 (RZ)": "MuxY input 0 passes RZ, which would put the address 0x2408 into x2. A load needs the data read from memory, input 1.",
+   "RZ = 0x2400; MuxMA input 0 (RZ); MuxY input 1 (memory data)": "The ALU adds the offset in step 3, so RZ holds the effective address 0x2408. Memory does no arithmetic on the address it receives."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "immediates",
+  "type": "mcq",
+  "prompt": "x4 holds 11. What does RISC-V `ori x5, x4, -12` put in x5, and what does a MIPS ori with the 16-bit field 0xFFF4 produce from the same register value?",
+  "choices": [
+   "0xFFFFFFFF on RISC-V, 0x0000FFFF on MIPS",
+   "0x0000FFFF on both",
+   "0xFFFFFFFF on both",
+   "0xFFFFFFF4 on RISC-V, 0x0000FFF4 on MIPS"
+  ],
+  "answer": "0xFFFFFFFF on RISC-V, 0x0000FFFF on MIPS",
+  "explain_correct": "RISC-V sign-extends every immediate, so the OR operand is 0xFFFFFFF4 and 11 (binary 1011) fills the low bits: 0xFFFFFFFF, which is −1. MIPS zero-extends logical immediates, so the operand is 0x0000FFF4 and the result is 0x0000FFFF.",
+  "explain_wrong": {
+   "0x0000FFFF on both": "That is the zero-extension result. RISC-V's immediate block always copies bit 31 of the instruction into the upper bits, so the OR operand is 0xFFFFFFF4.",
+   "0xFFFFFFFF on both": "MIPS treats logical immediates as unsigned and zero-extends them, so its operand is 0x0000FFF4 and the upper half of the result stays 0.",
+   "0xFFFFFFF4 on RISC-V, 0x0000FFF4 on MIPS": "Those are the extended operands. The ORs with 11 (binary 1011) still have to be done: they set the low four bits, giving 0xFFFFFFFF and 0x0000FFFF."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "branch-steps",
+  "type": "mcq",
+  "prompt": "A RISC-V `beq` at address 0x2000 carries the offset 20 (decimal) and is taken. From which address is the next instruction fetched?",
+  "choices": [
+   "0x2014",
+   "0x2018",
+   "0x2020",
+   "0x2004"
+  ],
+  "answer": "0x2014",
+  "explain_correct": "RISC-V measures branch offsets from the branch's own address, kept in OldPC: 0x2000 + 20 = 0x2000 + 0x14 = 0x2014.",
+  "explain_wrong": {
+   "0x2018": "That is the textbook's and MIPS's convention, which adds the offset to the updated PC: 0x2004 + 0x14 = 0x2018. RISC-V adds it to the branch's address, giving 0x2014.",
+   "0x2020": "20 is decimal, which is 0x14. Adding 0x20 treats it as hex.",
+   "0x2004": "0x2004 is the next instruction in sequence, the target of a branch that is not taken. This branch is taken, so PC is loaded with the target in step 3."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "branch-steps",
+  "type": "tf",
+  "prompt": "In the five-step processor, a conditional branch that is not taken finishes after step 3, because steps 4 and 5 have no action, so it takes 3 cycles.",
+  "answer": false,
+  "explain_correct": "Every instruction passes through all five steps, empty ones included, so a branch takes 5 cycles whether or not it is taken. Keeping one sequence for every instruction keeps the control simple and lets the steps become pipeline stages. Shortening a class's sequence is a design change, with its own control cost, like the 4-step arithmetic instructions in the 1.5 GHz problem.",
+  "explain_wrong": "Steps 4 and 5 of a branch are empty but they still take a clock cycle each: the step counter goes through T4 and T5 before the next fetch. A taken or not-taken branch takes 5 cycles in this processor."
+ },
+ {
+  "id": "q6",
+  "after_section": "call-return",
+  "type": "mcq",
+  "prompt": "Why does the call `jalr x1, 0(x12)` need the register PC-Temp?",
+  "choices": [
+   "The register file is written only in step 5, but PC receives the subroutine's address in step 3, so the return address must be held until it can be written",
+   "PC-Temp holds the subroutine's address while RA is busy with the return address",
+   "Without PC-Temp the saved address would be the call's own address, 0x1060, instead of 0x1064",
+   "RISC-V requires the return address to be stored in memory before the jump"
+  ],
+  "answer": "The register file is written only in step 5, but PC receives the subroutine's address in step 3, so the return address must be held until it can be written",
+  "explain_correct": "At the edge that ends step 3, PC changes from the return address 0x1064 to 0x4000. PC-Temp captures 0x1064 at that same edge; step 4 moves it into RY through MuxY's input 2, and step 5 writes it into x1.",
+  "explain_wrong": {
+   "PC-Temp holds the subroutine's address while RA is busy with the return address": "It is the other way round: RA holds the subroutine's address, read from x12 in step 2, and PC-Temp holds the return address.",
+   "Without PC-Temp the saved address would be the call's own address, 0x1060, instead of 0x1064": "PC already holds 0x1064 after step 1. The problem is that it is overwritten with 0x4000 in step 3, before the register file can be written in step 5.",
+   "RISC-V requires the return address to be stored in memory before the jump": "A RISC-V call writes the return address into a register, rd (x1 here). Saving it on the stack is the subroutine's job when it makes calls of its own."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "mfc",
+  "type": "numeric",
+  "prompt": "A load's fetch hits in the cache (1 cycle), but its data access takes 3 cycles. How many clock cycles does the load take in the five-step processor?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Step 4 waits for MFC and is stretched from 1 cycle to 3, adding 2 cycles: 5 + 2 = 7.",
+  "explain_wrong": "Only the stretched step adds cycles, and it adds the access time minus the one cycle already planned: 3 − 1 = 2, so 5 + 2 = 7. Adding all 3 cycles gives 8, and charging the wait to both step 1 and step 4 gives 9, although the fetch hit."
+ },
+ {
+  "id": "q8",
+  "after_section": "mfc",
+  "type": "numeric",
+  "prompt": "Take the 2 GHz processor of the worked example (25% loads, 15% stores, 4% of fetches taking 6 cycles), but let data accesses take 2 cycles on average. How many million instructions does it execute per second? Give one decimal.",
+  "answer": 357.1,
+  "tolerance": 0.1,
+  "explain_correct": "Fetches still add 0.04 × 5 = 0.2 cycles. Data accesses add (0.25 + 0.15) × (2 − 1) = 0.4. CPI = 5 + 0.2 + 0.4 = 5.6, and 2000 million / 5.6 ≈ 357.1 million instructions per second.",
+  "explain_wrong": "Count extra cycles only: 5 extra for each slow fetch (0.04 × 5 = 0.2 per instruction) and 1 extra for each data access, made by 40 percent of instructions (0.4 per instruction). CPI = 5.6, and 2 × 10^9 / 5.6 ≈ 357.1 million. Charging the data wait to every instruction gives CPI 6.2 and about 322.6 million; adding the full 2 cycles per access gives CPI 6.0 and 333.3 million."
+ }
+]

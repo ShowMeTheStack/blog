@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SeriesCard from '../components/SeriesCard.astro';
+import PostItem from '../components/PostItem.astro';
+import { getSite } from '../lib/content';
+import { SITE } from '../lib/site';
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+const site = await getSite();
+const recent = [...site.chapters].sort((a, b) => +b.updated - +a.updated || +b.date - +a.date).slice(0, 8);
+const questions = site.chapters.reduce((n, c) => n + c.quizzes.length, 0);
+const figures = site.chapters.reduce((n, c) => n + (c.html.match(/class="figure"/g)?.length ?? 0), 0);
+const eq = katex.renderToString('T = IC \\times CPI \\times t_{clk}', { throwOnError: false });
+---
+<Base nav="/">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <p class="eyebrow">Jyotiprakash Mishra · Notes on computing</p>
+        <h1>How computers really work, <em>derived and measured</em>.</h1>
+        <p class="lede">Chapters on computer architecture, operating systems and programming that build each idea from first principles, check it against real hardware, and let you test yourself as you read.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="/series/">Browse the series <Icon name="arrowr" /></a>
+          <button class="btn btn-ghost" type="button" data-open-search><Icon name="search" /> Search a concept</button>
+        </div>
+        <div class="hero-stats">
+          <div><strong>{site.chapters.length}</strong><span>chapters</span></div>
+          <div><strong>{site.series.length}</strong><span>series</span></div>
+          <div><strong>{questions}</strong><span>quiz questions</span></div>
+          <div><strong>{figures}</strong><span>figures</span></div>
+        </div>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <div class="stack">
+          <div class="card-float"><span class="eyebrow">Derivation</span><div style="margin-top:.6rem" set:html={eq} /></div>
+          <div class="card-float"><span class="eyebrow">Check yourself</span><p class="mini-q">A is 1.5× faster than B. Does A take 50% less time?</p><div class="mini-opts"><span>True</span><span class="ok">False ✓</span></div></div>
+          <div class="card-float"><span class="eyebrow">Measured</span><p class="mini-q" style="margin-bottom:0">Every model is checked against timed runs on real cores, and the chapter says where it bends.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    {site.series.length > 0 && (
+      <section aria-labelledby="h-series">
+        <div class="section-head"><div><p class="eyebrow">Learn in order</p><h2 id="h-series">Series</h2></div><a href="/series/">All series →</a></div>
+        <div class="grid-cards">{site.series.slice(0, 6).map((s) => <SeriesCard s={s} />)}</div>
+      </section>
+    )}
+    <section aria-labelledby="h-recent">
+      <div class="section-head"><div><p class="eyebrow">Fresh and revised</p><h2 id="h-recent">Recent chapters</h2></div><a href="/archive/">Archive →</a></div>
+      {recent.length ? <ul class="post-list">{recent.map((c) => <PostItem c={c} />)}</ul> : <p>Chapters are on their way.</p>}
+    </section>
+    <section aria-labelledby="h-about" class="card" style="margin-top:3.5rem;flex-direction:row;gap:1.2rem;align-items:center;flex-wrap:wrap">
+      <picture>
+        <source srcset="/img/author-160.webp 1x, /img/author-320.webp 2x" type="image/webp">
+        <img src="/img/author-160.jpg" alt="Portrait of Jyotiprakash Mishra" width="80" height="80" style="border-radius:20px;display:block" loading="lazy">
+      </picture>
+      <div style="flex:1;min-width:14rem">
+        <h2 id="h-about" style="font-size:1.1rem;margin:0 0 .3rem">Written by {SITE.author}</h2>
+        <p style="margin:0">Assistant Professor of Computer Science at KIIT, sixteen years across industry and teaching, PhD work on RISC-V hardware security. <a href="/about/" style="position:relative;z-index:1">More about me</a>.</p>
+      </div>
+    </section>
+  </div>
+  <script>
+    import { paintProgress } from '../scripts/progress';
+    paintProgress();
+  </script>
+</Base>

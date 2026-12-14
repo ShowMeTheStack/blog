@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "hello-world",
+    "type": "tf",
+    "prompt": "True or false: if `int main(void)` reaches its closing brace without executing a `return` statement, the exit status of the program is undefined.",
+    "answer": false,
+    "explain_correct": "Correct. Since C99, reaching the closing brace of `main` has the same effect as `return 0;`. The rule is special to `main`; any other function declared to return a value must return one.",
+    "explain_wrong": "The statement is false. Since C99, reaching the closing brace of `main` has the same effect as `return 0;`, so the shell sees the exit status 0. The rule applies to `main` only."
+  },
+  {
+    "id": "q2",
+    "after_section": "arithmetic",
+    "type": "numeric",
+    "prompt": "With `int a = -7, b = 2;`, what is the value of `a % b`?",
+    "answer": -1,
+    "tolerance": 0,
+    "explain_correct": "Correct. Integer division truncates toward zero, so `a / b` is -3, and the remainder must satisfy (a / b) * b + a % b == a: -3 * 2 + r = -7 gives r = -1. The remainder takes the sign of the dividend.",
+    "explain_wrong": "Start from the quotient. Integer division truncates toward zero, so -7 / 2 is -3 (the exact value -3.5 loses its fraction). The remainder is whatever makes (a / b) * b + a % b == a hold: -3 * 2 + r = -7, so r = -1. If you got 1, you used the mathematical modulo, which C's % is not for negative operands."
+  },
+  {
+    "id": "q3",
+    "after_section": "input-and-if",
+    "type": "mcq",
+    "prompt": "A program runs `int n = 5; int r = scanf(\"%d\", &n);` and the user types `abc`. What is `r`?",
+    "choices": {
+      "A": "0",
+      "B": "1",
+      "C": "EOF",
+      "D": "3, the number of characters read"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. `scanf` returns the number of items it stored. The input does not start with a number, so the `%d` conversion fails, nothing is stored, `n` keeps the value 5, and `abc` stays in the input for the next read.",
+    "explain_wrong": {
+      "B": "`scanf` returns 1 only when it stored one item. Here `%d` meets `a`, which cannot start a number, so nothing is stored and the result is 0.",
+      "C": "`EOF` is returned when the input ends, or fails, before the first conversion. Here there is input; it simply does not match `%d`, so the result is 0.",
+      "D": "The return value is the number of items stored, and no item was stored here, so the result is 0. The characters `abc` are left in the input."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "arrays",
+    "type": "mcq",
+    "prompt": "For `int scores[5] = {72, 85, 90, 64, 89};`, what does the C standard say about reading `scores[5]`?",
+    "choices": {
+      "A": "It gives 0, because elements past the initialiser are zero-filled.",
+      "B": "The compiler must reject it with an error.",
+      "C": "It is undefined behaviour.",
+      "D": "It wraps around and reads `scores[0]`."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The valid indices are 0 to 4, and C performs no bounds check. Reading `scores[5]` is undefined behaviour: the program may print a wrong value, crash, or appear to work. Tools such as the address sanitizer can detect it at run time.",
+    "explain_wrong": {
+      "A": "Zero-fill applies to elements of the array that have no initialiser, such as `a[2]` in `int a[10] = {1, 2};`. `scores[5]` is not an element at all: it lies past the end, so reading it is undefined behaviour.",
+      "B": "Compilers are not required to diagnose it, and with a variable index they usually cannot know its value. The read is undefined behaviour at run time.",
+      "D": "C indices do not wrap. `scores[5]` refers to the memory just past the array, and reading it is undefined behaviour."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "loops",
+    "type": "numeric",
+    "prompt": "How many times does the body of `for (int i = 0; i < 10; i += 3)` run?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. The body runs for i = 0, 3, 6 and 9. After the pass with i = 9 the step makes i 12, the test 12 < 10 fails, and the loop ends.",
+    "explain_wrong": "List the values of i for which the test holds: 0, 3, 6, 9. The next value, 12, fails the test before the body runs. If you got 3, you stopped before 9; if you got 10, you counted the values 0 to 9 instead of the values the step actually produces."
+  },
+  {
+    "id": "q6",
+    "after_section": "strings",
+    "type": "numeric",
+    "prompt": "What is `sizeof s` after `char s[] = \"Hello, C!\";`?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Correct. The literal has 9 characters (H, e, l, l, o, comma, space, C, !), and the array is made just large enough to hold them and the null terminator, so it has 10 bytes. `strlen(s)` would give 9.",
+    "explain_wrong": "Count the characters, including the comma and the space: 9. The array also stores the terminating '\\0', so `sizeof s` is 10. The value 9 is what `strlen(s)` returns, and 8 is a pointer's size, which would apply to `char *s` instead of an array."
+  },
+  {
+    "id": "q7",
+    "after_section": "structs",
+    "type": "tf",
+    "prompt": "True or false: with `struct student { char name[20]; int score; }` and `Student c = a;`, a later `strcpy(c.name, \"Chen\");` also changes `a.name`, because the array member is shared by the two structures.",
+    "answer": false,
+    "explain_correct": "Correct. Initialising `c` from `a` copies every member, including all 20 bytes of the array `name`. `c` is an independent object, so `a.name` stays \"Asha\".",
+    "explain_wrong": "The statement is false. Structure copy, as in initialisation or assignment, copies every member, array members included, so `c.name` is a separate array holding its own copy of the characters. Changing it leaves `a.name` untouched."
+  },
+  {
+    "id": "q8",
+    "after_section": "pointers",
+    "type": "mcq",
+    "prompt": "A program declares `int n;` and calls `scanf(\"%d\", n);`, forgetting the `&`. Which statement is true?",
+    "choices": {
+      "A": "The program does not compile, because `scanf` requires a pointer.",
+      "B": "It compiles; gcc warns under `-Wall`, and at run time `scanf` treats the value of `n` as an address, which is undefined behaviour.",
+      "C": "It works, because `scanf` receives its arguments by reference.",
+      "D": "It works, but reading is slower without the address."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `scanf` is a function with a variable argument list, so the compiler cannot reject the call by its declaration alone. gcc checks the format string and warns that `%d` expects an `int *`. At run time `scanf` uses the indeterminate value of `n` as an address and stores into whatever memory that is.",
+    "explain_wrong": {
+      "A": "The declaration of `scanf` accepts any arguments after the format, so the call compiles. gcc inspects the format string and warns, but it does not stop the build.",
+      "C": "C passes every argument by value. `scanf` receives a copy of the value of `n`, not access to `n`, which is why it needs the address `&n` to store a result.",
+      "D": "Without the address `scanf` cannot reach `n` at all. It treats the value of `n` as an address, which is undefined behaviour."
+    }
+  }
+]

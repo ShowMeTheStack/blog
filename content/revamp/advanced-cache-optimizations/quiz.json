@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "vipt",
+    "type": "numeric",
+    "prompt": "Pages are 4 KiB and blocks 64 bytes. What is the largest 8-way L1 cache, in KiB, that can be virtually indexed and physically tagged with no aliases?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each way may be at most one page, so the cache is at most 8 × 4 KiB = 32 KiB. It then has 32768 / (64 × 8) = 64 sets: 6 index bits and 6 offset bits, exactly the 12 bits of the page offset.",
+    "explain_wrong": "The limit is on one way: cache size / associativity must not exceed the page size. With 8 ways of at most 4 KiB, the cache is at most 32 KiB. A common slip is to limit the whole cache to one page (4 KiB), which ignores the ways."
+  },
+  {
+    "id": "q2",
+    "after_section": "synonyms",
+    "type": "mcq",
+    "prompt": "One process asks to map the same file page at a second virtual address. Its L1 is a 16 KiB direct-mapped VIPT cache with 4 KiB pages. Which measure keeps the two names from producing two different cached copies?",
+    "choices": {
+      "A": "The OS places every mapping of a physical page at a virtual address whose bits 13 and 12 equal the physical page's (page coloring)",
+      "B": "Flush the cache on every context switch",
+      "C": "Add an address-space identifier (ASID) to every tag",
+      "D": "Make the cache write-through"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. If virtual and physical addresses agree in the index bits above the page offset, both names index the same set, and that set holds a single copy of the physical block.",
+    "explain_wrong": {
+      "B": "Both names belong to one process, so there is no context switch between the two accesses, and the two copies form within a single time slice.",
+      "C": "An ASID separates equal virtual addresses of different processes (homonyms). Here one process uses two different virtual addresses for one physical block (a synonym), which an ASID cannot detect.",
+      "D": "Write-through keeps memory up to date, but the copy already in the other set still holds the old value, and a load through that name hits on it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "way-prediction",
+    "type": "numeric",
+    "prompt": "A 2-way L1 with way prediction takes 1 cycle on a correct guess and 3 cycles on a wrong one. What prediction accuracy, as a fraction, gives an average hit time of exactly 1.2 cycles?",
+    "answer": 0.9,
+    "tolerance": 0.001,
+    "explain_correct": "Correct. With accuracy a, the average is a × 1 + (1 − a) × 3 = 3 − 2a, and 3 − 2a = 1.2 gives a = 0.9. Hennessy and Patterson report above 90% for two-way caches, so the target is realistic.",
+    "explain_wrong": "Write the average as a weighted sum: a × 1 + (1 − a) × 3 = 3 − 2a. Setting it to 1.2 gives 2a = 1.8, so a = 0.9."
+  },
+  {
+    "id": "q4",
+    "after_section": "nonblocking",
+    "type": "tf",
+    "prompt": "True or false: a nonblocking cache is what allows a processor to execute instructions out of order.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. Out-of-order execution comes from the core (its scheduler and reorder buffer). The nonblocking cache lets the independent loads such a core finds keep going while earlier misses are outstanding; with a blocking cache they would queue behind the first miss.",
+    "explain_wrong": "The causality runs the other way. An out-of-order core or a prefetcher produces independent loads while a miss is pending, and the nonblocking cache lets those loads proceed. An in-order core with a nonblocking cache still stops at its first use of a missing value."
+  },
+  {
+    "id": "q5",
+    "after_section": "multibanked",
+    "type": "numeric",
+    "prompt": "An L1 has 8 banks, interleaved by 64-byte block address. In which bank (0 to 7) is the address 0x1A40?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Correct. 0x1A40 = 6720, and 6720 / 64 = 105 is the block address. 105 mod 8 = 1, so the address is in bank 1.",
+    "explain_wrong": "Divide by the block size first: 0x1A40 / 64 = 105, the block address. The bank is the block address mod 8, which is 1. Taking the address itself mod 8 gives a byte position inside a word, which says nothing about the bank."
+  },
+  {
+    "id": "q6",
+    "after_section": "critical-word-first",
+    "type": "numeric",
+    "prompt": "A miss first checks the cache (1 cycle), then memory delivers the first word of a 4-word block after 16 cycles and each later word 2 cycles apart, and sending a word to the core takes 1 cycle. Waiting for the whole block costs 1 + 16 + 3 × 2 + 1 = 24 cycles. With early restart, how many cycles does a miss on the third word of the block cost?",
+    "answer": 22,
+    "tolerance": 0,
+    "explain_correct": "Correct. Early restart keeps the normal order: words 1, 2 and 3 arrive after 16 + 2 + 2 cycles. With the check and the send, the cost is 1 + 16 + 2 × 2 + 1 = 22 cycles. Critical word first would send the third word first: 1 + 16 + 1 = 18 cycles.",
+    "explain_wrong": "Early restart does not reorder the block, so the third word arrives two beats after the first: 1 + 16 + 2 × 2 + 1 = 22 cycles. The answer 18 is critical word first, which requests the wanted word first."
+  },
+  {
+    "id": "q7",
+    "after_section": "merging-write-buffer",
+    "type": "mcq",
+    "prompt": "Why must stores to a memory-mapped device's registers bypass a merging write buffer?",
+    "choices": {
+      "A": "Each store is a command: two stores to one register must both reach the device, in order",
+      "B": "Device registers are slower than memory, so merging would raise the miss penalty",
+      "C": "Merging works only for addresses that are cached write-back",
+      "D": "A merged entry cannot be checked by a later read"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. Merging would keep only the last of two stores to the same word and could combine stores to neighbouring registers into one transfer, so the device would miss a command or see them in another order. I/O regions are marked uncached and non-mergeable.",
+    "explain_wrong": {
+      "B": "Speed is not the issue. Merging changes what the device receives: one store instead of two, or several combined into one transfer.",
+      "C": "Merging is most often used with write-through caches, whose every store goes to the buffer. The policy of the cache is not what rules out device registers.",
+      "D": "A read does check a merged entry, word by word with the valid bits. The problem with device registers is the loss or reordering of stores."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "software-measured",
+    "type": "mcq",
+    "prompt": "A program walks one long linked list whose nodes are scattered at random over a large heap, and every step misses to DRAM. Which change from this chapter can hide most of that latency?",
+    "choices": {
+      "A": "A hardware stride prefetcher",
+      "B": "A compiler-inserted prefetch of the list element 16 steps ahead",
+      "C": "A nonblocking cache alone",
+      "D": "Walking several independent lists (or list segments) at the same time"
+    },
+    "answer": "D",
+    "explain_correct": "Correct. Each step needs the address loaded by the previous one, so a single chain allows one miss at a time. Several independent chains let the nonblocking cache keep several misses in flight, which is what the chase measurement showed: 8 chains ran about 7 times faster per load than one.",
+    "explain_wrong": {
+      "A": "A stride prefetcher needs a repeating address pattern, and randomly placed nodes have none.",
+      "B": "The address of the element 16 steps ahead is known only after loading the 15 elements before it, so there is nothing to prefetch that early.",
+      "C": "A nonblocking cache can overlap only misses that are independent. With one dependent chain there is never a second miss to overlap with the first."
+    }
+  }
+]

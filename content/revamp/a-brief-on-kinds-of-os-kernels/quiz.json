@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "crossing",
+  "type": "tf",
+  "prompt": "On a monolithic kernel such as Linux, a read system call for data that is already cached in memory performs a context switch from the calling program to the kernel.",
+  "answer": false,
+  "explain_correct": "The call is a mode switch: the CPU enters kernel mode, the kernel does the work on behalf of the same program, and the CPU returns to user mode. The calling program stays current and no other program's registers or address space are loaded. A context switch would happen only if the read had to wait, for example for the disk, and the scheduler ran another program meanwhile.",
+  "explain_wrong": "The kernel is not a separate program to switch to. A system call changes the CPU's mode and keeps the same program current in the same address space, which is a mode switch. A context switch replaces one program with another."
+ },
+ {
+  "id": "q2",
+  "after_section": "monolithic-faults",
+  "type": "mcq",
+  "prompt": "On a monolithic kernel, the network-card driver has a bug that writes through a stale pointer. Which outcome is possible?",
+  "choices": [
+   "Only the network stops working, because the driver has its own address space",
+   "The write corrupts the scheduler's or a file system's data, and the machine crashes or silently damages a file",
+   "The CPU blocks the write, because drivers run in user mode",
+   "The kernel unloads the driver and restarts it automatically, like MINIX 3"
+  ],
+  "answer": "The write corrupts the scheduler's or a file system's data, and the machine crashes or silently damages a file",
+  "explain_correct": "All parts of a monolithic kernel share one address space and run in kernel mode, so the hardware lets a bad write from the driver land anywhere in the kernel. The result can be a kernel panic or blue screen, or silent corruption that is worse because nobody notices it at once.",
+  "explain_wrong": {
+   "Only the network stops working, because the driver has its own address space": "In a monolithic kernel the driver shares the kernel's single address space. Separate address spaces for drivers are the microkernel design.",
+   "The CPU blocks the write, because drivers run in user mode": "Drivers in a monolithic kernel run in kernel mode, where the hardware allows writes to any kernel memory.",
+   "The kernel unloads the driver and restarts it automatically, like MINIX 3": "Restarting a crashed driver needs the driver to be a separate user-mode program, as in MINIX 3. A kernel-mode driver's bad write has already damaged shared kernel data before anyone could notice."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "layered",
+  "type": "mcq",
+  "prompt": "Why is it hard to place the memory manager and the disk driver in a strictly layered operating system?",
+  "choices": [
+   "They depend on each other: the memory manager needs the disk to write pages out, and the disk driver needs memory for its buffers",
+   "The disk driver must run in user mode and the memory manager in kernel mode",
+   "Layers may only contain one component each",
+   "The memory manager is part of the hardware layer"
+  ],
+  "answer": "They depend on each other: the memory manager needs the disk to write pages out, and the disk driver needs memory for its buffers",
+  "explain_correct": "A strict layer may use only layers below it, so two parts that each need the other cannot both be satisfied. THE got around this by putting the drum, its only backing store, inside the memory layer with its own driver code.",
+  "explain_wrong": {
+   "The disk driver must run in user mode and the memory manager in kernel mode": "Layering is about which layer may call which, and CPU modes do not enter into it. THE ran all its layers with the same privileges.",
+   "Layers may only contain one component each": "A layer can contain several components; THE's layer 1 contains both memory management and the drum. The problem is the two-way dependency.",
+   "The memory manager is part of the hardware layer": "The memory manager is software. In THE it is layer 1, directly above processor allocation."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "microkernel-read",
+  "type": "numeric",
+  "prompt": "On a microkernel, sending network data passes from the program to a socket server, from the socket server to a TCP/IP server, and from the TCP/IP server to the network-card driver, and each one replies to the previous one. If every message costs one trap by the sender and one return into the receiver, how many user/kernel crossings does the send take?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "There are 3 requests and 3 replies, so 6 messages. Each message is one crossing into the microkernel and one crossing out into the receiver, so 6 × 2 = 12 crossings, along with 6 address-space switches. A monolithic kernel would do the same with 2 crossings.",
+  "explain_wrong": "Count the messages first: three hops down and three replies back make 6. Then each message costs 2 crossings, giving 12. If you answered 6 you counted messages; if you answered 8 you used the four-message read from the chapter; if you answered 2 you counted the monolithic case."
+ },
+ {
+  "id": "q5",
+  "after_section": "microkernel-read",
+  "type": "numeric",
+  "prompt": "In the chapter's cost model (100 ns for each trip into the kernel and back out, 200 ns per copy of a block), a cached read on the microkernel uses 2 messages and one copy. If a faster way of switching address spaces cut the switch cost from 500 ns to 100 ns, what would the overhead of that read be, in nanoseconds?",
+  "answer": 600,
+  "tolerance": 0,
+  "explain_correct": "Each message now costs 100 + 100 = 200 ns, so two messages cost 400 ns, and the copy adds 200 ns: 600 ns in all. That is still twice the monolithic kernel's 300 ns, but far closer than the original 1400 ns, which is why microkernel designers work so hard on the switch and the IPC path.",
+  "explain_wrong": "Compute 2 × (100 + 100) + 200 = 600 ns. If you answered 1400 you kept the old 500 ns switch; if you answered 400 you left out the copy; if you answered 300 you computed the monolithic read."
+ },
+ {
+  "id": "q6",
+  "after_section": "modules",
+  "type": "tf",
+  "prompt": "A Linux driver loaded as a module at run time runs in user mode, so a bug in it can crash only the module.",
+  "answer": false,
+  "explain_correct": "Once loaded, a module runs in kernel mode in the kernel's address space and calls kernel functions directly, exactly like code built into the kernel. A bad pointer in it can crash the whole machine. Modules make the kernel flexible to configure; they leave its protection unchanged.",
+  "explain_wrong": "Loading at run time changes only when the code arrives. Once loaded, module code runs in kernel mode with full access to kernel memory. Running a driver in user mode needs a different design, such as a microkernel server or a user-mode driver framework."
+ },
+ {
+  "id": "q7",
+  "after_section": "hybrid",
+  "type": "mcq",
+  "prompt": "Which statement about the Windows NT kernel is accurate?",
+  "choices": [
+   "It is a pure microkernel: file systems and drivers run as user-mode servers",
+   "It was designed with microkernel-style structure, but its file systems, drivers and, since NT 4.0, its window manager run in kernel mode",
+   "It is a strictly layered system descended from THE",
+   "It runs every driver inside a type 2 hypervisor"
+  ],
+  "answer": "It was designed with microkernel-style structure, but its file systems, drivers and, since NT 4.0, its window manager run in kernel mode",
+  "explain_correct": "NT keeps a microkernel-like internal structure with clean interfaces, but for speed most of the system runs in kernel mode, and NT 4.0 moved the window manager and graphics drawing code from a user-mode server into the kernel. That is why a bad driver can still cause a blue screen.",
+  "explain_wrong": {
+   "It is a pure microkernel: file systems and drivers run as user-mode servers": "That describes MINIX 3 or QNX. On Windows the file systems and nearly all drivers run in kernel mode.",
+   "It is a strictly layered system descended from THE": "NT has internal layers, as every kernel does, but it is not a strictly layered system and does not descend from THE.",
+   "It runs every driver inside a type 2 hypervisor": "A type 2 hypervisor runs guest operating systems as an application; it has nothing to do with how NT runs its drivers."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "virtual-machines",
+  "type": "mcq",
+  "prompt": "A kernel bug lets any program that makes a certain system call take over the kernel it calls into. An attacker runs such a program inside one container on host A, and inside one virtual machine on host B, a KVM host whose guests each run their own copy of the same buggy kernel version. What can the attacker reach?",
+  "choices": [
+   "Host A: the attacker controls the host kernel and so every container on it. Host B: the attacker controls only that guest's kernel and must still break the hypervisor to reach other virtual machines",
+   "Both hosts are fully taken over, because containers and virtual machines both share the host kernel",
+   "Neither host is affected, because containers and virtual machines are both fully isolated",
+   "Host A: only that one container. Host B: the whole host"
+  ],
+  "answer": "Host A: the attacker controls the host kernel and so every container on it. Host B: the attacker controls only that guest's kernel and must still break the hypervisor to reach other virtual machines",
+  "explain_correct": "A container has no kernel of its own: its system calls run in the one host kernel, so taking over that kernel reaches every container on the host. A program in a virtual machine makes its system calls to the guest kernel, so the attacker gains that guest's kernel mode, which the hypervisor still confines. Reaching other virtual machines needs a second bug, in the hypervisor.",
+  "explain_wrong": {
+   "Both hosts are fully taken over, because containers and virtual machines both share the host kernel": "Only containers share the host kernel. A virtual machine runs its own guest kernel, and that is where the program's system calls go.",
+   "Neither host is affected, because containers and virtual machines are both fully isolated": "Containers are isolated by the shared kernel itself, so a bug that takes over that kernel removes the isolation for all of them.",
+   "Host A: only that one container. Host B: the whole host": "This reverses the two cases. The container calls straight into the host kernel, while the virtual machine's calls go to its own guest kernel."
+  }
+ }
+]

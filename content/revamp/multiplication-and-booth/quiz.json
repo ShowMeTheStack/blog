@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "by-hand",
+    "type": "numeric",
+    "prompt": "Two unsigned 8-bit numbers are multiplied. What is the smallest number of bits that can hold every possible product?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "The largest product is 255 × 255 = 65025, which is below 2^16 = 65536 and at least 2^15 = 32768. So 16 bits always suffice and 15 do not. In general the product of two n-bit numbers needs 2n bits.",
+    "explain_wrong": "Take the largest operands. (2^n − 1)^2 = 2^(2n) − 2^(n+1) + 1 is less than 2^(2n), so 2n bits are enough; for n = 8 it is 65025, which needs all 16 bits because it is above 2^15. If you answered 8, you kept only the low half, which is what C does when it multiplies two 8-bit values into an 8-bit result. If you answered 9, you thought of an addition, whose sum needs only one extra bit."
+  },
+  {
+    "id": "q2",
+    "after_section": "array-delay",
+    "type": "numeric",
+    "prompt": "An 8 × 8 array multiplier is built from AND gates (1 gate delay) and full adders (2 gate delays). What is its worst-case delay in gate delays?",
+    "answer": 41,
+    "tolerance": 0,
+    "explain_correct": "The path is 1 AND delay, a staircase through rows 1 to 6 with two full adders each (6 × 4 = 24), and a bottom row of 8 full adders (16): 1 + 24 + 16 = 41, which matches 6(n − 1) − 1 = 6 × 7 − 1.",
+    "explain_wrong": "Only the staircase down the right edge and the bottom row lie on the critical path, because each row starts as soon as its own inputs arrive. The count is 1 + 4(n − 2) + 2n = 6(n − 1) − 1 = 41 for n = 8. If you got 113, you let every one of rows 1 to 7 ripple through all 8 cells (1 + 7 × 16). If you got 17, you used the 4 × 4 value."
+  },
+  {
+    "id": "q3",
+    "after_section": "carry-c",
+    "type": "mcq",
+    "prompt": "In the sequential multiplier with M = 0101 and Q = 0110, what do C, A and Q hold after two complete cycles (add step and shift)?",
+    "choices": [
+      "C = 0, A = 0010, Q = 1001",
+      "C = 0, A = 0101, Q = 0011",
+      "C = 0, A = 0000, Q = 0011",
+      "C = 1, A = 0010, Q = 1001"
+    ],
+    "answer": "C = 0, A = 0010, Q = 1001",
+    "explain_correct": "Cycle 1: q0 = 0, no add; the shift gives A = 0000, Q = 0011. Cycle 2: q0 = 1, so A = 0000 + 0101 = 0101 with no carry; the shift moves a0 = 1 into the top of Q, giving A = 0010 and Q = 1001. A followed by the first two bits of Q is 001010 = 10 = 5 × 2, which is PP2 for the low multiplier bits 10.",
+    "explain_wrong": {
+      "C = 0, A = 0101, Q = 0011": "This is the state after the add of cycle 2 but before its shift. Every cycle ends with a shift of C, A and Q.",
+      "C = 0, A = 0000, Q = 0011": "This is the state after cycle 1 only. In cycle 2 the new q0 is 1, so M is added and then the registers shift again.",
+      "C = 1, A = 0010, Q = 1001": "0000 + 0101 = 0101 produces no carry, and C is cleared by every shift anyway, so C is 0 at the end of a cycle."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "negative-multiplier",
+    "type": "tf",
+    "prompt": "For n-bit operands, the low n bits of the 2n-bit product are the same whether the operands are read as unsigned or as two's complement numbers.",
+    "answer": true,
+    "explain_correct": "A negative pattern x stands for x − 2^n, and (x − 2^n)(y − 2^n) differs from xy only by multiples of 2^n, which do not touch the low n bits. The real run showed it: −10 × 7 and 246 × 7 both end in 10111010. This is why RISC-V has one mul instruction for the low half and three (mulh, mulhu, mulhsu) for the high half.",
+    "explain_wrong": "Compare the two readings of the same 8-bit patterns: −10 × 7 = −70 = 11111111 10111010 and 246 × 7 = 1722 = 00000110 10111010. The low bytes agree and only the high bytes differ. Algebraically, (x − 2^n)(y − 2^n) = xy − 2^n(x + y) + 2^(2n), and every extra term is a multiple of 2^n."
+  },
+  {
+    "id": "q5",
+    "after_section": "booth-examples",
+    "type": "mcq",
+    "prompt": "What is the Booth recoding of the 6-bit multiplier 101110, written from bit 5 down to bit 0?",
+    "choices": [
+      "−1, +1, 0, 0, −1, 0",
+      "+1, −1, 0, 0, +1, 0",
+      "−1, +1, 0, 0, 0, −1",
+      "0, −1, +1, 0, 0, −1"
+    ],
+    "answer": "−1, +1, 0, 0, −1, 0",
+    "explain_correct": "With the implied 0 to the right of bit 0, the digit at i is q(i−1) − q(i): bit 0 gives 0, bit 1 gives −1 (a block of 1s starts), bits 2 and 3 give 0, bit 4 gives +1 (the block ends), bit 5 gives −1 (a new block starts). The value is −32 + 16 − 2 = −18, and 101110 is −32 + 14 = −18.",
+    "explain_wrong": {
+      "+1, −1, 0, 0, +1, 0": "Every sign is flipped. This comes from computing q(i) − q(i−1) instead of q(i−1) − q(i); its value is +18 instead of −18.",
+      "−1, +1, 0, 0, 0, −1": "The −1 belongs at bit 1, where the block of 1s starts, because bit 1 is 1 and bit 0 is 0. Bit 0 is 0 with an implied 0 to its right, so its digit is 0.",
+      "0, −1, +1, 0, 0, −1": "This is the recoding of a different pattern. Recode each bit with its right neighbour: bits 5 and 4 are 1 and 0, so the top digit must be −1."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "guard-bit",
+    "type": "mcq",
+    "prompt": "A sequential Booth multiplier for 6-bit operands is built with a 6-bit register A and a 6-bit adder. For which multiplicands does it give wrong products?",
+    "choices": [
+      "Only M = −32",
+      "Every negative M",
+      "Only M = +31",
+      "None: 6 bits are enough because the operands are 6 bits"
+    ],
+    "answer": "Only M = −32",
+    "explain_correct": "The machine computes A − M when it meets a 10 pair. For M = −32 the very first such subtraction from A = 0 gives +32, which does not fit in 6 bits (the largest value is +31), so the sign is wrong and the arithmetic shift spreads the error. Every other M has a negation that fits. Giving A one extra bit, 7 bits, removes the fault.",
+    "explain_wrong": {
+      "Every negative M": "Negative multiplicands are handled correctly as long as −M fits in the register. Only −32 has a negation, +32, that needs a seventh bit.",
+      "Only M = +31": "−31 fits in 6 bits, so subtracting M = +31 is safe. The problem value is the most negative one, whose negation is one larger than the largest positive value.",
+      "None: 6 bits are enough because the operands are 6 bits": "The operands fit, but the machine must also form −M. For M = −32 that is +32, which does not fit in 6 bits; this is the fault in the 4-bit example, where −8 × 3 came out as +24."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "booth-worst-case",
+    "type": "tf",
+    "prompt": "The digit string 0, +1, 0, −1, 0, +1 (from bit 5 down to bit 0) can be the Booth recoding of some 6-bit multiplier.",
+    "answer": false,
+    "explain_correct": "Reading from the right, the first nonzero digit of a Booth recoding is always −1, because the first change away from the implied 0 must be a step from 0 to 1. Here the first nonzero digit, at bit 0, is +1, so no 6-bit pattern recodes to this string.",
+    "explain_wrong": "Booth digits come from changes between neighbouring bits, starting from the implied 0 on the right. The first change must start a block of 1s, which gives −1, and after that the nonzero digits alternate in sign. A string whose first nonzero digit from the right is +1 breaks the first rule."
+  },
+  {
+    "id": "q8",
+    "after_section": "booth-worst-case",
+    "type": "numeric",
+    "prompt": "The 8-bit multiplier is 01111100. How many summands does Booth recoding produce (count the nonzero digits)?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The five 1s form one block from bit 2 to bit 6. It starts at bit 2 (digit −1) and ends at bit 7 (digit +1), and every other digit is 0. The value is 128 − 4 = 124, which is 01111100. Shift and add would need 5 summands.",
+    "explain_wrong": "Booth produces a nonzero digit only where the multiplier changes between 0 and 1. One block of 1s gives exactly two changes: −1 where it starts (bit 2) and +1 just above where it ends (bit 7). If you answered 5, you counted the 1s, which is the shift-and-add count."
+  }
+]

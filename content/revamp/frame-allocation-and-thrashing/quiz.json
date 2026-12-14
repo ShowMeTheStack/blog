@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "minimum-frames",
+  "type": "numeric",
+  "prompt": "An instruction's bytes cross a page boundary. Its source operand is indirect, and the pointer and the data lie on two different pages. Its destination operand is direct. All the pages involved are different. What is the smallest number of frames that guarantees the instruction can complete?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The instruction itself needs 2 pages, the indirect source needs 2 (one for the pointer and one for the data), and the direct destination needs 1: 2 + 2 + 1 = 5. All five must be resident at once, because a fault part-way through restarts the instruction from its first byte.",
+  "explain_wrong": "Count one page for each memory access plus every page the instruction's own bytes occupy. If you answered 3, you counted one page for the instruction and one per operand, missing the page boundary inside the instruction and the pointer page of the indirect operand. If you answered 4, you missed one of those two. If you answered 6, you treated the direct destination as indirect."
+ },
+ {
+  "id": "q2",
+  "after_section": "proportional-allocation",
+  "type": "numeric",
+  "prompt": "There are 62 free frames and three processes of 15, 45 and 140 pages. With proportional allocation, rounding each share down, how many frames does the 45-page process get?",
+  "answer": 13,
+  "tolerance": 0,
+  "explain_correct": "S = 15 + 45 + 140 = 200, and the exact share is 45/200 × 62 = 13.95, which rounds down to 13. The three shares are 4, 13 and 43, a total of 60, and the 2 leftover frames go to the free pool.",
+  "explain_wrong": "The share is floor(s_i / S × m) with S = 200 and m = 62. If you answered 14, you rounded 13.95 to the nearest integer; doing that for every process gives 5 + 14 + 43 = 62 here, but in general rounding to nearest can hand out more frames than exist, as 10 + 25 + 64 = 99 (rounding 24.5 up) did for 98 frames in the chapter. If you answered 20, you used equal allocation, floor(62/3)."
+ },
+ {
+  "id": "q3",
+  "after_section": "global-local",
+  "type": "tf",
+  "prompt": "Under local replacement, another process can raise P1's page-fault rate by taking P1's frames.",
+  "answer": false,
+  "explain_correct": "Under local replacement every victim comes from the faulting process's own frames, so nobody can take P1's frames and P1's fault rate depends only on P1's own references. Another process can still slow P1 down: if it thrashes, P1's faults wait behind it in the paging device's queue, so each fault takes longer even though there are no more of them.",
+  "explain_wrong": "With local replacement the frame count of each process is fixed, and a fault in another process replaces one of that process's own pages. Taking frames from P1 is what global replacement allows. The effect that remains under local replacement is on the time per fault, through the shared paging device, and the number of faults is unaffected."
+ },
+ {
+  "id": "q4",
+  "after_section": "major-minor-faults",
+  "type": "mcq",
+  "prompt": "Which of these page faults is a minor fault?",
+  "choices": [
+   "The process touches a page that the reaper took but that is still on the free-frame list.",
+   "The process touches a heap page that was written to swap and whose frame has since been reused.",
+   "The process reads a page of a file that is in no frame of memory.",
+   "The process writes to an address outside every valid region of its address space."
+  ],
+  "answer": "The process touches a page that the reaper took but that is still on the free-frame list.",
+  "explain_correct": "The page's contents are still in the frame, which nobody has reused, so the kernel only maps the frame again. No I/O is needed, which is what makes a fault minor.",
+  "explain_wrong": {
+   "The process touches a heap page that was written to swap and whose frame has since been reused.": "The only copy of the page is now in the swap area, so it must be read back from the backing store. Any fault that needs I/O is a major fault.",
+   "The process reads a page of a file that is in no frame of memory.": "The page has to be read from the file on disk, so this is a major fault. If the page were already in memory, for example because another process had read it, the fault would be minor.",
+   "The process writes to an address outside every valid region of its address space.": "There is no page to bring in or map here. The kernel treats the access as an error and signals the process (on Linux, a segmentation fault), so it is neither a major nor a minor fault."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "thrashing",
+  "type": "mcq",
+  "prompt": "CPU utilisation is 10 %, the paging disk is busy 98 % of the time, and the ready queue is almost always empty. What should the operating system do?",
+  "choices": [
+   "Admit more processes, so that the CPU has more work.",
+   "Suspend one or more processes, lowering the degree of multiprogramming.",
+   "Lengthen the scheduling time quantum.",
+   "Switch to local replacement, which removes thrashing."
+  ],
+  "answer": "Suspend one or more processes, lowering the degree of multiprogramming.",
+  "explain_correct": "Low CPU use together with a saturated paging device is the signature of thrashing: the processes' working sets do not fit, so they all wait for pages. Suspending processes frees their frames, the remaining processes get their working sets, and the CPU becomes busy again.",
+  "explain_wrong": {
+   "Admit more processes, so that the CPU has more work.": "This is the scheduler's mistake that drives thrashing. Each new process takes frames from the others, the fault rate rises further, and utilisation falls even more.",
+   "Lengthen the scheduling time quantum.": "The processes are not waiting for the CPU; they are waiting for the paging device. A longer quantum changes nothing about how many frames they have.",
+   "Switch to local replacement, which removes thrashing.": "Local replacement stops a thrashing process from taking other processes' frames, but each process that lacks its working set still thrashes, and all of them share the paging device's queue. The cure is to give each process enough frames, which here means running fewer processes."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "working-set",
+  "type": "mcq",
+  "prompt": "A process makes the references 3, 8, 3, 3, 5 at times 1 to 5. With a window of Δ = 3 references, what is WS(5)?",
+  "choices": [
+   "{3, 5}",
+   "{3, 5, 8}",
+   "{3}",
+   "{5, 8}"
+  ],
+  "answer": "{3, 5}",
+  "explain_correct": "The window ends at time 5 and includes it, so it holds times 3, 4 and 5: the references 3, 3, 5. The distinct pages are 3 and 5, so WSS(5) = 2, smaller than Δ = 3 because page 3 appears twice.",
+  "explain_wrong": {
+   "{3, 5, 8}": "That is the set of every page referenced so far. Page 8 was last referenced at time 2, which is outside the last 3 references.",
+   "{3}": "The window includes time 5 itself, so page 5 belongs to it. Stopping the window at t - 1 shifts every answer.",
+   "{5, 8}": "The window covers times 3 to 5 (references 3, 3, 5). Page 8 was referenced at time 2, outside it, and page 3 is inside it twice."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "load-control",
+  "type": "tf",
+  "prompt": "There are 120 frames and four processes with working-set sizes 30, 45, 28 and 25. The operating system suspends the 45-page process. A new process with a working-set size of 40 can then be admitted.",
+  "answer": false,
+  "explain_correct": "D = 30 + 45 + 28 + 25 = 128 > 120, so suspending a process is right. Afterwards D = 128 - 45 = 83 and 120 - 83 = 37 frames are spare. The newcomer needs 40 > 37, so D would become 123 > 120 and it must wait.",
+  "explain_wrong": "The admission test is whether the newcomer's working set fits in the spare frames, D + WSS_new ≤ m. Here 83 + 40 = 123 exceeds 120, although 37 free frames make the system look roomy."
+ },
+ {
+  "id": "q8",
+  "after_section": "pff",
+  "type": "numeric",
+  "prompt": "Under page-fault frequency, the upper bound is 8 and the lower bound is 2 faults per 1000 references, and each decision moves 3 frames. A process starts with 15 frames and 5 frames are free. Its fault rates in four intervals are 9, 4, 1 and 10. How many frames does it hold after interval 4?",
+  "answer": 18,
+  "tolerance": 0,
+  "explain_correct": "Interval 1: 9 > 8, so it gets 3 frames (18, 2 free). Interval 2: 4 lies between 2 and 8, so nothing changes. Interval 3: 1 < 2, so 3 frames are taken back (15, 5 free). Interval 4: 10 > 8, so it gets 3 again (18, 2 free). If a fifth interval also exceeded 8, only 2 frames would be free, fewer than the 3 a decision moves, and a process would have to be suspended.",
+  "explain_wrong": "Apply the bounds interval by interval. If you answered 15, you stopped after interval 3, where frames were taken back. If you answered 21, you gave frames in interval 2, where the rate 4 lies inside the band. If you answered 27, you added 3 frames in every interval, including interval 3, where the rate fell below the lower bound."
+ }
+]

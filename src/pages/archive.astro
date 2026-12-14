@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import PostItem from '../components/PostItem.astro';
+import { getSite } from '../lib/content';
+const site = await getSite();
+const byYear = new Map<number, typeof site.chapters>();
+for (const c of site.chapters) { const y = c.date.getUTCFullYear(); byYear.set(y, [...(byYear.get(y) ?? []), c]); }
+---
+<Base title="Archive" description="Every chapter, newest first." nav="/archive/">
+  <div class="wrap-narrow">
+    <header class="page-head"><p class="eyebrow">Everything</p><h1>Archive</h1><p>{site.chapters.length} chapters, grouped by the year they were first published.</p></header>
+    {[...byYear].map(([y, list]) => <section><h2 class="archive-year">{y}</h2><ul class="post-list">{list.map((c) => <PostItem c={c} />)}</ul></section>)}
+  </div>
+  <script>import { paintProgress } from '../scripts/progress'; paintProgress();</script>
+</Base>

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "q1",
+    "after_section": "dependences",
+    "type": "mcq",
+    "prompt": "In the four instructions I1 to I4 (I1 loads t0, I2 reads t0, I3 writes t0, I4 reads t0), which pair is joined by an antidependence?",
+    "choices": ["I1 and I2", "I2 and I3", "I1 and I3", "I3 and I4"],
+    "answer": "I2 and I3",
+    "explain_correct": "I2 reads t0 and the later I3 writes it. If I3 wrote first, I2 would read the wrong value: a WAR hazard. Only the name t0 is shared, so renaming removes this dependence.",
+    "explain_wrong": {
+      "I1 and I2": "I2 reads the value I1 writes. That is a true dependence (RAW), and it carries a value.",
+      "I1 and I3": "Both write t0. That is an output dependence (WAW): the final value must be I3's.",
+      "I3 and I4": "I4 reads the t0 that I3 writes, a true dependence (RAW)."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "static-scheduling",
+    "type": "numeric",
+    "prompt": "A loop body has 3 instructions of real work per element and 2 overhead instructions per trip (a pointer increment and the branch). It is unrolled 8 times, with the overhead appearing once per trip. How many instructions does it execute per element?",
+    "answer": 3.25,
+    "tolerance": 0.001,
+    "explain_correct": "One trip has 8 × 3 = 24 work instructions and 2 overhead, 26 in all, for 8 elements: 26 / 8 = 3.25. Not unrolled, it executes 5 per element.",
+    "explain_wrong": "Count one trip: the work is copied 8 times, but the increment and the branch appear once. Divide the total by the 8 elements the trip handles."
+  },
+  {
+    "id": "q3",
+    "after_section": "scoreboarding",
+    "type": "mcq",
+    "prompt": "On the scoreboard, fadd.d f6, f8, f2 completes execution in cycle 16 but writes only in cycle 22. Why?",
+    "choices": ["A WAR hazard: fdiv.d has not yet read the old f6", "A WAW hazard with the first fld, which also wrote f6", "A RAW hazard: f8 is not ready yet", "A structural hazard: the adder is still busy with fsub.d"],
+    "answer": "A WAR hazard: fdiv.d has not yet read the old f6",
+    "explain_correct": "fdiv.d needs the f6 loaded by the first fld, and the scoreboard reads both sources together, so it reads only in cycle 21 when f0 arrives. fadd.d may overwrite f6 only after that read, in cycle 22.",
+    "explain_wrong": {
+      "A WAW hazard with the first fld, which also wrote f6": "That fld wrote f6 in cycle 4, long before fadd.d issued. A WAW hazard would have stopped fadd.d at issue, and it did issue in cycle 13.",
+      "A RAW hazard: f8 is not ready yet": "fsub.d wrote f8 in cycle 12, and fadd.d read it in cycle 14 and executed; a RAW wait comes before execution, and this wait comes after it.",
+      "A structural hazard: the adder is still busy with fsub.d": "That hazard delayed the issue of fadd.d to cycle 13. The wait after cycle 16 has another cause."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "tomasulo",
+    "type": "tf",
+    "prompt": "In Tomasulo's original algorithm, an instruction whose destination register already has a pending writer must wait at issue until that writer finishes.",
+    "answer": false,
+    "explain_correct": "False. Issue sets the register's Qi to the new station, so the earlier writer's result still reaches the stations waiting for it but no longer updates the register. The WAW hazard is removed without a stall; only a full station stops issue.",
+    "explain_wrong": "That is the scoreboard's rule, which stalls issue on a WAW hazard. In Tomasulo's algorithm the register keeps only the tag of its latest writer, so an older result cannot overwrite a newer one."
+  },
+  {
+    "id": "q5",
+    "after_section": "reorder-buffer",
+    "type": "numeric",
+    "prompt": "In the renaming example (t0 starts as 33, the load brings 50, I3 computes 9 − 4), suppose results went straight to the registers in the order the instructions finished: I3, I4, I1, I2. What value would t0 hold at the end?",
+    "answer": 50,
+    "tolerance": 0,
+    "explain_correct": "I3 writes 5 into t0, and then the late load writes 50 over it. The program's last write to t0 is I3's 5, so the state is wrong; committing in program order gives 5.",
+    "explain_wrong": "Follow the writes to t0 in finishing order: I3 finishes first, the load I1 finishes third. The last one to finish decides the value."
+  },
+  {
+    "id": "q6",
+    "after_section": "reorder-buffer",
+    "type": "mcq",
+    "prompt": "Which of these machines can take every exception precisely, with all earlier instructions complete and no later one visible in the registers or memory?",
+    "choices": ["Only Tomasulo's algorithm with a reorder buffer", "The scoreboard and Tomasulo's original algorithm", "Tomasulo's original algorithm, because the common data bus orders the results", "All three, because they all issue in program order"],
+    "answer": "Only Tomasulo's algorithm with a reorder buffer",
+    "explain_correct": "Only the ROB delays every register and memory update to commit, which follows program order, so an exception at the head can discard everything behind it.",
+    "explain_wrong": {
+      "The scoreboard and Tomasulo's original algorithm": "Both write the registers as results finish, out of order, so a later instruction may already have changed a register when an earlier one faults.",
+      "Tomasulo's original algorithm, because the common data bus orders the results": "The bus carries results in the order they finish, which is not program order. The IBM 360/91 had imprecise interrupts.",
+      "All three, because they all issue in program order": "In-order issue is not enough; what matters is the order in which the state changes, and only commit keeps it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "issue-resources",
+    "type": "mcq",
+    "prompt": "A machine has one temporary register. A load is blocked at issue because its stations are full, and the add behind it is sent first and takes the temporary. What happens?",
+    "choices": ["Deadlock: the load needs the temporary, which is freed only when the add commits, and the add cannot commit before the load", "Nothing harmful: the load takes the temporary when the add finishes executing", "The add commits first, freeing the temporary for the load", "The load steals the temporary and the add reissues later"],
+    "answer": "Deadlock: the load needs the temporary, which is freed only when the add commits, and the add cannot commit before the load",
+    "explain_correct": "A temporary is freed at commit, and commit is in program order. The add waits for the older load to commit, and the load waits for a temporary only the add can free.",
+    "explain_wrong": {
+      "Nothing harmful: the load takes the temporary when the add finishes executing": "Finishing execution does not free the temporary; it holds the add's result until commit.",
+      "The add commits first, freeing the temporary for the load": "Commit is in program order, so the younger add cannot commit before the older load.",
+      "The load steals the temporary and the add reissues later": "The machine has no such rule; an instruction keeps its resources until it commits or is flushed. Issuing in order avoids the problem."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "Four instructions form a chain: each one reads the result of the one before. An interview answer proposes moving the third above the second to increase ILP. What is right?",
+    "choices": ["The chain cannot overlap on any machine; only independent work, such as other iterations or separate accumulators, can fill the waits", "The move is safe, because the two instructions use different functional units", "Register renaming removes the waits, so the order does not matter", "Tomasulo's algorithm runs the four in parallel by broadcasting on the common data bus"],
+    "answer": "The chain cannot overlap on any machine; only independent work, such as other iterations or separate accumulators, can fill the waits",
+    "explain_correct": "Each link is a true dependence: the third instruction needs the value the second computes, so moving it up reads a stale register and changes the result. The time is the sum of the latencies, as in the chain problem (58 cycles under Tomasulo).",
+    "explain_wrong": {
+      "The move is safe, because the two instructions use different functional units": "Different units do not matter; the third instruction reads the second one's result, so moving it changes what it reads.",
+      "Register renaming removes the waits, so the order does not matter": "Renaming removes name dependences only. A true dependence carries a value, and the value must exist before it is used.",
+      "Tomasulo's algorithm runs the four in parallel by broadcasting on the common data bus": "The bus delivers each result as soon as it exists, but the next link still has to wait for it; the four execute one after another."
+    }
+  }
+]

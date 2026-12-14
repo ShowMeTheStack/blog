@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "shared-private",
+  "type": "tf",
+  "prompt": "A program maps a file with MAP_PRIVATE, changes the first page through the returned pointer and exits normally without calling msync. The file now contains the change.",
+  "answer": false,
+  "explain_correct": "A private mapping is copy-on-write. The first store to the page made a private copy, every change went into that copy, and the copy disappeared when the process exited. msync makes no difference for a private mapping; only MAP_SHARED stores reach the file.",
+  "explain_wrong": "Stores to a private mapping never reach the file. The first store copies the page, the change lives only in the copy, and the copy is discarded at exit. With MAP_SHARED the answer would be true: the dirty page is written back later even without msync."
+ },
+ {
+  "id": "q2",
+  "after_section": "last-page",
+  "type": "numeric",
+  "prompt": "A 10000-byte file is mapped in full, pages are 4096 bytes and the system uses pure demand paging. The program reads offsets 0, 8191, 4096, 9999 and 12000, in this order. How many page faults occur?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The mapping has 3 pages. Offset 0 faults on page 0, 8191 faults on page 1, 4096 is page 1 again, 9999 faults on page 2, and 12000 lies in page 2 (8192 to 12287), which is present. It is past the end of the file, so it reads 0, but it causes no fault and no SIGBUS.",
+  "explain_wrong": "Divide each offset by 4096 and keep the quotient: the pages are 0, 1, 1, 2 and 2. Only the first touch of each page faults. If you answered 4, you probably treated offset 4096 as a new page, although 8191 already brought in page 1. If you answered 2 or expected a SIGBUS, note that 12000 is inside the last page, which exists because the file's last 1808 bytes are in it; only a page entirely past the end of the file has no data behind it."
+ },
+ {
+  "id": "q3",
+  "after_section": "shared-memory",
+  "type": "mcq",
+  "prompt": "Two unrelated processes want to share a 4096-byte buffer through POSIX shared memory. What must they have in common?",
+  "choices": [
+   "The same object name passed to shm_open",
+   "A parent-child relationship created by fork",
+   "The same virtual address for the buffer",
+   "Administrator rights, so that both can map the same frame"
+  ],
+  "answer": "The same object name passed to shm_open",
+  "explain_correct": "Each process calls shm_open with the same name, sizes the object with ftruncate (one of them is enough) and maps it with MAP_SHARED. The kernel points both page tables at the same frames, wherever each process places the mapping.",
+  "explain_wrong": {
+   "A parent-child relationship created by fork": "fork is needed only for the anonymous shortcut (MAP_SHARED | MAP_ANONYMOUS before fork). Named objects let any two processes share memory.",
+   "The same virtual address for the buffer": "The same frame can appear at different virtual addresses in the two processes; in the box program B's mapping is at a different address from A's.",
+   "Administrator rights, so that both can map the same frame": "Ordinary permissions on the object are enough. Administrator rights matter only for reading physical frame numbers from pagemap, which sharing does not need."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "read-vs-mmap",
+  "type": "tf",
+  "prompt": "Reading a whole large file through mmap is always faster than reading it with read() into a buffer.",
+  "answer": false,
+  "explain_correct": "When the file is already in the page cache, mmap avoids the copy into the buffer and usually wins, as in the 256 MiB run. When the file is still on disk, read() in large pieces lets the kernel read ahead efficiently, while the mapping's faults show the kernel only a small window around each page unless madvise asks for sequential read-ahead, so it can be slower.",
+  "explain_wrong": "The mapping saves a copy but pays a page fault for every group of pages. It wins when the data is in memory or when only a few pages of a large file are needed. For a file that must come from disk, large read() calls often do better because the kernel can read ahead in big pieces."
+ },
+ {
+  "id": "q5",
+  "after_section": "compression",
+  "type": "numeric",
+  "prompt": "The free-frame list has 8 frames and the operating system wants 26. Each page compresses to 25 percent of a frame, and compressed pages are packed tightly. How many pages must be compressed?",
+  "answer": 24,
+  "tolerance": 0,
+  "explain_correct": "The system needs 26 - 8 = 18 more frames, and each compressed page gains 1 - 0.25 = 0.75 frame, so 18 / 0.75 = 24 pages. Their data takes 24 × 0.25 = 6 frames, and 8 - 6 + 24 = 26.",
+  "explain_wrong": "If you answered 18, you forgot that the compressed data also takes frames from the free list: 18 pages would leave 8 - 4.5 + 18 = 21.5 frames' worth. Each page gains only 1 - 0.25 = 0.75 frame, so divide the 18 frames needed by 0.75."
+ },
+ {
+  "id": "q6",
+  "after_section": "buddy-free",
+  "type": "numeric",
+  "prompt": "In a buddy system with addresses in KB, a free 8 KB block at address 40 is being coalesced. At what address (in KB) is its buddy?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "The buddy is 40 XOR 8. In binary 40 is 32 + 8, so flipping the 8 bit gives 32. The two blocks are the halves of the 16 KB block at 32, which starts at a multiple of 16 as it must.",
+  "explain_wrong": "The buddy is the block's address XOR its size, 40 XOR 8 = 32. If you answered 48, you took the next block in memory: 40 + 8 = 48 touches it, but the 16 KB block that 40 belongs to starts at 32 (a multiple of 16), so 48 belongs to a different pair."
+ },
+ {
+  "id": "q7",
+  "after_section": "slab-layout",
+  "type": "numeric",
+  "prompt": "A slab of 2 pages (8192 bytes) holds 300-byte objects. How many bytes of the slab are left over?",
+  "answer": 92,
+  "tolerance": 0,
+  "explain_correct": "8192 / 300 is about 27.3, so 27 objects fit, using 27 × 300 = 8100 bytes, and 8192 - 8100 = 92 bytes are left over.",
+  "explain_wrong": "Round the object count down, since an object cannot cross into another slab: 27 objects, 8100 bytes, 92 left over. Rounding up to 28 objects would need 8400 bytes, more than the slab has."
+ },
+ {
+  "id": "q8",
+  "after_section": "linux-kernel-memory",
+  "type": "mcq",
+  "prompt": "Kernel code on a current Linux system calls kmalloc for 50 bytes. How is the request served?",
+  "choices": [
+   "With a 64-byte object from a kmalloc-64 cache",
+   "With a 64-byte block split from a page by the buddy allocator",
+   "With exactly 50 bytes from a cache created for that size",
+   "With a whole 4 KiB page from the buddy allocator"
+  ],
+  "answer": "With a 64-byte object from a kmalloc-64 cache",
+  "explain_correct": "kmalloc rounds the request up to the nearest of its fixed size classes (8, 16, 32, 64, 96, 128, 192, ...) and takes a free object from that slab cache, so 14 bytes are wasted. With random kmalloc caches, the copy of kmalloc-64 is chosen by a hash of the caller's address.",
+  "explain_wrong": {
+   "With a 64-byte block split from a page by the buddy allocator": "The buddy allocator works in whole pages (order 0 is one page). Small objects come from slab caches, which get their pages from the buddy allocator.",
+   "With exactly 50 bytes from a cache created for that size": "kmalloc does not create caches per request size. It uses ready-made size classes; dedicated caches exist for frequent types such as task_struct and dentry.",
+   "With a whole 4 KiB page from the buddy allocator": "Requests above the largest kmalloc cache (8 KiB) go to the buddy allocator directly; a 50-byte request is served from a slab cache."
+  }
+ }
+]

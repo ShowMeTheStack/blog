@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "function-addresses",
+    "type": "mcq",
+    "prompt": "A program contains `void greet(void) { printf(\"Hello\\n\"); }` and, in `main`, `void (*func_ptr)(void) = greet;`. Which statement about calling `greet` through `func_ptr` is true?",
+    "choices": {
+      "A": "Only `(*func_ptr)();` is valid, because a pointer must be dereferenced before it can be called.",
+      "B": "Both `func_ptr();` and `(*func_ptr)();` print Hello, because the call operator works on a pointer to a function and `*func_ptr` is converted straight back to one.",
+      "C": "`func_ptr = greet;` is wrong; the address must be taken explicitly with `&greet`.",
+      "D": "`func_ptr();` calls `greet`, but `(*func_ptr)();` copies the function's code before running it."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A function designator such as `greet` or `*func_ptr` is converted to a pointer to the function, and the call operator takes such a pointer. Both forms therefore make the same call, and so does `(**func_ptr)();`.",
+    "explain_wrong": {
+      "A": "The call operator expects a pointer to a function, so `func_ptr()` is the direct form. The star in `(*func_ptr)()` is allowed because its result, a function designator, is converted back into a pointer.",
+      "C": "Writing a function's name without a call converts it to a pointer to the function, so `greet` and `&greet` give the same value. Either initialisation is correct.",
+      "D": "Nothing is copied. `*func_ptr` designates the function, and the call jumps to its code exactly as `func_ptr()` does."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "declaring",
+    "type": "mcq",
+    "prompt": "A quiz question shows `void fun() { printf(\"Hello World\\n\"); }` followed by `void (*fun_ptr)() = &fun; (*fun_ptr)();`. What is the most accurate comment?",
+    "choices": {
+      "A": "It fails to compile, because `&fun` has a different type from `fun`.",
+      "B": "It prints Hello World. Before C23 the empty parentheses mean that the parameters are unspecified, so the compiler would not check the number of arguments in a call; in C23 they mean no parameters, as `(void)` does.",
+      "C": "It prints Hello World, and the empty parentheses mean exactly the same as `(void)` in every version of C.",
+      "D": "It is undefined behaviour, because a function must be called by its name."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The program works, but `()` and `(void)` differ before C23: with `()`, a call such as `fun_ptr(1)` would compile in C17 without a diagnostic from gcc and be undefined at run time. Writing `(void)` makes the compiler check every call in every version of C.",
+    "explain_wrong": {
+      "A": "`fun` is converted to a pointer to the function, and `&fun` takes that pointer directly, so both have the same type and value.",
+      "C": "Only C23 makes `()` mean the same as `(void)`. In C17 and earlier, `()` in a declaration says nothing about the parameters, so calls are not checked.",
+      "D": "Calling through a function pointer is defined behaviour as long as the pointer's type matches the function. That is the whole point of function pointers."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "typedef",
+    "type": "numeric",
+    "prompt": "On a machine where every pointer takes 8 bytes, `x` is declared as `int (*(*x)[5])(void);`. What is `sizeof *x`, in bytes?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "Correct. Read from the name outwards: `x` is a pointer to an array of 5 pointers to functions taking no arguments and returning `int`. `*x` is that array, so its size is 5 times 8 bytes, 40.",
+    "explain_wrong": "Read from the name outwards. `(*x)` says that `x` is a pointer; `[5]` that it points to an array of 5 elements; the next `*` that each element is a pointer; and `(void)` with `int` that each points to a function returning `int`. `*x` is the array of 5 function pointers, so `sizeof *x` is 5 × 8 = 40. `sizeof x` would be 8."
+  },
+  {
+    "id": "q4",
+    "after_section": "callbacks",
+    "type": "tf",
+    "prompt": "True or false: a function passed as a callback in C can read the local variables of the function that passed it, the way a lambda in Java or Python captures variables, so a context pointer parameter is never needed.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. A C callback sees only its parameters, file-scope variables and its own locals. Functions that take callbacks therefore usually take a `void *` context as well and pass it through to every call, which is how `for_each` gave `count_above` access to `main`'s structure.",
+    "explain_wrong": "The statement is false. A C function pointer is only an address of code, with no captured variables attached. The caller's state reaches the callback through a parameter, usually a `void *` context that the receiving function passes through unchanged, as `for_each` does with `&s`."
+  },
+  {
+    "id": "q5",
+    "after_section": "comparator-contract",
+    "type": "numeric",
+    "prompt": "A comparator for `long` values ends with `return (int)(x - y);`. On a machine with a 64-bit `long` and a 32-bit `int`, using gcc, what does it return for x = 4294967296 and y = 0?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Correct. The difference is 4294967296, which is 2 to the power 32. Its low 32 bits are all zero, and gcc keeps those bits when converting to `int`, so the comparator claims the two values are equal. `return (x > y) - (x < y);` returns 1, as it should.",
+    "explain_wrong": "The difference x - y is 4294967296, which is 2 to the power 32 and does not fit in an `int`. Converting it is implementation-defined; gcc keeps the low 32 bits, which are all zero, so the result is 0 and the comparator reports equality. The comparison form `(x > y) - (x < y)` avoids the problem for every type."
+  },
+  {
+    "id": "q6",
+    "after_section": "bsearch",
+    "type": "numeric",
+    "prompt": "A sorted array holds 1000 distinct `int` values. At most how many times does a binary search such as `bsearch` call the comparator for one key, whether or not the key is present?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each comparison at least halves the remaining range, so the maximum is floor(log2 1000) + 1 = 9 + 1 = 10. A test that searched for every value between -1 and 2000 in an array of the 1000 even numbers 0 to 1998 found no key that needed more than 10 calls.",
+    "explain_wrong": "Each comparison at least halves the range still to be searched. Since 2 to the 9 is 512 and 2 to the 10 is 1024, the range of 1000 elements is exhausted after floor(log2 1000) + 1 = 10 comparisons."
+  },
+  {
+    "id": "q7",
+    "after_section": "dispatch-table",
+    "type": "mcq",
+    "prompt": "In `calc.c` the operator is read into `char c` and the table is indexed with `ops[(unsigned char)c]`. What would go wrong with `ops[c]` on an x86 machine?",
+    "choices": {
+      "A": "Nothing; `char` and `unsigned char` index the same element for every input byte.",
+      "B": "Plain `char` is signed on x86, so an input byte of 128 or more becomes a negative index. The program would read a value from outside the table and might call through it, which is undefined behaviour.",
+      "C": "It would not compile, because an array index must have an unsigned type.",
+      "D": "Characters above 127 would wrap around to the start of the table and select `NULL` entries."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A byte such as 200 is stored as -56 in a signed `char`, and `ops[-56]` reads memory before the array. If those bytes happen to be non-zero, the program calls whatever address they form. Converting to `unsigned char` keeps every index in the range 0 to 255, inside the table.",
+    "explain_wrong": {
+      "A": "That holds only for bytes from 0 to 127. Whether plain `char` is signed is implementation-defined, and on x86 it is signed, so bytes from 128 to 255 become negative values.",
+      "C": "Any integer type can index an array, including signed ones. The problem is the value: a negative index from a signed `char` points before the table.",
+      "D": "C does not wrap array indexes. A negative index simply addresses memory before the array, which is undefined behaviour."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "state-machine",
+    "type": "mcq",
+    "prompt": "An interviewer asks you to declare a state-function type: a function that takes a `char` and returns a pointer to a function of its own type. Why does `typedef state_fn *state_fn(char c);` not work, and what is the usual fix?",
+    "choices": {
+      "A": "It works in C17; only C++ forbids it.",
+      "B": "A typedef name cannot be used inside its own definition, and the type would have to contain itself without end. The usual fix wraps the pointer in a structure, which may refer to a type that is not yet complete, or returns an enum index into a table of handlers.",
+      "C": "Functions cannot return pointers to functions in C, so state machines must use `switch`.",
+      "D": "The declaration is legal but every call through it is undefined behaviour."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `struct state;`, `typedef struct state state_fn(char c);` and `struct state { state_fn *fn; };` together break the cycle, because a structure can be declared before it is complete. Each state function returns a `struct state`, and the loop runs `s = s.fn(c);`.",
+    "explain_wrong": {
+      "A": "C has the same rule: a typedef name exists only after its declaration ends, and no finite C type can be its own return type.",
+      "C": "Functions can return function pointers; `signal` does. The problem is only a type that returns itself.",
+      "D": "The declaration itself is rejected, because `state_fn` is not yet a type name where it is used."
+    }
+  }
+]

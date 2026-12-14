@@ -1,0 +1,78 @@
+[
+ {
+  "id": "q1",
+  "after_section": "viruses-worms",
+  "type": "mcq",
+  "prompt": "A malicious program arrives on a machine without any user action, needs no host program, and starts copies of itself as new processes that probe other machines over the network. What is it?",
+  "choices": ["A worm", "A virus", "A trojan horse", "A logic bomb"],
+  "answer": "A worm",
+  "explain_correct": "A worm is a standalone program that copies itself as processes and spreads over the network on its own. It needs neither a host program nor a click from a user.",
+  "explain_wrong": {
+   "A virus": "A virus is code inside a host program and spreads when infected files are shared or run. This program has no host.",
+   "A trojan horse": "A trojan horse does not copy itself; users install it, thinking it does something useful.",
+   "A logic bomb": "A logic bomb waits inside a program for a condition and does not spread at all."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "polymorphic",
+  "type": "mcq",
+  "prompt": "Every copy of a virus has a different encrypted body, but the small decryption routine in front of the body is byte-for-byte the same in every copy. What kind of virus is it, and what can a signature scanner match?",
+  "choices": ["Encrypted; the scanner can match the decryptor", "Polymorphic; the scanner cannot match anything", "Stealth; the scanner sees the original bytes", "Encrypted; the scanner can match the body after XOR with any key"],
+  "answer": "Encrypted; the scanner can match the decryptor",
+  "explain_correct": "An encrypted virus changes its body with each key, but its decryptor does not depend on the key, so the decryptor itself serves as the signature. A polymorphic virus also changes the decryptor.",
+  "explain_wrong": {
+   "Polymorphic; the scanner cannot match anything": "Polymorphic viruses change their decryptor too. Here the decryptor is identical in every copy, which is the mark of a plain encrypted virus.",
+   "Stealth; the scanner sees the original bytes": "A stealth virus hooks system calls such as read to hide; nothing in the question involves intercepting the scanner.",
+   "Encrypted; the scanner can match the body after XOR with any key": "The scanner does not know each copy's key. Trying keys is not needed anyway, because the unchanging decryptor is a usable signature."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "morris-worm",
+  "type": "numeric",
+  "prompt": "A worm starts on 1 host. Every hour, each infected host infects 2 new ones, and 1000 hosts are vulnerable. Counting the start as hour 0, during which hour does the worm reach all of them?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Every infected host stays infected, so the count is multiplied by 1 + 2 = 3 each hour: 1, 3, 9, 27, 81, 243 and 729 at hour 6. Hour 7 would need 2187, more than 1000, so the last vulnerable hosts fall during hour 7.",
+  "explain_wrong": "The count is multiplied by 3 each hour, because the hosts already infected keep spreading: 729 at hour 6 and 2187 needed at hour 7, so all 1000 fall during hour 7. Multiplying by 2 forgets the infected hosts and gives hour 10."
+ },
+ {
+  "id": "q4",
+  "after_section": "replay-mitm",
+  "type": "mcq",
+  "prompt": "An attacker records the signed message \"pay E 500\" from A to the bank B and sends it again an hour later. The signature is genuine. Which change to the protocol stops the second payment?",
+  "choices": ["Put a nonce or sequence number in the signed part and have B reject a repeat", "Encrypt the message so that the attacker cannot read it", "Use a longer signing key", "Have B check that the packet's source address is A's"],
+  "answer": "Put a nonce or sequence number in the signed part and have B reject a repeat",
+  "explain_correct": "A replay needs no reading and no key: the copy is genuine. Only something that makes each message usable once, a nonce, sequence number or timestamp inside the signed part that B remembers, lets B tell the copy from the original.",
+  "explain_wrong": {
+   "Encrypt the message so that the attacker cannot read it": "The attacker never reads the message; an encrypted copy replays just as well as a plain one.",
+   "Use a longer signing key": "The signature on the copy is the genuine one, so the strength of the key does not matter.",
+   "Have B check that the packet's source address is A's": "Nothing checks the sender address a packet claims, so the attacker can forge A's address, and the copy may well arrive from A's address anyway."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "dos",
+  "type": "numeric",
+  "prompt": "A server has 1024 half-open connection slots, and each slot is held for 32 seconds before it times out. How many forged SYNs per second keep every slot full?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "Each slot empties 32 seconds after its SYN, so the attacker must refill slots at the rate they empty: 1024 / 32 = 32 SYNs per second.",
+  "explain_wrong": "Slots keep emptying, so the attacker has to match the rate at which they free up: slots divided by holding time, 1024 / 32 = 32 per second. Multiplying, 1024 x 32 = 32768, is the usual slip, and 1024 would fill the table only once."
+ },
+ {
+  "id": "q6",
+  "after_section": "port-scanning",
+  "type": "mcq",
+  "prompt": "A scanner sends a SYN to port 23 of a host and receives RST. What does that tell it?",
+  "choices": ["The host is up and no program listens on port 23", "A program listens on port 23", "A firewall dropped the probe", "The host is down"],
+  "answer": "The host is up and no program listens on port 23",
+  "explain_correct": "RST is the host's own answer to a SYN for a port where nothing listens: the port is closed, and the reply also shows that the host is up.",
+  "explain_wrong": {
+   "A program listens on port 23": "An open port answers a SYN with SYN-ACK. RST comes back only when nothing listens on the port.",
+   "A firewall dropped the probe": "A dropped probe gets no reply at all. Here a reply came back.",
+   "The host is down": "A host that is down sends nothing, so an RST shows it is up."
+  }
+ }
+]

@@ -1,0 +1,109 @@
+[
+ {
+  "id": "q1",
+  "after_section": "base-limit",
+  "type": "numeric",
+  "prompt": "A process has base register 7000 and limit register 500. What is its last legal address?",
+  "answer": 7499,
+  "tolerance": 0,
+  "explain_correct": "The range starts at the base and holds limit addresses, so it runs from 7000 to 7000 + 500 - 1 = 7499. The address 7500 is the first one outside the range, and the test a < base + limit rejects it.",
+  "explain_wrong": "The limit is a size, and the base is the only address among the two registers. If you answered 7500, you took base + limit as the last legal address, but it is the first illegal one: the 500 legal addresses are 7000 to 7499. If you answered 500 or 499, you treated the limit as the upper boundary; on this machine the check is base <= a < base + limit on physical addresses."
+ },
+ {
+  "id": "q2",
+  "after_section": "binding",
+  "type": "mcq",
+  "prompt": "The operating system wants to move a program to a different part of RAM while the program is running, without reloading it. Which binding time makes this possible?",
+  "choices": [
+   "Compile time",
+   "Load time",
+   "Execution time",
+   "Any of them, because the loader can patch the addresses again"
+  ],
+  "answer": "Execution time",
+  "explain_correct": "Only execution-time binding forms the final address on every access, so changing one register (or a page-table entry) moves the program while it runs. This needs hardware that translates every address, the MMU.",
+  "explain_wrong": {
+   "Compile time": "Compile-time binding writes absolute addresses into the code. The program can run only at the place it was compiled for, and moving it means compiling it again.",
+   "Load time": "Load-time binding fixes the addresses once, when the loader copies the program into memory. After that the code holds absolute addresses, so moving it means loading it again.",
+   "Any of them, because the loader can patch the addresses again": "Patching would mean finding every address the running program holds, including pointers it has computed and stored in variables and on the stack. The loader cannot find those, which is why moving a running program needs addresses that are translated on every access."
+  },
+  "figure": "figures/binding.svg"
+ },
+ {
+  "id": "q3",
+  "after_section": "mmu",
+  "type": "mcq",
+  "prompt": "An MMU has relocation register 7000 and limit register 500. The CPU sends logical address 499, then logical address 500. What happens?",
+  "choices": [
+   "499 goes to physical 7499, and 500 traps",
+   "499 goes to physical 7499, and 500 goes to physical 7500",
+   "Both trap, because they are below the relocation value 7000",
+   "499 goes to physical 499, and 500 goes to physical 500"
+  ],
+  "answer": "499 goes to physical 7499, and 500 traps",
+  "explain_correct": "The MMU compares the logical address with the limit first: 499 < 500 passes, and 499 + 7000 = 7499 goes to memory. For 500 the test 500 < 500 fails, so the MMU traps before adding anything.",
+  "explain_wrong": {
+   "499 goes to physical 7499, and 500 goes to physical 7500": "The limit is the number of legal logical addresses, 0 to 499. The address 500 itself fails the test 500 < 500 and traps.",
+   "Both trap, because they are below the relocation value 7000": "That is the check of a base-and-limit machine on physical addresses. A relocation machine never compares the address with the relocation value; its programs count from 0, and the MMU adds 7000 after the limit check.",
+   "499 goes to physical 499, and 500 goes to physical 500": "That would be compile-time or load-time binding, where logical and physical addresses are equal. With a relocation register the MMU adds 7000 to every legal address."
+  },
+  "figure": "figures/mmu-relocation.svg"
+ },
+ {
+  "id": "q4",
+  "after_section": "libraries",
+  "type": "tf",
+  "prompt": "A program can share one copy of libc's code with hundreds of other processes on its own, without any help from the operating system, in the same way that it can load a library with dlopen when it first needs it.",
+  "answer": false,
+  "explain_correct": "Deciding when to load a library is the program's own business, and dlopen is only a tool. Sharing one copy of libc among many processes means making the same physical memory appear in many isolated address spaces, and only the operating system can set up such mappings.",
+  "explain_wrong": "Processes are isolated: each one can name only its own memory, so no process can reach into another's to share code. The operating system maps the same physical copy of libc into every process that uses it. Dynamic loading needs no such help, which is the difference between the two ideas."
+ },
+ {
+  "id": "q5",
+  "after_section": "fits",
+  "type": "mcq",
+  "prompt": "The holes, in address order, are 20 MB and 10 MB. Requests arrive for 5, 12 and 9 MB. Which strategy fails to place all three requests?",
+  "choices": [
+   "First fit",
+   "Best fit",
+   "Worst fit",
+   "None of them"
+  ],
+  "answer": "Best fit",
+  "explain_correct": "Best fit puts 5 into the 10 MB hole (5 left) and 12 into the 20 MB hole (8 left). The 9 MB request then finds holes of 8 and 5 and fails. First fit and worst fit both put 5 and then 12 into the 20 MB hole, leaving 3, and the 9 MB request takes the 10 MB hole.",
+  "explain_wrong": {
+   "First fit": "First fit puts 5 into the 20 MB hole (15 left), 12 into the same hole (3 left), and 9 into the 10 MB hole (1 left). All three fit.",
+   "Worst fit": "Worst fit takes the largest hole each time: 5 into 20 (15 left), 12 into 15 (3 left), and 9 into the 10 MB hole, which is now the largest. All three fit.",
+   "None of them": "Best fit fails. It uses up the small 10 MB hole for the first request, and the 9 MB request later finds only 8 and 5. Saving the smallest leftover now can cost a hole that a later request needs."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "fifty-percent-rule",
+  "type": "numeric",
+  "prompt": "A first-fit system holds about 60 processes in steady state. About how many holes does the 50-percent rule predict?",
+  "answer": 30,
+  "tolerance": 0,
+  "explain_correct": "The 50-percent rule says that N allocated blocks come with about 0.5N holes, so 60 processes give about 30 holes. How much memory those holes hold depends on their size; if a hole is as large as a process on average, it is one third of memory.",
+  "explain_wrong": "The rule counts holes against blocks: about one hole for every two allocated blocks. If you answered 20, you took one third of 60, which is the share of memory lost when holes are as large as processes. If you answered 90, you counted holes and processes together."
+ },
+ {
+  "id": "q7",
+  "after_section": "internal-variable",
+  "type": "numeric",
+  "prompt": "Memory is handed out in blocks of 256 bytes, and a process asks for 1000 bytes. How many bytes of internal fragmentation result?",
+  "answer": 24,
+  "tolerance": 0,
+  "explain_correct": "1000 / 256 = 3.9, so 4 blocks are needed, which is 1024 bytes. The process uses 1000 of them, and the other 1024 - 1000 = 24 bytes inside its last block are wasted.",
+  "explain_wrong": "Round the number of blocks up: 3 blocks give only 768 bytes. With 4 blocks the process gets 1024 bytes, and 1024 - 1000 = 24 bytes inside its last block are wasted. If you answered 232, you computed 1000 - 768, the part of the request that does not fit in 3 blocks, instead of the unused part of the fourth block."
+ },
+ {
+  "id": "q8",
+  "after_section": "compaction",
+  "type": "tf",
+  "prompt": "A system that binds addresses at load time can still compact memory, as long as it copies each process to its new place.",
+  "answer": false,
+  "explain_correct": "Under load-time binding the loader wrote absolute addresses into the code and data while loading. After a copy to another place, those addresses still point at the old location, which may now belong to another process. Compaction needs execution-time binding, where moving a process means changing its relocation register.",
+  "explain_wrong": "Copying moves the bytes, but the absolute addresses inside them do not change. A jump target or a pointer that said 3650 still says 3650 after the process has moved to 2400. Only with execution-time binding does the program use addresses that the hardware translates on every access, so that changing the relocation register is enough."
+ }
+]

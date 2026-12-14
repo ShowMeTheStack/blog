@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "inheritance",
+    "type": "tf",
+    "prompt": "After fork returns, the child process starts executing main from its first line, while the parent continues after the fork call.",
+    "answer": false,
+    "explain_correct": "Both processes continue from the same point, the return from fork. The child is a copy of the parent at the moment of the call, including its stack and registers, so it wakes up inside fork just as the parent does. Only the PID and the return value (0 in the child, the child's PID in the parent) differ.",
+    "explain_wrong": "The child does not restart the program. It receives a copy of the parent's memory and registers as they were inside fork, so it returns from fork and runs the next line, exactly like the parent. This is why the line printed before fork in fork1.c appears once, while both the child and the parent run the code after it, each taking its own branch."
+  },
+  {
+    "id": "q2",
+    "after_section": "fork-puzzles",
+    "type": "numeric",
+    "prompt": "The body of main is `fork(); fork() && fork(); printf(\"p\\n\");`. How many lines does the program print?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The first fork gives 2 processes. Each of them then evaluates `fork() && fork()`: its first fork creates a child that sees 0, so the && stops there for that child, while the parent sees a PID (true) and runs the second fork, creating one more child. Each of the 2 processes therefore becomes 3, and 2 × 3 = 6 processes print.",
+    "explain_wrong": "Count the processes that reach printf. After the first fork there are 2 processes. In each, `fork() && fork()` creates 2 more processes: the first call's child sees 0 and skips the right side of &&, and only the parent runs the second call. So each process becomes 3, giving 6. The answer 8 forgets the short-circuit; the answer 5 confuses this with `fork() && fork() || fork()`."
+  },
+  {
+    "id": "q3",
+    "after_section": "buffering",
+    "type": "numeric",
+    "prompt": "The body of main is `printf(\"A\"); fork(); fork(); printf(\"\\n\");` and standard output is a terminal. How many times does the letter A appear?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "On a terminal stdout is line buffered, so the A without a newline is still in the buffer when the first fork runs. The buffer is part of the process's memory, so both forks copy it and all four processes hold an A. Each adds a newline and prints its own A: 4 lines.",
+    "explain_wrong": "printf(\"A\") does not reach the terminal at once, because line buffering waits for a newline. At the forks the A is still in the buffer, which fork copies like the rest of memory. Two forks make 4 processes, each holding an A, so it appears 4 times. Calling fflush(stdout) before the first fork would make it appear once."
+  },
+  {
+    "id": "q4",
+    "after_section": "exec-family",
+    "type": "mcq",
+    "prompt": "A process calls execvp and the call succeeds. Which of these is still the same in the process afterwards?",
+    "choices": [
+      "Its PID and its open file descriptors",
+      "Its global variables and its heap",
+      "The text waiting in its printf buffer",
+      "The code that follows the execvp call"
+    ],
+    "answer": "Its PID and its open file descriptors",
+    "explain_correct": "exec replaces the program running in the process. The kernel discards the old code, data, heap and stack and loads the new program, but the process itself remains: the same PID, the same parent, and the same open file descriptors unless they are marked close-on-exec. That is how a shell's redirections reach the new program.",
+    "explain_wrong": {
+      "Its global variables and its heap": "Globals and the heap belong to the old program's memory, which exec throws away. The new program starts with its own freshly initialised data.",
+      "The text waiting in its printf buffer": "The stdio buffer lives in the old program's memory and is discarded by exec without being written. That is why a program flushes stdout before calling exec.",
+      "The code that follows the execvp call": "A successful exec never returns, because the old code no longer exists. The lines after an exec call run only when exec has failed."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "exit-status",
+    "type": "numeric",
+    "prompt": "A child process ends with `exit(1000)`. What value does WEXITSTATUS(status) give the parent?",
+    "answer": 232,
+    "tolerance": 0,
+    "explain_correct": "Only the low 8 bits of the exit code are kept, so the parent sees 1000 modulo 256. 1000 = 3 × 256 + 232, so WEXITSTATUS gives 232.",
+    "explain_wrong": "The status word has 8 bits for the exit code (bits 15 to 8), so the code is reduced modulo 256: 1000 − 3 × 256 = 232. Answers of 1000 or 255 assume the value is kept whole or clamped; it is simply truncated to its low 8 bits."
+  },
+  {
+    "id": "q6",
+    "after_section": "zombies-orphans",
+    "type": "mcq",
+    "prompt": "A long-running server forks a child for each request and never calls wait. An administrator runs kill -9 on one of the zombie children. What happens?",
+    "choices": [
+      "Nothing changes: the zombie stays until the server waits for it or the server itself ends",
+      "The zombie's process-table entry is freed at once",
+      "The zombie is reparented to PID 1, which reaps it",
+      "The server receives SIGKILL instead of the zombie"
+    ],
+    "answer": "Nothing changes: the zombie stays until the server waits for it or the server itself ends",
+    "explain_correct": "A zombie has already ended; only its process-table entry, holding the exit status, is left. A signal has nothing to kill. The entry goes away when the parent collects the status with wait or waitpid, or when the parent ends and the zombie is reparented to init or a subreaper, which reaps it.",
+    "explain_wrong": {
+      "The zombie's process-table entry is freed at once": "Signals act on running processes. A zombie is already dead, so SIGKILL has no effect; the entry stays until the parent reads the exit status.",
+      "The zombie is reparented to PID 1, which reaps it": "Reparenting happens only when the parent ends. Signalling the child does not trigger it, and the server is still alive, so it remains the zombie's parent.",
+      "The server receives SIGKILL instead of the zombie": "kill sends the signal to the PID given, never to its parent. The zombie ignores it because it is already dead."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "redirection",
+    "type": "mcq",
+    "prompt": "In a directory where a.txt exists and nope does not, you run `ls a.txt nope 2>&1 > out.txt`. Where does the error message about nope go?",
+    "choices": [
+      "To the terminal",
+      "To out.txt",
+      "Nowhere; it is discarded",
+      "To both the terminal and out.txt"
+    ],
+    "answer": "To the terminal",
+    "explain_correct": "Redirections apply from left to right. When 2>&1 runs, descriptor 1 still points at the terminal, so descriptor 2 becomes a copy of that. Then > out.txt moves only descriptor 1. The error, written to descriptor 2, appears on the terminal, and out.txt receives only a.txt.",
+    "explain_wrong": {
+      "To out.txt": "That is the result of `> out.txt 2>&1`, the other order. 2>&1 copies where descriptor 1 points at that moment; it does not make descriptor 2 follow descriptor 1 later.",
+      "Nowhere; it is discarded": "Descriptor 2 is never closed or pointed at /dev/null. It is a copy of descriptor 1 taken while descriptor 1 was the terminal.",
+      "To both the terminal and out.txt": "A descriptor points at exactly one open file. Writing to both would need a program such as tee."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "pipes",
+    "type": "mcq",
+    "prompt": "A program builds `ls / | wc -l` with pipe, fork, dup2 and exec, but the parent forgets to close its copies of the two pipe ends before waiting. What happens?",
+    "choices": [
+      "The program hangs: wc never sees end of file and the parent waits for wc forever",
+      "wc prints 0 because it reads before ls writes",
+      "ls blocks because the pipe has two readers",
+      "It works normally; the kernel closes unused ends at exec"
+    ],
+    "answer": "The program hangs: wc never sees end of file and the parent waits for wc forever",
+    "explain_correct": "read on a pipe returns 0 (end of file) only when the buffer is empty and no write end is open in any process. The parent still holds the write end, so after ls exits wc keeps waiting for more input, and the parent waits for wc. Under timeout 3 the program is killed with status 124.",
+    "explain_wrong": {
+      "wc prints 0 because it reads before ls writes": "A read on an empty pipe blocks until data arrives or every write end is closed; it does not return early with nothing.",
+      "ls blocks because the pipe has two readers": "Extra readers do not block a writer. ls blocks only if the buffer is full, and a directory listing is far smaller than 64 KiB.",
+      "It works normally; the kernel closes unused ends at exec": "Descriptors stay open across exec unless they are marked close-on-exec, and the parent does not call exec at all. Nothing closes its write end."
+    }
+  }
+]

@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostItem from '../../components/PostItem.astro';
+import { getSite, tagLabel, type Chapter } from '../../lib/content';
+export async function getStaticPaths() {
+  const site = await getSite();
+  return [...site.tags].map(([tag, list]) => ({ params: { tag }, props: { tag, list } }));
+}
+const { tag, list } = Astro.props as { tag: string; list: Chapter[] };
+---
+<Base title={`Topic: ${tagLabel(tag)}`} description={`Chapters about ${tagLabel(tag).toLowerCase()}.`} nav="/tags/">
+  <div class="wrap-narrow">
+    <header class="page-head"><div class="crumbs"><a href="/tags/">Topics</a></div><h1>{tagLabel(tag)}</h1><p>{list.length} chapter{list.length > 1 ? 's' : ''} tagged <code>#{tag}</code>.</p><p style="margin-top:.8rem"><button class="chip" type="button" data-open-search data-query={tag.replace(/-/g, ' ')} style="cursor:pointer">Search every section for “{tag.replace(/-/g, ' ')}”</button></p></header>
+    <ul class="post-list">{list.map((c) => <PostItem c={c} />)}</ul>
+  </div>
+  <script>import { paintProgress } from '../../scripts/progress'; paintProgress();</script>
+</Base>

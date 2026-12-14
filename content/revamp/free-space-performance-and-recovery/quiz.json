@@ -1,0 +1,110 @@
+[
+ {
+  "id": "q1",
+  "after_section": "bit-vectors",
+  "type": "numeric",
+  "prompt": "A disk of 256 GiB has 1 KiB blocks, and its free space is kept in a bitmap with one bit per block. How many MiB does the bitmap take?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "256 GiB is 2^38 bytes and a block is 2^10 bytes, so there are 2^28 blocks and 2^28 bits. Dividing by 8 bits per byte gives 2^25 bytes, which is 32 MiB.",
+  "explain_wrong": "Count the blocks first: 2^38 / 2^10 = 2^28. One bit each gives 2^28 bits, and 2^28 / 8 = 2^25 bytes = 32 MiB. If you got 256, you counted one byte per block instead of one bit. If you got 0.03 or so, you gave the size in GiB: 32 MiB is 0.03 GiB. If you got 4, you divided by 8 twice."
+ },
+ {
+  "id": "q2",
+  "after_section": "inode-exhaustion",
+  "type": "mcq",
+  "prompt": "On an ext4 volume, df reports 40% of the space used, yet creating a new empty file fails with ENOSPC (No space left on device). What is the most likely cause?",
+  "choices": [
+   "Every inode is in use; df -i would show 100%",
+   "The block bitmap is damaged, so fsck must run first",
+   "An empty file needs one free data block, and the reserved blocks are all taken",
+   "The journal is full and must be checkpointed first"
+  ],
+  "answer": "Every inode is in use; df -i would show 100%",
+  "explain_correct": "A new file needs a free inode, even when it is empty, and ext4 fixes the number of inodes when the file system is made. Many small files can use up the inodes while most blocks are free. Running out of either gives the same ENOSPC error; df shows blocks and df -i shows inodes. On the 16 MiB image in this chapter, the 53rd empty file failed with 3025 blocks free.",
+  "explain_wrong": {
+   "The block bitmap is damaged, so fsck must run first": "A damaged bitmap is found by fsck, and the kernel reports such damage as a file-system error. ENOSPC on file creation with plenty of free blocks points to the other kind of free space a file needs: an inode.",
+   "An empty file needs one free data block, and the reserved blocks are all taken": "An empty file has no data blocks; it needs only an inode and a directory entry. With 60% of the blocks free, the blocks are not the problem.",
+   "The journal is full and must be checkpointed first": "When the journal fills up, ext4 checkpoints old transactions and the caller waits; it does not fail with ENOSPC. The missing resource is an inode."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "hit-ratio",
+  "type": "numeric",
+  "prompt": "A cache hit takes 2 µs and a miss takes 45 µs. What is the average read time, in µs, when 95% of reads hit?",
+  "answer": 4.15,
+  "tolerance": 0.01,
+  "explain_correct": "Weight each time by its frequency: 0.95 × 2 + 0.05 × 45 = 1.9 + 2.25 = 4.15 µs. Even at 95% hits, the 5% of misses take more than half of the average.",
+  "explain_wrong": "Use T = h × t_hit + (1 − h) × t_miss = 0.95 × 2 + 0.05 × 45 = 1.9 + 2.25 = 4.15 µs. If you got 23.5, you took the plain mean of 2 and 45. If you got 2.25 or 1.9, you kept only one of the two terms."
+ },
+ {
+  "id": "q4",
+  "after_section": "free-behind-read-ahead",
+  "type": "numeric",
+  "prompt": "A program reads a 1 GiB file from start to end with 4 KiB read() calls, and the read-ahead window is 256 KiB. How many device reads are needed, assuming every request fetches a full window?",
+  "answer": 4096,
+  "tolerance": 0,
+  "explain_correct": "Each device read brings one 256 KiB window, so 1 GiB / 256 KiB = 2^30 / 2^18 = 2^12 = 4096 device reads. Without read-ahead every one of the 2^30 / 2^12 = 262 144 calls would miss.",
+  "explain_wrong": "Divide the file size by the window: 2^30 / 2^18 = 4096. If you got 262 144, you counted one device read per 4 KiB call, which is the case without read-ahead. If you got 64, you divided the window by the call size; that is the number of calls served by one device read."
+ },
+ {
+  "id": "q5",
+  "after_section": "fsck",
+  "type": "tf",
+  "prompt": "After a crash, fsck restores the contents of data blocks that were still in the cache and never reached the disk.",
+  "answer": false,
+  "explain_correct": "fsck reads only what is on the disk. It makes the metadata agree with itself: it removes entries that name free inodes, fixes link counts, links unnamed inodes into lost+found and corrects the bitmaps. Data that was only in memory at the crash is lost.",
+  "explain_wrong": "fsck has no copy of what was in memory. It compares the on-disk records that describe the same facts (inodes, directory entries, link counts, bitmaps) and repairs disagreements, which keeps the file system usable but cannot bring back lost data. Only fsync(), O_SYNC or sync make data durable before a crash; data journaling keeps written data from being torn but cannot save data still in memory."
+ },
+ {
+  "id": "q6",
+  "after_section": "journaling",
+  "type": "mcq",
+  "prompt": "After a crash, the journal holds T1 and T2, both with commit records, and T3, which has no commit record. What does recovery do?",
+  "choices": [
+   "Replays T1, then T2, and ignores T3",
+   "Replays T1, T2 and T3 in order",
+   "Replays T2, then T1, newest first, and ignores T3",
+   "Undoes T3 by restoring the old contents of its home blocks, then replays T1 and T2"
+  ],
+  "answer": "Replays T1, then T2, and ignores T3",
+  "explain_correct": "Only committed transactions are replayed, in the order they were committed, so a later change to a block overwrites an earlier one. T3 never got its commit record, so its blocks were never written to their home locations, and skipping it leaves no half-done operation.",
+  "explain_wrong": {
+   "Replays T1, T2 and T3 in order": "Without a commit record, T3 may be only partly in the journal. Replaying it could apply half an operation, which is exactly what the journal is meant to prevent.",
+   "Replays T2, then T1, newest first, and ignores T3": "Replaying in reverse lets an older value overwrite a newer one. In the chapter's example, block 40 would end with A2 from T8 instead of A3 from T9.",
+   "Undoes T3 by restoring the old contents of its home blocks, then replays T1 and T2": "In a journal like ext4's, a transaction reaches its home blocks only after it commits, at the checkpoint. An uncommitted transaction has touched only the journal, so there is nothing to undo."
+  },
+  "figure": "figures/journal-ring.svg"
+ },
+ {
+  "id": "q7",
+  "after_section": "copy-on-write",
+  "type": "numeric",
+  "prompt": "In a copy-on-write tree, a root points to indirect blocks, which point to data blocks. Three data blocks change, each under a different indirect block. How many new blocks are written?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Each changed data block gets a new copy (3), each of the three parents gets a new copy that points to it (3), and the root, which lies on all three paths, is copied once (1): 3 + 3 + 1 = 7.",
+  "explain_wrong": "Copy every block on each path from a changed block to the root, counting shared blocks once: 3 data blocks, 3 indirect blocks and 1 root, so 7. If you got 9, you copied the root once per path. If you got 3, you forgot that a new copy of a block forces a new copy of its parent. If you got 5, you put all three under one parent.",
+  "figure": "figures/cow-tree.svg"
+ },
+ {
+  "id": "q8",
+  "after_section": "mounting",
+  "type": "mcq",
+  "prompt": "The directory /srv holds 3 files. A USB stick is mounted on /srv. What does ls /srv show?",
+  "choices": [
+   "The root directory of the stick; the 3 files are hidden until the stick is unmounted",
+   "The 3 files together with the files on the stick",
+   "Only the files on the stick, because mounting deleted the 3 files",
+   "The 3 files, and the stick appears as a subdirectory of /srv"
+  ],
+  "answer": "The root directory of the stick; the 3 files are hidden until the stick is unmounted",
+  "explain_correct": "A path walk that reaches the mount point /srv continues at the root of the mounted file system, so it no longer enters the original directory. Its files stay on the root disk, untouched, and reappear after umount.",
+  "explain_wrong": {
+   "The 3 files together with the files on the stick": "An ordinary mount does not merge directories. Merging is the job of a union mount such as Linux's overlay file system.",
+   "Only the files on the stick, because mounting deleted the 3 files": "The listing does show only the stick, but nothing is deleted. The 3 files are still on the root disk and come back when the stick is unmounted.",
+   "The 3 files, and the stick appears as a subdirectory of /srv": "The stick's root replaces /srv itself in the tree; it does not appear below it. To get a subdirectory you would mount on, for example, /srv/usb."
+  }
+ }
+]

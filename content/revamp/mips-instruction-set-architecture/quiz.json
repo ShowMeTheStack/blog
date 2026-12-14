@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "field-budget",
+    "type": "numeric",
+    "prompt": "Hamacher's immediate format has two register fields, a 6-bit OP code and an immediate, in a 32-bit word. If the machine had 16 registers instead of 32, how many bits would the immediate get?",
+    "answer": 18,
+    "tolerance": 0,
+    "explain_correct": "Correct. Naming one of 16 registers takes 4 bits, so the two register fields use 8 bits and the immediate gets 32 - 8 - 6 = 18 bits, a signed range of -131072 to 131071. Fewer registers leave more bits for the constant.",
+    "explain_wrong": "Use the budget w_imm = 32 - w_op - k r. With 16 registers each register field is 4 bits wide (2^4 = 16), so the immediate gets 32 - 6 - 2 x 4 = 18 bits. With 32 registers it was 16 bits and with 64 registers 14 bits."
+  },
+  {
+    "id": "q2",
+    "after_section": "registers",
+    "type": "tf",
+    "prompt": "True or false: in RISC-V the saved registers s0 to s11 are numbered x8 to x19.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Only s0 and s1 are x8 and x9. The registers s2 to s11 are x18 to x27, after the argument registers a0 to a7 (x10 to x17). Encoding s2 as 10 instead of 18 is a classic slip.",
+    "explain_wrong": "The saved registers are split in two groups: s0 and s1 are x8 and x9, then the argument registers a0 to a7 take x10 to x17, and s2 to s11 are x18 to x27. So x10 to x19 are mostly argument registers."
+  },
+  {
+    "id": "q3",
+    "after_section": "encode-r",
+    "type": "mcq",
+    "prompt": "Which hex word encodes the MIPS32 instruction `sub $t2, $t0, $t1`? (\\$t0 = 8, \\$t1 = 9, \\$t2 = 10, funct of sub = 34, funct of add = 32)",
+    "choices": {
+      "A": "01095022",
+      "B": "01484822",
+      "C": "01095020",
+      "D": "01285022"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. op = 0, rs = \\$t0 = 01000, rt = \\$t1 = 01001, rd = \\$t2 = 01010, shamt = 0 and funct = 100010 give 0000 0001 0000 1001 0101 0000 0010 0010, the word 01095022. In RISC-V the same subtraction, sub t2, t0, t1, is 406283B3: funct7 = 0100000 is what tells it apart from add.",
+    "explain_wrong": {
+      "B": "This puts the registers into the fields in the written order (rs = \\$t2, rt = \\$t0, rd = \\$t1). The bits always run rs, rt, rd, and the destination \\$t2 belongs in rd.",
+      "C": "This has funct 32 (100000), which is add. Subtraction uses funct 34 (100010), so the last hex digit is 2.",
+      "D": "This swaps rs and rt, which computes \\$t1 - \\$t0. The first source \\$t0 goes in rs and the second source \\$t1 in rt."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "constants",
+    "type": "mcq",
+    "prompt": "Which constant can `li` load with one instruction in MIPS32 but needs two instructions in RISC-V (RV32I)?",
+    "choices": {
+      "A": "50000",
+      "B": "-5",
+      "C": "0x1234_5678",
+      "D": "1000"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. 50000 = 0xC350 fits a MIPS ori, which zero-extends its 16-bit immediate (0 to 65535). One RISC-V instruction covers only -2048 to 2047, so RISC-V needs lui 0xC and addi 848.",
+    "explain_wrong": {
+      "B": "-5 fits one instruction in both: MIPS addiu (-32768 to 32767) and RISC-V addi (-2048 to 2047).",
+      "C": "A full 32-bit constant needs two instructions in both ISAs: lui and ori in MIPS, lui and addi in RISC-V.",
+      "D": "1000 lies within -2048 to 2047, so a single addi loads it in RISC-V, as a single addiu or ori does in MIPS."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "branches",
+    "type": "mcq",
+    "prompt": "A MIPS32 `beq` at address 0x400100 has the immediate field 0xFFFE. Where does it go when taken?",
+    "choices": {
+      "A": "0x4000FC",
+      "B": "0x4000F8",
+      "C": "0x400102",
+      "D": "0x4000FE"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. 0xFFFE is -2, counted in words from PC + 4 = 0x400104: 0x400104 - 2 x 4 = 0x4000FC.",
+    "explain_wrong": {
+      "B": "This counts from the branch's own address (0x400100 - 8). MIPS measures from PC + 4, because the PC has already been advanced during fetch.",
+      "C": "This adds -2 bytes to PC + 4. MIPS stores the offset in words, so -2 means -8 bytes.",
+      "D": "This applies the field as bytes from the branch itself. Byte offsets from the branch are the RISC-V rule, and RISC-V does not store bit 0; MIPS counts words from PC + 4."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "jumps",
+    "type": "tf",
+    "prompt": "True or false: a MIPS32 `j` instruction at address 0x2FFF_FFF8 can jump to 0x3000_0400.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The new PC keeps the top 4 bits of PC + 4 = 0x2FFF_FFFC, which are 0010, while the target's top bits are 0011. The target lies in a different 256 MB region, so a jr through a register is needed. A RISC-V jal has no regions: it reaches 1 MiB either way from its own address.",
+    "explain_wrong": "The J format stores only 26 bits; the top 4 bits of the new PC are copied from PC + 4 = 0x2FFF_FFFC, which are 0010. The target 0x3000_0400 has top bits 0011, so it lies outside the region, although it is only about 1 KB away."
+  },
+  {
+    "id": "q7",
+    "after_section": "expanding-opcodes",
+    "type": "numeric",
+    "prompt": "12-bit instructions have 3-bit address fields. The machine needs 6 three-address, 12 two-address and 32 zero-address instructions. At most how many one-address instructions can it have?",
+    "answer": 28,
+    "tolerance": 0,
+    "explain_correct": "Correct. Of 4096 patterns, 6 x 512 = 3072 and 12 x 64 = 768 are used, leaving 256. The 32 zero-address instructions take 32 patterns, the space of 4 one-address instructions (8 patterns each), so 256/8 - 4 = 28 remain.",
+    "explain_wrong": "Count bit patterns. A k-address instruction uses 2^(3k) patterns: 512, 64, 8 and 1. After 3072 + 768 = 3840 patterns, 256 remain. The 32 zero-address instructions need 32 patterns, which is 4 one-address slots, so the answer is 32 - 4 = 28."
+  },
+  {
+    "id": "q8",
+    "after_section": "code-size",
+    "type": "mcq",
+    "prompt": "In an interview you are shown that `sumlist` is 33 bytes on x86-64 and 32 bytes on MIPS32, and asked whether this proves that variable-length encoding gives no size advantage. What is the best answer?",
+    "choices": {
+      "A": "No: the loop that repeats is 11 bytes per node on x86-64 against 16 on MIPS32, and the whole function includes one-time padding and setup.",
+      "B": "Yes: equal function sizes mean equal instruction fetch traffic.",
+      "C": "No: x86-64 uses fewer instructions per node than MIPS32.",
+      "D": "Yes: MIPS32 instructions are always shorter on average than x86-64 instructions."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. Fetch traffic is dominated by the code that runs repeatedly. Each node costs 11 bytes on x86-64 and 16 on MIPS32, so 1000 nodes fetch 11000 against 16000 bytes, 31.25% less. The function totals include the endbr64 marker, padding nops and a separate null check, which run at most once.",
+    "explain_wrong": {
+      "B": "Most of a function runs once; the loop runs once per node. Equal totals say nothing about the bytes fetched over 1000 iterations, which differ by 5000.",
+      "C": "Both loops have four instructions per node. The difference is in their lengths: 2, 4, 3 and 2 bytes on x86-64 against 4 bytes each on MIPS32.",
+      "D": "Every MIPS32 instruction is exactly 4 bytes. The x86-64 loop instructions average 2.75 bytes."
+    }
+  }
+]

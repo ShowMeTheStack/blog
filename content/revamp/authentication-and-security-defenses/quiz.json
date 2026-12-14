@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "entropy",
+    "type": "numeric",
+    "prompt": "A password is 6 symbols, each chosen at random from the 95 printable ASCII characters. An offline attacker tries 10^10 guesses per second. On average, how many seconds does a brute-force attack take? Round to the nearest second.",
+    "answer": 37,
+    "tolerance": 1,
+    "explain_correct": "The space is 95^6, about 7.35 × 10^11 passwords, which is 6 × 6.57 = 39.4 bits. On average the attacker searches half of it, about 3.68 × 10^11 guesses, and 3.68 × 10^11 / 10^10 is about 37 seconds.",
+    "explain_wrong": "Start from the size of the space, 95^6 ≈ 7.35 × 10^11. If you got about 74 seconds, you searched the whole space; on average the right password is found halfway. If you got a tiny number, you may have used 6 × 95 = 570 passwords: the space grows as a power, N^L, and the entropy is L × log2 N = 39.4 bits."
+  },
+  {
+    "id": "q2",
+    "after_section": "salt",
+    "type": "mcq",
+    "prompt": "Three users chose the same password. How many different stored hashes does the password file contain without salts, and with a different random salt per user?",
+    "choices": [
+      "1 without salts, 3 with salts",
+      "3 without salts, 3 with salts",
+      "1 without salts, 1 with salts",
+      "3 without salts, 1 with salts"
+    ],
+    "answer": "1 without salts, 3 with salts",
+    "explain_correct": "Without salts the hash depends only on the password, so all three users store the same value, and the file reveals that they share a password. With salts each user hashes salt followed by password, and three different salts give three different hashes.",
+    "explain_wrong": {
+      "3 without salts, 3 with salts": "A hash is a function of its input. Without salts the three inputs are identical, so the three outputs are identical too.",
+      "1 without salts, 1 with salts": "Each user has a different salt, and the salt is part of what is hashed, so the three hashes differ even though the passwords are equal.",
+      "3 without salts, 1 with salts": "This is backwards. Equal passwords give equal hashes without salts; salts make them differ."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "slow-hashes",
+    "type": "tf",
+    "prompt": "True or false: with a fast hash and an attacker who starts hashing only after the file leaks, giving every user a random salt makes a dictionary attack on one particular user's password much slower.",
+    "answer": false,
+    "explain_correct": "False. Salts stop precomputed tables and force the attacker to repeat the dictionary for every user, which multiplies the work on the whole file by the number of users. An attacker who wants only alice still hashes the dictionary once with her salt: 10^8 candidates at 10^10 per second is 0.01 s. Slowing down the attack on one password needs a slow hash with a cost factor.",
+    "explain_wrong": "The salt is stored in the clear next to the hash, so the attacker simply uses it. Salting does defeat a table built before the leak, but this attacker hashes the dictionary afresh either way, and against one user that costs the same number of hashes with or without a salt. What salting adds is that the work cannot be shared between users or done in advance."
+  },
+  {
+    "id": "q4",
+    "after_section": "totp",
+    "type": "numeric",
+    "prompt": "TOTP uses 30-second steps, so the counter is the floor of T/30, where T is the Unix time. What is the counter at T = 1,800,000,029?",
+    "answer": 60000000,
+    "tolerance": 0,
+    "explain_correct": "1,800,000,029 / 30 = 60,000,000.97, and the floor drops everything after the point, giving 60,000,000. The next step, 60,000,001, starts at 1,800,000,030, one second later.",
+    "explain_wrong": "The counter is the floor of T/30. 1,800,000,029 / 30 = 60,000,000.97; rounding it to 60,000,001 is the trap. The floor keeps 60,000,000, and the step 60,000,001 starts only at 1,800,000,030."
+  },
+  {
+    "id": "q5",
+    "after_section": "biometrics",
+    "type": "mcq",
+    "prompt": "A fingerprint reader accepts every reading whose match score is above a threshold. The administrator lowers the threshold. What happens to the false accept rate (FAR) and the false reject rate (FRR)?",
+    "choices": [
+      "FAR rises and FRR falls",
+      "FAR falls and FRR rises",
+      "Both rise",
+      "Both fall"
+    ],
+    "answer": "FAR rises and FRR falls",
+    "explain_correct": "A lower threshold accepts more readings of every kind. More impostor readings land above it, so FAR rises, and fewer genuine readings fall below it, so FRR falls. The two rates trade against each other; they are equal at the equal error rate.",
+    "explain_wrong": {
+      "FAR falls and FRR rises": "That is what raising the threshold does. Lowering it lets more readings through, impostors included.",
+      "Both rise": "Moving the threshold moves the two shaded tails in opposite directions: the impostor tail above it grows while the genuine tail below it shrinks.",
+      "Both fall": "One threshold cannot reduce both errors, because the two score distributions overlap. Only a better reader, whose curves overlap less, lowers both."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "base-rate",
+    "type": "numeric",
+    "prompt": "A host sees 50,000 normal events and 5 attacks a day. The IDS detects all 5 attacks and raises false alarms on 0.1% of normal events. When an alarm sounds, what is the probability, in percent, that it is a real attack? Give one decimal place.",
+    "answer": 9.1,
+    "tolerance": 0.2,
+    "explain_correct": "0.1% of 50,000 is 50 false alarms, and there are 5 real ones, 55 alarms in all. 5 / 55 ≈ 9.1%. A detector that is right on 99.9% of normal events still produces alarms that are wrong about 91% of the time, because attacks are rare.",
+    "explain_wrong": "Count the alarms instead of the events. False alarms: 0.1% × 50,000 = 50. True alarms: all 5 attacks. The probability is 5 / (5 + 50) ≈ 9.1%. Answering 99.9 or 100 is the base-rate fallacy: the detector's accuracy on single events says little about an alarm when attacks are this rare."
+  },
+  {
+    "id": "q7",
+    "after_section": "firewalls",
+    "type": "mcq",
+    "prompt": "A first-match firewall has rule 1: allow any source to port 22; rule 2: deny every packet from network N. A host in N connects to port 22. What happens?",
+    "choices": [
+      "It is allowed by rule 1",
+      "It is denied by rule 2",
+      "It is denied by rule 2 because deny rules take priority",
+      "It is allowed only if a later rule also allows it"
+    ],
+    "answer": "It is allowed by rule 1",
+    "explain_correct": "Rules are checked from the top and the first match decides. Rule 1 matches (any source, port 22), so the packet is allowed and rule 2 is never consulted. To block N, put rule 2 above rule 1: specific denies above broad allows.",
+    "explain_wrong": {
+      "It is denied by rule 2": "The search stops at the first matching rule, and rule 1 already matches.",
+      "It is denied by rule 2 because deny rules take priority": "In a first-match filter no rule type has priority; only the order does. (In a Windows DACL, deny entries are conventionally placed first, which is a different mechanism.)",
+      "It is allowed only if a later rule also allows it": "Nothing after the first match is checked."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "defense-in-depth",
+    "type": "mcq",
+    "prompt": "An administrator installs three copies of the same packet filter in a row, each of which lets 10% of attacks through. Roughly what fraction of attacks gets past all three?",
+    "choices": [
+      "10%",
+      "0.1%",
+      "1%",
+      "30%"
+    ],
+    "answer": "10%",
+    "explain_correct": "The copies are identical, so an attack that passes the first passes the other two as well. Their failures are perfectly correlated, and the product 0.1 × 0.1 × 0.1 does not apply. Layers multiply only when they fail independently, which is why defense in depth uses layers of different kinds.",
+    "explain_wrong": {
+      "0.1%": "That is 0.1 × 0.1 × 0.1, which assumes the three layers fail independently. Identical filters fail on exactly the same attacks.",
+      "1%": "Two independent layers would give 1%; here none of the copies is independent of the others.",
+      "30%": "Layers in a row can only let fewer attacks through, never more; the fractions do not add."
+    }
+  }
+]

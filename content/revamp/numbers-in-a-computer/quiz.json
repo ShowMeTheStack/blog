@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hex",
+  "type": "numeric",
+  "prompt": "What is the decimal value of the unsigned hex number 0x3C7?",
+  "answer": 967,
+  "tolerance": 0,
+  "explain_correct": "The hex digits have weights 256, 16 and 1, and C is 12, so 0x3C7 = 3 · 256 + 12 · 16 + 7 = 768 + 192 + 7 = 967. In binary it is 0011 1100 0111, one group of four bits per digit.",
+  "explain_wrong": "Use the weights 16² = 256, 16 and 1, and remember that C stands for 12: 3 · 256 + 12 · 16 + 7 = 967. If you got 775, you left out the middle digit. If you got 3127 or another number written with the same digits, you read the hex digits as if they were decimal."
+ },
+ {
+  "id": "q2",
+  "after_section": "binary-fractions",
+  "type": "mcq",
+  "prompt": "Which of these decimal fractions can be written exactly with a finite number of binary digits?",
+  "choices": [
+   "0.1",
+   "0.2",
+   "0.3",
+   "0.375"
+  ],
+  "answer": "0.375",
+  "explain_correct": "0.375 = 3/8, and 8 is a power of 2, so it ends: 0.375 is 0.011 in binary. A fraction ends in binary exactly when its denominator in lowest terms is a power of 2.",
+  "explain_wrong": {
+   "0.1": "0.1 = 1/10, and the denominator has the factor 5. Repeated doubling brings the fraction 0.2 back after five steps, so the block 0011 repeats for ever: 0.000110011...",
+   "0.2": "0.2 = 1/5, whose denominator is not a power of 2. Doubling gives 0.4, 0.8, 1.6, 1.2 and then 0.4 again, so 0.2 is 0.00110011... without end.",
+   "0.3": "0.3 = 3/10, and 10 = 2 · 5. The factor 5 makes the expansion repeat, just as for 0.1."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "four-bit-table",
+  "type": "mcq",
+  "prompt": "Which 4-bit pattern stands for −5 in ones' complement?",
+  "choices": [
+   "1101",
+   "1010",
+   "1011",
+   "0101"
+  ],
+  "answer": "1010",
+  "explain_correct": "Ones' complement negates by flipping every bit. +5 is 0101, and flipping gives 1010. Equivalently, 2⁴ − 1 − 5 = 15 − 5 = 10, which is 1010.",
+  "explain_wrong": {
+   "1101": "1101 is −5 in sign and magnitude: sign bit 1 and magnitude 101. In ones' complement 1101 is −2, because flipping it gives 0010.",
+   "1011": "1011 is −5 in two's complement, which is the ones' complement plus 1. In ones' complement 1011 is −4.",
+   "0101": "0101 is +5 in all three schemes. Its sign bit is 0, so it cannot be negative."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ranges",
+  "type": "numeric",
+  "prompt": "A field in an instruction holds a 12-bit two's complement number. What is the largest positive value it can hold?",
+  "answer": 2047,
+  "tolerance": 0,
+  "explain_correct": "The two's complement range for n bits is −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1. With n = 12 that is −2048 to 2047. RISC-V uses exactly such 12-bit fields for the immediates of addi, lw and many other instructions.",
+  "explain_wrong": "The range is −2¹¹ to 2¹¹ − 1, that is −2048 to 2047. If you answered 2048, you forgot that zero takes one of the non-negative patterns, which is why the negative side has one value more. If you answered 4095, you used the unsigned range, which ignores the sign bit."
+ },
+ {
+  "id": "q5",
+  "after_section": "comparing-adders",
+  "type": "tf",
+  "prompt": "A plain 4-bit adder adds the two's complement patterns of −3 and −4 and drops the carry out. The 4 bits that remain are the two's complement pattern of −7.",
+  "answer": true,
+  "explain_correct": "−3 is 1101 (13 unsigned) and −4 is 1100 (12 unsigned). The adder computes 13 + 12 = 25, which is 11001 in 5 bits; dropping the carry leaves 1001, that is 25 mod 16 = 9. Read as two's complement, 1001 is −8 + 1 = −7, the true sum, because −7 lies inside the range −8 to +7.",
+  "explain_wrong": "Work it out: 1101 + 1100 = 11001. Dropping the carry leaves 1001, and in two's complement 1001 = −8 + 1 = −7. The dropped carry is the wrap from 1111 to 0000 on the mod 16 wheel, and it does not signal an error. The result is wrong only when the true sum falls outside −8 to +7."
+ },
+ {
+  "id": "q6",
+  "after_section": "extension",
+  "type": "mcq",
+  "prompt": "The 8-bit two's complement pattern 0xB6 (−74) is sign-extended to 16 bits. What is the result?",
+  "choices": [
+   "0x00B6",
+   "0xFFB6",
+   "0x80B6",
+   "0xF0B6"
+  ],
+  "answer": "0xFFB6",
+  "explain_correct": "0xB6 is 10110110, whose sign bit is 1. Sign extension copies that 1 into all eight new bits, which adds the hex digits FF in front: 0xFFB6. Its value is still −74, because 0xFFB6 = 65462 and 65462 − 65536 = −74.",
+  "explain_wrong": {
+   "0x00B6": "That is zero extension. It keeps the unsigned value 182 but changes the signed value from −74 to +182.",
+   "0x80B6": "Moving the sign to bit 15 and padding the rest with zeros is how sign and magnitude would widen a number. In two's complement 0x80B6 is a large negative number, −32586.",
+   "0xF0B6": "Only four of the eight new bits were set. Every new bit must copy the sign bit, so the new byte is 11111111, which is FF."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "extension",
+  "type": "mcq",
+  "prompt": "On 32-bit RISC-V a byte in memory holds 0xC8. Register t1 is loaded with lb and register t2 with lbu from that byte. What do t1 and t2 hold?",
+  "choices": [
+   "t1 = 0xFFFFFFC8, t2 = 0x000000C8",
+   "t1 = 0x000000C8, t2 = 0xFFFFFFC8",
+   "both hold 0x000000C8",
+   "both hold 0xFFFFFFC8"
+  ],
+  "answer": "t1 = 0xFFFFFFC8, t2 = 0x000000C8",
+  "explain_correct": "lb sign-extends: the byte's MSB is 1, so the upper 24 bits become 1s and t1 reads as −56. lbu zero-extends, so t2 is 0x000000C8, which is 200.",
+  "explain_wrong": {
+   "t1 = 0x000000C8, t2 = 0xFFFFFFC8": "The two are swapped. The u in lbu stands for unsigned, and unsigned values are widened with zeros.",
+   "both hold 0x000000C8": "That is what lbu gives. lb sign-extends, and the sign bit of 0xC8 is 1, so lb fills the upper bits with 1s.",
+   "both hold 0xFFFFFFC8": "That is what lb gives. lbu zero-extends, so the upper 24 bits of t2 are 0."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "bits-in-c",
+  "type": "mcq",
+  "prompt": "On a machine with 32-bit int, what value does x get from: signed char c = -1; unsigned int x = c;",
+  "choices": [
+   "255",
+   "4294967295",
+   "-1",
+   "65535"
+  ],
+  "answer": "4294967295",
+  "explain_correct": "Converting −1 to unsigned int adds 2³² once, giving 4294967295, the pattern 0xFFFFFFFF. The result has the same bits as sign-extending the byte 11111111 to 32 bits; the conversion follows the value, so the source type's width does not limit it to 255.",
+  "explain_wrong": {
+   "255": "255 would be the result of zero-extending the byte, as if c were unsigned char. C converts the value −1, and −1 + 2³² = 4294967295.",
+   "-1": "An unsigned int cannot hold a negative value. The conversion is defined modulo 2³², so −1 becomes 4294967295.",
+   "65535": "That is 2¹⁶ − 1, the answer for a 16-bit unsigned type. With a 32-bit unsigned int the result is 2³² − 1."
+  }
+ }
+]

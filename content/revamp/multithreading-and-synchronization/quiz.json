@@ -1,0 +1,120 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hello",
+  "type": "numeric",
+  "prompt": "Threads T1, T2 and T3 print A, B and C. main creates T1, T2 and T3 in that order, joins T1, prints D, joins T2 and T3, and finally prints E. How many different outputs are possible?",
+  "choices": [],
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Joining T1 before printing D puts A before D, and E comes after every join, so E is always last. Nothing else is ordered: B and C may appear anywhere before E. The first four letters are any arrangement of A, B, C and D with A before D, which is half of the 4! = 24 arrangements, so 12.",
+  "explain_wrong": "List what create and join guarantee: A before D (join of T1), and every letter before E (joins of T2 and T3, and main prints D before E). Then count the arrangements of A, B, C, D in which A comes before D."
+ },
+ {
+  "id": "q2",
+  "after_section": "passing-args",
+  "type": "mcq",
+  "prompt": "A loop passes `&i` to four threads, and each thread reads `*(int *)arg`. Which change makes every thread reliably receive its own number?",
+  "choices": [
+   "Call sleep(1) after each pthread_create",
+   "Declare i as volatile",
+   "Pass (void *)(long)i and convert back with (long)arg",
+   "Declare i as static"
+  ],
+  "answer": "Pass (void *)(long)i and convert back with (long)arg",
+  "tolerance": 0,
+  "explain_correct": "The value travels inside the pointer, so the thread never reads shared memory and later changes to i cannot affect it. Giving each thread its own array slot works as well.",
+  "explain_wrong": {
+   "Call sleep(1) after each pthread_create": "Sleeping makes it likely that each thread reads i before the loop changes it, but nothing guarantees when a thread runs. The threads still share one variable, and the last one may read i after the loop has ended.",
+   "Declare i as volatile": "volatile only stops the compiler from caching i in a register. All four threads still read the same variable, which main keeps changing.",
+   "Declare i as static": "A static i lives for the whole program, which removes the lifetime problem, but there is still one i for all four threads, and each sees whatever value it holds when that thread runs."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "results",
+  "type": "tf",
+  "prompt": "In the program that frees the block before the thread reads it, the bug would go away if main simply skipped the second malloc, because the freed block would still hold 42.",
+  "choices": [
+   "True",
+   "False"
+  ],
+  "answer": false,
+  "tolerance": 0,
+  "explain_correct": "Reading a freed block is undefined behaviour whatever happens afterwards. The allocator may write its own bookkeeping into a freed block, and another thread may receive it from malloc at any time. The fix is to free the block after pthread_join.",
+  "explain_wrong": "The second malloc only made the damage visible. Once the block is freed it belongs to the allocator, which may overwrite it or hand it out again, so the thread reading it is undefined behaviour with or without that malloc."
+ },
+ {
+  "id": "q4",
+  "after_section": "stacks",
+  "type": "mcq",
+  "prompt": "main declares a local array `int buf[100];`, passes `buf` to two threads, and joins both threads before it returns. Which statement is true?",
+  "choices": [
+   "buf is private to main because it is on main's stack",
+   "buf is shared: both threads reach it through the pointer, and it stays valid until main returns",
+   "Each thread receives its own copy of buf on its own stack",
+   "The program is undefined because a thread may not touch another thread's stack"
+  ],
+  "answer": "buf is shared: both threads reach it through the pointer, and it stays valid until main returns",
+  "tolerance": 0,
+  "explain_correct": "Passing buf passes the address of its first element. Both threads can now read and write the same 100 ints on main's stack, which is fine because main joins them before buf goes away. If both threads write the same elements, those accesses need synchronization.",
+  "explain_wrong": {
+   "buf is private to main because it is on main's stack": "Where a variable lives does not make it private. Once its address is handed to another thread, that thread can use it.",
+   "Each thread receives its own copy of buf on its own stack": "An array argument decays to a pointer to its first element. Nothing is copied, so both threads work on main's array.",
+   "The program is undefined because a thread may not touch another thread's stack": "All threads share one address space, and a thread may use memory on another thread's stack while that memory is alive. Here main joins both threads before buf ends."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "ending",
+  "type": "mcq",
+  "prompt": "main creates a worker that sleeps for one second and then prints a line. main then calls pthread_exit(NULL) without joining. What happens?",
+  "choices": [
+   "The worker prints its line, and the process exits with status 0 when the worker ends",
+   "The process ends at once and the worker never prints",
+   "The worker prints, but the exit status is undefined because main never returned",
+   "The process hangs forever because nobody joins the worker"
+  ],
+  "answer": "The worker prints its line, and the process exits with status 0 when the worker ends",
+  "tolerance": 0,
+  "explain_correct": "pthread_exit in main ends only main's thread. The process keeps running until its last thread ends and then exits with status 0, as if exit(0) had been called.",
+  "explain_wrong": {
+   "The process ends at once and the worker never prints": "That is what returning from main does, because return from main calls exit. pthread_exit ends only the calling thread.",
+   "The worker prints, but the exit status is undefined because main never returned": "POSIX defines this case: when the last thread ends, the process exits with status 0.",
+   "The process hangs forever because nobody joins the worker": "A thread that is never joined still runs to its end. When the last thread of the process ends, the process exits; the unjoined thread only means its resources are never collected while the process lives."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "amdahl",
+  "type": "numeric",
+  "prompt": "A program runs 3 times faster on 4 cores than on one core. By Amdahl's law, what fraction p of its one-core time is parallel? Give a decimal to three places.",
+  "choices": [],
+  "answer": 0.889,
+  "tolerance": 0.002,
+  "explain_correct": "With the one-core time set to 1, the 4-core time is (1 - p) + p/4 = 1/3. Then 1 - 3p/4 = 1/3, so 3p/4 = 2/3 and p = 8/9, about 0.889. The serial part is 1/9, so no number of cores can make this program more than 9 times faster.",
+  "explain_wrong": "Write the 4-core time as (1 - p) + p/4 and set it equal to 1/3, since a speedup of 3 means one third of the time. Solve the linear equation for p."
+ },
+ {
+  "id": "q7",
+  "after_section": "thread-pools",
+  "type": "numeric",
+  "prompt": "A server has 4 cores. Each request computes for 20 ms and then waits 60 ms for a database. How many worker threads does the estimate cores × (1 + W/C) give?",
+  "choices": [],
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "W/C = 60/20 = 3, so each core needs 1 + 3 = 4 threads: one computing while three wait. Four cores need 4 × 4 = 16.",
+  "explain_wrong": "C is the compute time and W the waiting time of one request, so W/C = 3. Each core needs one computing thread plus three waiting ones."
+ },
+ {
+  "id": "q8",
+  "after_section": "race",
+  "type": "numeric",
+  "prompt": "Two threads each execute counter++ (load, add 1, store) exactly three times on a shared counter that starts at 0, with no synchronization. What is the smallest final value that some interleaving can produce?",
+  "choices": [],
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "A loads 0. B then completes two increments, leaving 2. A adds and stores 1, wiping out B's work. B loads that 1. A completes its last two increments, leaving 3. B adds and stores 2, wiping out A's work, so the final value is 2. It cannot be 1: the final store belongs to some thread's third increment, before that thread's third load its own first store had already written a value of at least 1, and every store writes at least 1, so the third load reads at least 1 and the final value is at least 2.",
+  "explain_wrong": "Many expect the answer 3, from each increment of one thread being lost. A cleverer schedule loses more: let one thread load early and store late, overwriting everything the other did in between, and do this twice."
+ }
+]

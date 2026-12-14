@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "three-jobs",
+  "type": "mcq",
+  "prompt": "Which of these is NOT a job of the operating system kernel?",
+  "choices": [
+   "Deciding which program runs on the CPU next",
+   "Translating a C program into machine code",
+   "Stopping one program from reading another program's memory",
+   "Hiding the differences between disk models behind files"
+  ],
+  "answer": "Translating a C program into machine code",
+  "explain_correct": "Translation happens before the program runs and is done by a compiler and an assembler (or, for a script, by an interpreter). The kernel loads the finished machine code and then shares the machine among the programs: scheduling is resource management, memory isolation is protection, and files are an abstraction over the disk.",
+  "explain_wrong": {
+   "Deciding which program runs on the CPU next": "This is the scheduler's work, part of the kernel's job of sharing resources. The one that is not a kernel job is translation into machine code, which a compiler does before the program runs.",
+   "Stopping one program from reading another program's memory": "This is protection, one of the kernel's three jobs, carried out with per-process page tables. The one that is not a kernel job is translation into machine code, which a compiler does before the program runs.",
+   "Hiding the differences between disk models behind files": "This is abstraction: the disk drivers live in the kernel, and programs see only files. The one that is not a kernel job is translation into machine code, which a compiler does before the program runs."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "time-slicing",
+  "type": "numeric",
+  "prompt": "Four programs share one CPU core with a 5 ms time slice, taking turns in a fixed cycle. Ignoring the cost of switching, how many milliseconds does each program wait between the end of one of its turns and the start of its next turn?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "After a program's turn the other three programs each run one 5 ms slice, so it waits 3 × 5 = 15 ms. One full cycle is 4 × 5 = 20 ms, of which the program runs for 5.",
+  "explain_wrong": "Between two turns of one program, each of the other programs runs once. With four programs that is three slices of 5 ms, so 15 ms. If you answered 20, you gave the length of the whole cycle, which includes the program's own turn; with three programs and 4 ms slices the same reasoning gives the 8 ms of Figure 2."
+ },
+ {
+  "id": "q3",
+  "after_section": "timer-interrupt",
+  "type": "tf",
+  "prompt": "On a single-core machine with preemptive multitasking, a user program stuck in an infinite loop keeps every other program from running until someone kills it.",
+  "answer": false,
+  "explain_correct": "The timer interrupt fires at the end of the slice whether or not the program cooperates. The CPU stops the loop and enters the kernel, and the scheduler gives the core to another program. The looping program only wastes its own share of the CPU.",
+  "explain_wrong": "The program never has to give up the CPU voluntarily, because the hardware timer interrupts it at the end of its slice and the kernel runs the scheduler. The program cannot prevent this, since switching interrupts off and reprogramming the timer are privileged instructions. Only systems with cooperative multitasking froze in this situation."
+ },
+ {
+  "id": "q4",
+  "after_section": "dual-mode",
+  "type": "mcq",
+  "prompt": "Which of these operations does NOT need to be a privileged instruction?",
+  "choices": [
+   "Setting the timer",
+   "Switching interrupts off",
+   "Executing the system-call instruction",
+   "Sending a command directly to the disk controller"
+  ],
+  "answer": "Executing the system-call instruction",
+  "explain_correct": "The system-call instruction is how a user program asks the kernel for service, so it must work in user mode. It is safe because it can only enter the kernel at the fixed entry point the kernel chose, and the kernel then checks the request.",
+  "explain_wrong": {
+   "Setting the timer": "A program that could set the timer could push its next interrupt far into the future and keep the CPU, so setting the timer must be privileged. The safe one is the system-call instruction, which only enters the kernel at its fixed entry point.",
+   "Switching interrupts off": "With interrupts off, the timer interrupt never arrives and the program keeps the CPU forever, so this must be privileged. The safe one is the system-call instruction, which only enters the kernel at its fixed entry point.",
+   "Sending a command directly to the disk controller": "Direct device access would bypass every file permission, so it must be privileged. The safe one is the system-call instruction, which only enters the kernel at its fixed entry point."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "system-calls",
+  "type": "mcq",
+  "prompt": "A user program calls read and passes, as the buffer, an address in the kernel's half of memory. What happens?",
+  "choices": [
+   "The kernel copies the data there, because the kernel runs in kernel mode",
+   "The kernel refuses the call, and read returns an error (Bad address)",
+   "The MMU raises a page fault, and the kernel loads the page from disk",
+   "The CPU halts, because user programs may not name kernel addresses"
+  ],
+  "answer": "The kernel refuses the call, and read returns an error (Bad address)",
+  "explain_correct": "Step 3 of a system call checks that the buffer lies in the program's own memory. A kernel address fails that check, so read returns -1 with errno set to EFAULT, which strerror prints as Bad address. The program in the chapter shows exactly this.",
+  "explain_wrong": {
+   "The kernel copies the data there, because the kernel runs in kernel mode": "The kernel could write there, which is exactly why it checks first. If it copied the data, any program could overwrite kernel memory through a system call. It refuses with EFAULT (Bad address).",
+   "The MMU raises a page fault, and the kernel loads the page from disk": "The program never touches the address itself; it only passes it as a number. The kernel checks the buffer before copying and refuses the call with EFAULT (Bad address).",
+   "The CPU halts, because user programs may not name kernel addresses": "A program may hold any number in a pointer. Only an access through it would be stopped by the user bit. Here the kernel checks the buffer and refuses the call with EFAULT (Bad address); nothing halts."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "translation",
+  "type": "numeric",
+  "prompt": "Pages are 4 KB. In process B's page table, page 2 is in frame 9. Which physical address does the virtual address 0x2B10 reach? Give it in decimal.",
+  "answer": 39696,
+  "tolerance": 0,
+  "explain_correct": "The last three hex digits, B10, are the offset and 2 is the page number. Frame 9 replaces page 2, giving 0x9B10. In decimal the offset 0xB10 is 2832, and 9 × 4096 + 2832 = 36864 + 2832 = 39696.",
+  "explain_wrong": "Split the address: with 4 KB pages the offset is the last three hex digits (B10 = 2832) and the page number is 2. Replace the page number by the frame number 9 and keep the offset: 0x9B10 = 9 × 4096 + 2832 = 39696. If you got 11024, you kept page 2 (0x2B10 is the virtual address); if you got 36864, you dropped the offset."
+ },
+ {
+  "id": "q7",
+  "after_section": "page-faults",
+  "type": "numeric",
+  "prompt": "A memory access takes 100 ns, and a page fault adds 10 ms for reading the page from a hard disk. If one access in 50 000 causes a page fault, what is the average time per access, in nanoseconds?",
+  "answer": 300,
+  "tolerance": 1,
+  "explain_correct": "10 ms is 10 000 000 ns. The average is 100 + (1/50 000) × 10 000 000 = 100 + 200 = 300 ns, three times slower than RAM although only one access in 50 000 goes to the disk.",
+  "explain_wrong": "Use t = 100 + p × (fault cost), with every time in nanoseconds: 10 ms = 10 000 000 ns and p = 1/50 000, so the fault term is 200 ns and the average is 300 ns. If you got 100.2, you used 10 µs instead of 10 ms; if you got 200, you left out the 100 ns that every access pays."
+ },
+ {
+  "id": "q8",
+  "after_section": "page-faults",
+  "type": "tf",
+  "prompt": "Every page fault makes the kernel write some page from RAM out to the disk.",
+  "answer": false,
+  "explain_correct": "The kernel evicts a page only when no frame is free, and even then a page that was not modified is dropped without any write, because its copy on disk is still correct. Many faults involve no disk at all: in the chapter's program, the first touch of each of 16 384 freshly allocated pages caused 16 383 faults and 0 disk reads, because the kernel only had to supply zero-filled frames.",
+  "explain_wrong": "A page fault means only that the present bit was 0. If a frame is free, the kernel uses it and writes nothing; if a victim must be chosen and it is unmodified, it is dropped without a write. Faults on freshly allocated memory need no disk at all, as the 64 MB experiment in the chapter shows."
+ }
+]

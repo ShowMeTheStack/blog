@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pure-demand-paging",
+    "type": "numeric",
+    "prompt": "Under pure demand paging, a process starts and touches 5 distinct pages, reading one of them twice and another three times. No page is evicted. How many page faults does it take?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Correct. Each page faults on its first touch only. Once the page is in memory, later touches find bit v and run at full speed, so 5 distinct pages give 5 faults.",
+    "explain_wrong": "Count first touches only. A page faults once, when it is brought in; every later access to it finds bit v as long as it is not evicted."
+  },
+  {
+    "id": "q2",
+    "after_section": "instruction-restart",
+    "type": "mcq",
+    "prompt": "An instruction moves a block of bytes, and its source and destination overlap. Why is it harder to restart after a page fault than ADD A, B, C?",
+    "choices": [
+      "Before the fault it may already have overwritten part of its own source, so running it again from the start copies changed values.",
+      "It touches more pages, so the page fault takes longer to service.",
+      "The operating system cannot tell which page caused the fault.",
+      "Block moves run in kernel mode, where page faults are not allowed."
+    ],
+    "answer": "Before the fault it may already have overwritten part of its own source, so running it again from the start copies changed values.",
+    "explain_correct": "Correct. ADD changes nothing before its final store, so repeating it is harmless. A partly done overlapping move has changed its own input; the hardware must touch both ends first, keep the old values, or record its progress in registers as x86 rep movsb does.",
+    "explain_wrong": {
+      "It touches more pages, so the page fault takes longer to service.": "Each fault costs about the same however many pages the instruction touches. The problem is correctness: the partly done move has modified its own source.",
+      "The operating system cannot tell which page caused the fault.": "The hardware reports the faulting address (on x86 in the CR2 register). The problem is that the instruction has already changed memory it will read again.",
+      "Block moves run in kernel mode, where page faults are not allowed.": "Block moves are ordinary user-mode instructions. The problem is that the partly done move has overwritten part of its own source."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "zero-page",
+    "type": "tf",
+    "prompt": "On Linux, a fresh anonymous page that a program first reads and later writes takes two page faults, while a fresh page that is only written takes one.",
+    "answer": true,
+    "explain_correct": "True. The read maps the page to the shared zero page with writes disabled; the write traps again and the page gets its own zero-filled frame. A page that is written first gets its own frame on the first fault.",
+    "explain_wrong": "It is true. In the 64 MiB run, reading took 16384 faults without any growth in resident memory, and writing the same pages took 16384 more faults, one per page."
+  },
+  {
+    "id": "q4",
+    "after_section": "effective-access-time",
+    "type": "numeric",
+    "prompt": "A memory access takes 200 ns, a page fault takes 8 ms, and one access in 4000 faults. What is the effective access time in nanoseconds?",
+    "answer": 2199.95,
+    "tolerance": 0.01,
+    "explain_correct": "Correct. With p = 1/4000 = 0.00025, EAT = 0.99975 × 200 + 0.00025 × 8 000 000 = 199.95 + 2000 = 2199.95 ns, about 11 times slower than 200 ns.",
+    "explain_wrong": "Convert 8 ms to 8 000 000 ns first. Then EAT = (1 − p) × 200 + p × 8 000 000 with p = 0.00025, which is 199.95 + 2000 = 2199.95 ns."
+  },
+  {
+    "id": "q5",
+    "after_section": "which-pages",
+    "type": "mcq",
+    "prompt": "After fork, which of these pages can be copied by copy-on-write?",
+    "choices": [
+      "A heap page that the child writes while the parent still maps the same frame",
+      "A page of the program's code",
+      "A page of a region created with MAP_SHARED",
+      "A data page that neither process ever writes"
+    ],
+    "answer": "A heap page that the child writes while the parent still maps the same frame",
+    "explain_correct": "Correct. Only private writable pages are write-protected at fork, and one of them is copied when it is written while it is still shared.",
+    "explain_wrong": {
+      "A page of the program's code": "Code is read-only in both processes. It stays shared, and a write to it raises SIGSEGV instead of a copy.",
+      "A page of a region created with MAP_SHARED": "MAP_SHARED pages stay read-write after fork and are never copied; a write by one process is seen by the other.",
+      "A data page that neither process ever writes": "Copy-on-write copies only on a write. A page that nobody writes stays shared for as long as both processes live."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "counting-copies",
+    "type": "numeric",
+    "prompt": "Pages are 4096 bytes. After fork, the child writes 6000 bytes starting at offset 3000 of a page-aligned private buffer that the parent also maps. How many pages are copied?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. The write covers bytes 3000 to 8999. Byte 3000 is on page 0 and byte 8999 on page 2, so pages 0, 1 and 2 are copied.",
+    "explain_wrong": "Find the first and last byte: 3000 and 3000 + 6000 − 1 = 8999. They lie on pages 3000/4096 = 0 and 8999/4096 = 2 (rounded down), so the write touches pages 0, 1 and 2. Rounding 6000/4096 up to 2 works only for a write that starts at a page boundary."
+  },
+  {
+    "id": "q7",
+    "after_section": "fork-cost",
+    "type": "tf",
+    "prompt": "Because of copy-on-write, the time that fork takes no longer depends on how much memory the parent has in use.",
+    "answer": false,
+    "explain_correct": "Right, the statement is false. Copy-on-write avoids copying pages, but fork still copies and write-protects every page-table entry: 262144 entries, 2 MiB, for a 1 GiB parent. In the run, fork took about 0.01 ms at 0 MiB and several ms at 1 GiB.",
+    "explain_wrong": "The statement is false. fork still copies the page-table entries and write-protects them, so its cost grows with the parent. vfork, which copies no entries, took the same time at every size."
+  },
+  {
+    "id": "q8",
+    "after_section": "vfork",
+    "type": "mcq",
+    "prompt": "volatile int x = 1; then the child of vfork sets x = 5 and calls _exit(0). What value of x does the parent see when it resumes?",
+    "choices": ["5", "1", "0", "The parent crashes"],
+    "answer": "5",
+    "explain_correct": "Correct. The child ran in the parent's address space without copy-on-write, so its store went into the parent's own x. The program is breaking the vfork rule, which allows the child only to call exec or _exit. Without volatile, the compiler may keep x in a register, and the parent can print 1; that is why the vfork program above declares x volatile.",
+    "explain_wrong": {
+      "1": "That would be the answer with fork, where the child's write goes to its own copy of the page. vfork shares the parent's memory, so the parent sees 5.",
+      "0": "Nothing sets x to 0. The child stored 5 into the parent's own memory, so the parent sees 5.",
+      "The parent crashes": "Writing one variable does not corrupt the stack frame the parent resumes in, so the parent continues and reads 5. The danger arises when the child returns from the function that called vfork or calls other functions."
+    }
+  }
+]

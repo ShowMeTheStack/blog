@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "guarantees",
+    "type": "tf",
+    "prompt": "A coherent memory system guarantees that if P1 writes A and then writes B, every other processor that sees the new B also sees the new A.",
+    "answer": false,
+    "explain_correct": "Right. Coherence orders the writes to each single location. The order in which writes to two different locations become visible is a question for the memory consistency model.",
+    "explain_wrong": "Coherence only speaks about one location at a time: program order, write propagation and write serialization for that location. Ordering a write to A against a write to B is the job of the consistency model."
+  },
+  {
+    "id": "q2",
+    "after_section": "write-serialization",
+    "type": "numeric",
+    "prompt": "Under MSI, with every cache starting in I, how many bus transactions does this sequence need: P1 reads X, P1 writes X, P2 reads X, P2 writes X, P1 reads X?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Right: BusRd, BusUpgr, BusRd (P1 supplies from M), BusUpgr (P2 was in S), BusRd (P2 supplies). Every access needs the bus.",
+    "explain_wrong": "Go access by access. P1's read misses (BusRd, S); its write upgrades (BusUpgr, M). P2's read misses and P1 flushes (both S). P2's write upgrades (BusUpgr). P1's read misses again, since its copy was invalidated. That is 5."
+  },
+  {
+    "id": "q3",
+    "after_section": "mesi",
+    "type": "mcq",
+    "prompt": "Under MESI, a cache holds a block in E and snoops a BusUpgr for that block from another cache. What does it do?",
+    "choices": [
+      "It changes E to I",
+      "It changes E to S",
+      "It supplies the block and changes to I",
+      "Nothing: this event cannot occur"
+    ],
+    "answer": "Nothing: this event cannot occur",
+    "explain_correct": "Right. A BusUpgr comes from a cache that holds the block in S. While one cache holds E, no other cache has any copy, so no BusUpgr for the block can appear.",
+    "explain_wrong": {
+      "It changes E to I": "That would be the response to a BusRdX. A BusUpgr is sent only by a cache holding a shared copy, and E means no other copy exists.",
+      "It changes E to S": "E drops to S on a snooped BusRd. A BusUpgr can only come from a cache that already shares the block, which E rules out.",
+      "It supplies the block and changes to I": "A BusUpgr carries no data request, and it can only come from a sharer. With the block in E there is no sharer, so the event cannot happen."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "trace-comparison",
+    "type": "mcq",
+    "prompt": "Under MOESI, a cache holds a block in O and its processor writes to it. What must the controller do?",
+    "choices": [
+      "Change O to M with no bus transaction",
+      "Send a BusUpgr, then change O to M",
+      "Write the block back to memory, then change O to M",
+      "Send a BusRd, then change O to E"
+    ],
+    "answer": "Send a BusUpgr, then change O to M",
+    "explain_correct": "Right. O allows other caches to hold the block in S, so the write must invalidate them first. A silent O to M change would leave them reading the old value.",
+    "explain_wrong": {
+      "Change O to M with no bus transaction": "That is only safe from E, where no other copy exists. In O other caches may hold S copies, and they would keep reading stale data.",
+      "Write the block back to memory, then change O to M": "A write-back does not remove the S copies elsewhere. The write needs an invalidation (BusUpgr); memory can stay stale, since the new M copy is responsible for it.",
+      "Send a BusRd, then change O to E": "The cache already has the data, and E means a clean copy. A write needs the other copies invalidated and ends in M."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "mesif",
+    "type": "mcq",
+    "prompt": "Under MESIF, caches P1, P2 and P3 have read X in that order and none has evicted it. P4 now misses on X. Which supplies the block?",
+    "choices": [
+      "Memory",
+      "P1, the first reader",
+      "P3, the most recent reader",
+      "All three caches, and P4 keeps the first copy"
+    ],
+    "answer": "P3, the most recent reader",
+    "explain_correct": "Right. The F role moves to each new reader, so after the third read P3 holds F and P1 and P2 hold S. P3 answers, drops to S, and P4 becomes F.",
+    "explain_wrong": {
+      "Memory": "Memory answers only when no cache holds the block in F or E, for example after the F copy was evicted. Here P3 holds F.",
+      "P1, the first reader": "P1 was E after the first read and dropped to S when P2 read. The F role moved to P2 and then to P3.",
+      "All three caches, and P4 keeps the first copy": "Avoiding duplicate answers is the whole point of F: exactly one cache, the one in F, responds."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "store-buffering",
+    "type": "tf",
+    "prompt": "When the store-buffering test gives r1 = 0 and r2 = 0 on an x86 machine, the hardware's cache coherence protocol has failed.",
+    "answer": false,
+    "explain_correct": "Right. Both stores were still in their store buffers when the loads read the caches. Each store enters the coherence order when it leaves the buffer; coherence holds throughout, and the result is allowed by x86's TSO model.",
+    "explain_wrong": "Coherence is about one location at a time, and it holds here. The result comes from the store buffer, which lets a load complete before an earlier store to a different address. That is a consistency question, and TSO allows it."
+  },
+  {
+    "id": "q7",
+    "after_section": "fences",
+    "type": "mcq",
+    "prompt": "P1 writes data = 42 and then stores flag = 1 with release. P2 loads flag with acquire, reads 1, and then reads data. What can P2 read for data?",
+    "choices": [
+      "Only 42",
+      "42 or 0",
+      "Only 0",
+      "Any value, because data is not atomic"
+    ],
+    "answer": "Only 42",
+    "explain_correct": "Right. The acquire load read the value written by the release store, so everything P1 did before the release is visible to P2 after the acquire.",
+    "explain_wrong": {
+      "42 or 0": "Without release and acquire, a weakly ordered machine could give 0. The pair forbids it once the acquire load has seen flag = 1.",
+      "Only 0": "The release store publishes the earlier write of 42, so 0 is ruled out.",
+      "Any value, because data is not atomic": "data does not need to be atomic: the release and acquire on flag order the accesses, so there is no data race on data."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "false-sharing",
+    "type": "numeric",
+    "prompt": "Thirty-two threads each own a 4-byte int counter. The counters are packed in one array that starts on a 64-byte block boundary. How many blocks do the counters occupy?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right: 32 times 4 is 128 bytes, two blocks of 16 counters each. Sixteen threads fight over each block, a severe case of false sharing.",
+    "explain_wrong": "Multiply first: 32 counters of 4 bytes are 128 bytes, and a block is 64 bytes, so 2 blocks. Each block holds 16 counters, written by 16 different threads."
+  }
+]

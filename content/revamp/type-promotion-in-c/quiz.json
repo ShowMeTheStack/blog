@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "negation",
+    "type": "numeric",
+    "prompt": "What number does the 8-bit two's complement pattern `1111 0110` represent?",
+    "answer": -10,
+    "tolerance": 0,
+    "explain_correct": "Correct. Read as unsigned, the pattern is 128 + 64 + 32 + 16 + 4 + 2 = 246. The top bit is 1, so the signed reading is 246 - 256 = -10. Inverting the bits gives `0000 1001` and adding 1 gives `0000 1010`, which is 10, confirming that the pattern is -10.",
+    "explain_wrong": "Start from the unsigned reading: 128 + 64 + 32 + 16 + 4 + 2 = 246. In two's complement the top bit is worth -128 instead of +128, so subtract 2^8 = 256 from the unsigned reading when the top bit is 1: 246 - 256 = -10. If you got 246 you used the unsigned reading, and if you got -118 you treated the top bit as a plain sign and read the other seven bits as the magnitude."
+  },
+  {
+    "id": "q2",
+    "after_section": "integer-conversions",
+    "type": "mcq",
+    "prompt": "With an 8-bit `unsigned char`, what value does `unsigned char c = -1;` store in `c`?",
+    "choices": {
+      "A": "-1, because the bits are copied unchanged",
+      "B": "255",
+      "C": "It is implementation-defined, so there is no portable answer",
+      "D": "0, because a negative value cannot be stored in an unsigned type"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The target type is unsigned, so the value is reduced modulo 2^8: -1 + 256 = 255. This rule holds on every conforming compiler, whatever the representation of signed numbers.",
+    "explain_wrong": {
+      "A": "An unsigned char cannot hold -1, and reading `c` gives a non-negative value. The conversion rule for unsigned targets reduces -1 modulo 256, which gives 255.",
+      "C": "Implementation-defined results arise only when the target type is signed and cannot hold the value. For an unsigned target the C standard fixes the result: the value is reduced modulo 2^N, so -1 becomes 255.",
+      "D": "The value is not clamped to 0. It is reduced modulo 2^8 = 256, which turns -1 into 255."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "integer-promotion",
+    "type": "tf",
+    "prompt": "True or false: if `c` is a `char`, then `sizeof(c + c)` equals `sizeof(char)`, which is 1.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Both operands of `c + c` are promoted to int before the addition, so the expression has type int, and `sizeof(c + c)` equals `sizeof(int)`, which is 4 on typical machines. `sizeof` does not evaluate the expression, but it uses the expression's type.",
+    "explain_wrong": "The operands of + are promoted first. A char has a rank below int, so both become int, and the sum has type int. `sizeof(c + c)` is therefore `sizeof(int)`, typically 4, while `sizeof c` alone is 1."
+  },
+  {
+    "id": "q4",
+    "after_section": "usual-arithmetic-conversions",
+    "type": "mcq",
+    "prompt": "On 64-bit Linux, where `long` and `long long` are both 64 bits wide, what is the type of `x + y` when `x` is a `long long` and `y` is an `unsigned long`?",
+    "choices": {
+      "A": "long long",
+      "B": "unsigned long",
+      "C": "unsigned long long",
+      "D": "long double"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The signedness differs. The unsigned operand's rank (long) is lower than the signed one's (long long), so the signed type does not win by rank. A 64-bit long long cannot hold every value of a 64-bit unsigned long, so the signed type cannot win by range either. The last step applies: both convert to the unsigned type of the signed operand's rank, unsigned long long.",
+    "explain_wrong": {
+      "A": "long long would be chosen only if it could hold every unsigned long value. Both types are 64 bits, so values above LLONG_MAX do not fit, and both operands become unsigned long long instead.",
+      "B": "An unsigned operand wins only if its rank is at least the signed operand's rank. unsigned long has the rank of long, which is below long long, even though the two have the same size.",
+      "D": "Floating types appear only when one operand already has a floating type. Two integer operands always meet in an integer type."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "signed-unsigned-comparison",
+    "type": "tf",
+    "prompt": "True or false: on 64-bit Linux, the expression `-1 < sizeof(int)` has the value 1.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. `sizeof` yields a size_t, an unsigned type whose rank is at least that of int, so -1 is converted to size_t and becomes 2^64 - 1. That huge number is not less than 4, so the comparison gives 0.",
+    "explain_wrong": "The comparison is not done on the mathematical values. `sizeof(int)` has the unsigned type size_t, so the usual arithmetic conversions turn -1 into 2^64 - 1 = 18446744073709551615 before comparing, and that is not less than 4. The expression gives 0. Casting the size to int, as in `-1 < (int)sizeof(int)`, gives 1."
+  },
+  {
+    "id": "q6",
+    "after_section": "float-int-conversions",
+    "type": "numeric",
+    "prompt": "What is the value of `(int)-7.9`?",
+    "answer": -7,
+    "tolerance": 0,
+    "explain_correct": "Correct. Converting a floating value to an integer type discards the fractional part, which truncates toward zero, so -7.9 becomes -7. Rounding toward minus infinity would give -8, which is what `floor` does, but a conversion does not do that.",
+    "explain_wrong": "Conversion to an integer type truncates toward zero: it drops the fractional part and keeps the sign. -7.9 therefore becomes -7. If you got -8, you rounded toward minus infinity (that is `floor`) or to the nearest integer (that is `lround`)."
+  },
+  {
+    "id": "q7",
+    "after_section": "overflow",
+    "type": "mcq",
+    "prompt": "With a 16-bit `short` and a 32-bit `int`, which of these has undefined behaviour?",
+    "choices": {
+      "A": "`UINT_MAX + 1u`",
+      "B": "`short s = 32767; s += 1;`",
+      "C": "`INT_MAX + 1`",
+      "D": "`unsigned int u = -1;`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `INT_MAX + 1` is signed arithmetic whose result does not fit in int, which is undefined behaviour. The other three are well defined or implementation-defined.",
+    "explain_wrong": {
+      "A": "Unsigned arithmetic is reduced modulo 2^32, so `UINT_MAX + 1u` is 0 on every conforming compiler. It never has undefined behaviour.",
+      "B": "`s += 1` computes 32767 + 1 = 32768 in int, where it fits, so no arithmetic overflows. Converting 32768 back to short is implementation-defined (GCC and Clang give -32768), which is a different and milder category than undefined.",
+      "D": "Converting -1 to an unsigned type is fully defined: the value is reduced modulo 2^32, which gives 4294967295."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "casts",
+    "type": "mcq",
+    "prompt": "`unsigned int a = 100000;` with a 32-bit unsigned int and a 64-bit unsigned long long. Which expression has the value 10000000000?",
+    "choices": {
+      "A": "`(unsigned long long)(a * a)`",
+      "B": "`(unsigned long long)a * a`",
+      "C": "`(double)(a * a)`",
+      "D": "All three, because the result is converted to a wide type in each case"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The cast binds to `a` alone, so the left operand is an unsigned long long, the usual arithmetic conversions widen the right operand too, and the product is computed in 64 bits: 10000000000.",
+    "explain_wrong": {
+      "A": "The parentheses make `a * a` happen first, in unsigned int, where 10^10 is reduced modulo 2^32 to 1410065408. Converting that afterwards cannot bring the lost bits back.",
+      "C": "Again `a * a` is computed in unsigned int first and gives 1410065408; converting it to double gives 1410065408.0.",
+      "D": "Only the version that converts an operand before the multiplication works. In A and C the product is computed in 32 bits and has already lost its high bits when the cast is applied."
+    }
+  }
+]

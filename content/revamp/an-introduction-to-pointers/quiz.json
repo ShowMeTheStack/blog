@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pointer-types",
+    "type": "mcq",
+    "prompt": "On a machine with a 4-byte int and an 8-byte double, an `int *p` and a `double *d` both hold the address 1000. What is the difference between reading `*p` and reading `*d`?",
+    "choices": {
+      "A": "There is none, because both pointers hold the same address and so both read the same bytes.",
+      "B": "`*d` reads 8 bytes starting at 1008, because a `double *` first moves past the size of a double.",
+      "C": "`*p` reads 4 bytes starting at 1000 as an int, and `*d` reads 8 bytes starting at 1000 as a double.",
+      "D": "The pointer type matters only when the address is printed with `%p`; reading works the same way."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The address says where the object starts, and the pointer's type says what is stored there: how many bytes the `*` operator reads and how to interpret them. That is why a pointer needs a type even though every pointer holds an address.",
+    "explain_wrong": {
+      "A": "The address is the same, but the type differs. An `int *` reads `sizeof(int)` bytes and interprets them as an int; a `double *` reads `sizeof(double)` bytes and interprets them as a double.",
+      "B": "Following a pointer starts at the address it holds, so both reads start at 1000. The type decides how many bytes are read from there and how they are interpreted.",
+      "D": "`%p` prints the address itself, after you convert the pointer to `void *` with a cast. The type matters when the pointer is followed: it decides how many bytes the `*` operator reads and what they mean."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "declarator-star",
+    "type": "tf",
+    "prompt": "True or false: the declaration `int *a, b;` declares two pointers to int.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The type int at the front is shared by every name in the list, but each star belongs only to the name written right after it, so `a` is an `int *` and `b` is a plain int. Two pointers need two stars, `int *a, *b;`, or one declaration per line.",
+    "explain_wrong": "The star is part of the declarator for `a` only. The declaration mirrors use: it says that `*a` is an int and that `b` is an int, so only `a` is a pointer. Two pointers need two stars: `int *a, *b;`."
+  },
+  {
+    "id": "q3",
+    "after_section": "pointer-assignment",
+    "type": "mcq",
+    "prompt": "`x` at 1000 holds 1, `y` at 1004 holds 2, `p` holds 1000 and `q` holds 1004. Which single statement makes `*p == *q` true while `p == q` stays false?",
+    "choices": {
+      "A": "`p = q;`",
+      "B": "`q = p;`",
+      "C": "`*p = q;`",
+      "D": "`*p = *q;`"
+    },
+    "answer": "D",
+    "explain_correct": "Correct. `*p = *q` copies the value 2 from `y` into `x`. The pointers are untouched: `p` still holds 1000 and `q` holds 1004, so `p == q` is false, while `*p` and `*q` both read 2.",
+    "explain_wrong": {
+      "A": "`p = q` copies the address 1004 into `p`. Both pointers now point at `y`, so `p == q` is true as well, and `x` still holds 1.",
+      "B": "`q = p` copies the address 1000 into `q`. Both pointers now point at `x`, so `p == q` is true as well.",
+      "C": "`*p` is the int `x`, and `q` is an `int *`, so this tries to store an address in an int. Recent versions of gcc and clang reject the assignment. To copy the value that `q` points at, write `*p = *q`."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "printing-addresses",
+    "type": "mcq",
+    "prompt": "`x` is an int. Which call prints the address of `x` in the way the C standard guarantees to work?",
+    "choices": {
+      "A": "`printf(\"%d\\n\", &x);`",
+      "B": "`printf(\"%p\\n\", (void *)&x);`",
+      "C": "`printf(\"%p\\n\", &x);`",
+      "D": "`printf(\"%x\\n\", &x);`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `%p` expects an argument of type `void *`, so the `int *` value `&x` is converted with a cast. The text it prints is chosen by the C library; the GNU C library prints hexadecimal with a `0x` prefix.",
+    "explain_wrong": {
+      "A": "`%d` expects an int and `&x` is a pointer, so the types do not match and the call has undefined behaviour. On a typical 64-bit machine the sizes differ as well (8 and 4), so the call can show only part of the address.",
+      "C": "This usually works in practice, but `&x` has type `int *` and `%p` expects `void *`, so the types do not match and the C standard does not promise the result. gcc reports the mismatch with the `-Wpedantic` option. Add the cast: `(void *)&x`.",
+      "D": "`%x` expects an unsigned int, and `&x` is a pointer. The types do not match, so the behaviour is undefined. Use `%p` with a `(void *)` cast."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "swap",
+    "type": "numeric",
+    "prompt": "In the XOR swap from the Going deeper box, `xor_swap` runs `*a ^= *b; *b ^= *a; *a ^= *b;`. After `int z = 7;` and the call `xor_swap(&z, &z);`, what value does `z` hold?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Correct. `a` and `b` both hold the address of `z`, so they alias one object. The first statement stores 7 ^ 7 = 0 into `z`, and the next two compute 0 ^ 0 = 0. The temporary-based `swap(&z, &z)` reads 7 into `temp` before it writes anything and leaves `z` at 7.",
+    "explain_wrong": "Trace the three statements on a single object. `*a` and `*b` are both `z`. The first statement computes `z ^ z`, which is 7 ^ 7 = 0, and stores it in `z`. From then on every operand is 0, so `z` ends at 0. The XOR trick swaps two different objects correctly but destroys the value when both pointers refer to the same object."
+  },
+  {
+    "id": "q6",
+    "after_section": "out-parameters",
+    "type": "mcq",
+    "prompt": "A caller declares `int *q; int r;` and then calls `divmod(17, 5, q, &r);`. What is wrong?",
+    "choices": {
+      "A": "Nothing: `divmod` gives `q` an int to point at and stores 3 in it.",
+      "B": "`q` is passed by value, so the quotient is stored but lost on return.",
+      "C": "`q` holds no address, so `*q = a / b` writes through an uninitialised pointer.",
+      "D": "The call does not compile, because the third argument lacks an `&`."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `q` was never given an address, so its copy inside `divmod` holds whatever bits happened to be in `q`, and `*q = a / b` is undefined behaviour. The fix is to declare `int q;` and pass `&q`, the address of a real int. gcc and clang, with warnings enabled, report that `q` is used uninitialised.",
+    "explain_wrong": {
+      "A": "`divmod` creates no int for `q`. It only writes through the address it receives, and `q` was never given one.",
+      "B": "The copy of `q` holds the same meaningless value as `q`, so `*q = a / b` writes to an unknown place. That is undefined behaviour: the program may crash or silently corrupt other data. Declare `int q;` and pass `&q`.",
+      "D": "It compiles: `q` has type `int *`, which matches the parameter. Compilers warn that `q` is used uninitialised, but the type is right; the missing address is the problem."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "pointer-to-pointer",
+    "type": "mcq",
+    "prompt": "`void reset(int *p) { p = NULL; }` is called as `reset(q)`, and afterwards `q` still holds `&x`. Which change makes the call set the caller's `q` to `NULL`?",
+    "choices": {
+      "A": "Declare `void reset(int **pp) { *pp = NULL; }` and call `reset(&q)`.",
+      "B": "Keep the parameter and write `*p = NULL;` instead of `p = NULL;`.",
+      "C": "Call `reset(*q)` so that the function receives the pointer itself.",
+      "D": "Nothing is needed; `p = NULL` already changes `q`, and the program just prints the old value."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. To change a variable of the caller, a function needs that variable's address. `q` is an `int *`, so its address is an `int **`. Inside, `*pp` designates `q`, and `*pp = NULL` stores a null pointer in `q`.",
+    "explain_wrong": {
+      "B": "`*p` designates `x`, an int, so this would try to store a null pointer into `x`. That does not change `q`. Where `NULL` is defined as `((void *)0)`, as on common Linux systems, recent gcc rejects the assignment; if `NULL` is defined as plain 0, it compiles and silently sets `x` to 0. The function needs the address of `q`.",
+      "C": "`*q` is the int that `q` points at, so this passes a copy of the value of `x`, which does not even match the parameter type. To reach `q` itself, pass `&q`.",
+      "D": "`p` is a new object initialised from `q`. Assigning `NULL` to `p` changes only that copy, which is why gcc, with `-Wall` and `-Wextra`, warns that the parameter is set but not used."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise-swap-pointers",
+    "type": "mcq",
+    "prompt": "In the exercise, `x` is 5, `y` is 10, `px` points at `x` and `py` points at `y`. Suppose `swap_ptrs(int **a, int **b)` had no temporary and its body were `*a = *b; *b = *a;`. After the call `swap_ptrs(&px, &py)`, what does printing `*px` and `*py` show?",
+    "choices": {
+      "A": "10 and 5, because the two pointers are exchanged as intended",
+      "B": "5 and 10, because a function cannot change the caller's pointers",
+      "C": "10 and 10, because both pointers end up pointing at `y`",
+      "D": "5 and 5, because both pointers end up pointing at `x`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `*a` designates `px` and `*b` designates `py`. The first statement copies the address of `y` into `px`, which destroys the only copy of the address of `x`. The second statement copies `px`, now the address of `y`, back into `py`. Both pointers point at `y`, so both print 10. A temporary of type `int *` must save `px` before it is overwritten, which is why the exercise needs `int *temp = *a;`.",
+    "explain_wrong": {
+      "A": "That is what the version with a temporary does. Without one, `*a = *b;` overwrites `px` with the address of `y` before the old value of `px` has been saved anywhere, so `*b = *a;` copies the address of `y` back into `py`.",
+      "B": "The function receives the addresses of `px` and `py`, so `*a` and `*b` designate the caller's pointers themselves and the assignments do change them. The problem is the order: the first assignment loses the address of `x`.",
+      "D": "The first statement runs first: `*a = *b;` makes `px` hold the address of `y`. The second statement then copies that address into `py`, so both pointers point at `y` and both print 10."
+    }
+  }
+]

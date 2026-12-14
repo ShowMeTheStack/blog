@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "topic-player",
+  "type": "numeric",
+  "prompt": "Programs A, B and C need 4, 3 and 5 ticks and are all ready at time 0, in that order. The timer now interrupts every 1 tick, and on each interrupt the running program goes to the back of the line if another program is waiting. At what time does B finish?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The programs take turns one tick at a time: A, B, C in ticks 0 to 3, again in ticks 3 to 6, and A and B in ticks 6 to 8. B's third tick runs from 7 to 8, so B finishes at 8. Then C, A and C run, and A finishes at 10 and C at 12.",
+  "explain_wrong": "Write the line out tick by tick: A 0-1, B 1-2, C 2-3, A 3-4, B 4-5, C 5-6, A 6-7, B 7-8. B has had 3 ticks at time 8. If you answered 9, you used the slice of 2 from the chapter's example; if you answered 3, you let B run all its ticks at once."
+ },
+ {
+  "id": "q2",
+  "after_section": "topic-player",
+  "type": "tf",
+  "prompt": "In the three-program example, where context switches cost nothing and the CPU is never idle, choosing a different time slice can change when the last of A, B and C finishes.",
+  "answer": false,
+  "explain_correct": "The CPU is busy from time 0 until all 4 + 3 + 5 = 12 ticks of work are done, so the last program always finishes at 12. The slice changes who finishes when: A at 8, B at 9 with a slice of 2, but A at 10, B at 6 with a slice of 3.",
+  "explain_wrong": "With free switches and no idle time, the work fills the time from 0 to 12 exactly, whatever the order: 4 + 3 + 5 = 12. Only the order of the finishes changes with the slice. Once a switch costs time, as in the Set the timer challenge, a shorter slice does push the last finish later."
+ },
+ {
+  "id": "q3",
+  "after_section": "labs",
+  "type": "mcq",
+  "prompt": "You want to see exactly which disk blocks an append writes, cut the power between two of those writes, and find out what the journal recovers. Which Proses lab do you open?",
+  "choices": [
+   "The Storage lab",
+   "The File-system lab",
+   "The Memory lab",
+   "The Virtual memory lab"
+  ],
+  "answer": "The File-system lab",
+  "explain_correct": "The File-system lab draws a disk image block by block, shows which blocks each command changes, lets you cut the power between any two writes, and shows the journal's replay or what fsck, the consistency check, finds.",
+  "explain_wrong": {
+   "The Storage lab": "The Storage lab works below the file system: a disk arm serving a queue, an SSD, a RAID array and I/O paths. It does not know about files, inodes or journals.",
+   "The Memory lab": "The Memory lab is about address translation and allocation in main memory: address splits, page walks, the TLB and allocators.",
+   "The Virtual memory lab": "The Virtual memory lab follows page references, frames and replacement policies; it has no disk image or journal."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "process-lab",
+  "type": "numeric",
+  "prompt": "order.c is run with its output redirected into a file. Over every possible schedule, how many different contents can the file end up with?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "Into a file, each process's lines stay in its buffer until the process exits. The parent cannot exit before its wait returns, which happens after the child has exited, so the child's line always comes out first and the file always holds child, parent, done.",
+  "explain_wrong": "On a terminal there are 2 outputs, because each line appears at its printf and either process can print first. Into a file the parent's parent line waits in the buffer until the parent exits, and the wait makes the parent exit last, so only child, parent, done is possible."
+ },
+ {
+  "id": "q5",
+  "after_section": "process-lab",
+  "type": "tf",
+  "prompt": "On a terminal, order.c printed parent before child in 999 of 1000 runs on a real machine. A program may therefore rely on the parent running first after fork.",
+  "answer": false,
+  "explain_correct": "One of the 1000 runs printed child first, and the Process lab lists both orders as possible. A frequent order is still only likely: load, the number of cores or another kernel can change it. A program that needs an order must enforce it, for example with wait.",
+  "explain_wrong": "Real runs show what is likely on one machine at one moment. The single child-first run, and the lab's list of both outputs, show that the other order is possible, so code that relies on the parent going first has a bug that tests will rarely catch."
+ },
+ {
+  "id": "q6",
+  "after_section": "challenges",
+  "type": "mcq",
+  "prompt": "Why is a Proses challenge scored on hidden workloads instead of the sample workload it shows you?",
+  "choices": [
+   "The hidden workloads are larger, so they measure speed",
+   "So that a solution tuned to fit the sample cannot pass unless it also works on cases it has never seen",
+   "Because the sample workload has no correct answer",
+   "So that the score is the same for every submission"
+  ],
+  "answer": "So that a solution tuned to fit the sample cannot pass unless it also works on cases it has never seen",
+  "explain_correct": "A scheduler setting or a program can be fitted to one visible example and still do badly in general. Scoring on cases the solver never sees rewards a solution that works for the reason it should.",
+  "explain_wrong": {
+   "The hidden workloads are larger, so they measure speed": "The hidden workloads are small workloads of the same kind as the sample (for Set the timer, six jobs each), and the score is a scheduling metric measured in ticks; the speed of your computer plays no part in it.",
+   "Because the sample workload has no correct answer": "The sample has a perfectly good answer; the problem is that matching one example says little about the next.",
+   "So that the score is the same for every submission": "Different submissions get different scores; that is what makes it a challenge. Hiding the cases keeps the scores honest."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "simulation-vs-real-kernel",
+  "type": "mcq",
+  "prompt": "The Process lab lists two possible outputs for a fork program. You run the compiled program 10,000 times on your laptop and always see the first one. Which conclusion is right?",
+  "choices": [
+   "The lab is wrong: the second output cannot happen on a real kernel",
+   "Both outputs are possible; your laptop's scheduler makes one of them far more likely",
+   "The program is deterministic on Linux, so only the first output matters",
+   "Run it until the second output appears; if it never does, it is impossible"
+  ],
+  "answer": "Both outputs are possible; your laptop's scheduler makes one of them far more likely",
+  "explain_correct": "The lab enumerates every schedule; real runs sample the schedules one machine tends to produce. Proses is tested so that every output a real run prints is one it lists, but a real machine need not show every listed output. In the chapter's 1000 real runs of order.c on a terminal, the rare order appeared once.",
+  "explain_wrong": {
+   "The lab is wrong: the second output cannot happen on a real kernel": "Proses's engines are checked against compiled programs run natively many times, and the order of two processes after fork depends on scheduling that the program does not control. Not seeing an output is not evidence that it cannot happen.",
+   "The program is deterministic on Linux, so only the first output matters": "Nothing in the program forces an order, so the kernel is free to run either process first. On a terminal the chapter's program printed the rare order once in 1000 runs.",
+   "Run it until the second output appears; if it never does, it is impossible": "No number of runs proves an output impossible. The schedules that produce it may be rare on one machine and common on another, under load or with a different number of cores."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "xv6",
+  "type": "mcq",
+  "prompt": "In xv6, what makes a user process that is still computing give up the CPU at the end of its time slice?",
+  "choices": [
+   "The process calls yield itself when its slice is over",
+   "The scheduler loop checks every process's elapsed time and stops it",
+   "A timer interrupt traps into usertrap, which sees the timer and calls yield",
+   "The process blocks in wait until the next tick"
+  ],
+  "answer": "A timer interrupt traps into usertrap, which sees the timer and calls yield",
+  "explain_correct": "The timer interrupts periodically. The trap lands in usertrap in kernel mode, which finds that the cause was the timer and calls yield; yield marks the process runnable and switches to the scheduler, which picks the next runnable process in table order.",
+  "explain_wrong": {
+   "The process calls yield itself when its slice is over": "A computing program does not know about slices and never calls yield; the kernel takes the CPU back by force, through the timer interrupt.",
+   "The scheduler loop checks every process's elapsed time and stops it": "While a user process runs, the scheduler loop is not running at all on that CPU. Control returns to the kernel only through a trap, here the timer interrupt.",
+   "The process blocks in wait until the next tick": "wait blocks a parent until a child exits; it has nothing to do with time slices. A computing process is preempted by the timer."
+  }
+ }
+]

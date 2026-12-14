@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "definition",
+  "type": "tf",
+  "prompt": "Threads T1, T2 and T3 are blocked on a mutex held by T4, which is in the middle of a long computation and will release the mutex when it is done. The four threads are deadlocked.",
+  "answer": false,
+  "explain_correct": "T4 is not waiting for anything, so it will finish its computation and release the mutex. A deadlocked set needs every member to wait for an event that only another member can cause, and T4 is running.",
+  "explain_wrong": "Waiting for a long time is not the same as waiting forever. The holder T4 is running and will release the mutex, so the waits end. For a deadlock, every thread of the set, including the holders, must be waiting on another member of the set."
+ },
+ {
+  "id": "q2",
+  "after_section": "pipes",
+  "type": "numeric",
+  "prompt": "In the two-pipe program, each side writes N bytes and only then reads. A pipe holds 65536 bytes. What is the largest N for which the program finishes?",
+  "answer": 65536,
+  "tolerance": 0,
+  "explain_correct": "A write of up to 65536 bytes fits into the empty pipe and returns at once, so both sides reach their reads. With 65537 bytes, the last byte finds the pipe full, the write sleeps until someone reads, and both sides are stuck in their writes.",
+  "explain_wrong": "The write returns once all its bytes are in the pipe. Up to the capacity, 65536 bytes, that happens without any reader. One byte more and the write has to wait for the other side to read, while the other side is waiting in its own write."
+ },
+ {
+  "id": "q3",
+  "after_section": "conditions",
+  "type": "mcq",
+  "prompt": "A thread takes its first lock, then tries the second with pthread_mutex_timedlock and a 10 ms limit. On ETIMEDOUT it releases the first and starts over. Which deadlock condition does this remove?",
+  "choices": [
+   "Mutual exclusion",
+   "Hold and wait",
+   "No preemption",
+   "Circular wait"
+  ],
+  "answer": "No preemption",
+  "explain_correct": "The thread still holds its first lock while it waits up to 10 ms for the second, so hold and wait remains. What changes is that the held lock does not stay with the thread through an endless wait: when the wait times out, the thread gives it back. Giving back what you hold when a request cannot be granted is the textbook remedy for no preemption, the classification the next chapter uses. No deadlock can form, although the threads can still livelock.",
+  "explain_wrong": {
+   "Mutual exclusion": "Each mutex still has at most one owner, so mutual exclusion still holds.",
+   "Hold and wait": "The thread does wait while it holds its first lock, because pthread_mutex_timedlock blocks for up to 10 ms, so hold and wait is still present. What the thread gives up on a timeout is the lock it holds, which removes no preemption.",
+   "Circular wait": "The threads may still take the locks in opposite orders, so the code does not rule out a circular pattern by ordering. The reason no deadlock forms is that a thread whose wait times out gives up the lock it holds, so no lock stays with a thread through an endless wait."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "livelock",
+  "type": "mcq",
+  "prompt": "A monitoring tool shows two threads at 100 percent CPU for minutes. Their logs repeat the lines \"took my lock\", \"other lock busy\" and \"released my lock\", and no job completes. What is this?",
+  "choices": [
+   "Deadlock",
+   "Livelock",
+   "Starvation",
+   "Priority inversion"
+  ],
+  "answer": "Livelock",
+  "explain_correct": "The threads are running and changing state, but none makes progress. That is a livelock. Deadlocked threads are blocked and use no CPU, and starvation means that others progress while one thread loses out.",
+  "explain_wrong": {
+   "Deadlock": "Deadlocked threads sleep: they use no CPU and their logs stop. These threads are busy.",
+   "Starvation": "Starvation means one thread waits while the others make progress. Here nobody makes progress.",
+   "Priority inversion": "Priority inversion is a high-priority thread waiting for a low-priority lock holder that a medium-priority thread keeps from running. Nothing here involves priorities; the two threads keep retrying in step, which is livelock."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "multi-instance",
+  "type": "mcq",
+  "prompt": "A resource-allocation graph has a cycle that passes through a resource type with two instances. What can you conclude?",
+  "choices": [
+   "The threads on the cycle are deadlocked",
+   "No thread is deadlocked",
+   "The graph alone cannot tell; the instances must be counted",
+   "Every thread in the system is deadlocked"
+  ],
+  "answer": "The graph alone cannot tell; the instances must be counted",
+  "explain_correct": "With several instances a cycle is necessary but not sufficient. In the second textbook example the cycle dissolves because T2 and T4, outside it, release instances; in other graphs the same shape is a deadlock. The counting rule decides.",
+  "explain_wrong": {
+   "The threads on the cycle are deadlocked": "That is true only when every resource on the cycle has one instance. With two instances, a thread outside the cycle may release the instance a cycle member needs, as T2 and T4 do in the second example.",
+   "No thread is deadlocked": "A cycle through a multi-instance resource can still be a deadlock: in the first example after T3 requests R2, the cycles pass through R2 with its two instances, and all three threads are stuck.",
+   "Every thread in the system is deadlocked": "Threads outside the cycle may be free to run, like T2 and T4 in the second example. Even when there is a deadlock, it need not include everyone."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "multi-instance",
+  "type": "numeric",
+  "prompt": "R1 and R2 have two instances each. T1 holds one R1 and requests one R2. T2 holds one R2 and requests one R1. T3 holds one R2 and requests two R1. The graph has cycles. How many threads are deadlocked?",
+  "answer": 0,
+  "tolerance": 0,
+  "explain_correct": "In the order R1, R2, the threads hold (1, 2) of the totals (2, 2), so Available is (1, 0). T2's request (1, 0) fits; it finishes and Work becomes (1, 1). Then T1's request (0, 1) fits and Work becomes (2, 1), and finally T3's request (2, 0) fits. Everyone finishes, despite the cycles T1 → R2 → T2 → R1 → T1 and T1 → R2 → T3 → R1 → T1.",
+  "explain_wrong": "Count instead of looking for cycles. One instance of R1 is free, which is exactly what T2 waits for. Once T2 finishes it returns an instance of R2, which lets T1 finish, and T1's instance of R1 together with T2's gives T3 the two it needs. The answer is 0."
+ },
+ {
+  "id": "q7",
+  "after_section": "cycle-rules",
+  "type": "tf",
+  "prompt": "If mutual exclusion, hold and wait, no preemption and circular wait all hold at some moment, the threads on the circular wait are deadlocked.",
+  "answer": false,
+  "explain_correct": "The four conditions are necessary, but together they do not guarantee a deadlock. With several instances of a resource, a circular wait can exist while a thread outside it is about to release the instance that one member of the circle needs, as in the second textbook graph. With one instance of every resource on the circle, the statement would be true.",
+  "explain_wrong": "All four conditions hold in the second textbook graph: the resources are exclusive, T1 and T3 hold while they wait, nothing is preempted, and T1 → R1 → T3 → R2 → T1 is a circular wait. Yet T2 and T4 finish and release the instances that T1 and T3 need. The conditions are sufficient only when every resource on the circle has a single instance."
+ },
+ {
+  "id": "q8",
+  "after_section": "wait-for",
+  "type": "mcq",
+  "prompt": "Every resource has one instance. Thread Ti holds Ri for i = 1 to 4. T1 requests R2, T2 requests R3, T3 requests R2 and T4 requests R3. Which threads will never finish?",
+  "choices": [
+   "T2 and T3 only",
+   "T1, T2, T3 and T4",
+   "T1 and T4 only",
+   "None of them, since only part of the graph is a cycle"
+  ],
+  "answer": "T1, T2, T3 and T4",
+  "explain_correct": "The wait-for graph has edges T1 → T2, T2 → T3, T3 → T2 and T4 → T3. T2 and T3 form a cycle with single-instance resources, so they are deadlocked. T1 and T4 wait for them, so they wait forever too, although they are on no cycle.",
+  "explain_wrong": {
+   "T2 and T3 only": "T2 and T3 are the cycle, but T1 waits for T2 and T4 waits for T3. Those waits never end either, so T1 and T4 are stuck as well.",
+   "T1 and T4 only": "T1 and T4 are stuck only because T2 and T3 are. The cycle T2 → T3 → T2 is the deadlock at the centre.",
+   "None of them, since only part of the graph is a cycle": "With single-instance resources, any cycle in the wait-for graph is a deadlock of the threads on it, and threads that wait for them are stuck too."
+  }
+ }
+]

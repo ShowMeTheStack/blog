@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "for-loop",
+    "type": "numeric",
+    "prompt": "How many times does the body of `for (int i = 0; i < 10; i += 4)` run?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. The body runs for i = 0, 4 and 8. Then i becomes 12, and the test 12 < 10 fails. With `<`, the count is the ceiling of (10 - 0) / 4 = 2.5, which is 3.",
+    "explain_wrong": "List the values: i is 0, 4 and 8 when the test passes, and 12 when it fails. That is 3 passes. Dividing 10 by 4 and rounding down gives 2, which forgets the pass at i = 0; with `<` the count is the ceiling of (b - a) / s."
+  },
+  {
+    "id": "q2",
+    "after_section": "input-validation",
+    "type": "tf",
+    "prompt": "True or false: a `do`-`while` loop whose condition is already false before the loop starts runs its body zero times.",
+    "answer": false,
+    "explain_correct": "Correct. A `do`-`while` loop tests its condition after the body, so the body always runs at least once. With `int k = 10;`, the loop `do { k++; } while (k < 5);` runs once and leaves k at 11.",
+    "explain_wrong": "That describes a `while` loop, which tests first. A `do`-`while` loop runs the body before the first test, so it runs at least once. With `int k = 10;`, `do { k++; } while (k < 5);` runs once and leaves k at 11."
+  },
+  {
+    "id": "q3",
+    "after_section": "break-continue",
+    "type": "mcq",
+    "prompt": "The two loops below differ only in how the counter is updated. What does each one do?\n\n```c\nfor (int i = 0; i < 4; i++) {\n    if (i == 1)\n        continue;\n    printf(\"%d \", i);\n}\n/* while version */\nint i = 0;\nwhile (i < 4) {\n    if (i == 1)\n        continue;\n    printf(\"%d \", i);\n    i++;\n}\n```",
+    "choices": {
+      "A": "Both print `0 2 3` and end",
+      "B": "`for` prints `0 2 3`; `while` prints `0` and never ends",
+      "C": "`for` prints `0` and never ends; `while` prints `0 2 3`",
+      "D": "Both print `0` and never end"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. In the `for` loop, `continue` goes to the step `i++` and then to the test, so only 1 is skipped. In the `while` loop, `continue` jumps straight to the test and skips the `i++` at the bottom of the body, so once i is 1 it stays 1 and the test `i < 4` is true forever.",
+    "explain_wrong": {
+      "A": "That holds for the `for` loop only. In the `while` loop the increment is part of the body, and `continue` skips it when i is 1, so i never changes again.",
+      "C": "It is the other way round. A `for` loop's `continue` still runs the step expression `i++`; it is the `while` loop whose increment sits in the body and is skipped.",
+      "D": "The `for` loop does not get stuck: its `continue` goes to the step `i++` before the test, so i moves on from 1 to 2."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "break-continue",
+    "type": "mcq",
+    "prompt": "What does this fragment print?\n\n```c\nfor (int i = 0; i < 4; i++) {\n    switch (i) {\n    case 2: break;\n    default: printf(\"%d \", i);\n    }\n}\n```",
+    "choices": {
+      "A": "`0 1`",
+      "B": "`0 1 3`",
+      "C": "`0 1 2 3`",
+      "D": "Nothing"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A `break` ends the innermost enclosing loop or `switch`, which here is the `switch`. For i = 2 it leaves the `switch` without printing, and the `for` loop continues with i = 3.",
+    "explain_wrong": {
+      "A": "This assumes the `break` ends the `for` loop. It belongs to the `switch`, the innermost statement it can end, so the loop carries on and prints 3.",
+      "C": "For i = 2 the `case 2` label matches and its `break` leaves the `switch` before the `default` branch, so 2 is not printed.",
+      "D": "For i = 0, 1 and 3 no `case` matches, so `default` runs and prints the value."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "nested-loops",
+    "type": "numeric",
+    "prompt": "After this fragment, what is `count`?\n\n```c\nint count = 0;\nfor (int i = 0; i < 5; i++)\n    for (int j = 0; j < i; j++)\n        count++;\n```",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Correct. The inner loop runs i times for each i, so the total is 0 + 1 + 2 + 3 + 4 = 10, which is n(n - 1)/2 for n = 5.",
+    "explain_wrong": "The inner loop's bound depends on i: it runs 0 times when i is 0, once when i is 1, and so on up to 4 times when i is 4. The total is 0 + 1 + 2 + 3 + 4 = 10. 25 would be the count if the inner loop ran 5 times every time."
+  },
+  {
+    "id": "q6",
+    "after_section": "goto",
+    "type": "mcq",
+    "prompt": "This search uses a flag instead of `goto`. What are `a` and `b` after the loops?\n\n```c\nint a, b, found = 0;\nfor (a = 1; a <= 9 && !found; a++)\n    for (b = a; b <= 9 && !found; b++)\n        if (a + b == 10 && a * b == 16)\n            found = 1;\n```",
+    "choices": {
+      "A": "`a = 2, b = 8`",
+      "B": "`a = 3, b = 9`",
+      "C": "`a = 2, b = 9`",
+      "D": "`a = 3, b = 8`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The pair 2 and 8 sets the flag. The inner loop then runs its step `b++` before testing `!found`, so b becomes 9, and the outer loop runs `a++` before its own test, so a becomes 3. Both counters end one step past the answer.",
+    "explain_wrong": {
+      "A": "That is the pair that was found, and the `goto` version would leave the counters there. With a flag, each loop runs its step expression once more before its condition sees the flag.",
+      "C": "The inner loop's `b++` does run once more, but so does the outer loop's `a++`: after the inner loop ends, control goes to the outer step and then to the outer test.",
+      "D": "The outer loop's `a++` runs once more, but the inner loop's `b++` also ran before its test failed, so b is 9."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "infinite-loops",
+    "type": "mcq",
+    "prompt": "In which of these loops does the controlling expression eventually become false? Assume `unsigned` is 32 bits and `n` starts at 5.",
+    "choices": {
+      "A": "`for (unsigned u = 4; u >= 0; u--) { }`",
+      "B": "`for (double x = 0.0; x != 1.0; x += 0.1) { }`",
+      "C": "`for (unsigned u = 4; u-- > 0; ) { }`",
+      "D": "`while (n > 0); n--;`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The test compares the old value of u with 0 and then decrements, so the body sees 3, 2, 1 and 0, and the test is false when the old value is 0. u wraps to the largest unsigned value at that moment, but the loop has already ended. The question asks about the condition because these bodies are empty: as the Going deeper box explains, an optimiser may delete a side-effect-free loop whose condition is not a constant, even one whose condition never becomes false.",
+    "explain_wrong": {
+      "A": "An unsigned value is never negative, so `u >= 0` is always true. After 0, `u--` wraps to 4294967295 and the test is still true; gcc's -Wextra warns that the comparison is always true.",
+      "B": "0.1 has no exact binary representation, so ten additions give 0.99999999999999989, which is not equal to 1.0. The next value is past 1.0, and `!=` stays true.",
+      "D": "The semicolon after `while (n > 0)` is the loop's empty body. n is 5 and nothing in the body changes it, so `n > 0` stays true and `n--;` is never reached."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "off-by-one",
+    "type": "mcq",
+    "prompt": "With `int t = 5;`, how many times does the body of `while (t--)` run, and what is `t` after the loop?",
+    "choices": {
+      "A": "5 times, `t` is 0",
+      "B": "5 times, `t` is -1",
+      "C": "4 times, `t` is 0",
+      "D": "6 times, `t` is -1"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The test uses the old value of t: it sees 5, 4, 3, 2 and 1 (true, five passes) and then 0 (false). That last test still decrements, so t ends at -1.",
+    "explain_wrong": {
+      "A": "The count is right, but the final test `t--` sees 0, ends the loop and still decrements t, so t is -1.",
+      "C": "That is the behaviour of `while (--t)`, which decrements first and so tests 4, 3, 2, 1 and then 0.",
+      "D": "The test runs six times, but the sixth test sees 0 and is false, so the body runs only five times."
+    }
+  }
+]

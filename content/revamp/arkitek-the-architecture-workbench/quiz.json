@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "topics",
+    "type": "numeric",
+    "prompt": "In the topic \"The fetch, step by step\", the fetch of the add took 4 cycles with one wait state: 3 steps and 1 held cycle. How many cycles does the same fetch take with three wait states?",
+    "choices": [],
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. The three steps T1, T2 and T3 stay the same, and T2 is held once for each wait state while the control waits for MFC: 3 + 3 = 6 cycles. Arkitek's narration says \"3 steps and 3 held cycles\".",
+    "explain_wrong": "Each wait state adds one held cycle to T2, and the three steps themselves do not change. With three wait states that is 3 steps plus 3 held cycles, 6 in all."
+  },
+  {
+    "id": "q2",
+    "after_section": "instruction-lab",
+    "type": "numeric",
+    "prompt": "The array sum is changed to add ten numbers: the data line lists ten words and the count becomes li t1, 10. How many instructions does the Instruction lab report as executed?",
+    "choices": [],
+    "answer": 55,
+    "tolerance": 0,
+    "explain_correct": "Right. The setup is 4 instructions (la expands to two), the 5-instruction loop body runs 10 times, and ret adds one: 4 + 50 + 1 = 55.",
+    "explain_wrong": "Count the parts separately. la is a pseudoinstruction that becomes two instructions, so the setup is 4. The loop body (lw, add, addi, addi, bnez) is 5 instructions and runs once per number, 50 in all. ret is one more: 4 + 50 + 1 = 55."
+  },
+  {
+    "id": "q3",
+    "after_section": "instruction-lab",
+    "type": "mcq",
+    "prompt": "Compiling s += a[i] for 64-bit RISC-V, GCC used addw (a 32-bit add whose result is sign-extended to 64 bits) instead of add. Why?",
+    "choices": [
+      "Because s is a 32-bit int, and on 64-bit RISC-V a 32-bit int is kept in its 64-bit register sign-extended; addw adds the low 32 bits and sign-extends the result",
+      "Because addw is faster than add on every RISC-V processor",
+      "Because add cannot take a register that was just loaded by lw",
+      "Because the array has only four elements"
+    ],
+    "answer": "Because s is a 32-bit int, and on 64-bit RISC-V a 32-bit int is kept in its 64-bit register sign-extended; addw adds the low 32 bits and sign-extends the result",
+    "tolerance": 0,
+    "explain_correct": "Right. On RV64 the registers are 64 bits, but a C int is 32 bits. addw adds the low 32 bits and sign-extends the result, so the register always holds a correctly sign-extended 32-bit int, whatever the sum does at the 32-bit limit.",
+    "explain_wrong": {
+      "Because addw is faster than add on every RISC-V processor": "Both are single-cycle ALU instructions on a simple core. The choice is about the width of the C type: int is 32 bits, and addw keeps the result a sign-extended 32-bit value.",
+      "Because add cannot take a register that was just loaded by lw": "Any ALU instruction can use a loaded register; at worst the pipeline waits a cycle. The reason is the 32-bit int type: addw adds 32-bit values and sign-extends the result.",
+      "Because the array has only four elements": "The compiled function works for any n. GCC picks addw because s and a[i] are 32-bit ints, and addw gives the 32-bit result, sign-extended to fill the 64-bit register."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "compare-runs",
+    "type": "mcq",
+    "prompt": "With forwarding the loop takes 42 cycles; without forwarding it takes 56, although both runs execute the same 25 instructions. Where do the extra 14 cycles come from?",
+    "choices": [
+      "Data stalls: without forwarding an instruction must wait until the result it needs has been written to the register file, so stalls rise from 4 to 18",
+      "Extra instructions that the pipeline inserts to copy values between registers",
+      "More taken branches, because the branch decides later without forwarding",
+      "Cache misses on the array"
+    ],
+    "answer": "Data stalls: without forwarding an instruction must wait until the result it needs has been written to the register file, so stalls rise from 4 to 18",
+    "tolerance": 0,
+    "explain_correct": "Right. Both runs spend 25 cycles on instructions and 13 on filling the pipeline, discarded instructions after taken branches and the end of the program. Only the data stalls change: 25 + 4 + 13 = 42 and 25 + 18 + 13 = 56.",
+    "explain_wrong": {
+      "Extra instructions that the pipeline inserts to copy values between registers": "Both runs retire the same 25 instructions. A stall is a cycle in which an instruction waits, not an extra instruction; the stalls rise from 4 to 18.",
+      "More taken branches, because the branch decides later without forwarding": "The program's branches go the same way in both runs (3 of 4 taken), and the control cycles are the same 8 in both. The difference is the data stalls, 4 against 18.",
+      "Cache misses on the array": "This pipeline setup has no cache delays at all. The difference is entirely data stalls: an instruction waits for a value that forwarding would have delivered earlier."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "cache-locality",
+    "type": "numeric",
+    "prompt": "Same cache as in the chapter (256 bytes, direct-mapped, 16-byte blocks). The program reads 16 words from 0x1000 with a stride of 32 bytes, and then the same 16 addresses again. How many of the 32 reads hit?",
+    "choices": [],
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Right. The 16 reads touch 16 blocks spread over 512 bytes, twice the cache. With a stride of two blocks they use only every other place in the direct-mapped cache, so 0x1000 and 0x1100 compete for the same place, and each read evicts the block the second pass needs. All 32 miss: 16 compulsory and 16 conflict misses, which Arkitek labels as such.",
+    "explain_wrong": "Each 32-byte step skips a block, so the 16 blocks need only 8 of the cache's 16 places, two blocks per place. In the first pass the block at 0x1100 evicts the one at 0x1000, and so on, so when the second pass returns to 0x1000 it is gone. Every read misses: 0 hits."
+  },
+  {
+    "id": "q6",
+    "after_section": "learning-material",
+    "type": "tf",
+    "prompt": "True or false: the link that a lab's Share button makes stores your setup on Arkitek's server, so the link stops working if the server forgets it.",
+    "choices": [],
+    "answer": false,
+    "tolerance": 0,
+    "explain_correct": "Right. The whole setup is compressed into the link itself. Arkitek sends nothing anywhere; whoever opens the link gets exactly your machine and program.",
+    "explain_wrong": "Arkitek has no server-side storage. A lab link carries the whole setup, compressed, inside the link, which is also why each replay button in this series opens exactly the chapter's example."
+  },
+  {
+    "id": "q7",
+    "after_section": "why-risc-v",
+    "type": "mcq",
+    "prompt": "Which property of the RISC-V encoding lets the hardware start reading the source registers before it knows which instruction it has?",
+    "choices": [
+      "rs1 and rs2 sit in the same bit positions in every format that has them",
+      "Every instruction has an immediate field",
+      "There are 32 registers",
+      "Register x0 always reads as zero"
+    ],
+    "answer": "rs1 and rs2 sit in the same bit positions in every format that has them",
+    "tolerance": 0,
+    "explain_correct": "Right. Since rs1 is always bits 19 to 15 and rs2 always bits 24 to 20, the register file can be read in parallel with decoding the opcode. If the instruction turns out not to use them, the values are simply ignored.",
+    "explain_wrong": {
+      "Every instruction has an immediate field": "R-format instructions such as add have no immediate. What matters is that the register fields never move: rs1 is always bits 19 to 15 and rs2 bits 24 to 20.",
+      "There are 32 registers": "The number of registers sets the width of a register field (5 bits) but not where it sits. Reading early works because rs1 and rs2 are in the same places in every format.",
+      "Register x0 always reads as zero": "x0 makes pseudoinstructions such as li cheap. Early register reading comes from the fixed positions of rs1 and rs2 in every format."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "isa-comparison",
+    "type": "mcq",
+    "prompt": "In which of these instruction sets does the instruction right after a branch always execute, whether or not the branch is taken?",
+    "choices": [
+      "MIPS32",
+      "RISC-V",
+      "AArch64",
+      "x86-64"
+    ],
+    "answer": "MIPS32",
+    "tolerance": 0,
+    "explain_correct": "Right. MIPS has a branch delay slot: the next instruction runs before the branch takes effect, a rule that fitted its first five-stage pipelines. RISC-V, ARM and x86 have no delay slot; the pipeline chapters show what the slot bought and what it cost.",
+    "explain_wrong": {
+      "RISC-V": "RISC-V has no branch delay slot; it was left out because it ties the instruction set to one pipeline design. MIPS is the one with the delay slot.",
+      "AArch64": "AArch64 has no branch delay slot. It decides branches on condition flags, but the instruction after a taken branch does not run. MIPS is the one with the delay slot.",
+      "x86-64": "x86 has never had a branch delay slot. MIPS is the instruction set whose next instruction always runs after a branch."
+    }
+  }
+]

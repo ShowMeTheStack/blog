@@ -1,0 +1,112 @@
+[
+ {
+  "id": "q1",
+  "after_section": "shared-pages",
+  "type": "numeric",
+  "prompt": "Ten processes run the same program. They share its 100 reentrant code pages, and each process has 5 private data pages. How many frames do the ten processes need in all?",
+  "answer": 150,
+  "tolerance": 0,
+  "explain_correct": "The code is in RAM once, 100 frames, and the data is private, 10 × 5 = 50 frames: 100 + 50 = 150.",
+  "explain_wrong": "If you answered 1050, you gave every process its own copy of the code (10 × 105). If you answered 105, you shared the data pages as well, but each process writes its own data, so those pages must stay private."
+ },
+ {
+  "id": "q2",
+  "after_section": "nx-bit",
+  "type": "mcq",
+  "prompt": "On x86-64 Linux, a page is mapped read-write and the NX bit in its page-table entry is set. A bug makes the program jump to an address inside that page. What happens?",
+  "choices": [
+   "The instruction runs, because a present page can always be read",
+   "The instruction fetch traps and the process receives SIGSEGV",
+   "The CPU clears the NX bit, because the page is present",
+   "The page becomes read-only and execution continues"
+  ],
+  "answer": "The instruction fetch traps and the process receives SIGSEGV",
+  "explain_correct": "NX forbids instruction fetches from the page. The first fetch traps, and Linux reports SIGSEGV with SEGV_ACCERR, because the page is mapped but this kind of access is not allowed. This is exactly what stops code injected into a stack or heap buffer from running.",
+  "explain_wrong": {
+   "The instruction runs, because a present page can always be read": "Reading and executing are separate permissions. A present page can be read as data, but NX forbids fetching instructions from it.",
+   "The CPU clears the NX bit, because the page is present": "Only the OS changes page-table entries, for example through mprotect. The hardware enforces the bit and traps.",
+   "The page becomes read-only and execution continues": "Nothing changes the write permission here, and the fetch is refused, so execution cannot continue in that page."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "two-level-paging",
+  "type": "mcq",
+  "prompt": "A 32-bit machine splits addresses into p1, p2 and d with 10, 10 and 12 bits. What are p1, p2 and d for the address 0xC01005?",
+  "choices": [
+   "p1 = 3, p2 = 1, d = 0x005",
+   "p1 = 0xC0, p2 = 0x10, d = 0x05",
+   "p1 = 12, p2 = 1, d = 0x005",
+   "p1 = 3, p2 = 1, d = 0x1005"
+  ],
+  "answer": "p1 = 3, p2 = 1, d = 0x005",
+  "explain_correct": "One outer entry covers 4 MiB. 0xC00000 is 12 MiB, and 12 / 4 = 3, so p1 = 3. The remaining 0x1005 is one page (0x1000) plus 5 bytes, so p2 = 1 and d = 0x005.",
+  "explain_wrong": {
+   "p1 = 0xC0, p2 = 0x10, d = 0x05": "This cuts the hex string by eye. A 10-bit field is two and a half hex digits, so the indices never line up with hex digits; only the 12-bit offset does.",
+   "p1 = 12, p2 = 1, d = 0x005": "12 is the address in MiB. Each outer entry covers 4 MiB, so divide by 4: p1 = 3.",
+   "p1 = 3, p2 = 1, d = 0x1005": "The offset has only 12 bits, three hex digits. The 0x1000 part belongs to p2."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "two-level-savings",
+  "type": "mcq",
+  "prompt": "On the same 10/10/12 machine, a process's only region starts at 0x7F0000 and is 128 KiB long. How many page-table pages does it need in all, counting the outer table?",
+  "choices": ["2", "3", "33", "1025"],
+  "answer": "3",
+  "explain_correct": "The region runs from 0x7F0000 to 0x80FFFF and crosses the 8 MiB boundary at 0x800000. Its first byte has p1 = 1 and its last has p1 = 2, so it needs two inner tables, plus the outer table: 3 pages.",
+  "explain_wrong": {
+   "2": "128 KiB is much smaller than the 4 MiB one inner table covers, but the region straddles the 8 MiB boundary, so it needs two inner tables. Remember to count the outer table too.",
+   "33": "Page-table pages are counted per 4 MiB block that the region touches. The region has 32 data pages, but their entries fit in two inner tables.",
+   "1025": "That is the count for a process that uses every 4 MiB block: 1024 inner tables plus the outer table. Only the blocks a region touches need inner tables."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "x86-64-levels",
+  "type": "numeric",
+  "prompt": "A hypothetical CPU translates all 64 bits of an address, with 4 KiB pages and 8-byte page-table entries, and every table must fit in one page. How many levels does its page table need?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The offset takes 12 bits, leaving 52 bits of page number. A one-page table holds 512 entries, 9 bits per level, and 52 / 9 = 5.8, so 6 levels are needed; the top level uses only 52 − 45 = 7 bits.",
+  "explain_wrong": "Subtract the 12 offset bits first (52 bits remain), divide by the 9 bits that one page of 8-byte entries resolves, and round up. Answering 5 rounds down and leaves 7 bits untranslated; answering 7 divides all 64 bits by 9."
+ },
+ {
+  "id": "q6",
+  "after_section": "hashed-page-table",
+  "type": "tf",
+  "prompt": "In the hashed page table of this section, the address 0x231A4 hashes to the same bucket as 0x2B1A4, so it also translates to frame 22.",
+  "answer": false,
+  "explain_correct": "The bucket only says where to look. 0x231A4 has page 35, which lands in bucket 3 like page 43, but no element in the chain holds page 35, so the access is a page fault.",
+  "explain_wrong": "Many pages hash to the same bucket; that is why each bucket is a chain. A translation is found only when an element's page number q equals p. None of 51, 43 and 11 equals 35."
+ },
+ {
+  "id": "q7",
+  "after_section": "inverted-page-table",
+  "type": "numeric",
+  "prompt": "A machine has 8 GiB of RAM, 4 KiB frames and 50 running processes. How many entries does its inverted page table have?",
+  "answer": 2097152,
+  "tolerance": 0,
+  "explain_correct": "One entry per frame: 2^33 / 2^12 = 2^21 = 2097152. The number of processes does not enter at all.",
+  "explain_wrong": "An inverted table has one entry per physical frame, so divide the RAM size by the frame size: 2^33 / 2^12 = 2^21. Multiplying by the 50 processes would describe 50 per-process tables, which an inverted design does not have."
+ },
+ {
+  "id": "q8",
+  "after_section": "inverted-page-table",
+  "type": "mcq",
+  "prompt": "Why does an inverted page table make it hard for two processes to share a frame of library code?",
+  "choices": [
+   "The frame's single entry holds one (pid, page) pair, so only one process's mapping can be in the table at a time",
+   "The table has no room for shared pages because it has one entry per frame",
+   "The entries store no process id, so the OS cannot tell the processes apart",
+   "Shared code must be executable, and inverted tables have no execute permission"
+  ],
+  "answer": "The frame's single entry holds one (pid, page) pair, so only one process's mapping can be in the table at a time",
+  "explain_correct": "A lookup searches for (pid, page), and a frame's entry can name only one pair. The other process finds no entry and faults, and if the OS rewrites the entry, the first process faults instead. Per-process tables have no such limit, because two entries in two tables can name the same frame.",
+  "explain_wrong": {
+   "The table has no room for shared pages because it has one entry per frame": "A shared page needs only one frame, so space is not the issue. The issue is that the frame's one entry can name only one (pid, page) pair.",
+   "The entries store no process id, so the OS cannot tell the processes apart": "Inverted entries do store the process id; without it, one process could use another's page. Storing exactly one pid per frame is what blocks sharing.",
+   "Shared code must be executable, and inverted tables have no execute permission": "Inverted entries can carry protection bits like any other entry. Permissions are unrelated to the sharing problem."
+  }
+ }
+]

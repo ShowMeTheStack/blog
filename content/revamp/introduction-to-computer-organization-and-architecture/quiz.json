@@ -1,0 +1,131 @@
+[
+  {
+    "id": "q1",
+    "after_section": "functional-units",
+    "type": "mcq",
+    "prompt": "A program is stored as a file on an SSD. What has to happen before the processor can execute its first instruction?",
+    "choices": [
+      "Nothing; the processor fetches instructions straight from the SSD.",
+      "The program is copied into primary memory, and the PC is set to the address of its first instruction.",
+      "The program is copied into the processor's general-purpose registers.",
+      "The SSD is switched into RAM mode so that it can be addressed by words."
+    ],
+    "answer": "The program is copied into primary memory, and the PC is set to the address of its first instruction.",
+    "explain_correct": "The processor fetches instructions from primary memory, using the address in the PC. Secondary storage keeps the program while the power is off, but it is far too slow to fetch from, so the operating system's loader copies the program into memory first and then starts it at its first instruction.",
+    "explain_wrong": {
+      "Nothing; the processor fetches instructions straight from the SSD.": "The fetch sends the PC's address to primary memory over the address lines. An SSD is a device reached through an I/O interface and is far slower than primary memory, so programs are copied into memory before they run.",
+      "The program is copied into the processor's general-purpose registers.": "There are only 32 general-purpose registers, and they hold operands and results. The program sits in memory, and the processor brings in one instruction at a time, into the IR.",
+      "The SSD is switched into RAM mode so that it can be addressed by words.": "Storage and primary memory are different units with different technology. The program has to be copied from one to the other."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "stored-program",
+    "type": "mcq",
+    "prompt": "The 32-bit word 0x00D60733 is stored at address 0x1004. Is it an instruction or a number?",
+    "choices": [
+      "An instruction, because its bits form a valid RISC-V add.",
+      "A number, 14026547, because memory stores numbers.",
+      "Either: it acts as an instruction if the processor fetches it through the PC, and as data if an instruction reads it as an operand.",
+      "Neither, until memory records which type the word has."
+    ],
+    "answer": "Either: it acts as an instruction if the processor fetches it through the PC, and as data if an instruction reads it as an operand.",
+    "explain_correct": "Under the stored-program concept, memory holds bit patterns with no type attached. The same word is executed as add x14, x12, x13 when the PC points at it, and read as the number 14026547 when a load reads it.",
+    "explain_wrong": {
+      "An instruction, because its bits form a valid RISC-V add.": "Its bits do encode an add, but a load could read the same word as data. Being a valid encoding does not make a word an instruction; being fetched does.",
+      "A number, 14026547, because memory stores numbers.": "It is 14026547 when read as an unsigned number, but if the PC points at 0x1004 the processor fetches it and executes it as an add.",
+      "Neither, until memory records which type the word has.": "Ordinary memory keeps no type information. That is the whole point of the stored-program concept: instructions and data are the same kind of thing to memory."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "bottleneck",
+    "type": "numeric",
+    "prompt": "A program executes 2000 instructions, and 25% of them are loads or stores, each making one data access. Every memory access keeps its path busy for 1 cycle. How many cycles of memory traffic does it need on a von Neumann machine?",
+    "answer": 2500,
+    "tolerance": 0,
+    "explain_correct": "There are 2000 fetches and 0.25 × 2000 = 500 data accesses. One path carries both, so the cycles add: 2000 + 500 = 2500. A Harvard machine would need max(2000, 500) = 2000.",
+    "explain_wrong": "Count both streams. Every instruction is fetched once (2000), and the loads and stores add 500 data accesses. On a single path they take turns, giving 2000 + 500 = 2500. If you answered 2000, you used the Harvard rule; if you answered 500, you left out the fetches."
+  },
+  {
+    "id": "q4",
+    "after_section": "modified-harvard",
+    "type": "mcq",
+    "prompt": "A just-in-time compiler on a RISC-V core with split L1 caches writes new machine code into a buffer with sw instructions and then jumps to the buffer. What must it do between the stores and the jump so that the core fetches the new code?",
+    "choices": [
+      "Nothing; the two L1 caches always agree.",
+      "Execute fence.i, so that later instruction fetches see the earlier stores.",
+      "Read every stored word back with lw.",
+      "Switch the core from Harvard mode to von Neumann mode."
+    ],
+    "answer": "Execute fence.i, so that later instruction fetches see the earlier stores.",
+    "explain_correct": "The stores go through the data side, and the instruction cache may still hold old bytes at those addresses. RISC-V leaves the two sides unsynchronized until the program executes fence.i on that core (the operating system also has to make the buffer executable). x86-64 keeps the caches consistent in hardware, while ARM needs explicit cache maintenance and a barrier.",
+    "explain_wrong": {
+      "Nothing; the two L1 caches always agree.": "That is true on x86-64, but RISC-V does not promise it. Without fence.i the core may fetch stale instructions that were in the instruction cache before the stores.",
+      "Read every stored word back with lw.": "A load goes through the data cache, which already holds the new bytes. Reading them back does nothing to the instruction cache, which is where the stale copy may be.",
+      "Switch the core from Harvard mode to von Neumann mode.": "There is no such mode. The split caches are part of the core's organization; the architecture offers fence.i to synchronize instruction fetches with earlier stores."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "registers-and-interface",
+    "type": "mcq",
+    "prompt": "During a memory write, which register holds the word being written and which holds the address?",
+    "choices": [
+      "MDR holds the word; MAR holds the address.",
+      "MAR holds the word; MDR holds the address.",
+      "IR holds the word; PC holds the address.",
+      "The general-purpose register holds the word; PC holds the address."
+    ],
+    "answer": "MDR holds the word; MAR holds the address.",
+    "explain_correct": "MAR drives the address lines and MDR sits on the data lines. For a write, both are loaded first, then Write is sent and the processor waits for done.",
+    "explain_wrong": {
+      "MAR holds the word; MDR holds the address.": "The names give it away: memory address register and memory data register. MAR connects to the address lines, MDR to the data lines.",
+      "IR holds the word; PC holds the address.": "IR holds the instruction being executed and PC the address of the next instruction. Neither connects to memory for a data write.",
+      "The general-purpose register holds the word; PC holds the address.": "The value starts in a general-purpose register (R4 in the Store example), but it is copied into MDR before the write, and the address goes into MAR. PC is used only for fetches."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "fetch-execute",
+    "type": "mcq",
+    "prompt": "The instruction at address 0x2A0C has just been fetched. What does the PC hold now?",
+    "choices": ["0x2A0D", "0x2A10", "0x2A16", "0x2B0C"],
+    "answer": "0x2A10",
+    "explain_correct": "The fetch adds 4 to the PC. C is 12, and 12 + 4 = 16, which is 0x10: write 0 and carry 1 into the next digit, so 0x2A0C + 4 = 0x2A10.",
+    "explain_wrong": {
+      "0x2A0D": "That adds 1. Addresses count bytes and each instruction is a 4-byte word, so the PC grows by 4.",
+      "0x2A16": "That treats C + 4 as the decimal digits 16. In hex, 12 + 4 = 16 is written 10, so the last digit becomes 0 and 1 carries into the next digit.",
+      "0x2B0C": "That adds 0x100 = 256. The fetch adds 4 to the lowest digit."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "trace",
+    "type": "numeric",
+    "prompt": "A program executes Load, Load, Add and Store once each, with the same memory interface as the three-instruction trace. How many memory accesses do the four instructions make in total?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Four fetches, one per instruction, plus three data accesses: two reads for the loads and one write for the store. The Add uses registers only. 4 + 3 = 7.",
+    "explain_wrong": "Count fetches and data accesses separately. Every instruction is fetched from memory, giving 4. The two loads read memory and the store writes it, giving 3, while the Add touches no data in memory. If you answered 3, you forgot the fetches; if you answered 8, you gave the Add a data access it does not make."
+  },
+  {
+    "id": "q8",
+    "after_section": "architecture-vs-organization",
+    "type": "mcq",
+    "prompt": "A new model of a processor doubles the L2 cache, raises the clock from 3 GHz to 3.5 GHz, adds a stage to the pipeline, and adds a new instruction for AES encryption. Which change alters the architecture?",
+    "choices": [
+      "Doubling the L2 cache",
+      "Raising the clock rate",
+      "Adding a pipeline stage",
+      "Adding the AES instruction"
+    ],
+    "answer": "Adding the AES instruction",
+    "explain_correct": "Programs can use the new instruction, so the set of instructions a programmer sees has grown. The other three change only speed: a correct program gives the same result with or without them.",
+    "explain_wrong": {
+      "Doubling the L2 cache": "No instruction can name the L2 cache. A bigger cache changes how fast a program runs, never what it computes, so it is organization.",
+      "Raising the clock rate": "The same chip can run the same program at different clock rates. The clock rate is organization.",
+      "Adding a pipeline stage": "Pipelining overlaps the steps of instructions inside the processor; the program sees the same instructions with the same results. It is organization."
+    }
+  }
+]

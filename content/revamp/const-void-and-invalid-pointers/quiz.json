@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "const-placement",
+    "type": "mcq",
+    "prompt": "Given int x = 1, y = 2; and the declaration int *const p = &x;, which statement compiles?",
+    "choices": {
+      "A": "*p = 7;",
+      "B": "p = &y;",
+      "C": "p++;",
+      "D": "None of them"
+    },
+    "answer": "A",
+    "explain_correct": "Read from p right to left: p is a const pointer to int. The const sits after the *, so it belongs to the pointer. The int is not const, so *p = 7 compiles and sets x to 7.",
+    "explain_wrong": {
+      "B": "The const after the * makes p itself read-only, so p cannot be re-pointed after its initialiser.",
+      "C": "p++ assigns a new value to p, which is just as forbidden as p = &y, because p is a const pointer.",
+      "D": "The const after the * applies only to the pointer. The pointee is a plain int, so writing through p with *p = 7 is allowed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "const-conversions",
+    "type": "numeric",
+    "prompt": "After int x = 5; const int *p = &x; x = 6; what is the value of *p?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "p points at x, and x is not a const object, so it can change through its own name. The const in const int *p only forbids writes through p. Reading *p after x = 6 gives 6.",
+    "explain_wrong": "A pointer to const does not freeze the object. It only stops the program from writing through that pointer. x itself was declared as a plain int and changed to 6, and *p reads the current value of x, so the answer is 6."
+  },
+  {
+    "id": "q3",
+    "after_section": "const-double-pointer",
+    "type": "mcq",
+    "prompt": "Why does C refuse to convert an int ** to a const int ** without a cast?",
+    "choices": {
+      "A": "A const int ** has a different size from an int **.",
+      "B": "Through the const int **, a program could store the address of a const int into an int * and then write to that const object without any cast.",
+      "C": "C forbids every implicit conversion between pointer types that differ in const.",
+      "D": "The conversion is safe; C forbids it only for historical reasons."
+    },
+    "answer": "B",
+    "explain_correct": "With const int **pp = &p, the line *pp = &secret is legal because *pp is a const int *. It makes the plain int *p point at secret, and *p = 2 then changes a const object with no cast. The only line C can reject is the conversion itself. Recent gcc releases treat it as an error; clang and older gcc releases only warn.",
+    "explain_wrong": {
+      "A": "On ordinary machines all object pointers here have the same size (8 bytes on x86-64). The problem is about what the conversion would allow, which is a write to a const object without a cast.",
+      "C": "C does convert int * to const int * implicitly. It refuses only the deeper conversion, because of the hole shown in this section: the conversion, then *pp = &secret, then *p = 2.",
+      "D": "The conversion opens a real hole: *pp = &secret followed by *p = 2 writes a const object. Adding const at the second level as well (const int *const *) would be safe, and C++ allows that version implicitly, but C still requires a cast for it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "byte-view",
+    "type": "mcq",
+    "prompt": "With int a[2] = {1, 2}; void *vp = a;, which expression is valid standard C?",
+    "choices": {
+      "A": "*vp",
+      "B": "vp + 1",
+      "C": "(unsigned char *)vp + 1",
+      "D": "vp[0]"
+    },
+    "answer": "C",
+    "explain_correct": "Converting vp to unsigned char * gives a pointer to the first byte of a, and adding 1 moves to the second byte. Arithmetic on character pointers is ordinary pointer arithmetic, and any object may be inspected as bytes through unsigned char.",
+    "explain_wrong": {
+      "A": "*vp would have type void, which has no values, so it cannot be used. Convert first, for example *(int *)vp.",
+      "B": "Pointer arithmetic needs the size of the pointee, and void has none. gcc and clang accept vp + 1 as an extension that moves 1 byte, but standard C does not allow it, and -pedantic makes both compilers warn.",
+      "D": "vp[0] means *(vp + 0), which needs both arithmetic on void * and a dereference of void. Standard C allows neither."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "null-pointers",
+    "type": "mcq",
+    "prompt": "Inside a function, which declaration does C refuse to accept without a cast?",
+    "choices": {
+      "A": "int *p = 0;",
+      "B": "int *p = '\\0';",
+      "C": "int *p = (void *)0;",
+      "D": "int z = 0; int *p = z;"
+    },
+    "answer": "D",
+    "explain_correct": "z holds 0, but z is a variable, so it is not an integer constant expression and not a null pointer constant. Apart from a null pointer constant, an integer converts to a pointer only with a cast, so the compiler must report int *p = z;, and current gcc and clang reject it as an error.",
+    "explain_wrong": {
+      "A": "0 is an integer constant expression with the value 0, so it is a null pointer constant, and p becomes a null pointer.",
+      "B": "'\\0' has type int and the value 0, and it is a constant, so it is a null pointer constant as well. clang warns about it because the intent is unclear, but the code is valid.",
+      "C": "An integer constant expression with the value 0 cast to void * is a null pointer constant. NULL often expands to exactly this, ((void *)0)."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "uninitialised-pointers",
+    "type": "mcq",
+    "prompt": "Inside a function: int *a = NULL; int *b; (b has no initialiser). Which statement is correct?",
+    "choices": {
+      "A": "Only a can be checked. b holds an indeterminate value, so even comparing it gives no reliable answer.",
+      "B": "Both can be checked safely with == NULL before use.",
+      "C": "b starts as a null pointer, just like a.",
+      "D": "Both may be dereferenced once the program has checked that they are not NULL."
+    },
+    "answer": "A",
+    "explain_correct": "a holds a null pointer, a known value that compares equal to NULL. b is an automatic variable without an initialiser, so its value is indeterminate. Because the address of b is not taken, even reading its value, as a comparison does, is undefined, and its bits could look like any address. Only a null pointer is a known value that can be tested for, which is why the rule is to initialise every pointer at its declaration.",
+    "explain_wrong": {
+      "B": "A comparison reads the pointer's value, and b has no defined value to read. The test may say 'not NULL' for a meaningless address, or the optimiser may assume the branch that makes sense.",
+      "C": "Only pointers declared outside every function or with static (globals and static locals) start as null pointers. An automatic local without an initialiser holds whatever was in its memory.",
+      "D": "The check cannot rescue b, because b's value is indeterminate, so the test itself has no reliable result. A null pointer a fails the check and must not be dereferenced."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "dangling-pointers",
+    "type": "tf",
+    "prompt": "After free(p); p = NULL;, no pointer variable in the program refers to the freed block any more.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. p = NULL changes only the variable p. Any copy made earlier, for example copy = p before the free, still holds the old address and dangles. Reading through it is a heap use after free, which AddressSanitizer reports as heap-use-after-free.",
+    "explain_wrong": "Assignment changes one variable. If the address of the block was copied into another pointer before free, that copy still holds the old address, and the program cannot detect that it dangles. Resetting p to NULL is a good habit, but it protects only p."
+  },
+  {
+    "id": "q8",
+    "after_section": "where-the-model-breaks",
+    "type": "mcq",
+    "prompt": "A program with a pointer bug prints the expected answer when built with -O0 and a different answer with -O2. Which explanation is most accurate?",
+    "choices": {
+      "A": "The optimiser at -O2 has a bug, so the -O0 result is the correct one.",
+      "B": "The program has undefined behaviour. The optimiser may assume that it does not happen, so different optimisation levels can legitimately produce different results.",
+      "C": "-O0 checks array bounds and pointer validity, and -O2 turns those checks off.",
+      "D": "-O0 initialises every local variable to zero, and -O2 does not."
+    },
+    "answer": "B",
+    "explain_correct": "The C standard places no requirement on a program with undefined behaviour, and optimisers rely on the rules being followed. Earlier in this chapter, the write to a const object crashed at -O0 and vanished at -O2, and a pointer set on only one path can crash at -O0 yet print a plausible value at -O2. Neither result is the correct one: the fix is to remove the undefined behaviour, which sanitizer builds help to find.",
+    "explain_wrong": {
+      "A": "Both builds are valid translations of a program whose behaviour is undefined, so there is no correct output to compare against. The bug is in the program.",
+      "C": "Neither level checks pointers. Checks come from sanitizers such as -fsanitize=address,undefined, which work at any optimisation level.",
+      "D": "No optimisation level promises to zero locals. An uninitialised local holds whatever was in its memory, so using one can crash, print garbage or print a plausible value."
+    }
+  }
+]

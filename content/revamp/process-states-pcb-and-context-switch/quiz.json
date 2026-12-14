@@ -1,0 +1,128 @@
+[
+ {
+  "id": "q1",
+  "after_section": "impossible-moves",
+  "type": "mcq",
+  "prompt": "In the five-state model, which of these moves can never happen?",
+  "choices": [
+   "Running to ready",
+   "Waiting to running",
+   "Waiting to ready",
+   "Running to terminated"
+  ],
+  "answer": "Waiting to running",
+  "explain_correct": "Only the scheduler decides who runs, and it picks among ready processes. When the event a process waits for happens, the process goes to ready and joins the others; it reaches running later through dispatch. Even a high-priority process that preempts the current one at once passes through ready.",
+  "explain_wrong": {
+   "Running to ready": "This move happens all the time: the timer ends the slice, or a more important process becomes ready, and the running process is preempted. It is also how a process that calls sched_yield gives up the CPU.",
+   "Waiting to ready": "This is the normal end of a wait. The disk, for example, interrupts when the data is there, and the kernel makes the waiting process ready.",
+   "Running to terminated": "This is how every process ends: main returns, the program calls exit, or a fatal signal is handled while the process runs in the kernel."
+  },
+  "figure": "figures/five-state.svg"
+ },
+ {
+  "id": "q2",
+  "after_section": "linux-states",
+  "type": "numeric",
+  "prompt": "A Linux machine has 4 CPUs, and all of them are executing user processes. ps lists 10 processes: 7 with STAT R and 3 with STAT S. These 10 are all the processes on the machine (ignore kernel threads). How many of the 10 are in the ready state of the five-state model?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "R covers both running and ready. With 4 CPUs busy, exactly 4 of the R processes are running, so 7 - 4 = 3 are ready. The 3 processes in S are waiting.",
+  "explain_wrong": "Linux shows running and ready with the same letter R, and S is a waiting state. Running processes are limited by the number of CPUs: here 4. If you answered 7, you counted every R process as ready; if you answered 6, you subtracted the 4 running processes from all 10 and so counted the 3 waiting S processes as ready too."
+ },
+ {
+  "id": "q3",
+  "after_section": "seven-states",
+  "type": "mcq",
+  "prompt": "A process is in blocked/suspend: its image is on the disk and it waits for a keyboard event. The key is pressed. Which state does it move to?",
+  "choices": [
+   "Ready",
+   "Running",
+   "Ready/suspend",
+   "Blocked"
+  ],
+  "answer": "Ready/suspend",
+  "explain_correct": "The event ends the wait, but the process is still on the disk. It now needs only memory and a CPU, which is exactly ready/suspend. It becomes ready when the operating system activates it, that is, brings it back into memory.",
+  "explain_wrong": {
+   "Ready": "Ready requires the process to be in memory. The event does not move its image back from the disk; that is a separate step, activate.",
+   "Running": "No process is dispatched from a suspended state, and none goes from waiting straight to running. Both rules forbid this.",
+   "Blocked": "Blocked/suspend to blocked is the rare activate move for a process that is still waiting. Here the event has already happened, so the process is no longer blocked."
+  },
+  "figure": "figures/seven-state.svg"
+ },
+ {
+  "id": "q4",
+  "after_section": "task-struct",
+  "type": "tf",
+  "prompt": "After a process has terminated, but before its parent has read its exit status, the kernel still keeps a PCB for it.",
+  "answer": true,
+  "explain_correct": "The kernel frees the memory and closes the files at termination, but keeps the PCB with the exit status until the parent collects it. Such a process is a zombie, which is why ps shows it with STAT Z and a PID.",
+  "explain_wrong": "The PCB is the only place where the exit status can wait for the parent. It is removed only after the parent has read the status, and a terminated process whose PCB still exists is exactly what ps reports as a zombie (Z)."
+ },
+ {
+  "id": "q5",
+  "after_section": "dispatch-latency",
+  "type": "mcq",
+  "prompt": "Which step of the context switch is skipped when the CPU switches between two threads of the same process?",
+  "choices": [
+   "Saving the registers of the outgoing thread",
+   "Loading a new page-table address into the page-table register (CR3 on x86)",
+   "Restoring the registers of the incoming thread",
+   "Returning to user mode"
+  ],
+  "answer": "Loading a new page-table address into the page-table register (CR3 on x86)",
+  "explain_correct": "Threads of one process share one memory map, so the page table stays the same and the kernel does not load CR3. Each thread still has its own registers and stack, so saving and restoring the context remain. That is why a thread switch is cheaper than a process switch, and why the TLB entries stay useful across it.",
+  "explain_wrong": {
+   "Saving the registers of the outgoing thread": "Each thread has its own program counter, stack pointer and registers, so they must be saved, or the thread could not resume.",
+   "Restoring the registers of the incoming thread": "The incoming thread continues where it stopped only if its own registers are loaded back into the CPU.",
+   "Returning to user mode": "The switch happens in the kernel, so the CPU must still return to user mode to run the incoming thread's code."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "overhead-numerical",
+  "type": "numeric",
+  "prompt": "A context switch costs 0.05 ms. Processes always use their whole slice before a switch. What is the shortest time slice, in ms, that keeps the share of CPU time lost to switching at or below 2%?",
+  "answer": 2.45,
+  "tolerance": 0.01,
+  "explain_correct": "Solve s/(q + s) <= p for q: q >= s(1 - p)/p = 0.05 × 0.98 / 0.02 = 2.45 ms. Check: 0.05 / (2.45 + 0.05) = 0.05 / 2.5 = 2%.",
+  "explain_wrong": "The lost share is the switch time divided by the whole cycle, slice plus switch, so the condition is s/(q + s) <= 0.02. If you answered 2.5, you divided the switch by the slice alone (0.05/q <= 0.02); 2.5 ms is the length of the whole cycle at the correct answer, of which 0.05 ms is the switch. If you answered 0.98 or 1, you confused the share with the slice."
+ },
+ {
+  "id": "q7",
+  "after_section": "measuring-switches",
+  "type": "mcq",
+  "prompt": "Two processes are pinned to the same CPU and each calls sched_yield in a loop, so every call switches to the other process. Each process measures 800 ns per call. About how long does one context switch, system call included, take?",
+  "choices": [
+   "200 ns",
+   "400 ns",
+   "800 ns",
+   "1600 ns"
+  ],
+  "answer": "400 ns",
+  "explain_correct": "During one call of process A the CPU switches to B, B runs until its own call, and the CPU switches back to A. So one call measured by A spans two switches, and each switch takes about 800/2 = 400 ns.",
+  "explain_wrong": {
+   "200 ns": "That would be four switches per call. Between two consecutive returns of A's sched_yield, the CPU switches once to B and once back to A.",
+   "800 ns": "A's call does not return until B has run and yielded back, so the 800 ns contains the switch to B and the switch back.",
+   "1600 ns": "Both processes measure the same wall-clock time for their own calls; the two measurements overlap in time and must not be added."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "switch-or-not",
+  "type": "mcq",
+  "prompt": "A machine with one CPU runs only one process, P1. P1 calls read for data that is on the disk and not in memory. What does the CPU do while the disk works?",
+  "choices": [
+   "Nothing changes: with no other process ready, the kernel keeps P1 running",
+   "The kernel spins in P1's system call, checking the disk until the data arrives",
+   "The kernel switches to the idle task, which halts the CPU until the disk interrupt; then P1 becomes ready and runs again",
+   "The kernel switches to a scheduler process that runs between user processes"
+  ],
+  "answer": "The kernel switches to the idle task, which halts the CPU until the disk interrupt; then P1 becomes ready and runs again",
+  "explain_correct": "P1 cannot continue, so it goes to waiting even though no other process is ready. The kernel then switches to the idle task, which halts the CPU to save power. The disk interrupt wakes the CPU, the kernel makes P1 ready, and the scheduler dispatches it.",
+  "explain_wrong": {
+   "Nothing changes: with no other process ready, the kernel keeps P1 running": "P1 cannot be running, because it has nothing to execute until the data arrives. An empty ready queue prevents a switch only when the running process could go on, as at the end of a slice.",
+   "The kernel spins in P1's system call, checking the disk until the data arrives": "Polling a disk for milliseconds would waste the CPU. The kernel blocks P1 and relies on the disk's interrupt.",
+   "The kernel switches to a scheduler process that runs between user processes": "The kernel is not a process. The scheduler is kernel code that runs inside the system call or interrupt, on behalf of the current process; when no process is ready it picks the idle task."
+  }
+ }
+]

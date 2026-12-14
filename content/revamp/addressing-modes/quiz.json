@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "index-modes",
+    "type": "mcq",
+    "prompt": "R5 holds 0x6000. What does Load R2, 0x10(R5) use as its effective address, and what happens to R5?",
+    "choices": [
+      "EA 0x6010, and R5 still holds 0x6000",
+      "EA 0x6010, and R5 becomes 0x6010",
+      "EA 0x6000, and R5 then becomes 0x6010",
+      "EA 0x6040, because the offset is scaled by 4"
+    ],
+    "answer": "EA 0x6010, and R5 still holds 0x6000",
+    "explain_correct": "Index mode adds the constant to the register's contents, 0x10 + 0x6000 = 0x6010, and leaves the register unchanged.",
+    "explain_wrong": {
+      "EA 0x6010, and R5 becomes 0x6010": "The EA is right, but index mode does not write the sum back. Updating the base register is what pre-indexed or autoincrement modes do.",
+      "EA 0x6000, and R5 then becomes 0x6010": "That describes an autoincrement with a step of 16. Index mode adds the offset before the access and changes no register.",
+      "EA 0x6040, because the offset is scaled by 4": "Only the scaled index mode multiplies, and it multiplies the index register. The constant X is added as it is."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "relative",
+    "type": "numeric",
+    "prompt": "A MIPS beq at address 0x400100 stores the offset field −2 (FFFE in hex), so it jumps to 0x400104 − 8 = 0x4000FC. A RISC-V beq at the same address jumps to the same target. What byte offset does the RISC-V instruction encode?",
+    "answer": -4,
+    "tolerance": 0,
+    "explain_correct": "RISC-V counts in bytes from the branch itself: 0x4000FC − 0x400100 = −4.",
+    "explain_wrong": "MIPS counts in words from PC + 4, so its field is −2. RISC-V counts in bytes from the address of the branch, so the offset is 0x4000FC − 0x400100 = −4. Answers of −8 count from PC + 4, and −2 copies the MIPS word count."
+  },
+  {
+    "id": "q3",
+    "after_section": "autoincrement",
+    "type": "mcq",
+    "prompt": "R5 holds 0x6000. Which address does Load R2, -(R5) read, and what is R5 afterwards?",
+    "choices": [
+      "It reads 0x5FFC, and R5 is 0x5FFC",
+      "It reads 0x6000, and R5 is 0x5FFC",
+      "It reads 0x5FFC, and R5 is 0x6000",
+      "It reads 0x6004, and R5 is 0x6004"
+    ],
+    "answer": "It reads 0x5FFC, and R5 is 0x5FFC",
+    "explain_correct": "Autodecrement subtracts the operand size first, giving 0x5FFC, and that new register value is the EA.",
+    "explain_wrong": {
+      "It reads 0x6000, and R5 is 0x5FFC": "That is a post-decrement. In -(R5) the minus sign comes first because the subtraction happens before the access.",
+      "It reads 0x5FFC, and R5 is 0x6000": "The register is updated: after the instruction it keeps the decremented value 0x5FFC.",
+      "It reads 0x6004, and R5 is 0x6004": "That would be a pre-increment. -(R5) moves the register down by the operand size, 4 for a word."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "memory-indirect",
+    "type": "tf",
+    "prompt": "Load R2, (P) in memory indirect mode and Load R2, (R3) in indirect mode each make one data memory access.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Indirect mode makes one access, at the address held in R3. Memory indirect makes two: one to read the address stored at P, and one to read the operand at that address.",
+    "explain_wrong": "Memory indirect makes two data accesses. The first reads P and finds the EA; the second reads the operand at the EA. Only indirect mode through a register gets by with one."
+  },
+  {
+    "id": "q5",
+    "after_section": "hi-lo",
+    "type": "mcq",
+    "prompt": "A RISC-V program loads a global at LOC = 0x34A00 with lui t0, %hi(LOC) followed by lw a0, %lo(LOC)(t0). What is %hi(LOC)?",
+    "choices": [
+      "0x35",
+      "0x34",
+      "0x34A",
+      "0x3"
+    ],
+    "answer": "0x35",
+    "explain_correct": "The low 12 bits are 0xA00, whose bit 11 is 1, so the load adds 0xA00 − 0x1000 = −1536. %hi rounds up to 0x35, and 0x35000 − 1536 = 0x34A00.",
+    "explain_wrong": {
+      "0x34": "With 0x34 the load would reach 0x34000 − 1536 = 0x33A00. Because bit 11 of the low part is 1 and the offset is sign-extended, %hi must add 1.",
+      "0x34A": "lui takes the upper 20 bits, the address shifted right by 12, and the low 12 bits go into the load's offset. 0x34A would keep only an 8-bit low part.",
+      "0x3": "That splits the address at 16 bits, as MIPS does. RISC-V's load offset is 12 bits wide, so the split is at bit 12."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "compiler-output",
+    "type": "numeric",
+    "prompt": "For int elem(int *a, long i) { return a[i]; }, how many instructions before ret does an optimising compiler need on base 64-bit RISC-V, without the Zba extension?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "slli a1,a1,2 forms 4i, add a0,a0,a1 adds the base, and lw a0,0(a0) loads: the scaled index built from three instructions.",
+    "explain_wrong": "RISC-V has only base plus offset, so the scaled index is built by hand: a shift for 4i, an add for the base, and the load, three instructions. With Zba it drops to two (sh2add and lw), and x86-64 needs one."
+  },
+  {
+    "id": "q7",
+    "after_section": "stack-frame",
+    "type": "mcq",
+    "prompt": "In the RISC-V code for keep, why does the function store ra on the stack?",
+    "choices": [
+      "Its own call to helper overwrites ra with a new return address",
+      "Every RISC-V function must save ra, even one that calls nothing",
+      "helper would otherwise change ra before returning",
+      "ra is the stack pointer and must be kept aligned"
+    ],
+    "answer": "Its own call to helper overwrites ra with a new return address",
+    "explain_correct": "call (auipc plus jalr, or one jal after the linker relaxes it) writes the return address into ra. keep needs its own return address afterwards for jr ra, so it saves ra first and reloads it.",
+    "explain_wrong": {
+      "Every RISC-V function must save ra, even one that calls nothing": "A leaf function such as field never touches ra and returns with ret directly. Only a function that makes a call needs to save it.",
+      "helper would otherwise change ra before returning": "The overwrite happens in keep itself: the call instruction writes the return address into keep's own ra before helper runs.",
+      "ra is the stack pointer and must be kept aligned": "The stack pointer is sp. ra is the return address register."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "practice",
+    "type": "tf",
+    "prompt": "x86-64 can load pts[j].y from an array of 12-byte structs in a single mov, because its scaled index mode accepts a scale of 12.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The scale can only be 1, 2, 4 or 8. gcc first computes 3j with lea rax,[rsi+rsi*2], then loads with scale 4 and offset 4, two instructions.",
+    "explain_wrong": "The x86-64 scale is limited to 1, 2, 4 and 8. For a 12-byte struct the compiler writes 12j as 3j times 4: lea forms 3j, and the mov applies scale 4 and offset 4."
+  }
+]

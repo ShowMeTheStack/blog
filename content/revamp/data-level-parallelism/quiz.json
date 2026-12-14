@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "vector-registers",
+    "type": "numeric",
+    "prompt": "A machine has 512-bit vector registers. How many 32-bit integers does one vector add process, that is, what is L?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "Correct. 512 / 32 = 16 elements fit in one register, so one vector add performs 16 additions.",
+    "explain_wrong": "Divide the register width by the element width: 512 / 32 = 16. The register stays the same size; only the element size changes L."
+  },
+  {
+    "id": "q2",
+    "after_section": "loop-carried",
+    "type": "mcq",
+    "prompt": "Which of these loops, over int arrays A and B with no aliasing, can be vectorized as written?",
+    "choices": [
+      "for (i = 1; i < N; i++) A[i] = A[i-1] * 2;",
+      "for (i = 0; i < N-1; i++) A[i] = A[i+1] + B[i];",
+      "for (i = 1; i < N; i++) A[i] = A[i-1] + B[i];",
+      "None of them: each reads and writes the same array A."
+    ],
+    "answer": "for (i = 0; i < N-1; i++) A[i] = A[i+1] + B[i];",
+    "explain_correct": "Correct. Pass i reads A[i+1] before pass i+1 overwrites it. A vector load reads all the old values before the vector store writes any, so the vector code reads what the scalar loop read. gcc vectorizes this loop and refuses the other two.",
+    "explain_wrong": {
+      "for (i = 1; i < N; i++) A[i] = A[i-1] * 2;": "Pass i needs A[i-1], which pass i-1 has just written: a loop-carried true dependence. A vector version would read the old values.",
+      "for (i = 1; i < N; i++) A[i] = A[i-1] + B[i];": "This is the running-sum shape: pass i reads the value pass i-1 wrote, so the passes cannot run together as written.",
+      "None of them: each reads and writes the same array A.": "Using the same array is not the problem; the direction of the dependence is. Reading ahead (A[i+1]) is an anti-dependence that a vector load handles, because it reads before any store."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "vector-amdahl",
+    "type": "numeric",
+    "prompt": "60% of a program's time is in loops that run 4 times faster with L = 4; the rest does not vectorize. What is the speedup of the whole program? Give two decimals.",
+    "answer": 1.82,
+    "tolerance": 0.005,
+    "explain_correct": "Correct. The new time is 0.4 + 0.6 / 4 = 0.55 of the old one, so the speedup is 1 / 0.55 = 1.82.",
+    "explain_wrong": "Only the vectorizable 60% gets faster: 0.4 + 0.6 / 4 = 0.55, and 1 / 0.55 = 1.82. Answering 4 assumes the whole program vectorizes; answering 2.4 multiplies the share by L instead of dividing the time."
+  },
+  {
+    "id": "q4",
+    "after_section": "chimes",
+    "type": "numeric",
+    "prompt": "With one memory pipeline and chaining, how many convoys does this sequence form on 64-element vectors: load V1; load V2; add V3 = V1 + V2; store V3?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. The two loads need the single memory pipeline, so the second starts a new convoy; the add chains to it; the store needs the memory pipeline again. Convoys: [load V1], [load V2, add], [store V3], so 3 chimes, about 192 cycles.",
+    "explain_wrong": "Convoys break at structural hazards. Both loads and the store use the one memory pipeline, so they must be in different convoys, while chaining lets the add join the second load: [load V1], [load V2, add], [store V3] gives 3."
+  },
+  {
+    "id": "q5",
+    "after_section": "strip-mining",
+    "type": "numeric",
+    "prompt": "A loop over n = 200 elements is strip-mined for a maximum vector length of 64, odd piece first, as in VMIPS. How many strips does it run?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. 200 mod 64 = 8, so the first strip has 8 elements and three full strips of 64 follow: 8 + 64 + 64 + 64 = 200, 4 strips.",
+    "explain_wrong": "The first strip takes 200 mod 64 = 8 elements and the rest take 64 each: 8, 64, 64, 64, which is 4 strips. Answering 3 drops the odd piece; 200 / 64 rounded down loses 8 elements."
+  },
+  {
+    "id": "q6",
+    "after_section": "roofline",
+    "type": "tf",
+    "prompt": "True or false: if a machine's memory bandwidth doubles while its peak FLOP rate stays the same, its ridge point moves to the right, so fewer kernels can reach the peak.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. The ridge point is at peak / bandwidth, so doubling the bandwidth halves it and moves it left. Kernels with lower arithmetic intensity can then reach the peak.",
+    "explain_wrong": "The ridge point is P / B. More bandwidth makes it smaller, so it moves left, toward lower intensities, and more kernels become compute-bound. For P = 64 GFLOP/s it moves from 4 at 16 GB/s to 2 at 32 GB/s."
+  },
+  {
+    "id": "q7",
+    "after_section": "divergence",
+    "type": "numeric",
+    "prompt": "A 32-lane warp runs 4 instructions on all lanes, then an if-else: the then-part, 6 instructions, is taken by 8 lanes and the else-part, 6 instructions, by the other 24. Then 2 instructions run on all lanes. What percentage of lane-slots do useful work? Give one decimal.",
+    "answer": 66.7,
+    "tolerance": 0.05,
+    "explain_correct": "Correct. The warp issues 4 + 6 + 6 + 2 = 18 instructions, 576 lane-slots. Busy slots: 4 x 32 + 6 x 8 + 6 x 24 + 2 x 32 = 384, and 384 / 576 = 66.7%.",
+    "explain_wrong": "Both paths run, one after the other, each with the other lanes masked off. Busy lane-slots are 128 + 48 + 144 + 64 = 384 out of 18 x 32 = 576, which is 66.7%. Counting the if-else as one 6-instruction block on all lanes gives 100%, which ignores divergence."
+  },
+  {
+    "id": "q8",
+    "after_section": "gpu-memory",
+    "type": "mcq",
+    "prompt": "In CUDA, which memory is on chip and shared by the threads of one thread block?",
+    "choices": [
+      "Shared memory",
+      "Local memory",
+      "Global memory",
+      "Registers"
+    ],
+    "answer": "Shared memory",
+    "explain_correct": "Correct. Shared memory sits in the SM and is visible to all threads of a block. Hennessy and Patterson call this store local memory, which is a common source of confusion.",
+    "explain_wrong": {
+      "Local memory": "CUDA's local memory is per-thread and lives in off-chip DRAM (cached); it holds register spills and stack frames. The textbook term local memory means CUDA's shared memory, which is the trap.",
+      "Global memory": "Global memory is off-chip DRAM visible to all threads of all blocks, and to the host by copies.",
+      "Registers": "Registers are on chip but private to one thread."
+    }
+  }
+]

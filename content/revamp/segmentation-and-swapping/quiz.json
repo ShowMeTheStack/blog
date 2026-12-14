@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "translation",
+  "type": "numeric",
+  "prompt": "Use the segment table of Figure 1 (segment 3 has base 1000 and limit 1100). Which offset d makes the address <3, d> reach physical address 2099?",
+  "answer": 1099,
+  "tolerance": 0,
+  "explain_correct": "Segment 3 starts at 1000, so d = 2099 - 1000 = 1099. The check 1099 < 1100 passes: this is the last byte of the segment, which covers physical addresses 1000 to 2099.",
+  "explain_wrong": "Subtract the base: d = 2099 - 1000 = 1099, and check it against the limit, 1099 < 1100. If you answered 1100, you treated the limit as the last legal offset; the limit is a length, so offset 1100 would trap. If you answered 2099, you gave the physical address and forgot to subtract the base."
+ },
+ {
+  "id": "q2",
+  "after_section": "sharing",
+  "type": "mcq",
+  "prompt": "P1 and P2 share the editor code: P1 calls it segment 0 and P2 calls it segment 3. The code contains the jump jmp <0,120>, fixed at link time. P2's segment 0 is its data, with base 25000 and limit 600. What happens when P2 executes the jump?",
+  "choices": [
+   "The hardware traps, because offset 120 is outside P2's segment 0.",
+   "Execution continues at physical address 12120, the start of the loop.",
+   "Execution continues at physical address 25120, inside P2's data, with no limit trap.",
+   "The operating system rewrites the jump to <3,120> when the segment is shared."
+  ],
+  "answer": "Execution continues at physical address 25120, inside P2's data, with no limit trap.",
+  "explain_correct": "The hardware translates <0,120> with P2's own table: segment 0 there is the data, 120 < 600 passes the limit check, and 25000 + 120 = 25120. P2 starts executing its data as instructions (or traps only if the data segment is marked non-executable). That is why shared code that names its own segment number needs the same number in every process.",
+  "explain_wrong": {
+   "The hardware traps, because offset 120 is outside P2's segment 0.": "P2's segment 0 has limit 600, and 120 < 600, so the limit check passes. Nothing in the address says that the wrong segment was meant.",
+   "Execution continues at physical address 12120, the start of the loop.": "That is what happens in P1, whose segment 0 is the code. Translation always uses the running process's segment table, and in P2 segment 0 is the data at base 25000.",
+   "The operating system rewrites the jump to <3,120> when the segment is shared.": "The code is shared read-only and is the same bytes for both processes, so it cannot hold a different jump target for each one. The fix is to give the shared code the same segment number everywhere, or to use jumps relative to the program counter."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "segmentation-vs-paging",
+  "type": "tf",
+  "prompt": "Pure segmentation, without paging, suffers from internal fragmentation, because the end of each segment's last block is wasted.",
+  "answer": false,
+  "explain_correct": "Under pure segmentation each segment gets exactly as many bytes as its length, so nothing is wasted inside an allocation. Its problem is external fragmentation: free memory split into holes too small for the next segment. Internal fragmentation appears once segments are paged, in the last page of each segment.",
+  "explain_wrong": "There is no fixed block size under pure segmentation: the allocator gives each segment exactly its length. The waste is external, between segments (three holes of 300, 500 and 250 bytes cannot hold a 600-byte segment). Internal fragmentation belongs to paging and paged segmentation, where the last page of a segment is only partly used."
+ },
+ {
+  "id": "q4",
+  "after_section": "x86-64-segments",
+  "type": "mcq",
+  "prompt": "On x86-64 Linux, SS holds the selector 0x2b. What does it select?",
+  "choices": [
+   "GDT entry 5, RPL 3",
+   "LDT entry 5, RPL 3",
+   "GDT entry 43, RPL 0",
+   "GDT entry 10, RPL 3"
+  ],
+  "answer": "GDT entry 5, RPL 3",
+  "explain_correct": "0x2b is 101011 in binary. The low two bits, 11, give RPL 3; the next bit, 0, selects the GDT; the remaining bits, 101, give index 5, which Linux uses for the user data segment.",
+  "explain_wrong": {
+   "LDT entry 5, RPL 3": "Bit 2 is the table indicator, and in 0x2b = 101011 it is 0, which selects the GDT. TI = 1 would select the LDT.",
+   "GDT entry 43, RPL 0": "43 is the whole selector in decimal. The low three bits are not part of the index: shift right by 3 to get the index, and read the RPL from the low two bits.",
+   "GDT entry 10, RPL 3": "Shifting right by 2 drops only the RPL and leaves the TI bit in the index. The index is the selector shifted right by 3, which is 5."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "standard-swapping",
+  "type": "numeric",
+  "prompt": "The OS swaps out a 150 MB process and swaps in a 250 MB process. The backing store transfers 500 MB per second, and every transfer has a 5 ms latency before it starts. How many milliseconds does the whole swap take?",
+  "answer": 810,
+  "tolerance": 0,
+  "explain_correct": "Swap out: 150 / 500 = 0.3 s = 300 ms, plus 5 ms latency, is 305 ms. Swap in: 250 / 500 = 0.5 s = 500 ms, plus 5 ms, is 505 ms. Both directions together take 305 + 505 = 810 ms.",
+  "explain_wrong": "Count both transfers and pay the latency on each: (300 + 5) + (500 + 5) = 810 ms. If you answered 800, you left out both latencies; 505 counts only the swap in; 805 charges the latency once although there are two transfers."
+ },
+ {
+  "id": "q6",
+  "after_section": "standard-swapping",
+  "type": "tf",
+  "prompt": "A process that is blocked waiting for a disk read into a buffer in its own memory can safely be swapped out, as long as it is swapped back in before it runs again.",
+  "answer": false,
+  "explain_correct": "The device writes into the buffer's physical memory whenever the read completes, whether or not the process is in memory. If the process was swapped out, those frames may now belong to another process, which gets its memory overwritten. The OS must either not swap such a process or do the I/O into kernel buffers and copy afterwards (double buffering).",
+  "explain_wrong": "Running again is not the issue; the device is. The read can complete while the process is on the backing store, and the device then writes into frames that may now hold another process. The fixes are never to swap a process with pending I/O, or to do all I/O through kernel buffers."
+ },
+ {
+  "id": "q7",
+  "after_section": "swapping-with-paging",
+  "type": "mcq",
+  "prompt": "The kernel needs a free frame. Which page can it take without writing anything to disk?",
+  "choices": [
+   "A heap page that was written after it was last read in from swap",
+   "A stack page that has never been in swap",
+   "A heap page read in from swap and only read since, whose swap copy is still kept",
+   "None: every page must be written to swap before its frame is reused"
+  ],
+  "answer": "A heap page read in from swap and only read since, whose swap copy is still kept",
+  "explain_correct": "That page is clean: its bytes in RAM equal its copy in swap, so the kernel can drop it and read it back from swap later. This is why read 2 of the swap run wrote only 415 pages while reading 65552.",
+  "explain_wrong": {
+   "A heap page that was written after it was last read in from swap": "The write set the dirty bit, so the swap copy is out of date. The page must be written to swap (a page out) before its frame can be reused.",
+   "A stack page that has never been in swap": "A stack page is anonymous: no file holds its contents, and it has never been written to swap. It must be written out before its frame is freed, or its data would be lost.",
+   "None: every page must be written to swap before its frame is reused": "Clean pages need no write. A page whose swap copy is still valid, or a page of program code that can be read again from the executable file, is simply dropped."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "real-paging",
+  "type": "mcq",
+  "prompt": "IA-32 with 4 KB pages splits a linear address 10/10/12. For the linear address 0x00C02ABC, what are the directory index, the table index and the offset?",
+  "choices": [
+   "3, 2 and offset 0xABC",
+   "12, 2 and offset 0xABC",
+   "3, 2 and offset 0x2ABC",
+   "0, 3 and offset 0x02ABC"
+  ],
+  "answer": "3, 2 and offset 0xABC",
+  "explain_correct": "The top 10 bits are 0000000011, which is 3. The next 10 bits are 0000000010, which is 2. The last 12 bits are the last three hex digits, 0xABC.",
+  "explain_wrong": {
+   "12, 2 and offset 0xABC": "0x00C is the first three hex digits, but the directory index is the first 10 bits, which end in the middle of a hex digit. Write the bits: 0000000011 is 3.",
+   "3, 2 and offset 0x2ABC": "0x2ABC is the 22-bit offset you would use if directory entry 3 mapped a 4 MB page. With 4 KB pages the offset has 12 bits, 0xABC.",
+   "0, 3 and offset 0x02ABC": "The split is 10, 10 and 12 bits from the top. Shifting right by 22 gives the directory index 3, and the next 10 bits give 2."
+  }
+ }
+]

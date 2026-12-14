@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "double-buffering",
+    "type": "mcq",
+    "prompt": "A serial input interface has DATAIN separate from its input shift register. Characters arrive back to back. How long does the processor have to read DATAIN after SIN becomes 1, before a character is lost?",
+    "choices": [
+      "One bit time",
+      "One character time",
+      "As long as it likes, because double buffering stores the character",
+      "Exactly the time it takes to execute the read instruction"
+    ],
+    "answer": "One character time",
+    "explain_correct": "While the processor waits, the shift register is already receiving the next character. When that character is complete it is loaded into DATAIN and overwrites the old one, so the processor has one character time, about 10 bit times for 8N1.",
+    "explain_wrong": {
+      "One bit time": "That would be the window without any buffering inside the character. Here the shift register collects a whole new character, 10 bit times for 8N1, before it needs DATAIN.",
+      "As long as it likes, because double buffering stores the character": "Double buffering stores one character. The next one finishes after one character time and overwrites it, which is an overrun.",
+      "Exactly the time it takes to execute the read instruction": "The deadline is set by the line, which delivers the next complete character one character time later, independent of the processor's instructions."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "rates",
+    "type": "numeric",
+    "prompt": "A serial line runs at 57600 baud with 1 start bit, 8 data bits and 1 stop bit, and characters follow each other without gaps. How many characters per second does it carry?",
+    "answer": 5760,
+    "tolerance": 0,
+    "explain_correct": "Each character costs 1 + 8 + 1 = 10 bit times, so 57600 / 10 = 5760 characters per second.",
+    "explain_wrong": "Divide by the 10 bits of the whole frame, start and stop bits included: 57600 / 10 = 5760. Dividing by 8 gives 7200, which forgets the framing bits."
+  },
+  {
+    "id": "q3",
+    "after_section": "rates",
+    "type": "mcq",
+    "prompt": "A faulty transmitter sends the character R (0x52) with b7 first. The receiver, which expects b0 first, assembles the byte as usual. What does it deliver?",
+    "choices": [
+      "R (0x52)",
+      "J (0x4A)",
+      "% (0x25)",
+      "A framing error, so no character"
+    ],
+    "answer": "J (0x4A)",
+    "explain_correct": "0x52 is 0101 0010. Sent b7 first, the line carries 0 1 0 1 0 0 1 0. The receiver takes the first bit as b0, so it builds 0100 1010 = 0x4A, the letter J. The start and stop bits are still correct, so nothing reveals the mistake.",
+    "explain_wrong": {
+      "R (0x52)": "The receiver puts the first data bit in b0. Reversing the order of the bits gives a different byte unless the pattern is a palindrome, and 0101 0010 is not.",
+      "% (0x25)": "0x25 swaps the two hexadecimal digits, which is a different operation. Reverse all eight bits: 0101 0010 becomes 0100 1010 = 0x4A.",
+      "A framing error, so no character": "The start bit is still 0 and the stop bit still 1, so the frame looks perfect. Only the data bits are in the wrong order, which is why this bug is hard to spot."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "clock-tolerance",
+    "type": "tf",
+    "prompt": "A receiver samples at 16 times the bit rate and sees each start edge exactly. Its clock is 5.5% fast. It still samples the stop bit inside the stop bit.",
+    "answer": true,
+    "explain_correct": "The stop sample comes 152 ticks after the edge, 9.5 bit times nominally. A clock 5.5% fast gets there at 9.5 / 1.055 = 9.005 bit times, just inside the stop bit, which starts at 9. The exact fast limit is 1/18, about 5.56%. A clock 5.5% slow would fail, since 9.5 / 0.945 = 10.05 is past the end of the stop bit.",
+    "explain_wrong": "Compute where the sample lands: 9.5 / 1.055 = 9.005, after the start of the stop bit at 9. The fast and slow limits differ: about 5.56% fast, but only 5% slow. The 5.26% rule of thumb is an approximation that lies between them."
+  },
+  {
+    "id": "q5",
+    "after_section": "synchronous",
+    "type": "numeric",
+    "prompt": "A synchronous link sends blocks of 500 data bytes, each with 8 bytes of start and end codes. What percentage of the line carries data? Give one decimal place.",
+    "answer": 98.4,
+    "tolerance": 0.05,
+    "explain_correct": "500 / (500 + 8) = 500 / 508 = 0.984, so 98.4% of the line carries data, against 80% for 8N1 start-stop.",
+    "explain_wrong": "Divide the data by the whole block, codes included: 500 / 508 = 98.4%. Smaller blocks spend a larger share on the codes, so the 1000-byte block of the text reaches 99.2%."
+  },
+  {
+    "id": "q6",
+    "after_section": "usb-tree",
+    "type": "mcq",
+    "prompt": "Why can a USB 2.0 hub be simple and cheap?",
+    "choices": [
+      "Each device has a separate wire to the root hub",
+      "The host polls one device at a time, so two devices never send to a hub at the same moment",
+      "Hubs buffer whole frames and resolve collisions by retrying",
+      "Devices send only during the Start of Frame packet"
+    ],
+    "answer": "The host polls one device at a time, so two devices never send to a hub at the same moment",
+    "explain_correct": "USB 2.0 is strictly polled: a device transmits only when the host addresses it. With one sender at a time, a hub needs no arbitration and no collision handling.",
+    "explain_wrong": {
+      "Each device has a separate wire to the root hub": "Devices connect through hubs in a tree, and many devices share the link from a hub to the host. Polling is what keeps them from talking at once.",
+      "Hubs buffer whole frames and resolve collisions by retrying": "There are no collisions to resolve, because only the polled device answers. That is exactly what lets the hub stay simple.",
+      "Devices send only during the Start of Frame packet": "The SOF marks the start of a 1 ms frame and is sent by the root hub. Devices send when they are polled at any point in the frame."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "isochronous",
+    "type": "numeric",
+    "prompt": "A voice stream is sampled at 16 kHz with 2-byte samples and carried over full-speed USB. How many bytes does each 1 ms frame carry?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "16000 samples per second is 16 samples per millisecond, and 16 × 2 = 32 bytes per frame. Unlike 44.1 kHz music, 16 kHz divides evenly, so every frame carries the same amount.",
+    "explain_wrong": "Find the samples per frame first: 16000 / 1000 = 16. Each sample is 2 bytes, so a frame carries 16 × 2 = 32 bytes."
+  },
+  {
+    "id": "q8",
+    "after_section": "usb-packets",
+    "type": "mcq",
+    "prompt": "A packet of samples from a USB microphone, sent as an isochronous transfer, arrives at the host with a CRC error. What happens?",
+    "choices": [
+      "The host sends NAK and the microphone sends the packet again",
+      "The host discards the packet; it is not sent again and the stream continues",
+      "The microphone sends STALL and the stream stops",
+      "The host resets the microphone and enumerates it again"
+    ],
+    "answer": "The host discards the packet; it is not sent again and the stream continues",
+    "explain_correct": "Isochronous transfers have no handshake and no retransmission. A second copy would arrive in a later frame, too late to be played on time, while one lost packet costs only a brief click.",
+    "explain_wrong": {
+      "The host sends NAK and the microphone sends the packet again": "NAK means that a device is not ready, and handshakes are not used in isochronous transfers at all. Resending would break the regular timing that the stream needs.",
+      "The microphone sends STALL and the stream stops": "STALL reports an error at an endpoint, and isochronous transfers have no handshake. A single bad packet is simply dropped.",
+      "The host resets the microphone and enumerates it again": "Reset and enumeration are for new or failed devices. A single damaged packet is an expected event in a stream and is just dropped."
+    }
+  }
+]

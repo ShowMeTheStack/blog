@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "translation-units",
+    "type": "mcq",
+    "prompt": "`main.c` calls `convert`, which is defined in `temp.c`. When gcc compiles `main.c` with `gcc -c main.c`, where does it learn the parameter types and the return type of `convert`?",
+    "choices": {
+      "A": "It opens `temp.c`, which is in the same directory, and reads the definition.",
+      "B": "From the prototype in `temp.h`, which `#include \"temp.h\"` pastes into the translation unit of `main.c`.",
+      "C": "The linker passes the types back to the compiler after it has read `temp.o`.",
+      "D": "It does not need them, because every function in C is assumed to return int."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The compiler sees one translation unit at a time: `main.c` plus the headers it includes. The prototype in `temp.h` is the only information it has about `convert`, and it checks every call against it.",
+    "explain_wrong": {
+      "A": "The compiler never looks into other source files. `main.c` compiles even when `temp.c` is absent, because the prototype in `temp.h` is enough.",
+      "C": "The linker runs after compilation and matches names only. It never reports types back, and an object file's symbol table records none.",
+      "D": "Implicit function declarations were removed from C in C99, and current versions of gcc reject a call to an undeclared function. The compiler needs a declaration to know the types."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "what-goes-in-a-header",
+    "type": "numeric",
+    "prompt": "`temp.h` is changed to contain `static int conversions = 0;` instead of `extern int conversions;`, and the definition is removed from `temp.c`. `main.c` (which includes `temp.h`) calls `convert` three times and then prints `conversions`. The program compiles and links without warnings. What number does it print?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Correct. A `static` variable in a header gives every translation unit that includes it its own private variable. `convert` increments the copy in `temp.c`'s translation unit, and `main` prints the copy in `main.c`'s, which nothing ever changed.",
+    "explain_wrong": "It prints 0. `static` gives the variable internal linkage, so `main.c` and `temp.c` each get a separate variable called `conversions`. The three increments happen in `temp.c`'s copy, and `main` reads its own copy, still 0. For a single shared variable, declare it `extern` in the header and define it in one source file."
+  },
+  {
+    "id": "q3",
+    "after_section": "separate-compilation",
+    "type": "mcq",
+    "prompt": "Which of these messages comes from the linker and not from the compiler?",
+    "choices": {
+      "A": "`temp.c:21:7: error: conflicting types for 'convert'`",
+      "B": "`` main.c:(.text+0x23): undefined reference to `convert' ``",
+      "C": "`temp.h:2:6: error: redeclaration of 'enum scale'`",
+      "D": "`unused.c:3:29: warning: unused parameter 'y'`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. An undefined reference means that no object file or library given to the linker defines the name. The location `(.text+0x23)` is an offset in the machine code of `main.o`, not a source line, which is typical of linker messages.",
+    "explain_wrong": {
+      "A": "This comes from the compiler: within one translation unit it found a prototype and a definition of `convert` with different types. It names a source file and line.",
+      "C": "This comes from the compiler: in C17, `enum scale` was defined twice in one translation unit, which happens when a header without a guard is included twice.",
+      "D": "This is a compiler warning enabled by `-Wextra`. It names a source file, line and column."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "include-guards",
+    "type": "tf",
+    "prompt": "True or false: if `temp.h` contains the definition `int conversions = 0;`, its include guard prevents a `multiple definition` link error when both `main.c` and `temp.c` include it.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. A guard works within one translation unit, because each `.c` file is preprocessed from a clean state. `main.c` and `temp.c` each receive one copy of the definition, so `main.o` and `temp.o` both define `conversions`, and the linker reports a multiple definition.",
+    "explain_wrong": "The guard macro `TEMP_H` defined while preprocessing `main.c` does not exist when `temp.c` is preprocessed. Each translation unit gets the definition once, so two object files define `conversions`. The fix is `extern int conversions;` in the header and the definition in one source file."
+  },
+  {
+    "id": "q5",
+    "after_section": "make-rules",
+    "type": "mcq",
+    "prompt": "The first Makefile has the rules `main.o: main.c`, `temp.o: temp.c` and `report.o: report.c`, and no rule mentions a header. After a complete build, you edit only `temp.h` and run `make`. What happens?",
+    "choices": {
+      "A": "make recompiles all three source files, because all of them include `temp.h`.",
+      "B": "make recompiles `temp.c` only, because `temp.h` and `temp.c` share a name.",
+      "C": "make prints `make: 'prog' is up to date.` and runs nothing.",
+      "D": "make stops with an error, because `temp.h` is newer than `prog`."
+    },
+    "answer": "C",
+    "explain_correct": "Correct. make knows only the prerequisites written in the Makefile. None of them changed, so every target looks up to date. The object files are now stale, and if one of them is later rebuilt for another reason, the program mixes old and new code.",
+    "explain_wrong": {
+      "A": "make does not read `#include` lines. It knows only the prerequisites listed in the Makefile, and `temp.h` is not among them. Listing headers, by hand or with `-MMD -MP`, is what makes this answer true.",
+      "B": "make does not connect files by name in explicit rules. `temp.o` depends on `temp.c` only, which has not changed.",
+      "D": "A file that no rule mentions has no effect on the build. make compares only the files listed as prerequisites."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "make-variables",
+    "type": "mcq",
+    "prompt": "A rule reads `demo: a.txt b.txt a.txt`, and its recipe prints `$^`. Both files exist. What does it print?",
+    "choices": {
+      "A": "`a.txt b.txt a.txt`",
+      "B": "`a.txt b.txt`",
+      "C": "`a.txt`",
+      "D": "`demo`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `$^` lists all prerequisites with duplicates removed. `$+` keeps the duplicates and prints `a.txt b.txt a.txt`, `$<` is only the first prerequisite, and `$@` is the target, `demo`.",
+    "explain_wrong": {
+      "A": "That is `$+`, which keeps duplicates in their original order. `$^` removes them.",
+      "C": "That is `$<`, the first prerequisite. A pattern rule such as `%.o: %.c` uses it to name the one source file to compile.",
+      "D": "That is `$@`, the target of the rule."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "phony-targets",
+    "type": "tf",
+    "prompt": "True or false: a Makefile has a `clean` rule with no prerequisites and no `.PHONY` line. The project directory happens to contain a file named `clean`. Running `make clean` still deletes the object files.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. make treats `clean` as a file. It exists and has no prerequisites that could be newer, so make prints `make: 'clean' is up to date.` and runs nothing. `.PHONY: clean` tells make that the target is not a file, so its recipe runs every time.",
+    "explain_wrong": "Without `.PHONY`, a target is the name of a file. The file `clean` exists and has no prerequisites, so make considers it up to date and skips the recipe, printing `make: 'clean' is up to date.`. Adding `.PHONY: all clean` fixes it."
+  },
+  {
+    "id": "q8",
+    "after_section": "incremental-builds",
+    "type": "numeric",
+    "prompt": "A project has 20 source files. With `-MMD -MP` dependency tracking, you edit a header that 5 of the source files include, directly or through other headers. Each compile takes 10 seconds, the link takes 2 seconds, and make runs one command at a time. How many seconds does `make` take?",
+    "answer": 52,
+    "tolerance": 0,
+    "explain_correct": "Correct. The `.d` files list the header for exactly the 5 object files whose translation units include it, so make recompiles those 5 and relinks: 5 × 10 + 2 = 52 seconds. A full rebuild would take 20 × 10 + 2 = 202 seconds.",
+    "explain_wrong": "Only the object files whose `.d` files list the header are out of date, and that is the 5 files that include it. make recompiles them and relinks once: 5 × 10 + 2 = 52 seconds. The other 15 object files are kept."
+  }
+]

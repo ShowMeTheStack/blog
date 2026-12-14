@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hierarchy",
+  "type": "mcq",
+  "prompt": "A system has a fast, small SRAM cache in front of a large, slow DRAM main memory. What makes the pair run at nearly the speed of the cache while costing per bit nearly what DRAM costs?",
+  "choices": [
+   "Programs show locality, so most accesses find their data in the copy the cache already holds",
+   "DRAM becomes as fast as SRAM when a cache is attached to it",
+   "The operating system copies each whole program into the cache before it runs",
+   "The cache predicts every address in advance and loads it before the processor asks"
+  ],
+  "answer": "Programs show locality, so most accesses find their data in the copy the cache already holds",
+  "explain_correct": "Each level keeps a copy of the part of the level below that is in use. Because programs reuse recent data (temporal locality) and use neighbouring data (spatial locality), most accesses hit in that copy, so the average time is close to the cache's while the bulk of the bits are cheap DRAM.",
+  "explain_wrong": {
+   "DRAM becomes as fast as SRAM when a cache is attached to it": "DRAM keeps its own access time; a miss still pays it. The cache only makes misses rare.",
+   "The operating system copies each whole program into the cache before it runs": "Caches are managed by hardware, block by block, as the program runs, and they are far too small to hold whole programs.",
+   "The cache predicts every address in advance and loads it before the processor asks": "That describes prefetching, an addition some caches have. A basic cache fills a block on demand, when a miss happens, and still works because of locality."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "locality",
+  "type": "numeric",
+  "prompt": "Use the same cache as the worked problem (512 blocks of 64 bytes, any block anywhere, least recently used block evicted, empty at the start), but the array is int a[512][512], stored row by row. What is the miss rate, in percent, of the column-order loop (j outside, i inside)?",
+  "answer": 6.25,
+  "tolerance": 0.01,
+  "explain_correct": "One column now touches 512 blocks, one per row, and the cache holds exactly 512. After column 0, every block holding a[i][0..15] is still in the cache, so columns 1 to 15 hit. Each block misses once and serves 16 accesses: 1/16 = 6.25%, the same as row order. In this fully associative model, column order is harmful only when one sweep down a column touches more blocks than the cache can hold; in a real set-associative cache, a power-of-two row length can crowd a column into a few sets and cause conflict misses sooner (cache mapping explains why).",
+  "explain_wrong": "If you answered 100%, you reused the 1024 × 1024 result, where a column needs 1024 blocks and the cache holds only 512. Here a column needs 512 blocks, which all fit, so the blocks fetched for column 0 are still present for columns 1 to 15."
+ },
+ {
+  "id": "q3",
+  "after_section": "hits-and-misses",
+  "type": "numeric",
+  "prompt": "A 3.5 GHz processor can use cache X (hit time 1 cycle, miss rate 6%) or cache Y (hit time 3 cycles, miss rate 2.5%). Both have the same miss penalty P cycles, on top of the hit time. For what value of P, in cycles, do X and Y have the same average access time? (With the actual penalty of 40 ns, which is 140 cycles, X averages 9.4 cycles and Y 6.5.)",
+  "answer": 57.14,
+  "tolerance": 0.05,
+  "explain_correct": "Set the two averages equal: 1 + 0.06P = 3 + 0.025P, so 0.035P = 2 and P = 57.14 cycles, about 16.3 ns at 3.5 GHz. Below that penalty X wins, because its misses are cheap and its hits fast; above it Y wins. At 140 cycles, Y is 9.4 / 6.5 = 1.45 times faster.",
+  "explain_wrong": "Write AMAT = hit time + miss rate × penalty for each cache and solve 1 + 0.06P = 3 + 0.025P. Choosing X because a 1-cycle hit beats a 3-cycle hit looks only at the first term; with long penalties, 3.5 extra misses per 100 accesses cost more than 2 extra cycles on every access. Keep the units the same: convert 40 ns to 140 cycles before adding it to hit times in cycles."
+ },
+ {
+  "id": "q4",
+  "after_section": "virtual-memory",
+  "type": "mcq",
+  "prompt": "Pages are 4 KB, and virtual page 5 is in page frame 9. To which physical address does the virtual address 0x5123 translate?",
+  "choices": ["0x9123", "0x512C", "0x5123", "A page fault"],
+  "answer": "0x9123",
+  "explain_correct": "With 4 KB pages the low 12 bits, the last three hex digits, are the offset 0x123, copied unchanged. The page number 5 is replaced by the frame number 9, giving 0x9123.",
+  "explain_wrong": {
+   "0x512C": "This adds the frame number to the address. Translation replaces the page number with the frame number and leaves the offset alone.",
+   "0x5123": "This is the virtual address itself. The MMU replaces the page number 5 with the frame number 9.",
+   "A page fault": "A fault happens only when the page's valid bit is 0. Page 5 is in frame 9, so the translation succeeds."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "interrupts",
+  "type": "mcq",
+  "prompt": "When the processor accepts the keyboard's interrupt request, it copies PS to IPS and clears IE. What would go wrong if it left IE at 1?",
+  "choices": [
+   "The keyboard's request is still active until the ISR reads KBD_DATA, so it would interrupt the ISR again at once",
+   "The processor could not save the return address 0x1004",
+   "Return-from-interrupt would load the wrong PC",
+   "Nothing, because KIE in the keyboard already blocks a second request"
+  ],
+  "answer": "The keyboard's request is still active until the ISR reads KBD_DATA, so it would interrupt the ISR again at once",
+  "explain_correct": "The request line stays asserted while KIN is 1, and KIN clears only when the ISR reads KBD_DATA. With IE at 1 the processor would accept the same request again before the ISR's first useful instruction, over and over. Clearing IE holds new requests until Return-from-interrupt copies IPS, in which IE was 1, back to PS.",
+  "explain_wrong": {
+   "The processor could not save the return address 0x1004": "Saving the PC does not depend on IE; it happens either way.",
+   "Return-from-interrupt would load the wrong PC": "The PC is restored from the saved copy regardless of IE. The problem is a repeated interrupt before the request is cleared.",
+   "Nothing, because KIE in the keyboard already blocks a second request": "KIE only lets the keyboard raise a request; it stays 1 during the ISR. The request remains active until KBD_DATA is read, so only the processor's IE can hold it off."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "vectored",
+  "type": "mcq",
+  "prompt": "The interrupt vector table starts at 0x100 and each entry is 4 bytes. A device sends code 5. At which address does the processor read the ISR's address?",
+  "choices": ["0x114", "0x105", "0x120", "0x10C"],
+  "answer": "0x114",
+  "explain_correct": "The entry is at 0x100 + 5 × 4 = 0x100 + 20 = 0x100 + 0x14 = 0x114.",
+  "explain_wrong": {
+   "0x105": "This adds the code without scaling it by the 4-byte entry size.",
+   "0x120": "This adds 20 as if it were hexadecimal 0x20. 5 × 4 is 20 in decimal, which is 0x14.",
+   "0x10C": "This is the entry for code 3, the keyboard in the chapter's example."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "io-cost",
+  "type": "numeric",
+  "prompt": "In the second problem of this section (6 × 10^6 words per second, 1.5 GHz, DMA setup 800 cycles and final interrupt 400 cycles per block), what is the smallest DMA block size, in words, that keeps DMA's share of the processor at or below 0.1%?",
+  "answer": 4800,
+  "tolerance": 0,
+  "explain_correct": "The budget is 0.1% of 1.5 × 10^9, which is 1.5 × 10^6 cycles per second. Each block costs 800 + 400 = 1200 cycles, so at most 1.5 × 10^6 / 1200 = 1250 blocks per second are allowed. Spreading 6 × 10^6 words over 1250 blocks needs 4800 words per block. Check: 1250 × 1200 = 1.5 × 10^6 cycles, exactly 0.1%.",
+  "explain_wrong": "The DMA cost is per block, so a larger block means fewer setups and fewer final interrupts. Find the allowed number of blocks per second from the budget (1.5 × 10^6 / 1200 = 1250), then divide the word rate by it. If you charged 1200 cycles to every word, no block size would work."
+ },
+ {
+  "id": "q8",
+  "after_section": "io-cost",
+  "type": "tf",
+  "prompt": "For a device that is busy all the time, interrupt-driven I/O always uses less of the processor than polling.",
+  "answer": false,
+  "explain_correct": "False. Each interrupt saves and restores state and runs the ISR, while a poll that finds data ready is one check and a transfer. In the first problem of this section, interrupts used 50% against polling's 30%. Interrupts win when the device is often idle, because polling keeps checking at the full rate either way.",
+  "explain_wrong": "In the first problem of this section the always-busy device cost 30% with polling and 50% with interrupts, because every interrupt pays for saving and restoring state. Only when the device was busy 20% of the time did interrupts drop to 10% while polling stayed at 30%."
+ }
+]

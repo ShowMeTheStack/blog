@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q1",
+    "after_section": "exceptions",
+    "type": "mcq",
+    "prompt": "In one run, an I/O interrupt request arrives while instruction i is executing. In another run, instruction i divides by zero on a processor that traps on division by zero. Which address does the processor save in each case?",
+    "choices": [
+      "The address of i + 1 for the interrupt, and the address of i for the division",
+      "The address of i + 1 in both cases",
+      "The address of i in both cases",
+      "The address of i for the interrupt, and the address of i + 1 for the division"
+    ],
+    "answer": "The address of i + 1 for the interrupt, and the address of i for the division",
+    "explain_correct": "The processor lets i finish before it accepts an I/O request, so the program resumes at i + 1. A division by zero belongs to i itself, which cannot finish, so the saved address is that of i; the handler can then fix the cause and run i again, or skip it.",
+    "explain_wrong": {
+      "The address of i + 1 in both cases": "That is right for the interrupt only. The faulting division did not complete, and the handler needs its address to restart it or to report where the error happened.",
+      "The address of i in both cases": "That is right for the division only. An I/O request does not stop i halfway: i finishes first, so the program resumes at i + 1.",
+      "The address of i for the interrupt, and the address of i + 1 for the division": "Both are reversed. The interrupt waits for i to finish (save i + 1); the exception comes from i and stops it (save i)."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "debugging",
+    "type": "mcq",
+    "prompt": "Why is the x86 breakpoint instruction int3 a single byte (0xCC), while RISC-V ebreak is 4 bytes?",
+    "choices": [
+      "The trap must fit over the instruction it replaces, and x86 has 1-byte instructions",
+      "A 1-byte instruction runs faster, which keeps the trap latency low",
+      "x86 debuggers can set at most one breakpoint at a time",
+      "RISC-V needs the extra bytes to store the saved instruction"
+    ],
+    "answer": "The trap must fit over the instruction it replaces, and x86 has 1-byte instructions",
+    "explain_correct": "A debugger overwrites the first bytes of the instruction at the breakpoint. If the trap were longer than that instruction, it would also overwrite the next one. x86 instructions can be 1 byte long, so its trap is 1 byte; every base RISC-V instruction is 4 bytes, and the compressed extension adds a 2-byte c.ebreak for the 2-byte instructions.",
+    "explain_wrong": {
+      "A 1-byte instruction runs faster, which keeps the trap latency low": "The cost of a breakpoint is the trap and the debugger's work, which dwarf the length of the instruction. The size is about fitting in place of any instruction.",
+      "x86 debuggers can set at most one breakpoint at a time": "A software debugger can set as many breakpoints as it likes, one trap byte per breakpoint. Only hardware breakpoint registers are few.",
+      "RISC-V needs the extra bytes to store the saved instruction": "The debugger keeps the saved instruction in its own memory; the trap instruction carries no copy of it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "privilege",
+    "type": "mcq",
+    "prompt": "A RISC-V program running in user mode executes csrw sstatus, t0. What happens?",
+    "choices": [
+      "An illegal-instruction exception (scause 2); the operating system usually ends the program",
+      "The write is silently ignored and the program continues",
+      "A privilege exception with a cause number of its own",
+      "The write succeeds and supervisor interrupts are disabled"
+    ],
+    "answer": "An illegal-instruction exception (scause 2); the operating system usually ends the program",
+    "explain_correct": "sstatus is a supervisor CSR. RISC-V reports any CSR access without enough privilege as an illegal instruction, cause 2, and Linux turns it into SIGILL. This is the textbook's privilege exception under its RISC-V name.",
+    "explain_wrong": {
+      "The write is silently ignored and the program continues": "Ignoring the write would hide a bug or an attack. The processor raises an exception so that the operating system decides.",
+      "A privilege exception with a cause number of its own": "The textbook calls it a privilege exception, but RISC-V has no separate cause for it: the violation is reported as an illegal instruction, cause 2.",
+      "The write succeeds and supervisor interrupts are disabled": "That is exactly what privilege prevents: a user program that could clear the interrupt enable would stop every device from being served."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "address-decoding",
+    "type": "numeric",
+    "prompt": "On the 32-bit bus, a cheaper keyboard decoder compares only A15 to A3 and ignores A31 to A16. At how many different word-aligned addresses does KBD_STATUS answer?",
+    "answer": 65536,
+    "tolerance": 0,
+    "explain_correct": "The 16 ignored lines A31 to A16 can take any of 2^16 = 65,536 values, and each gives a word-aligned copy of KBD_STATUS (A2 = 1, A15 to A3 matching). Counting byte addresses would multiply by 4 more, for A1 and A0.",
+    "explain_wrong": "Each ignored address line doubles the number of copies, so n ignored lines give 2^n copies. Here n = 16 (A31 to A16), counting word-aligned addresses only."
+  },
+  {
+    "id": "q5",
+    "after_section": "address-decoding",
+    "type": "mcq",
+    "prompt": "With the full decoder (A31 to A3 compared), a program runs lbu t1, 5(t0) with t0 = 0x4000. Which register answers?",
+    "choices": [
+      "KBD_STATUS",
+      "KBD_DATA",
+      "No register answers",
+      "DISP_STATUS"
+    ],
+    "answer": "KBD_STATUS",
+    "explain_correct": "The address is 0x4005. A31 to A3 give 0x800, the keyboard's number, and A2 = 1 selects KBD_STATUS. A1 and A0 are not decoded, so the interface cannot even tell that a single byte was meant, which is why the circuits assume word-aligned accesses.",
+    "explain_wrong": {
+      "KBD_DATA": "KBD_DATA answers only when A2 = 0. In 0x4005 = ...0101, A2 is 1.",
+      "No register answers": "The decoder ignores A1 and A0, so 0x4005 matches the keyboard just as 0x4004 does.",
+      "DISP_STATUS": "The display's registers have A31 to A3 = 0x802 (0x4010 to 0x4017); 0x4005 gives 0x800."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "input-circuit",
+    "type": "mcq",
+    "prompt": "Suppose the Read-data wire were broken, so that reading KBD_DATA no longer clears KIN. What does the polling loop do after one key press?",
+    "choices": [
+      "It reads the same character again on every pass until another key is pressed",
+      "It waits forever, because KIN never becomes 1",
+      "It reads the character once, because reading KBD_STATUS clears KIN",
+      "Nothing changes, because the encoder clears KIN when the key is released"
+    ],
+    "answer": "It reads the same character again on every pass until another key is pressed",
+    "explain_correct": "KIN stays 1, so every poll finds a character waiting and reads KBD_DATA again. Clearing KIN on the data read is what tells the program that it has already taken this character.",
+    "explain_wrong": {
+      "It waits forever, because KIN never becomes 1": "Setting KIN does not use Read-data: the Valid edge still sets it. The fault is that it is never cleared.",
+      "It reads the character once, because reading KBD_STATUS clears KIN": "Reading the status leaves KIN unchanged; otherwise a program could not test the status twice. Only Read-data, a read of KBD_DATA, clears it.",
+      "Nothing changes, because the encoder clears KIN when the key is released": "Releasing the key lowers Valid, but the latch holds KIN until Read-data resets it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "status-flag",
+    "type": "mcq",
+    "prompt": "Valid rises while the processor is halfway through a read of KBD_STATUS. What does that read return in bit 1, and when does KIN become 1?",
+    "choices": [
+      "It returns 0; KIN becomes 1 when Master-ready falls at the end of the read",
+      "It returns 1, because the flip-flop sets KIN at once",
+      "It returns 0, and KIN stays 0 until the next key press",
+      "It may return either value, because the bit changes during the read"
+    ],
+    "answer": "It returns 0; KIN becomes 1 when Master-ready falls at the end of the read",
+    "explain_correct": "The flip-flop catches the edge at once (Q = 1), but the AND gate passes Q to the latch only while Master-ready is 0. So KIN cannot change during the read, which returns 0, and it becomes 1 as soon as the read ends. The next poll sees it.",
+    "explain_wrong": {
+      "It returns 1, because the flip-flop sets KIN at once": "Q is set at once, but Q is not KIN. The AND with the inverse of Master-ready holds the latch input at 0 during the read.",
+      "It returns 0, and KIN stays 0 until the next key press": "The press is not lost: the flip-flop remembers it, and KIN is set when Master-ready falls.",
+      "It may return either value, because the bit changes during the read": "Preventing exactly this is the job of the AND gate: KIN is frozen while Master-ready is 1."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "handshake-fsm",
+    "type": "mcq",
+    "prompt": "The handshake machine is in state C. Ready returns to 1 while Write-data is still 1 from the same long write. What happens?",
+    "choices": [
+      "It stays in C until Write-data returns to 0, then goes to A",
+      "It goes to A at once and DOUT becomes 1",
+      "It goes to A and then at once to B, offering the character again",
+      "It goes directly from C to B"
+    ],
+    "answer": "It stays in C until Write-data returns to 0, then goes to A",
+    "explain_correct": "The arrow from C to A needs 01: Write-data 0 and Ready 1. With 11 the machine stays in C. This condition makes one write produce one character, however long the write lasts.",
+    "explain_wrong": {
+      "It goes to A at once and DOUT becomes 1": "That would need input 01. With Write-data still 1 the input is 11, and C stays in C.",
+      "It goes to A and then at once to B, offering the character again": "That is what would happen without the Write-data = 0 condition on the arrow from C to A, and it is the reason the condition exists.",
+      "It goes directly from C to B": "There is no arrow from C to B. B is entered only from A, on a write with the display ready."
+    }
+  }
+]

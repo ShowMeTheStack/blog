@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "multiprogramming",
+    "type": "tf",
+    "prompt": "In a multiprogrammed system, a badly designed CPU-scheduling policy is what causes deadlock.",
+    "answer": false,
+    "explain_correct": "A bad scheduling policy can leave a ready job waiting indefinitely while others are served, which is starvation. Deadlock needs jobs that hold resources or locks and wait for resources held by each other. The scheduling order can decide whether a latent lock-ordering bug actually shows up, but it does not create the circular wait: that comes from how resources and locks are allocated, and the cure lies there (the deadlock chapter).",
+    "explain_wrong": "The CPU-scheduling policy orders jobs that are ready to run, and its typical failure is starvation: some ready job is passed over again and again. Deadlock is a cycle of jobs that each hold a resource or lock and wait for one held by another, so none of them is even ready. A preemption at the wrong moment can expose such a cycle, but the cycle itself comes from lock and resource allocation; the deadlock chapter shows the four conditions it needs."
+  },
+  {
+    "id": "q2",
+    "after_section": "utilization",
+    "type": "numeric",
+    "prompt": "Each job waits for I/O 50% of the time, independently of the others. Using the model utilization = 1 - p^n, what CPU utilization (in percent) do 3 jobs in memory give?",
+    "answer": 87.5,
+    "tolerance": 0.1,
+    "explain_correct": "The CPU is idle only when all three jobs wait at once, a fraction 0.5^3 = 0.125 of the time, so the utilization is 1 - 0.125 = 0.875, or 87.5%.",
+    "explain_wrong": "Use p = 0.5 and n = 3: the idle fraction is p^n = 0.5 × 0.5 × 0.5 = 0.125, and the utilization is 1 - 0.125 = 87.5%. If you answered 12.5, you gave the idle fraction. If you answered 150, you added the 50% busy fractions of the three jobs, which counts the moments when several jobs are ready more than once and can even exceed 100%."
+  },
+  {
+    "id": "q3",
+    "after_section": "preemptive-cooperative",
+    "type": "mcq",
+    "prompt": "One CPU runs a web browser, a word processor and a media player, switching among them every few milliseconds so that all three seem to run at once. Which term describes this most precisely?",
+    "choices": [
+      "Batch processing",
+      "Multiprogramming without time slices",
+      "Time sharing (multitasking)",
+      "Multiprocessing"
+    ],
+    "answer": "Time sharing (multitasking)",
+    "explain_correct": "The switches are driven by a timer every few milliseconds so that interactive programs all respond quickly. That is time sharing, also called multitasking. Multiprogramming is the underlying idea of keeping several programs in memory, but on its own it switches only when a program waits or ends.",
+    "explain_wrong": {
+      "Batch processing": "A batch system runs one job at a time from start to finish, with no user interacting, so nothing appears to run at once.",
+      "Multiprogramming without time slices": "Without time slices the CPU leaves a program only when it waits for I/O or ends, so a busy program could keep it for a long time. Rapid switching every few milliseconds is the timer-driven preemption of time sharing.",
+      "Multiprocessing": "Multiprocessing needs two or more CPUs running at the same instant. Here there is one CPU, and the programs only seem to run at once because their turns are interleaved."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "preemptive-cooperative",
+    "type": "numeric",
+    "prompt": "Repeat the chapter's time-sharing example with a time slice of 20 ms: A needs 1000 ms of CPU, and B, C and D need 5 ms each; all four are ready at time 0 in the order A, B, C, D. At what time (in ms) does D finish?",
+    "answer": 35,
+    "tolerance": 0,
+    "explain_correct": "A runs from 0 to 20 and goes to the back of the line. B runs from 20 to 25, C from 25 to 30 and D from 30 to 35, each finishing within its first slice. The longer slice delays the short commands: D finishes at 35 ms instead of 25 ms.",
+    "explain_wrong": "Draw the timeline: A uses a full 20 ms slice first (0 to 20), then B (20 to 25), C (25 to 30) and D (30 to 35). If you answered 25, you used the 10 ms slice of the chapter. If you answered 1015, you let A run to completion, which is the policy without time slices."
+  },
+  {
+    "id": "q5",
+    "after_section": "multiprocessing",
+    "type": "numeric",
+    "prompt": "Three quarters of a program's work can be spread evenly over any number of cores and the rest must run on one core. By Amdahl's law, what is its speed-up on 4 cores? Give two decimal places.",
+    "answer": 2.29,
+    "tolerance": 0.01,
+    "explain_correct": "With f = 0.75 and N = 4, S = 1 / (0.25 + 0.75/4) = 1 / (0.25 + 0.1875) = 1 / 0.4375 ≈ 2.29. The serial quarter alone takes as long as the whole parallel part does on four cores, so four cores give a little over twice the speed.",
+    "explain_wrong": "Amdahl's law is S = 1 / ((1 - f) + f/N). Here 1 - f = 0.25 and f/N = 0.75/4 = 0.1875, which add to 0.4375, and 1/0.4375 ≈ 2.29. An answer of 4 ignores the serial part; an answer of 4 × 0.75 = 3 scales the speed-up by the parallel fraction, which overstates it."
+  },
+  {
+    "id": "q6",
+    "after_section": "multithreading",
+    "type": "mcq",
+    "prompt": "Two threads of one process each call the same function. Which of these does each thread have its own copy of?",
+    "choices": [
+      "The global variables",
+      "The heap",
+      "The open files",
+      "The stack, holding the function's local variables"
+    ],
+    "answer": "The stack, holding the function's local variables",
+    "explain_correct": "Each thread has its own program counter, registers and stack. The function's local variables live in the calling thread's stack, so the two calls do not see each other's locals, while globals, heap objects and open files are shared by all threads of the process.",
+    "explain_wrong": {
+      "The global variables": "Global variables live in the process's data area, which every thread of the process shares. If one thread changes a global, the other sees the change, which is why unsynchronized updates can race.",
+      "The heap": "There is one heap per process. A block that one thread allocates can be used and freed by another thread through a pointer.",
+      "The open files": "Open files belong to the process. A file opened by one thread can be read or closed by another thread of the same process."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "rtos",
+    "type": "mcq",
+    "prompt": "An airbag controller must respond within 30 ms. System X responds in 2 ms on average with a worst case of 50 ms. System Y responds in 8 ms on average with a worst case of 20 ms. Which suits a hard real-time airbag?",
+    "choices": [
+      "X, because its average is four times faster",
+      "Y, because its worst case meets the deadline",
+      "Both, because both averages are far below 30 ms",
+      "Neither, because a hard deadline needs a worst case of 0 ms"
+    ],
+    "answer": "Y, because its worst case meets the deadline",
+    "explain_correct": "A hard real-time system must meet the deadline every time, so what matters is the worst case. Y's worst case of 20 ms is within 30 ms; X's worst case of 50 ms misses it, however good its average. Real-time means predictable, which is different from fast on average.",
+    "explain_wrong": {
+      "X, because its average is four times faster": "The average says nothing about the slowest response. X sometimes takes 50 ms, which is 20 ms too late for an airbag; that one late response is the failure a hard real-time system must rule out.",
+      "Both, because both averages are far below 30 ms": "A hard deadline is judged by the worst case. X's worst case of 50 ms misses the 30 ms deadline, so only Y qualifies.",
+      "Neither, because a hard deadline needs a worst case of 0 ms": "A hard deadline needs a worst case that is known and no longer than the deadline. Y's 20 ms worst case is within 30 ms, which is all the requirement asks."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "clusters",
+    "type": "mcq",
+    "prompt": "Twenty machines each run an ordinary Linux kernel. Software running above the kernels spreads web requests across the machines and moves the work of a failed machine to a healthy one. Which term fits best?",
+    "choices": [
+      "A network operating system",
+      "A distributed operating system",
+      "A cluster",
+      "A symmetric multiprocessor"
+    ],
+    "answer": "A cluster",
+    "explain_correct": "Each node keeps its own ordinary operating system, and a software layer above the nodes provides load balancing and failover. That is a cluster. In a distributed operating system the operating system itself would make the twenty machines one system.",
+    "explain_wrong": {
+      "A network operating system": "A network operating system lets separate machines share files and printers, with the user naming the machine. It does not move a failed machine's work elsewhere or spread requests across machines.",
+      "A distributed operating system": "Here the joining is done by software above twenty ordinary kernels. A distributed operating system would itself span the machines and present them as one computer.",
+      "A symmetric multiprocessor": "An SMP is one computer whose cores share memory under one kernel. Twenty machines joined by a network, each with its own kernel and memory, are a cluster."
+    }
+  }
+]

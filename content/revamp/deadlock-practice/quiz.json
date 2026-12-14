@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "one-type",
+  "type": "numeric",
+  "prompt": "One resource type, three processes. P0 has Max 10 and holds 4, P1 has Max 3 and holds 1, P2 has Max 8 and holds 3. What is the smallest total number of units for which this state is safe?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "The processes hold 4 + 1 + 3 = 8 units and their Needs are 6, 2 and 5. With 4 free (total 12), P1 takes 2 and returns 3, so Work is 4 + 1 = 5; P2 needs 5 and fits, Work becomes 8; P0 needs 6 and fits. With 3 free (total 11), P1 still fits first, but afterwards Work is only 4, below both 5 and 6, so the scan gets stuck.",
+  "explain_wrong": "Run the full scan for each candidate total; one process fitting at the start is not enough. If you answered 10, you made the smallest Need (P1's 2) free: P1 finishes, Work becomes 3, and nobody else fits. If you answered 11, P1 finishes and Work is 4, still short of P2's 5. If you answered 13 or more, the state is safe there too, but 12 already works."
+ },
+ {
+  "id": "q2",
+  "after_section": "three-types",
+  "type": "mcq",
+  "prompt": "In the three-type state (Available (2,2,3); Needs P0 (3,2,2), P1 (1,2,1), P2 (2,1,1), P3 (1,1,3); P2 holds (0,1,1)), P2 asks for (2,0,0), taking every free unit of A. What does the banker answer?",
+  "choices": [
+   "ERROR",
+   "WAIT",
+   "REFUSE",
+   "GRANT"
+  ],
+  "answer": "GRANT",
+  "explain_correct": "Both checks pass: (2,0,0) is within P2's Need (2,1,1) and within Available. Pretending leaves Available (0,2,3), and P2's Need becomes (0,1,1), which fits. P2 finishes and returns (2,1,1), so Work is (2,3,4). Then P1, P0 and P3 fit in turn. Unlike P0's (2,1,1) in Problem 4, this request leaves its own maker able to finish, and that starts the chain of releases.",
+  "explain_wrong": {
+   "ERROR": "ERROR means the request exceeds the requester's Need. P2's Need is (2,1,1), and (2,0,0) is within it in every column.",
+   "WAIT": "WAIT means the request exceeds Available. Available is (2,2,3), so both units of A are free.",
+   "REFUSE": "Taking every free unit of A does not by itself make the state unsafe. Run the scan on the pretended state: P2's remaining Need (0,1,1) fits in Work (0,2,3), and P2's release then lets the others finish."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "detection",
+  "type": "tf",
+  "prompt": "A process that holds no resources and waits forever for a resource held by a deadlocked process is reported as deadlocked by the detection algorithm.",
+  "answer": false,
+  "explain_correct": "The detection algorithm marks every process that holds nothing as finished before it starts scanning, because such a process blocks nobody and aborting it would free nothing. It does wait until the deadlock is broken, but it is not part of the deadlocked set, as in Problem 12.",
+  "explain_wrong": "Look at the initial Finish values: a process whose Allocation is all zero starts with Finish true. It waits, but it is not in the deadlocked set, because breaking the cycle among the others is enough to let it run."
+ },
+ {
+  "id": "q4",
+  "after_section": "detection",
+  "type": "numeric",
+  "prompt": "Every resource has one instance. P0 holds R1 and requests R2. P1 holds R2 and requests R1. P2 holds R3 and requests R2. P3 holds nothing and requests R3. How many processes does the detection algorithm report as deadlocked?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "P0 and P1 form a cycle. P2 holds R3 and waits for R2, which is never released, so P2 is reported too. P3 holds nothing, starts as finished, and is not reported, although it waits for R3. The answer is P0, P1 and P2.",
+  "explain_wrong": "Combine the two rules of Problems 12 and 14. A waiter that holds something counts even if it is off the cycle, so 2 is too few: P2 holds R3. A waiter that holds nothing does not count, so 4 is too many: P3 starts with Finish true."
+ },
+ {
+  "id": "q5",
+  "after_section": "resource-bounds",
+  "type": "numeric",
+  "prompt": "Each process needs at most 4 units of a resource, and there are 13 units. What is the largest number of processes that can share them with no possibility of deadlock?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The condition is n(4 - 1) + 1 <= 13, so 3n <= 12 and n <= 4. With 4 processes the worst state has each holding 3, which is 12 units, so one unit is free and someone can finish. With 5 processes, the holdings 3, 3, 3, 3 and 1 use all 13 units, and every process still waits.",
+  "explain_wrong": "Use the worst state: every process one unit short of its maximum. If you answered 3, you were too cautious: 4 processes hold at most 12 while blocked, so one of the 13 units stays free. If you answered 5 or more, five processes can hold 3, 3, 3, 3 and 1, using all 13 units, with every one of them still waiting. Dividing 13 by 4 also gives a wrong answer, because it assumes every process holds its full maximum at once."
+ },
+ {
+  "id": "q6",
+  "after_section": "priority-inversion",
+  "type": "mcq",
+  "prompt": "Low-priority task L holds mutex M. High-priority task H blocks on M. A medium-priority task that needs no lock becomes ready and runs for a long time, so L does not get the CPU. What is this, and what fixes it?",
+  "choices": [
+   "A deadlock; fix it with a lock order",
+   "Unbounded priority inversion; fix it with priority inheritance",
+   "Livelock; fix it with random back-off",
+   "Starvation of the medium task; fix it with aging"
+  ],
+  "answer": "Unbounded priority inversion; fix it with priority inheritance",
+  "explain_correct": "There is no cycle: H waits for L, and L waits only for the CPU. The wait ends when the medium task stops and L releases M, but it can last arbitrarily long. With priority inheritance L runs at H's priority while it holds M, so the medium task cannot preempt it, and H waits only for L's critical section.",
+  "explain_wrong": {
+   "A deadlock; fix it with a lock order": "A deadlock needs a cycle of waits. Here L waits for nobody's resource, only for the CPU, and the wait ends once the medium task stops. Only one lock is involved, so a lock order changes nothing.",
+   "Livelock; fix it with random back-off": "In a livelock the waiting threads keep running without progress. Here H is blocked and L is not running at all; the medium task makes real progress.",
+   "Starvation of the medium task; fix it with aging": "The medium task is the one running. The task kept waiting is H, the highest-priority task, which is what makes this a priority inversion."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "code-puzzles",
+  "type": "mcq",
+  "prompt": "A thread locks A, then calls trylock on B, and if that fails it releases A, pauses and starts again. Under which of the four necessary conditions does the textbook file this prevention protocol?",
+  "choices": [
+   "Mutual exclusion",
+   "Hold and wait",
+   "No preemption",
+   "Circular wait"
+  ],
+  "answer": "No preemption",
+  "explain_correct": "A thread which cannot get what it needs gives up what it holds. That is the textbook rule for removing no preemption: resources are taken back from a process that would otherwise wait.",
+  "explain_wrong": {
+   "Mutual exclusion": "A and B remain ordinary mutexes, held by one thread at a time.",
+   "Hold and wait": "It is the textbook no-preemption rule (give back what you hold on failure). Strictly, the thread also never waits while holding, so hold and wait is broken too; the two conditions overlap here.",
+   "Circular wait": "No order is imposed on the locks; two such threads can still take A and B in opposite orders, which is why they can livelock."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "design-recipe",
+  "type": "mcq",
+  "prompt": "A transfer function locks the lower-numbered account first, then the higher. Which of these can still hang?",
+  "choices": [
+   "Transfers 3 to 7 and 7 to 3 running at the same time",
+   "Transfers 3 to 7, 7 to 5 and 5 to 3 running at the same time",
+   "A transfer from account 4 to account 4",
+   "None of them"
+  ],
+  "answer": "A transfer from account 4 to account 4",
+  "explain_correct": "When both accounts are the same, the lower and the higher lock are one mutex, and the thread locks it twice. Relocking a default mutex is undefined in POSIX; on Linux (glibc) the thread waits for itself forever, a deadlock with one thread, and an error-checking mutex would return EDEADLK instead. The order rules out cycles between threads, but this cycle has length one. The fix is to handle from == to before locking.",
+  "explain_wrong": {
+   "Transfers 3 to 7 and 7 to 3 running at the same time": "Both transfers lock account 3 first. Whichever gets it also gets 7; the other waits holding nothing.",
+   "Transfers 3 to 7, 7 to 5 and 5 to 3 running at the same time": "With the number order the arrows are 3 to 7, 5 to 7 and 3 to 5, all from smaller to larger, so no cycle can form.",
+   "None of them": "The order handles every pair of distinct accounts. Consider a transfer whose two accounts are the same."
+  }
+ }
+]

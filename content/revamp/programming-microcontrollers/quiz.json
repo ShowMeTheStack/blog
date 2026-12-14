@@ -1,0 +1,89 @@
+[
+ {
+  "id": "q1",
+  "after_section": "level-bar",
+  "type": "numeric",
+  "prompt": "In the level-bar program, the pins of port B read 0110 0110. How many of the seven LEDs light?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The pins read 66 hex. AND with 7 keeps 110, level 6, so the program loads entry 6 of BAR, which is 3F = 0011 1111, and writes it to PAOUT: PA5 to PA0 light, six LEDs.",
+  "explain_wrong": "Mask first: only PB2 to PB0 come from the sensor, and 0110 0110 AND 0000 0111 is 110, which is 6. Entry k of BAR has its k low bits set, so entry 6 lights six LEDs. Using all eight bits (66 hex, 102) would index far outside the table."
+ },
+ {
+  "id": "q2",
+  "after_section": "serial-interrupt",
+  "type": "mcq",
+  "prompt": "Why does the interrupt routine RXISR test SSTAT bit 4 before it reads RBUF?",
+  "choices": [
+   "IRQ is shared by the ports, the serial interface and the counter/timer, so the routine must check that the receiver made the request",
+   "Reading RBUF before SSTAT would cause an overrun error",
+   "mret needs the value of SSTAT to return to the right address",
+   "Reading SSTAT is what clears the receiver's interrupt request"
+  ],
+  "answer": "IRQ is shared by the ports, the serial interface and the counter/timer, so the routine must check that the receiver made the request",
+  "explain_correct": "All three interfaces drive the one IRQ line, so the routine identifies the source by polling the status registers: SSTAT bit 4 for the receiver, then PSTAT and CTSTAT for the others.",
+  "explain_wrong": {
+   "Reading RBUF before SSTAT would cause an overrun error": "An overrun happens when the next byte completes before RBUF is read. The order of reading SSTAT and RBUF inside the routine does not cause one.",
+   "mret needs the value of SSTAT to return to the right address": "mret takes the return address from mepc, which the hardware saved on entry. SSTAT plays no part in the return.",
+   "Reading SSTAT is what clears the receiver's interrupt request": "Reading RBUF clears the request in this interface. Reading SSTAT only reports the flags."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "reaction-timer",
+  "type": "tf",
+  "prompt": "In the reaction timer, PB1 reads 1 while the Go key is held down.",
+  "answer": false,
+  "explain_correct": "The key connects PB1 directly to ground when pressed, so the pin reads 0. With the key up, the resistor pulls the pin to VDD and it reads 1. The key is active low.",
+  "explain_wrong": "The pull-up resistor makes the pin read 1 only while the key is up. Pressing the key ties PB1 to ground, so it reads 0, which is why the program waits while (*PBIN & 0x2) is not 0."
+ },
+ {
+  "id": "q4",
+  "after_section": "count-to-digits",
+  "type": "numeric",
+  "prompt": "In the polling reaction timer, the total count (FFFFFFFF minus COUNT) is 52 700 000. What number does the display show?",
+  "answer": 0.52,
+  "tolerance": 0,
+  "explain_correct": "52 700 000 divided by one million is 52 hundredths after integer division, so the digits are 0, 5 and 2. PAOUT receives 05 hex, PBOUT 24 hex, and the display shows 0.52.",
+  "explain_wrong": "Divide by one million clocks per hundredth and drop the fraction: 52.7 becomes 52, because integer division does not round. The digits are 0, 5 and 2, so the display shows 0.52."
+ },
+ {
+  "id": "q5",
+  "after_section": "interrupt-version",
+  "type": "numeric",
+  "prompt": "In the interrupt version, a tick arrives every 10 ms after the LED comes on. The reaction takes 0.587 s. What does the display show?",
+  "answer": 0.58,
+  "tolerance": 0,
+  "explain_correct": "In 0.587 s, 58 whole periods of 10 ms end, so ticks is 58 when Stop is read and the display shows 0.58. The 59th tick would arrive at 0.590 s, after Stop.",
+  "explain_wrong": "Count whole ticks only: a tick happens at the end of each 10 ms period, and in 0.587 s only 58 periods have ended. The display truncates, so 0.59 is never shown for this reaction."
+ },
+ {
+  "id": "q6",
+  "after_section": "sensors",
+  "type": "numeric",
+  "prompt": "A potentiometer divider has Vin = 5 V, R1 = 6 kΩ and R2 = 4 kΩ. An 8-bit A/D converter with a 5 V full scale reads Vout and drops the fraction. What code does it give?",
+  "answer": 102,
+  "tolerance": 0,
+  "explain_correct": "Vout = 4 × 5 / (6 + 4) = 2 V. The converter's 256 codes span 5 V, so 2 / 5 × 256 = 102.4, read as 102.",
+  "explain_wrong": "First the divider: Vout = R2 Vin / (R1 + R2) = 2 V (using R1 instead of R2 on top gives 3 V). Then 2 / 5 × 256 = 102.4, and the converter drops the fraction, giving 102."
+ },
+ {
+  "id": "q7",
+  "after_section": "thermostat",
+  "type": "tf",
+  "prompt": "A thermostat has T = 20 and ΔT = 0.5. The furnace is on, and the sensor reads 20.3. The furnace switches off.",
+  "answer": false,
+  "explain_correct": "20.3 lies inside the band from 19.5 to 20.5, so nothing changes and the furnace stays on. It switches off only when a reading rises above 20.5.",
+  "explain_wrong": "The furnace switches off only above T + ΔT = 20.5. A reading of 20.3 is above the set point but still inside the band, where the previous state, on, is kept."
+ },
+ {
+  "id": "q8",
+  "after_section": "families",
+  "type": "numeric",
+  "prompt": "A microcontroller with a 32-bit core and a 16-bit external data bus reads 500 words of 32 bits from memory. How many bus transfers does it make?",
+  "answer": 1000,
+  "tolerance": 0,
+  "explain_correct": "Each 32-bit word needs two 16-bit transfers, so 500 × 32 / 16 = 1000 transfers. A 32-bit bus would need 500.",
+  "explain_wrong": "The bus carries 16 bits per transfer, so every 32-bit word takes two transfers: 500 × 2 = 1000. The width of the core does not change the number of transfers; the width of the bus does."
+ }
+]

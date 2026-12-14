@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 470" font-family="Helvetica, Arial, sans-serif">
+<title>swx x6, (x7, x8) edge by edge, and the two ways it goes wrong</title>
+<desc>Top table: what port B reads during each step and what RB, RM and RZ hold after each step's clock edge, with x7 = 0x3000, x8 = 36 and x6 = 77. Port B reads x8 in T2 and x6 in T3, T4 and T5. RB holds 36 after T2 and 77 after T3, T4 and T5. RM holds 36 after T3 and 77 after T4. RZ holds 0x3024 after T3 and keeps it because RZ_enable is 0 in T4 and T5, so T5 writes 77 at 0x3024. The last row, RZ without the hold, shows 0x3024 after T3 and 0x304D after T4, so the write lands at 0x304D. Bottom table: RM in each of the four cycles of a slow write in T5. With AB_select on in T3, T4 and T5, RM holds 77, 77, 77, 77 and memory stores 77. With AB_select on only in T3, RM holds 77, 36, 36, 36 and memory stores 36.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#445566"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/></marker></defs>
+<rect x="0" y="0" width="500" height="470" fill="#ffffff"/>
+<rect x="152" y="64" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="237" y="64" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="322" y="64" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="407" y="64" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="152" y="104" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="237" y="104" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="322" y="104" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="407" y="104" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="152" y="144" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="237" y="144" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="322" y="144" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="407" y="144" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="152" y="184" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="237" y="184" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="322" y="184" width="81" height="34" rx="2" fill="#d8efd9" stroke="#2e7d32" stroke-width="1.5"/>
+<rect x="407" y="184" width="81" height="34" rx="2" fill="#d8efd9" stroke="#2e7d32" stroke-width="1.5"/>
+<rect x="152" y="224" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="237" y="224" width="81" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="322" y="224" width="81" height="34" rx="2" fill="#f9dedc" stroke="#b3261e" stroke-width="1.5"/>
+<rect x="407" y="224" width="81" height="34" rx="2" fill="#f9dedc" stroke="#b3261e" stroke-width="1.5"/>
+<rect x="152" y="370" width="58" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="214" y="370" width="58" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="276" y="370" width="58" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="338" y="370" width="58" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="152" y="412" width="58" height="34" rx="2" fill="#e8eef6" stroke="#445566" stroke-width="1.5"/>
+<rect x="214" y="412" width="58" height="34" rx="2" fill="#f9dedc" stroke="#b3261e" stroke-width="1.5"/>
+<rect x="276" y="412" width="58" height="34" rx="2" fill="#f9dedc" stroke="#b3261e" stroke-width="1.5"/>
+<rect x="338" y="412" width="58" height="34" rx="2" fill="#f9dedc" stroke="#b3261e" stroke-width="1.5"/>
+<text x="20" y="26" font-size="16" text-anchor="start" fill="#1d2433" font-weight="bold">After each step's clock edge</text>
+<text x="192.5" y="50" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">T2</text>
+<text x="277.5" y="50" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">T3</text>
+<text x="362.5" y="50" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">T4</text>
+<text x="447.5" y="50" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">T5</text>
+<text x="140" y="89" font-size="16" text-anchor="end" fill="#1d2433">port B reads</text>
+<text x="192.5" y="87" font-size="16" text-anchor="middle" fill="#1d2433">x8</text>
+<text x="277.5" y="87" font-size="16" text-anchor="middle" fill="#1d2433">x6</text>
+<text x="362.5" y="87" font-size="16" text-anchor="middle" fill="#1d2433">x6</text>
+<text x="447.5" y="87" font-size="16" text-anchor="middle" fill="#1d2433">x6</text>
+<text x="140" y="129" font-size="16" text-anchor="end" fill="#1d2433">RB</text>
+<text x="192.5" y="127" font-size="16" text-anchor="middle" fill="#1d2433">36</text>
+<text x="277.5" y="127" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="362.5" y="127" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="447.5" y="127" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="140" y="169" font-size="16" text-anchor="end" fill="#1d2433">RM</text>
+<text x="192.5" y="167" font-size="16" text-anchor="middle" fill="#1d2433">?</text>
+<text x="277.5" y="167" font-size="16" text-anchor="middle" fill="#1d2433">36</text>
+<text x="362.5" y="167" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="447.5" y="167" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="140" y="209" font-size="16" text-anchor="end" fill="#1d2433">RZ</text>
+<text x="192.5" y="207" font-size="16" text-anchor="middle" fill="#1d2433">?</text>
+<text x="277.5" y="207" font-size="16" text-anchor="middle" fill="#1d2433">0x3024</text>
+<text x="362.5" y="207" font-size="16" text-anchor="middle" fill="#1d2433">0x3024</text>
+<text x="447.5" y="207" font-size="16" text-anchor="middle" fill="#1d2433">0x3024</text>
+<text x="140" y="249" font-size="16" text-anchor="end" fill="#1d2433">RZ, no hold</text>
+<text x="192.5" y="247" font-size="16" text-anchor="middle" fill="#1d2433">?</text>
+<text x="277.5" y="247" font-size="16" text-anchor="middle" fill="#1d2433">0x3024</text>
+<text x="362.5" y="247" font-size="16" text-anchor="middle" fill="#b3261e">0x304D</text>
+<text x="447.5" y="247" font-size="16" text-anchor="middle" fill="#b3261e">0x304D</text>
+<text x="20" y="284" font-size="16" text-anchor="start" fill="#2e7d32">Green: RZ held by RZ_enable = 0.</text>
+<text x="20" y="306" font-size="16" text-anchor="start" fill="#b3261e">Red: without the hold, T5 writes at 0x304D.</text>
+<text x="20" y="336" font-size="16" text-anchor="start" fill="#1d2433" font-weight="bold">RM in each cycle of a 4-cycle write in T5</text>
+<text x="181.0" y="360" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">c1</text>
+<text x="243.0" y="360" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">c2</text>
+<text x="305.0" y="360" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">c3</text>
+<text x="367.0" y="360" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">c4</text>
+<text x="448" y="360" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">stores</text>
+<text x="140" y="393" font-size="16" text-anchor="end" fill="#1d2433">AB in T3 to T5</text>
+<text x="181.0" y="393" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="243.0" y="393" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="305.0" y="393" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="367.0" y="393" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="448" y="393" font-size="16" text-anchor="middle" fill="#1d2433" font-weight="bold">77</text>
+<text x="140" y="435" font-size="16" text-anchor="end" fill="#1d2433">AB in T3 only</text>
+<text x="181.0" y="435" font-size="16" text-anchor="middle" fill="#1d2433">77</text>
+<text x="243.0" y="435" font-size="16" text-anchor="middle" fill="#b3261e">36</text>
+<text x="305.0" y="435" font-size="16" text-anchor="middle" fill="#b3261e">36</text>
+<text x="367.0" y="435" font-size="16" text-anchor="middle" fill="#b3261e">36</text>
+<text x="448" y="435" font-size="16" text-anchor="middle" fill="#b3261e" font-weight="bold">36</text>
+</svg>

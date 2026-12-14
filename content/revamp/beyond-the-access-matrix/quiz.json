@@ -1,0 +1,88 @@
+[
+ {
+  "id": "q1",
+  "after_section": "rbac",
+  "type": "numeric",
+  "prompt": "A company has 40 engineers who need 6 privileges each and 10 managers who need 9 privileges each. With one role per group, how many links are needed in total, counting one user-to-role link per person and one role-to-privilege link per privilege of each role?",
+  "answer": 65,
+  "tolerance": 0,
+  "explain_correct": "The user-to-role links number 40 + 10 = 50, one per person. The engineer role holds its 6 privileges once and the manager role its 9, so 6 + 9 = 15 role-to-privilege links. In total 50 + 15 = 65, against 40 × 6 + 10 × 9 = 330 grants user by user.",
+  "explain_wrong": "If you answered 330, you counted grants user by user (40 × 6 + 10 × 9); roles exist to avoid exactly that. If you answered 50, you counted only the user-to-role links and forgot the 15 links from the two roles to their privileges. If you answered 15, you counted only the role-to-privilege links."
+ },
+ {
+  "id": "q2",
+  "after_section": "mac",
+  "type": "mcq",
+  "prompt": "SELinux has no rule that lets type httpd_t read a certain file. Root runs chmod 777 on the file. Can the web server, which runs as root with type httpd_t, read it now?",
+  "choices": [
+   "No, because MAC still denies the read",
+   "Yes, because DAC now allows everyone to read it",
+   "Yes, because root overrides every check",
+   "Only after the file is relabelled by its owner with chmod"
+  ],
+  "answer": "No, because MAC still denies the read",
+  "explain_correct": "An access must pass both DAC and MAC. chmod 777 changes only the discretionary permission bits, and the mandatory policy still has no rule pairing httpd_t with the file's type, so the read is denied.",
+  "explain_wrong": {
+   "Yes, because DAC now allows everyone to read it": "DAC is only one of the two checks. Under MAC every access needs the policy's permission as well, and nothing in the policy changed.",
+   "Yes, because root overrides every check": "Root overrides DAC. MAC policy applies to root as well, which is the point: a hijacked web server running as root still cannot read files the policy keeps from httpd_t.",
+   "Only after the file is relabelled by its owner with chmod": "chmod changes permission bits and never the SELinux label. Under MAC the security administrator's policy decides, and the owner cannot change it."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "linux-capabilities",
+  "type": "mcq",
+  "prompt": "A process shows CapEff 1400 (hex). CAP_NET_BIND_SERVICE is bit 10, CAP_NET_ADMIN is bit 12 and CAP_NET_RAW is bit 13. Can it bind port 80, and can it open a raw socket?",
+  "choices": [
+   "Bind port 80: yes; raw socket: no",
+   "Bind port 80: yes; raw socket: yes",
+   "Bind port 80: no; raw socket: yes",
+   "Bind port 80: no; raw socket: no"
+  ],
+  "answer": "Bind port 80: yes; raw socket: no",
+  "explain_correct": "Hex digit 2 is 4, which is bit 8 + 2 = 10, CAP_NET_BIND_SERVICE. Hex digit 3 is 1, which is bit 12 + 0 = 12, CAP_NET_ADMIN. Bit 13, CAP_NET_RAW, is clear, so binding port 80 works and a raw socket does not.",
+  "explain_wrong": {
+   "Bind port 80: yes; raw socket: yes": "Digit 3 is 1, which sets bit 12 (CAP_NET_ADMIN). A raw socket needs bit 13, which would make digit 3 equal to 2 or 3.",
+   "Bind port 80: no; raw socket: yes": "Read the digits from the right, starting at digit 0. Digit 2 is 4, which sets bit 10, and digit 3 is 1, which sets bit 12. Counting bits from 1 instead of 0 shifts every answer by one.",
+   "Bind port 80: no; raw socket: no": "The mask is not empty: digit 2 = 4 sets bit 10, CAP_NET_BIND_SERVICE, so binding port 80 works."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "seccomp",
+  "type": "mcq",
+  "prompt": "A process installs a seccomp-BPF filter, then calls fork, and the child calls exec to run another program. Which statement is true?",
+  "choices": [
+   "The child and the program it execs both run under the filter",
+   "The child starts without a filter, because filters belong to one process",
+   "The filter applies to the child until exec, which loads a fresh program without it",
+   "The parent may remove the filter later, once the risky work is done"
+  ],
+  "answer": "The child and the program it execs both run under the filter",
+  "explain_correct": "A filter is inherited by children and kept across exec, and it can never be removed, only made stricter by adding more filters. That is what makes sandboxing hold: whatever the confined process starts is confined as well.",
+  "explain_wrong": {
+   "The child starts without a filter, because filters belong to one process": "Children inherit the filter. If they did not, a hijacked process could escape by calling fork and doing its work in the child.",
+   "The filter applies to the child until exec, which loads a fresh program without it": "exec replaces the program but keeps the filter. Otherwise any confined process could escape by exec'ing a shell.",
+   "The parent may remove the filter later, once the risky work is done": "A filter cannot be removed once installed. A process can only add further filters, which restrict it more."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "language-based",
+  "type": "mcq",
+  "prompt": "LogLib may write under /var/log/app, App has no file permissions, and system code may do anything. Listed from the bottom of the stack to the top, the frames are LogLib.init (marked doPrivileged), then App.callback, then FileOutputStream, which writes a file under /var/log/app. Is the write allowed?",
+  "choices": [
+   "No, because the walk reaches App.callback before the privileged frame",
+   "Yes, because LogLib.init is privileged and holds the permission",
+   "Yes, because FileOutputStream is system code and may do anything",
+   "No, because doPrivileged frames are skipped by the walk"
+  ],
+  "answer": "No, because the walk reaches App.callback before the privileged frame",
+  "explain_correct": "The walk starts at the top. FileOutputStream passes, then App.callback lacks the permission, so the request is denied before the walk gets anywhere near LogLib.init. A privileged frame stops the walk only for the frames below it; it cannot vouch for less trusted code that runs above it.",
+  "explain_wrong": {
+   "Yes, because LogLib.init is privileged and holds the permission": "doPrivileged stops the walk only when the walk reaches that frame. Here App.callback, which lacks the permission, sits above it and is examined first.",
+   "Yes, because FileOutputStream is system code and may do anything": "Every frame the walk visits must hold the permission, and App.callback is one of those frames. That is the point of stack inspection: trusted code called by untrusted code does not act with its own full rights.",
+   "No, because doPrivileged frames are skipped by the walk": "A doPrivileged frame is examined like any other, and its own domain must hold the permission; it then stops the walk. The denial here comes from App.callback."
+  }
+ }
+]

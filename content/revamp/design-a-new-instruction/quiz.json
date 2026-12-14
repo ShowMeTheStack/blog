@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "candidates",
+  "type": "mcq",
+  "prompt": "Which candidate runs on the five-step datapath with no change to the hardware?",
+  "choices": [
+   "lwx x12, (x9, x10)",
+   "swx x6, (x7, x8)",
+   "lwpi x7, (x5)+",
+   "None of them"
+  ],
+  "answer": "lwx x12, (x9, x10)",
+  "explain_correct": "lwx needs two reads (x9, x10), one write (x12), one memory read and one ALU result, the address. That is exactly the budget of two read ports in T2, one write port in T5, one data access and one ALU result.",
+  "explain_wrong": {
+   "swx x6, (x7, x8)": "swx must read x7, x8 and the data register x6: three reads against two read ports.",
+   "lwpi x7, (x5)+": "lwpi must write both x7 and x5, and the single write port is used once, in T5. It also needs two ALU-side values, the old x5 as the address and x5 + 4 as the new contents.",
+   "None of them": "lwx fits: it reads two registers, writes one, makes one memory access and uses the ALU once, which is what an add plus a load step already do."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lwx",
+  "type": "tf",
+  "prompt": "lwx x12, (x9, x10) names three registers, so it needs three register-file reads.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. x9 and x10 are read through ports A and B in T2; x12 is the destination, written through port C in T5 and never read.",
+  "explain_wrong": "Only two of the three registers are sources. x12 is the destination, so it uses the write port in T5, exactly like the destination of an add."
+ },
+ {
+  "id": "q3",
+  "after_section": "swx-control",
+  "type": "mcq",
+  "prompt": "swx x6, (x7, x8) runs with MuxAB but without RZ_enable, so RZ loads at every edge. With x7 = 0x3000, x8 = 36 and x6 = 77, where does the write in T5 go?",
+  "choices": [
+   "0x304D",
+   "0x3024",
+   "0x3000",
+   "0x305A"
+  ],
+  "answer": "0x304D",
+  "explain_correct": "From T3 on port B reads x6, so after T3 RB holds 77. In T4 the ALU adds again, RA + RB = 0x3000 + 77 = 0x3000 + 0x4D = 0x304D, and RZ loads it. T5 writes 77 at 0x304D.",
+  "explain_wrong": {
+   "0x3024": "0x3024 = 0x3000 + 36 is the right address, and it is what RZ holds after T3. Without the enable, RZ reloads in T4 with RA + RB after RB has become 77.",
+   "0x3000": "RZ never holds x7 alone; it always loads the ALU sum RA + RB. In T4 RB holds 77, so the sum is 0x304D.",
+   "0x305A": "77 is 0x4D in hex, so the sum in T4 is 0x3000 + 0x4D = 0x304D. 0x305A would need RB to hold 90."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "swx-miss",
+  "type": "numeric",
+  "prompt": "A designer writes AB_select = StoreX·T3. swx x6, (x7, x8) runs with x6 = 77 and x8 = 36, and its write in T5 takes 4 cycles, with MFC in the fourth. What value ends up in memory?",
+  "answer": 36,
+  "tolerance": 0,
+  "explain_correct": "In T4 port B goes back to x8, so RB reloads 36 at the end of T4. RM copies RB at every edge: it holds 77 in the first cycle of T5 and 36 in cycles 2 to 4. When MFC arrives, memory takes 36. With AB_select on in T3, T4 and T5 it would store 77.",
+  "explain_wrong": "Follow RM through the held step. The interstage registers still load at every edge while WMFC holds the step counter, and RM copies RB, which reloads x8's 36 once AB_select drops after T3. The write completes in the fourth cycle with RM = 36. On a one-cycle write the same design stores 77, which is why hit-only tests miss the bug."
+ },
+ {
+  "id": "q5",
+  "after_section": "lwpi-traps",
+  "type": "numeric",
+  "prompt": "lwpi x7, (x5)+ runs with plan 2, and the read in T4 takes 3 cycles. How many clock cycles does the instruction take, counting the fetch as one cycle?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Plan 2 has six steps of one cycle each, and the slow read adds 2 held cycles to T4: 6 + 2 = 8. The address stays 0x2400 in all three cycles because it comes from RA.",
+  "explain_wrong": "Start from the six steps of plan 2 (fetch, decode, the add, the read, two writes). A 3-cycle read holds T4 for two extra cycles, so the total is 6 + 2 = 8. Answers of 7 or 9 usually come from counting five steps or adding all 3 read cycles on top of the six."
+ },
+ {
+  "id": "q6",
+  "after_section": "lwpi-traps",
+  "type": "mcq",
+  "prompt": "lwpi x5, (x5)+ runs with x5 = 0x2400 and the word 58 at 0x2400. What does x5 hold afterwards?",
+  "choices": [
+   "0x2404",
+   "58",
+   "0x2400",
+   "62"
+  ],
+  "answer": "0x2404",
+  "explain_correct": "T5 writes the loaded 58 into x5, and T6 then writes RY = 0x2404 into the same register. The loaded value is lost, which is why the assembler should reject an lwpi whose destination equals its address register.",
+  "explain_wrong": {
+   "58": "58 is written in T5, but T6 writes x5 again with the incremented address, 0x2404, so the load is overwritten.",
+   "0x2400": "RA keeps the old value for the address, but x5 itself is written twice, last with 0x2404 in T6.",
+   "62": "Nothing adds 4 to the loaded value. The ALU added 4 to the address in T3, and T6 writes that sum, 0x2404."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "break-even",
+  "type": "numeric",
+  "prompt": "The summing loop takes 1600 cycles with the old instructions and 1344 with lwpi. If adding lwpi made the clock period 10% longer, what would the speedup of the new machine on this loop be? Give two decimals.",
+  "answer": 1.08,
+  "tolerance": 0.005,
+  "explain_correct": "Time is cycles times period. The new loop takes 1344 × 1.1 = 1478.4 old cycles of time, so the speedup is 1600 / 1478.4 ≈ 1.08. The break-even period is 1600 / 1344 ≈ 1.19 times the old one.",
+  "explain_wrong": "The comparison must be made in time. 1600 / 1344 ≈ 1.19 is the speedup at the same clock; with a period 1.1 times longer the new time is 1344 × 1.1 = 1478.4, and 1600 / 1478.4 ≈ 1.08."
+ },
+ {
+  "id": "q8",
+  "after_section": "practice",
+  "type": "mcq",
+  "prompt": "The datapath already has everything lwpi added (MuxMA input 2, MuxC, T6 and End). Which of these new instructions still needs six steps?",
+  "choices": [
+   "lwpd x7, -(x5): x5 ← x5 − 4, then x7 ← M[x5]",
+   "swpd x6, -(x5): x5 ← x5 − 4, then M[x5] ← x6",
+   "swpi x6, (x5)+: M[x5] ← x6, then x5 ← x5 + 4",
+   "lwx x12, (x9, x10)"
+  ],
+  "answer": "lwpd x7, -(x5): x5 ← x5 − 4, then x7 ← M[x5]",
+  "explain_correct": "lwpd writes two registers, x7 and x5, and the single write port takes one per step, so it needs a sixth step like lwpi. Both stores write only x5, which fits T5, and lwx writes only x12.",
+  "explain_wrong": {
+   "swpd x6, -(x5): x5 ← x5 − 4, then M[x5] ← x6": "swpd writes one register. T3 computes x5 − 4 into RZ, T4 stores at RZ and copies RZ to RY, and T5 writes x5 through MuxC: five steps.",
+   "swpi x6, (x5)+: M[x5] ← x6, then x5 ← x5 + 4": "swpi writes one register. T3 puts x5 + 4 in RZ, T4 stores at the old x5 taken from RA through MuxMA's input 2, and T5 writes x5: five steps.",
+   "lwx x12, (x9, x10)": "lwx fits the original five steps with no new hardware at all."
+  }
+ }
+]

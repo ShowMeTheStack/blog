@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "malloc-free",
+    "type": "tf",
+    "prompt": "True or false: after `free(p);` the pointer `p` holds a null pointer, so a later `if (p != NULL)` test protects the program.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. `free` receives a copy of the address and cannot change the caller's variable. `p` still holds the old address, which is now dangling, so the test passes and a use of `*p` is undefined. Writing `p = NULL;` right after the call is what makes the test meaningful.",
+    "explain_wrong": "C passes arguments by value, so `free(p)` gets a copy of the address and cannot modify `p`. After the call `p` still holds the old, now dangling address. The program must assign `p = NULL;` itself if it wants later tests to work."
+  },
+  {
+    "id": "q2",
+    "after_section": "malloc-free",
+    "type": "numeric",
+    "prompt": "On a 64-bit machine with a 4-byte int and 8-byte pointers, a programmer writes `int *p = malloc(5 * sizeof p);`. How many bytes does this request?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "Correct. `sizeof p` is the size of the pointer, 8, so the call asks for 5 x 8 = 40 bytes. The intended `5 * sizeof *p` is 5 x 4 = 20. Here the mistake only wastes memory, but for an element type larger than a pointer, such as a 24-byte structure, the same slip allocates too little.",
+    "explain_wrong": "Look at the operand of `sizeof`: it is `p`, the pointer itself, which takes 8 bytes on a 64-bit machine, so the request is 5 x 8 = 40 bytes. The size of an element would be `sizeof *p`, which is 4."
+  },
+  {
+    "id": "q3",
+    "after_section": "calloc",
+    "type": "mcq",
+    "prompt": "Which statement about `calloc(n, size)` compared with `malloc(n * size)` is correct?",
+    "choices": {
+      "A": "`calloc` zeroes the block and fails cleanly if `n * size` does not fit in `size_t`, while `malloc` receives the already wrapped product.",
+      "B": "`calloc` returns contiguous memory, while a `malloc` block may be split into pieces.",
+      "C": "The C standard guarantees that every `double` in a `calloc` block reads as 0.0 and every pointer as `NULL`.",
+      "D": "Memory from `calloc` is released automatically, so it does not need `free`."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. `calloc` does the multiplication itself and returns `NULL` when the true product cannot be represented, and it sets every byte to zero. `malloc(n * size)` sees only the result of the multiplication, which may have wrapped to a small number.",
+    "explain_wrong": {
+      "B": "Every allocation function returns one contiguous block; that is what lets `p[i]` work. The differences are zeroing and the overflow-checked multiplication.",
+      "C": "`calloc` sets all bits to zero. That is 0 for integers, and on common platforms also 0.0 and the null pointer, but the C standard guarantees neither of the last two.",
+      "D": "A `calloc` block has allocated storage duration like any other and must be passed to `free` exactly once."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "realloc",
+    "type": "mcq",
+    "prompt": "`p` points to a heap block. The line `p = realloc(p, 2 * n * sizeof *p);` runs and `realloc` fails. What is the state afterwards?",
+    "choices": {
+      "A": "`p` is NULL and the original block is still allocated, but no pointer to it remains, so it has leaked.",
+      "B": "`p` still points to the original block, because `realloc` leaves its argument unchanged on failure.",
+      "C": "The original block has been freed and `p` is NULL.",
+      "D": "The program is terminated by the C library."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. On failure `realloc` returns a null pointer and leaves the old block untouched and allocated. Assigning that null pointer to `p` overwrites the only copy of the old address. Store the result in a temporary, check it, and only then assign it to `p`.",
+    "explain_wrong": {
+      "B": "`realloc` does leave the block unchanged, but the assignment `p = ...` stores its return value, NULL, into `p`. The address of the block is lost.",
+      "C": "A failed `realloc` does not free the old block; it stays allocated with its contents intact. That is exactly why losing its address is a leak.",
+      "D": "Allocation functions report failure by returning a null pointer. The program continues, now with `p` set to NULL."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "realloc",
+    "type": "tf",
+    "prompt": "True or false: if `realloc` grows a block and returns the same address it was given, the bytes past the old size are zero and the old pointer may still be used.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The new bytes are indeterminate, since `realloc` never clears them, and after a successful call the C standard treats the old object as deallocated even when the address is unchanged. Use only the returned pointer and store values before reading the new elements.",
+    "explain_wrong": "`realloc` copies the old contents and leaves the extra bytes indeterminate. The old pointer's value also becomes indeterminate after a successful call, whether or not the block moved, so only the returned pointer may be used."
+  },
+  {
+    "id": "q6",
+    "after_section": "ownership",
+    "type": "mcq",
+    "prompt": "`int *f(void) { int a[4] = {1, 2, 3, 4}; return a; }` returns a dangling pointer. Which change makes the returned pointer usable by the caller and makes the caller responsible for freeing it?",
+    "choices": {
+      "A": "Allocate the array with `int *a = malloc(4 * sizeof *a);`, fill it, return `a`, and document that the caller must free it.",
+      "B": "Declare the array `static int a[4]`.",
+      "C": "Return `&a[0]` instead of `a`.",
+      "D": "Declare the array `const int a[4]`."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. A heap block has allocated storage duration, so it survives the return, and the caller, now its owner, must free it exactly once.",
+    "explain_wrong": {
+      "B": "A `static` array also survives the return, so the pointer is usable, but nobody frees it: passing it to `free` is undefined. Every call also returns the same array.",
+      "C": "`&a[0]` has the same value as `a` after array-to-pointer conversion. It still points into a local array that dies at the return.",
+      "D": "`const` changes whether the elements may be modified. It does not change how long the array lives: the array is still automatic and ends at the return."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "dynamic-2d",
+    "type": "numeric",
+    "prompt": "A program builds a 100 x 50 table of ints as an array of 100 row pointers, each row allocated separately. How many calls to `free` does it need to release everything?",
+    "answer": 101,
+    "tolerance": 0,
+    "explain_correct": "Correct. There are 100 row blocks plus the block holding the row pointers, and each allocation needs its own `free`: rows first, then the pointer array. A single contiguous block would need just one.",
+    "explain_wrong": "Count the allocations: one for the array of 100 row pointers and one for each of the 100 rows. Every allocation needs exactly one `free`, so the answer is 100 + 1."
+  },
+  {
+    "id": "q8",
+    "after_section": "shrinking",
+    "type": "numeric",
+    "prompt": "A growable array starts empty with capacity 0 and grows to 1, then doubles whenever it is full. How many elements are copied by resizes in total during the first 33 pushes?",
+    "answer": 63,
+    "tolerance": 0,
+    "explain_correct": "Correct. Resizes happen when the size reaches 1, 2, 4, 8, 16 and 32, copying that many elements each: 1 + 2 + 4 + 8 + 16 + 32 = 63, which is below 2 x 33 = 66. Charging each cheap push 2 extra units pays for every copy in advance, which is why a push costs amortized constant time.",
+    "explain_wrong": "A resize copies the elements already present. The array is full when its size is 1, 2, 4, 8, 16 and 32, all reached within 33 pushes, so the copies add up to 1 + 2 + 4 + 8 + 16 + 32 = 63."
+  }
+]

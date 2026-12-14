@@ -1,0 +1,99 @@
+[
+ {
+  "id": "q1",
+  "after_section": "sharepos",
+  "type": "numeric",
+  "prompt": "A process opens a file, reads 10 bytes and then calls fork. The parent and the child each read 10 more bytes through the inherited descriptor. At which byte offset does the next read through that descriptor start, in either process?",
+  "answer": 30,
+  "tolerance": 0,
+  "explain_correct": "fork copies the descriptor table, so both descriptors point to the same open-file entry and share its one offset. The three reads advance it by 10 + 10 + 10 = 30.",
+  "explain_wrong": "If you answered 20, you gave the child its own copy of the offset at fork, so each process would see 10 + 10. The offset lives in the open-file entry, which fork does not copy; only a new open creates a separate offset. If you answered 10, you assumed fork resets the position."
+ },
+ {
+  "id": "q2",
+  "after_section": "sharepos",
+  "type": "mcq",
+  "prompt": "A process opens log and gets descriptor 3, opens log again and gets descriptor 4, and then calls dup(3), which returns descriptor 5. It reads 100 bytes through descriptor 3 and then 50 bytes through descriptor 5. Where do the next reads through descriptors 3 and 4 start?",
+  "choices": [
+   "150 and 0",
+   "100 and 0",
+   "100 and 150",
+   "150 and 150"
+  ],
+  "answer": "150 and 0",
+  "explain_correct": "dup makes a second descriptor for the same open-file entry, like fork does, so descriptors 3 and 5 share one offset: 100 + 50 = 150. The second open created its own entry, whose offset is still 0.",
+  "explain_wrong": {
+   "100 and 0": "This treats descriptor 5 as having its own offset. dup does not create an open-file entry; it points a new descriptor at the existing one, so the 50 bytes read through 5 also move the offset of 3.",
+   "100 and 150": "Descriptor 4 came from a separate open, which made a separate entry with its own offset starting at 0. Nothing was read through it, so it is still at 0.",
+   "150 and 150": "The shared offset is right for descriptor 3, but descriptor 4 belongs to a different open-file entry. Offsets are per entry, and only fork or dup make two descriptors share one."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "flock",
+  "type": "numeric",
+  "prompt": "Three processes lock one file, and waiting requests are served first come, first served (a new request waits if an earlier one is waiting). P1 asks for a shared lock at time 0 and holds it for 3 units, P2 asks for an exclusive lock at time 1 and holds it for 2, and P3 asks for a shared lock at time 2 and holds it for 2. At what time does P3 get its lock?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "P1 holds the shared lock from 0 to 3. P2's exclusive request at 1 must wait for P1. P3's shared request at 2 is compatible with P1 but queues behind the waiting P2. P2 gets the lock at 3 and releases it at 5, and then P3 holds its shared lock from 5 to 7.",
+  "explain_wrong": "If you answered 2, you let P3 jump ahead of the waiting writer because its shared lock is compatible with P1. That is the reader-preference policy (Linux flock behaves this way), under which P3 holds 2 to 4 and P2 gets the lock only at 4; first come, first served forbids it to keep writers from starving. If you answered 3, you granted P3 at P1's release, but P2 asked first and must be served first."
+ },
+ {
+  "id": "q4",
+  "after_section": "flock",
+  "type": "tf",
+  "prompt": "On Linux, process P1 holds an exclusive flock lock on data.db. Process P2 opens data.db for writing and calls write without ever calling flock. The write blocks until P1 releases the lock.",
+  "answer": false,
+  "explain_correct": "Linux file locks are advisory. They make conflicting lock requests wait, but they never stop a read or a write by a process that does not ask for a lock. In the flock program, F's write went through while C held the exclusive lock. Linux removed its mandatory-locking option in 2021, so every program sharing a file must take the lock itself.",
+  "explain_wrong": "That would be mandatory locking, as on Windows, where a WriteFile on a range another handle locked with LockFileEx fails at once; Linux's old mandatory locking (removed in 5.15) covered only fcntl locks, never flock, so this write would not have waited on any Linux kernel. Under the advisory locking of Unix and Linux, the kernel checks locks only when a process asks for one, so P2's write succeeds at once."
+ },
+ {
+  "id": "q5",
+  "after_section": "magic-numbers",
+  "type": "mcq",
+  "prompt": "On Linux, a file named report.pdf starts with the bytes 7f 45 4c 46 and has the execute bit set. What is it, and what happens if a user runs ./report.pdf?",
+  "choices": [
+   "An ELF executable; it runs like any other program",
+   "A PDF document; the kernel refuses to run it",
+   "A PDF document; the kernel opens it in a viewer",
+   "A corrupted file; the kernel reports an error"
+  ],
+  "answer": "An ELF executable; it runs like any other program",
+  "explain_correct": "7f 45 4c 46 is the byte 0x7f followed by E, L and F, the magic number of every ELF file. The Linux kernel ignores the extension; it runs a file that starts with a format it understands and has the execute bit set, just as ./hello.txt printed hello, world.",
+  "explain_wrong": {
+   "A PDF document; the kernel refuses to run it": "On Unix the extension is only a hint. A PDF file would start with %PDF (25 50 44 46). These bytes are the ELF magic number, and the kernel decides by the contents and the execute bit.",
+   "A PDF document; the kernel opens it in a viewer": "The kernel never chooses a program by extension; desktop shells do that for files that are opened by double-clicking. When the file is run, the kernel checks its first bytes, and these are the ELF magic number.",
+   "A corrupted file; the kernel reports an error": "Nothing is wrong with the file. A misleading name does not corrupt it: the contents are a valid ELF executable, and the name plays no part in running it."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "packing",
+  "type": "numeric",
+  "prompt": "A file of 5000 bytes is stored in 2048-byte blocks. How many bytes of the allocated space are wasted by internal fragmentation?",
+  "answer": 1144,
+  "tolerance": 0,
+  "explain_correct": "Space comes in whole blocks: ceil(5000 / 2048) = 3 blocks, that is 3 x 2048 = 6144 bytes, and 6144 - 5000 = 1144 bytes of the last block stay empty. stat would report 6144 / 512 = 12 blocks for a size of 5000.",
+  "explain_wrong": "Round the number of blocks up, since a partly used block is still allocated in full: 3 blocks, 6144 bytes. If you answered 904, you computed 5000 - 2 x 2048, the data in the last block, instead of the empty part 2048 - 904 = 1144. If you answered 0, you assumed allocation in bytes."
+ },
+ {
+  "id": "q7",
+  "after_section": "lseek",
+  "type": "numeric",
+  "prompt": "Records are 200 bytes long, blocks are 4096 bytes, a record never spans two blocks, and records and blocks are numbered from 0. At which byte offset from the start of the file does record 50 begin?",
+  "answer": 10192,
+  "tolerance": 0,
+  "explain_correct": "A block holds floor(4096 / 200) = 20 records, with 96 bytes wasted at its end. Record 50 is in block 50 div 20 = 2, slot 50 mod 20 = 10. The slot starts at 10 x 200 = 2000 bytes into the block, and the block starts at 2 x 4096 = 8192, so the record begins at 8192 + 2000 = 10192.",
+  "explain_wrong": "If you answered 10000, you computed 50 x 200 as if records were packed without gaps; that ignores the 96 bytes skipped at the end of blocks 0 and 1 (10000 + 2 x 96 = 10192). If you answered 2000, you gave the offset inside block 2 instead of the offset in the file."
+ },
+ {
+  "id": "q8",
+  "after_section": "indexed",
+  "type": "numeric",
+  "prompt": "A file holds 500,000 records of 100 bytes, sorted by key, in 4096-byte blocks; a record never spans two blocks. A one-level index has one 16-byte entry per data block. How many 4096-byte blocks does the index occupy?",
+  "answer": 49,
+  "tolerance": 0,
+  "explain_correct": "A data block holds floor(4096 / 100) = 40 records, so the file has 500000 / 40 = 12500 data blocks. The index needs 12500 x 16 = 200000 bytes. An index block holds 4096 / 16 = 256 entries, and ceil(12500 / 256) = 49 blocks (48.8 rounded up). A master index over them needs only 49 x 16 = 784 bytes.",
+  "explain_wrong": "Count data blocks first: 40 records per block (the 96-byte remainder of each block is wasted), 12500 blocks. If you answered 48, you rounded 200000 / 4096 = 48.8 down, but the last partial block still has to be allocated. If you answered 12500, you counted data blocks instead of index blocks."
+ }
+]

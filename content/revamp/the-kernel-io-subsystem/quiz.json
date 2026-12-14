@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "nonblocking-pipe",
+    "type": "mcq",
+    "prompt": "A pipe is empty and its read end is in nonblocking mode. The process calls read on it, asking for 64 bytes. What happens?",
+    "choices": [
+      "read returns -1 at once and errno is EAGAIN",
+      "read returns 0 at once, meaning end of file",
+      "The process sleeps on the pipe's wait queue until data arrives",
+      "read starts the transfer and the kernel sends a signal when 64 bytes have arrived"
+    ],
+    "answer": "read returns -1 at once and errno is EAGAIN",
+    "explain_correct": "A nonblocking call returns whatever is available now. With nothing available it fails with EAGAIN (\"try again\"), and the process never sleeps. A return of 0 would mean that every writer has closed the pipe, which is a different situation.",
+    "explain_wrong": {
+      "read returns 0 at once, meaning end of file": "0 means end of file: no writer has the pipe open any more. Here a writer still exists but has not written yet, so the call fails with -1 and EAGAIN.",
+      "The process sleeps on the pipe's wait queue until data arrives": "That is blocking mode. O_NONBLOCK exists precisely so that the call returns at once instead of sleeping.",
+      "read starts the transfer and the kernel sends a signal when 64 bytes have arrived": "That describes asynchronous I/O. A nonblocking read starts nothing for later; it returns what is there now, which here is nothing, so it fails with EAGAIN."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "overlap",
+    "type": "numeric",
+    "prompt": "A program processes 6 blocks. The device reads one block at a time in 2 ms, and the CPU needs 5 ms of work per block. All 6 reads are submitted asynchronously at time 0, and each block is processed as soon as it has arrived and the previous block is done. How many milliseconds does the whole job take?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "Here the computation is the slower stage, so the CPU sets the pace: T = r + (n - 1) max(r, c) + c = 2 + 5 x 5 + 5 = 32 ms. The first read is the only exposed I/O; every later read finishes long before the CPU needs it. The blocking version would take 6 x (2 + 5) = 42 ms.",
+    "explain_wrong": "Use T = r + (n - 1) max(r, c) + c with n = 6, r = 2 and c = 5. The first block must be read before any computation (2 ms), then the six computations run back to back (30 ms), because each next block is already waiting. Answering 17 (6 reads plus one computation) assumes the reads are the slow stage; answering 42 ignores the overlap."
+  },
+  {
+    "id": "q3",
+    "after_section": "io-uring",
+    "type": "mcq",
+    "prompt": "A program queues 4 reads with io_uring and submits them together. How many system calls does it need to submit the 4 reads?",
+    "choices": ["0", "1", "4", "8"],
+    "answer": "1",
+    "explain_correct": "Filling the 4 submission entries is ordinary stores into shared memory. One io_uring_enter call then tells the kernel to take all 4. Reading the completions later needs no system call either, unless the program has to sleep waiting for them.",
+    "explain_wrong": {
+      "0": "Writing the entries needs no system call, but the kernel still has to be told that new entries are there; that takes one io_uring_enter (unless a kernel thread is polling the ring, a special mode).",
+      "4": "That would be one call per read, as with ordinary read calls. The point of the submission ring is that the entries are written to memory and submitted together in one call.",
+      "8": "Neither filling the entries nor collecting the completions needs a call per read. One io_uring_enter submits all 4."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "vectored-io",
+    "type": "tf",
+    "prompt": "Two processes each call writev with three buffers on the same regular file, both opened with O_APPEND, on Linux. Bytes from one call can end up between the buffers of the other call.",
+    "answer": false,
+    "explain_correct": "writev is one write operation, and with O_APPEND each call places its whole length at the end of the file. For regular files POSIX requires read and write calls to be atomic with respect to each other, and Linux holds the file's lock for the whole call, so the three buffers of one call land together. Three separate write calls, by contrast, could be interleaved.",
+    "explain_wrong": "A writev call is a single write of the total length, so the other process's data cannot fall between its buffers on a regular file. Interleaving is possible with three separate write calls, and on a pipe for writes larger than PIPE_BUF."
+  },
+  {
+    "id": "q5",
+    "after_section": "buffer-size",
+    "type": "numeric",
+    "prompt": "A device delivers 4 KB per millisecond, without pause. Writing a buffer of B KB to the disk takes 6 + B/12 ms. What is the smallest B, in KB, for which double buffering loses no data?",
+    "answer": 36,
+    "tolerance": 0,
+    "explain_correct": "Filling a buffer takes B/4 ms, and the write must not take longer: 6 + B/12 <= B/4 = 3B/12, so 6 <= 2B/12 = B/6 and B >= 36 KB. Check: 36 KB fills in 9 ms and is written in 6 + 3 = 9 ms.",
+    "explain_wrong": "Compare the write time with the fill time. A buffer of B KB fills in B/4 ms and is written in 6 + B/12 ms; double buffering works when 6 + B/12 <= B/4. Subtracting B/12 gives 6 <= B/6, so B >= 36. If you got 24, you probably compared with B/3; if you got 72, you compared the 6 ms with B/12 alone."
+  },
+  {
+    "id": "q6",
+    "after_section": "caching",
+    "type": "mcq",
+    "prompt": "Which of these may hold the only copy of a piece of data?",
+    "choices": ["A buffer", "A cache", "Both a buffer and a cache", "Neither"],
+    "answer": "A buffer",
+    "explain_correct": "A buffer holds data while it moves, and at that moment it may be the only place the data exists, for example bytes received from the network but not yet on disk. A cache holds a copy of data whose real home is elsewhere, so losing it costs only speed. Linux's page cache is both: its dirty pages are buffered writes that exist nowhere else until they are written back.",
+    "explain_wrong": {
+      "A cache": "By definition a cache holds a copy of data that also exists elsewhere, so dropping it costs only speed. A buffer is the one that may hold the only copy.",
+      "Both a buffer and a cache": "One memory region can serve as both, as the page cache does, but in its role as a cache it holds copies. The role that may hold the only copy is the buffer.",
+      "Neither": "A buffer may well hold the only copy, for instance data that has arrived from the network and has not been written anywhere yet. That is why losing a buffer can lose data."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "io-protection",
+    "type": "mcq",
+    "prompt": "A user-mode program on Linux x86-64 executes the in instruction to read an I/O port. What happens?",
+    "choices": [
+      "The CPU refuses the privileged instruction, and the kernel delivers SIGSEGV to the program",
+      "The port is read, because user programs may read ports but not write them",
+      "The kernel performs the port read on the program's behalf and returns the value",
+      "The instruction does nothing and the program continues with the next one"
+    ],
+    "answer": "The CPU refuses the privileged instruction, and the kernel delivers SIGSEGV to the program",
+    "explain_correct": "I/O instructions are privileged. In user mode the CPU raises a fault instead of executing it, and Linux turns that fault into SIGSEGV with si_code SI_KERNEL. No port is touched; the only way for a user program to reach a device is a system call.",
+    "explain_wrong": {
+      "The port is read, because user programs may read ports but not write them": "Reads are no safer than writes: reading a device register can have side effects and reveal other users' data. Both directions are privileged.",
+      "The kernel performs the port read on the program's behalf and returns the value": "The kernel performs I/O only when asked through a system call, after checking the request. A faulting instruction is not a request; the kernel just signals the program.",
+      "The instruction does nothing and the program continues with the next one": "The CPU does not silently skip a privileged instruction. It raises a fault, and the kernel sends SIGSEGV, which kills the program unless it catches the signal."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "life-of-a-read",
+    "type": "mcq",
+    "prompt": "In the ten steps of a blocking read, which steps run when the requested data is already in the page cache?",
+    "choices": [
+      "Steps 1 and 2, then the call returns",
+      "Steps 1 to 3, then step 10",
+      "All ten steps, but without DMA",
+      "Steps 1, 2, 9 and 10, with two context switches"
+    ],
+    "answer": "Steps 1 and 2, then the call returns",
+    "explain_correct": "The kernel finds the data in step 2, copies it to the process's buffer and returns. The process never sleeps, so there is no wait queue, no context switch, no driver, no interrupt and no DMA. Only the trap, the check and the copy remain, which is why a cache hit takes about a microsecond or less (1.9 µs, then 0.4 µs, in the measurement below).",
+    "explain_wrong": {
+      "Steps 1 to 3, then step 10": "Step 3 puts the process to sleep on the device's wait queue, which happens only when the data must come from the device. On a hit there is nothing to wait for.",
+      "All ten steps, but without DMA": "Steps 4 to 8 talk to the device, and the device is not needed when the data is in memory. A hit stops after step 2.",
+      "Steps 1, 2, 9 and 10, with two context switches": "The copy happens, but as part of step 2's fast path, and there are no context switches because the process never stops running. The two switches belong to the miss path."
+    }
+  }
+]

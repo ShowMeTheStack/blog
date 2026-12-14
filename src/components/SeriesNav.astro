@@ -1,0 +1,20 @@
+---
+import type { Series, Chapter } from '../lib/content';
+import { seriesTotal } from '../lib/content';
+import { seriesHue } from '../lib/site';
+import Progress from './Progress.astro';
+interface Props { s: Series; current?: Chapter }
+const { s, current } = Astro.props;
+---
+<nav class="series-nav" aria-label={`Chapters in ${s.name}`} style={`--hue:${seriesHue(s.slug)}`}>
+  <a class="series-name" href={`/series/${s.slug}/`}>{s.name}</a>
+  <Progress slugs={s.chapters.map((c) => c.slug)} hue={seriesHue(s.slug)} />
+  <ol>
+    {s.chapters.map((c) => (
+      <li data-done-slug={c.slug} aria-current={c === current ? 'page' : undefined}>
+        <a href={`/${c.slug}/`}><span class="n">{c.seriesOrder}</span><span>{c.title}</span></a>
+      </li>
+    ))}
+  </ol>
+  {s.planned.length > 0 && <p class="series-planned"><a href={`/series/${s.slug}/`}>{seriesTotal(s)} chapters planned · see the full outline</a></p>}
+</nav>

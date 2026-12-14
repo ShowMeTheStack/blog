@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "prepaging",
+  "type": "mcq",
+  "prompt": "Take the prepaging problem again (400 pages can be prepaged, a faulted page costs 3 ms, a prepaged page 0.5 ms), but now only a fraction 0.1 of the prepaged pages will be used. What should the operating system do?",
+  "choices": [
+   "Prepage: it costs 200 ms, against 1200 ms without prepaging.",
+   "Do not prepage: the 40 useful pages cost 120 ms by faults, less than the 200 ms of prepaging.",
+   "Prepage, because 0.1 is above the break-even fraction.",
+   "Either choice: the two costs are equal."
+  ],
+  "answer": "Do not prepage: the 40 useful pages cost 120 ms by faults, less than the 200 ms of prepaging.",
+  "explain_correct": "Only 400 × 0.1 = 40 pages are used. Without prepaging just those 40 are read by faults, 40 × 3 = 120 ms. Prepaging reads all 400 at 0.5 ms, 200 ms. The fraction 0.1 is below the break-even 0.5 / 3 = 1/6 ≈ 0.17, so prepaging loses.",
+  "explain_wrong": {
+   "Prepage: it costs 200 ms, against 1200 ms without prepaging.": "1200 ms would be the cost of faulting in all 400 pages. Without prepaging only the pages that are actually used come in, 40 of them, so the cost is 40 × 3 = 120 ms.",
+   "Prepage, because 0.1 is above the break-even fraction.": "The break-even fraction is c_p / c_f = 0.5 / 3 = 1/6 ≈ 0.17. Prepaging wins only above it, and 0.1 is below it.",
+   "Either choice: the two costs are equal.": "The costs are equal only at α = 1/6. At α = 0.1 they are 120 ms without prepaging and 200 ms with it."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "tlb-reach",
+  "type": "numeric",
+  "prompt": "A TLB has 512 entries, and every page is 2 MiB. What is the TLB reach, in MiB?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "Reach = entries × page size = 512 × 2 MiB = 1024 MiB, which is 1 GiB.",
+  "explain_wrong": "Multiply the number of entries by the page size and keep the unit: 512 × 2 MiB = 1024 MiB. If you answered 1, you gave the result in GiB. If you answered 2, you used 4 KiB pages: 512 × 4 KiB = 2048 KiB = 2 MiB."
+ },
+ {
+  "id": "q3",
+  "after_section": "program-structure",
+  "type": "numeric",
+  "prompt": "An array int B[512][512] of 4-byte ints is walked in column order (j in the outer loop, i in the inner loop). Pages are 2 KiB, the array gets 4 frames managed by LRU, empty at the start, and only faults on the array are counted. How many page faults occur?",
+  "answer": 262144,
+  "tolerance": 0,
+  "explain_correct": "A row is 512 × 4 = 2048 bytes, exactly one page, so B[i][j] is in page i. Each column touches all 512 pages in turn, and 4 frames cannot keep any of them until the next column, so every access faults: 512 × 512 = 262,144.",
+  "explain_wrong": "Find which page holds B[i][j]: one row is 2048 bytes, one page, so the page number is i. A column visits pages 0 to 511, far more than the 4 frames, so by the time the next column needs page 0 again it has long been evicted. Every one of the 512 × 512 = 262,144 accesses faults. Row order, for comparison, would cause only 512 faults."
+ },
+ {
+  "id": "q4",
+  "after_section": "io-interlock",
+  "type": "mcq",
+  "prompt": "Why does the operating system lock a frame while a device is transferring data into it?",
+  "choices": [
+   "So that replacement cannot hand the frame to another process before the device has finished writing into it.",
+   "So that other processes cannot read the data before the transfer is complete.",
+   "Because a DMA controller can only address locked frames.",
+   "So that the page stays in the TLB during the transfer."
+  ],
+  "answer": "So that replacement cannot hand the frame to another process before the device has finished writing into it.",
+  "explain_correct": "The device writes into a physical frame. If global replacement gave that frame to another process in the meantime, the device would overwrite that process's page and the requesting process would get nothing. A locked frame is never chosen for replacement.",
+  "explain_wrong": {
+   "So that other processes cannot read the data before the transfer is complete.": "Other processes cannot read the frame anyway, since it is not mapped into their address spaces. The danger is that replacement reuses the frame for another process's page while the device is still writing.",
+   "Because a DMA controller can only address locked frames.": "A DMA controller writes to physical addresses and knows nothing about locks. The lock bit is read by the page-replacement code, which must not pick the frame while the transfer is pending.",
+   "So that the page stays in the TLB during the transfer.": "The device does not use the CPU's TLB at all. The lock protects the frame from page replacement."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "overcommit",
+  "type": "numeric",
+  "prompt": "A Linux machine runs in overcommit mode 2 with ratio 50, 64 GiB of RAM, 4 GiB of swap and no huge-page pool. What is its CommitLimit, in GiB?",
+  "answer": 36,
+  "tolerance": 0,
+  "explain_correct": "CommitLimit = RAM × ratio / 100 + swap = 64 × 0.5 + 4 = 32 + 4 = 36 GiB.",
+  "explain_wrong": "The ratio applies only to the RAM, and the swap is added in full: 64 × 0.5 + 4 = 36 GiB. If you answered 34, you also halved the swap; if you answered 68, you used the whole RAM."
+ },
+ {
+  "id": "q6",
+  "after_section": "oom-killer",
+  "type": "mcq",
+  "prompt": "A batch job on Linux dies, and the shell reports exit status 137. None of its malloc calls returned NULL. What is the most likely explanation?",
+  "choices": [
+   "It received SIGKILL, for example from the OOM killer when one of its page faults could not get a frame.",
+   "It called exit(137) after a failed allocation.",
+   "It crashed with a segmentation fault.",
+   "It received SIGTERM from the system."
+  ],
+  "answer": "It received SIGKILL, for example from the OOM killer when one of its page faults could not get a frame.",
+  "explain_correct": "A status above 128 means death by a signal, and 137 − 128 = 9 is SIGKILL. With overcommit, malloc succeeds, and the failure comes later at a page fault; the OOM killer then sends SIGKILL, which cannot be caught.",
+  "explain_wrong": {
+   "It called exit(137) after a failed allocation.": "The job's malloc calls all succeeded, and the shell's 128 + n convention points to signal 9. Under overcommit the failure appears at a page fault, long after malloc returned.",
+   "It crashed with a segmentation fault.": "A segmentation fault is SIGSEGV, signal 11, which the shell would report as 128 + 11 = 139.",
+   "It received SIGTERM from the system.": "SIGTERM is signal 15, which would give 128 + 15 = 143. 137 is 128 + 9, SIGKILL, the signal the OOM killer sends."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "windows",
+  "type": "mcq",
+  "prompt": "In the textbook model of Windows, a process at its working-set maximum page-faults while the free list is well above its threshold. Where does the frame for the new page come from?",
+  "choices": [
+   "From the process's own pages, chosen by local LRU.",
+   "From the free list, since it is well above the threshold.",
+   "From another process that is above its working-set minimum.",
+   "From automatic working-set trimming of every process."
+  ],
+  "answer": "From the process's own pages, chosen by local LRU.",
+  "explain_correct": "A process at its maximum may not grow, so it must replace one of its own pages, chosen by local LRU. The state of the free list does not matter for this decision.",
+  "explain_wrong": {
+   "From the free list, since it is well above the threshold.": "Only a process below its maximum receives a frame from the free list. At the maximum, the process must replace one of its own pages.",
+   "From another process that is above its working-set minimum.": "Replacement at the maximum is local: other processes are not touched. Taking pages from processes above their minimum is what trimming does when the free list runs low.",
+   "From automatic working-set trimming of every process.": "Trimming starts only when the free list falls below its threshold, and here it is well above it. A process at its maximum replaces one of its own pages."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "solaris",
+  "type": "numeric",
+  "prompt": "On the Solaris machine of the problem (lotsfree 4096 pages, slowscan 100, fastscan 8192, handspread 2048), free memory falls to 2048 pages. What is the scan rate, in pages per second?",
+  "answer": 4146,
+  "tolerance": 0,
+  "explain_correct": "Free memory is 4096 − 2048 = 2048 pages below lotsfree, half of the way to 0. The rate moves half of the way from slowscan to fastscan: 100 + 0.5 × 8092 = 100 + 4046 = 4146 pages per second. A page now has only 2048 / 4146 ≈ 0.49 s to show use.",
+  "explain_wrong": "Use the distance below lotsfree: (4096 − 2048) / 4096 = 1/2, and add that fraction of fastscan − slowscan = 8092 to slowscan: 100 + 4046 = 4146. If you answered 4096, you took half of fastscan without starting from slowscan; if you answered 131,072 or more, you forgot the cap of 8192 on fastscan."
+ }
+]

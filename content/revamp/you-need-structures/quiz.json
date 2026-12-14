@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "struct-initialization",
+    "type": "mcq",
+    "prompt": "Given `struct point { int x, y; };`, what does this print?\n\n`struct point p = {.y = 20, .x = 10};`\n`printf(\"%d %d\\n\", p.x, p.y);`",
+    "choices": {
+      "A": "`20 10`, because the values are assigned in the order they are written",
+      "B": "`10 20`",
+      "C": "Nothing: designated initialisers must list the members in declaration order",
+      "D": "`10 0`, because the second designator overrides the first"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A designator names the member that receives the value, so the order of the list does not matter: `x` gets 10 and `y` gets 20.",
+    "explain_wrong": {
+      "A": "Order matters only for values without a designator. Here each value names its member, so `.x = 10` goes to `x` wherever it appears in the list.",
+      "C": "Designators may appear in any order; that is one of their main advantages. They have been standard since C99.",
+      "D": "The two designators name different members, so neither overrides the other. A member is overridden only when the same member is named twice."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "struct-assignment",
+    "type": "mcq",
+    "prompt": "`struct rec { char tag[8]; int *count; };` Two structures are set up with `int n = 1; struct rec a = {\"A\", &n}; struct rec b = a;` and then the program runs `b.tag[0] = 'B'; *b.count = 5;`. What do `a.tag` and `*a.count` hold afterwards?",
+    "choices": {
+      "A": "`\"A\"` and 1: `b` is a full copy, so nothing done through `b` affects `a`",
+      "B": "`\"B\"` and 5: `b = a` makes `b` another name for `a`",
+      "C": "`\"A\"` and 5",
+      "D": "`\"B\"` and 1"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The assignment copies the array `tag` into `b`, so changing `b.tag` leaves `a.tag` alone. The pointer `count` is copied as an address, so `a.count` and `b.count` both point at `n`, and storing 5 through `b.count` changes the `n` that `a.count` also reaches. This is a shallow copy.",
+    "explain_wrong": {
+      "A": "The structure is copied, but a pointer member is copied as an address. Both copies point at the same `n`, so `*a.count` sees the 5.",
+      "B": "Structure assignment copies the members into a separate object; it does not create an alias. The array `tag` inside `b` is a separate array.",
+      "D": "This reverses the two effects. The array lives inside each structure and is copied; the integer `n` lives outside and is shared through the copied pointer."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "typedef",
+    "type": "numeric",
+    "prompt": "After `#define PTR char *` and `typedef char *cptr;`, a function declares `PTR a, b, c;` and `cptr d, e;`. How many of the five variables are pointers?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Correct. The macro expands to `char * a, b, c;`, where the star belongs to `a` only, so `b` and `c` are plain `char`s. The typedef names the type \"pointer to char\", so both `d` and `e` are pointers. That gives 1 + 2 = 3.",
+    "explain_wrong": "The macro is plain text substitution: `PTR a, b, c;` becomes `char * a, b, c;`, and in a declaration each star belongs to the name that follows it, so only `a` is a pointer. The typedef is a real type name, so `d` and `e` are both pointers. The total is 1 + 2 = 3."
+  },
+  {
+    "id": "q4",
+    "after_section": "arrow-operator",
+    "type": "mcq",
+    "prompt": "`Point pt = {10, 20}; Point *p = &pt;` Which expression does NOT refer to `pt.x`?",
+    "choices": {
+      "A": "`p->x`",
+      "B": "`(*p).x`",
+      "C": "`*p.x`",
+      "D": "`(&pt)->x`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The postfix `.` binds more tightly than the unary `*`, so `*p.x` means `*(p.x)`. That asks for member `x` of a pointer, which does not exist, and the compiler rejects it and suggests `->`.",
+    "explain_wrong": {
+      "A": "`p->x` is defined as `(*p).x`, and `*p` designates `pt`, so this is `pt.x`.",
+      "B": "The parentheses make `*` apply first, so `(*p)` designates `pt` and `.x` selects its member. This is exactly what `p->x` abbreviates.",
+      "D": "`&pt` is a pointer to `pt`, so `(&pt)->x` is `(*&pt).x`, which is `pt.x`."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "padding-alignment",
+    "type": "numeric",
+    "prompt": "On x86-64, where `double` has size and alignment 8, what is `sizeof(struct s)` for `struct s { char a; double b; char c; };`?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "Correct. `a` is at offset 0, `b` must start at a multiple of 8, so it takes 8 to 15 after 7 bytes of padding, and `c` is at 16. The structure's alignment is 8, so its size is rounded up from 17 to 24. Declaring `b` first would give 16.",
+    "explain_wrong": "The members need only 1 + 8 + 1 = 10 bytes, but `b` must start at a multiple of 8, so 7 padding bytes follow `a` and `b` occupies 8 to 15. `c` sits at 16, and the size is rounded up to a multiple of the structure's alignment, 8, which turns 17 into 24."
+  },
+  {
+    "id": "q6",
+    "after_section": "struct-comparison",
+    "type": "tf",
+    "prompt": "True or false: if every member of `a` equals the corresponding member of `b` (same structure type), then `memcmp(&a, &b, sizeof a)` is guaranteed to return 0.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. `memcmp` also compares the padding bytes, whose values the C standard leaves unspecified, so two structures with equal members can differ there. Floating-point members add another case: `0.0` and `-0.0` compare equal with `==` but have different bytes.",
+    "explain_wrong": "It is false. `memcmp` compares every byte, including padding, and padding can hold anything. A structure such as `struct { char c; int n; }` has 3 padding bytes after `c`, and two such structures with equal members can disagree in those bytes. Compare member by member instead."
+  },
+  {
+    "id": "q7",
+    "after_section": "unions",
+    "type": "numeric",
+    "prompt": "On x86-64, with a 4-byte `int` aligned to 4, what is `sizeof(union u)` for `union u { char c[5]; int i; };`?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Correct. A union must be large enough for its largest member, 5 bytes for `c`, and its size must be a multiple of its alignment, which is 4 because of `i`. The smallest multiple of 4 that is at least 5 is 8.",
+    "explain_wrong": "The members overlap, so the union needs room only for the largest, `char c[5]`, which is 5 bytes. But the union contains an `int`, so its alignment is 4, and its size is rounded up to a multiple of 4 so that arrays of the union stay aligned: 5 becomes 8."
+  },
+  {
+    "id": "q8",
+    "after_section": "bit-fields",
+    "type": "mcq",
+    "prompt": "`struct { signed int x : 3; } s;` A program stores the `int` value 7 in `s.x` and prints it with `%d`. What does the C standard say about the output?",
+    "choices": {
+      "A": "It prints 7, because 7 fits in 3 bits",
+      "B": "The result is implementation-defined; gcc and clang on x86-64 print -1",
+      "C": "It always prints -1, because C requires two's complement",
+      "D": "The store is undefined behaviour, so any output or a crash is possible"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. A signed 3-bit field holds -4 to 3, so 7 is out of range. Converting an out-of-range value to a signed integer type gives an implementation-defined result (or raises an implementation-defined signal). gcc and clang keep the low 3 bits, 111, which as a 3-bit two's complement number is -1, and clang warns that the constant changes value.",
+    "explain_wrong": {
+      "A": "7 is 111 in binary and needs 3 bits only as an unsigned value. A signed 3-bit field spends one bit on the sign and holds -4 to 3.",
+      "C": "Two's complement fixes how -1 is represented, but the conversion of an out-of-range value to a signed type is still implementation-defined. Common compilers keep the low bits and print -1, but the standard does not promise it.",
+      "D": "Overflow in signed arithmetic is undefined, but this is a conversion of a value to a narrower signed type, which the C standard makes implementation-defined. Each compiler documents what it does."
+    }
+  }
+]

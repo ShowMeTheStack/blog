@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "preempt-count",
+    "type": "numeric",
+    "prompt": "A task in kernel code holds no lock and has a preemption count of 0. It calls spin_lock(&a), spin_lock(&b), spin_unlock(&a) and spin_lock(&c), in that order. What is its preemption count now?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. Each spin_lock() adds 1 and each spin_unlock() subtracts 1, whatever the order of the locks: 0 + 1 + 1 - 1 + 1 = 2. The task holds b and c, two spinlocks, and cannot be preempted until both are released.",
+    "explain_wrong": "The count does not track which locks are held, only how many: each spin_lock() adds 1 and each spin_unlock() subtracts 1. So 0 + 1 + 1 - 1 + 1 = 2, matching the two locks b and c that the task still holds."
+  },
+  {
+    "id": "q2",
+    "after_section": "uniprocessor",
+    "type": "mcq",
+    "prompt": "On a Linux kernel built for a single CPU with kernel preemption enabled, what does spin_lock() actually do?",
+    "choices": [
+      "It disables preemption and nothing else",
+      "It spins on an atomic flag until the lock is free",
+      "It disables interrupts on the CPU",
+      "It compiles to nothing at all"
+    ],
+    "answer": "It disables preemption and nothing else",
+    "explain_correct": "Right. With one CPU there is no other processor that could hold the lock, and with preemption off no other task on this CPU can run and take it before the release. So the lock reduces to preempt_disable() plus annotations for the static analyser.",
+    "explain_wrong": {
+      "It spins on an atomic flag until the lock is free": "Nothing could ever release the lock while this task spins: no other CPU exists, and the holder cannot run while the spinner keeps the CPU. The one-CPU spinlock therefore never spins; it only disables preemption.",
+      "It disables interrupts on the CPU": "Plain spin_lock() leaves interrupts alone on every kernel. Disabling them is what spin_lock_irq() and spin_lock_irqsave() add, for locks that an interrupt handler also takes.",
+      "It compiles to nothing at all": "That is the case only when the kernel is also built without preemption, where preempt_disable() is just a compiler barrier. With preemption enabled, spin_lock() must still raise the preemption count."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "irq-variants",
+    "type": "mcq",
+    "prompt": "On a multiprocessor (SMP) kernel, a driver's request list is changed by process-context code that takes the lock with spin_lock(), and by the device's interrupt handler, which also takes it. The interrupt arrives on the CPU that holds the lock. What happens?",
+    "choices": [
+      "The handler interrupts the lock holder and spins forever on the lock",
+      "Nothing, because a spinlock also disables interrupts",
+      "The handler sleeps until the lock holder releases the lock",
+      "The two can update the list at the same time and corrupt it"
+    ],
+    "answer": "The handler interrupts the lock holder and spins forever on the lock",
+    "explain_correct": "Right. The handler runs on top of the code it interrupted, on the same CPU, so the holder cannot continue until the handler returns, and the handler spins until the holder releases. The process-context code must use spin_lock_irqsave() so that the interrupt cannot arrive while it holds the lock.",
+    "explain_wrong": {
+      "Nothing, because a spinlock also disables interrupts": "Plain spin_lock() disables only preemption. Interrupts stay enabled unless the code uses spin_lock_irq() or spin_lock_irqsave().",
+      "The handler sleeps until the lock holder releases the lock": "An interrupt handler may not sleep, and a spinlock never puts its caller to sleep anyway. The handler spins, and the holder it interrupted cannot run to release the lock.",
+      "The two can update the list at the same time and corrupt it": "On an SMP kernel the lock still keeps the handler out while it is held, so the failure is the opposite one: the handler waits forever for a holder that cannot run. On a kernel built for one CPU, where spin_lock() only disables preemption, the handler would indeed walk in and corrupt the list; in both cases spin_lock_irqsave() in the process-context code is the fix."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "windows",
+    "type": "numeric",
+    "prompt": "Five threads are blocked waiting on a Windows mutex. Its owner releases it, so the mutex becomes signalled. How many of the waiting threads wake up?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Right. A mutex has a single owner, so the kernel wakes one waiting thread and makes it the owner. A manual-reset event, which has no owner, would wake all five.",
+    "explain_wrong": "A mutex can have only one owner, so waking more than one waiter would be useless: the kernel wakes exactly one, which becomes the owner. Waking every waiter is the behaviour of a manual-reset event."
+  },
+  {
+    "id": "q5",
+    "after_section": "posix",
+    "type": "mcq",
+    "prompt": "A thread locks a mutex of type PTHREAD_MUTEX_ERRORCHECK and then calls pthread_mutex_lock() on the same mutex again. What happens?",
+    "choices": [
+      "The call returns EDEADLK and the thread still holds the lock once",
+      "The thread blocks forever",
+      "The call succeeds and the lock count becomes 2",
+      "The behaviour is undefined"
+    ],
+    "answer": "The call returns EDEADLK and the thread still holds the lock once",
+    "explain_correct": "Right. An error-checking mutex records its owner and reports the relock as EDEADLK instead of deadlocking, as the program in this section printed. Releasing it from a thread that does not own it returns EPERM.",
+    "explain_wrong": {
+      "The thread blocks forever": "That is what a normal mutex does. The error-checking type exists precisely to turn this self-deadlock into an error code, EDEADLK.",
+      "The call succeeds and the lock count becomes 2": "That describes a recursive mutex. An error-checking mutex refuses the second lock and returns EDEADLK.",
+      "The behaviour is undefined": "The relock is undefined for the default type. For the error-checking type the standard requires the error EDEADLK."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "rcu",
+    "type": "mcq",
+    "prompt": "An RCU writer has just published a new version of a structure with rcu_assign_pointer(). When may it free the old version?",
+    "choices": [
+      "After every read-side section that began before the publish has ended",
+      "Immediately, because new readers already see the new version",
+      "Only at a moment when no reader at all is inside a read-side section",
+      "After the next timer tick on the writer's own CPU"
+    ],
+    "answer": "After every read-side section that began before the publish has ended",
+    "explain_correct": "Right. Only readers that started before the publish can hold a pointer to the old version. Once all of them have left their sections, the grace period is over and the old version can be freed with no reader able to reach it.",
+    "explain_wrong": {
+      "Immediately, because new readers already see the new version": "Readers that started before the publish may still be reading the old version. Freeing it now is the use-after-free that the program in this section showed with grace periods turned off.",
+      "Only at a moment when no reader at all is inside a read-side section": "That condition is stronger than needed and may never occur on a busy system. Readers that start after the publish see the new version, so the grace period need not wait for them.",
+      "After the next timer tick on the writer's own CPU": "Readers on other CPUs may still be inside sections that hold the old pointer. The grace period ends only when every CPU has passed through a quiescent state."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "lock-free",
+    "type": "tf",
+    "prompt": "True or false: a compare-and-swap retry loop that increments a shared counter guarantees that every thread completes its increment within a bounded number of its own steps.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. A CAS loop is lock-free: some thread always succeeds, because a strong CAS fails only when another thread's CAS succeeded. It is not wait-free, since one thread can lose every race. A single atomic fetch-and-add instruction is wait-free.",
+    "explain_wrong": "The bound holds only for the system as a whole. Each failed CAS means another thread succeeded, so the system makes progress, but one unlucky thread can fail again and again. That property is called lock-free; the per-thread bound in the statement is wait-freedom, which a fetch-and-add has and a CAS loop does not."
+  },
+  {
+    "id": "q8",
+    "after_section": "cas-vs-mutex",
+    "type": "mcq",
+    "prompt": "Thirty-two threads increment one shared counter with almost no other work in between. Which method is correct and was fastest in this chapter's measurement?",
+    "choices": [
+      "A single atomic fetch-and-add per increment",
+      "A compare-and-swap retry loop",
+      "A pthread mutex around counter++",
+      "A plain counter++ with no synchronization"
+    ],
+    "answer": "A single atomic fetch-and-add per increment",
+    "explain_correct": "Right. Fetch-and-add cannot fail, so there are no retries; it took 0.045 s against 0.132 s for the CAS loop and 0.312 s for the mutex. A CAS loop is for updates that no single instruction can perform.",
+    "explain_wrong": {
+      "A compare-and-swap retry loop": "It is correct, but every failed attempt repeats the work; it failed about 3.6 million times and took 0.132 s, three times as long as fetch-and-add. With a few more instructions per attempt it even became slower than the mutex.",
+      "A pthread mutex around counter++": "It is correct, but every increment pays for the lock and the release, and under contention waiters sleep and wake. It took 0.312 s, the slowest of the three correct methods here.",
+      "A plain counter++ with no synchronization": "It would be fast, but it is a data race: concurrent read-modify-write sequences lose updates, so the final count falls short of the expected total."
+    }
+  }
+]

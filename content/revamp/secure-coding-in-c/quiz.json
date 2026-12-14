@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "stack-canary",
+    "type": "numeric",
+    "prompt": "In Figure 1, `buf` starts at address 1000 and the return address occupies 1040 to 1047. `strcpy(buf, name)` writes the characters of `name` and then a terminator. What is the smallest length of `name`, in characters, for which the copy writes into the return address?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "Correct. A name of L characters makes strcpy write L + 1 bytes, at addresses 1000 to 1000 + L. The last of them reaches 1040 when 1000 + L = 1040, so L = 40. On the way it overwrites the canary at 1024 and the saved frame pointer at 1032, which is why a protected build aborts with `stack smashing detected` instead of returning.",
+    "explain_wrong": "Count bytes as well as characters: a name of L characters makes strcpy write L + 1 bytes, the last one being the terminator, at addresses 1000 to 1000 + L. Set 1000 + L equal to 1040, the first byte of the return address, and solve for L."
+  },
+  {
+    "id": "q2",
+    "after_section": "safe-strings",
+    "type": "numeric",
+    "prompt": "`char d[16] = \"abc\";` What is the largest value of `n` for which `strncat(d, src, n)` cannot overflow `d`, whatever `src` is?",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "Correct. strncat appends at most n characters and then always writes a terminator. d already uses 3 bytes for \"abc\", so the appended characters and the terminator must fit in the remaining 13 bytes: n + 1 ≤ 16 − 3, so n = 16 − 3 − 1 = 12.",
+    "explain_wrong": "Remember the two facts about strncat: n counts only the characters appended, and a terminator is always added after them. With 3 characters already in a 16-byte array, the room for new characters plus the terminator is 16 − 3 = 13 bytes, so n must leave one byte for the terminator."
+  },
+  {
+    "id": "q3",
+    "after_section": "integer-overflow",
+    "type": "mcq",
+    "prompt": "gcc compiles `int naive_fits(int a) { return a + 100 > a; }` into a function that always returns 1, even though `INT_MAX + 100` does not fit in an `int`. Why is this allowed?",
+    "choices": {
+      "A": "Signed overflow is undefined behaviour, so the compiler may assume `a + 100` does not overflow; for every `a` where the sum is defined, `a + 100 > a` is true.",
+      "B": "`int` arithmetic wraps around on x86-64, and the compiler worked out the wrapped value at compile time.",
+      "C": "At `-O2` gcc converts `a + 100` to `long` before comparing, so the sum cannot overflow.",
+      "D": "The C standard defines `INT_MAX + 100` to saturate at `INT_MAX`, which makes the comparison true."
+    },
+    "answer": "A",
+    "explain_correct": "Correct. Because a correct program never performs a signed overflow, the compiler reasons only about the cases where the sum is defined, and in all of them the comparison is true. A check that tests for overflow after it has happened can therefore disappear. Compare before adding instead: `a <= INT_MAX - 100`.",
+    "explain_wrong": {
+      "B": "If the compiler used wrapped arithmetic, `INT_MAX + 100` would be negative and the function would return 0 for `INT_MAX`. It returns 1 because signed overflow is undefined, so the compiler is allowed to assume it never happens.",
+      "C": "No conversion to `long` takes place; both operands are `int`. The simplification comes from the rule that signed overflow is undefined behaviour.",
+      "D": "C has no saturating integer arithmetic. Signed overflow is undefined behaviour, and that is what permits the compiler to fold the comparison to 1."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "format-string",
+    "type": "mcq",
+    "prompt": "A program calls `printf(name)`, where `name` is typed by the user. Which input lets the user write to memory, as opposed to only reading it or crashing the program?",
+    "choices": {
+      "A": "A name of 500 ordinary letters.",
+      "B": "`%x %x %x %x`",
+      "C": "A name containing `%n`.",
+      "D": "`%s%s%s%s`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `%n` stores the number of characters printed so far into the `int` that the next argument points to. Since no argument was passed, printf uses a leftover value as that pointer, and with a carefully built format the attacker controls both the address and the value. The fix is `printf(\"%s\", name)` or `fputs(name, stdout)`.",
+    "explain_wrong": {
+      "A": "Ordinary letters contain no conversions, so printf prints them and reads no arguments. Length is not a problem for printf itself, which does not copy into a fixed buffer.",
+      "B": "`%x` reads leftover argument slots and prints them, which leaks stack contents and addresses. It reads memory; it does not write it.",
+      "D": "`%s` treats leftover values as pointers and prints the strings there, which leaks memory or crashes when a value is not a valid address. It does not write."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "input-validation",
+    "type": "mcq",
+    "prompt": "Which of these inputs does `parse_port` from `port.c` accept? It calls `strtol(text, &end, 10)`, then rejects input with no digits, input where `*end` is not the terminator, and values outside 1 to 65535.",
+    "choices": {
+      "A": "`\"443 \"` (with a trailing space)",
+      "B": "`\" 443\"` (with a leading space)",
+      "C": "`\"0x1BB\"`, which is 443 in hexadecimal",
+      "D": "`\"+0\"`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. strtol skips leading white space, parses 443, and leaves `end` at the terminator, so every test passes. If the format forbids spaces, check the first character with `isdigit` before calling strtol.",
+    "explain_wrong": {
+      "A": "strtol stops at the trailing space, so `*end` is a space and the junk test rejects the input.",
+      "C": "In base 10, strtol parses only the leading `0` and stops at `x`. `*end` is then `x`, so the junk test rejects the input.",
+      "D": "strtol accepts the sign and parses 0, but 0 is below the range 1 to 65535, so the range test rejects it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "secrets",
+    "type": "tf",
+    "prompt": "True or false: if the last statement of a function is `memset(key, 0, sizeof key);`, where `key` is a local array, an optimised build is guaranteed to clear the key from memory.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. `key` is never read after the memset, so the stores are dead and the compiler may delete them; gcc at -O2 removed exactly such a call. Use stores through a `volatile` pointer, `explicit_bzero`, or C23's `memset_explicit`.",
+    "explain_wrong": "The compiler only has to preserve behaviour the program can observe. Nothing reads `key` after the memset, so removing the stores changes nothing observable, and optimisers do remove them. A wipe has to use `volatile` stores, `explicit_bzero` or `memset_explicit`."
+  },
+  {
+    "id": "q7",
+    "after_section": "hardening-flags",
+    "type": "mcq",
+    "prompt": "Which statement about `-fPIE` and `-pie` is correct?",
+    "choices": {
+      "A": "`-fPIE` on its own always produces a position-independent executable.",
+      "B": "`-fPIE` makes the compiler generate position-independent code, and the linker produces a position-independent executable only with `-pie` (or when that is its default).",
+      "C": "`-fPIE` makes the global offset table read-only after start-up.",
+      "D": "`-pie` adds a stack canary to every function."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The two options act at different stages. Built with `-fPIE` but linked with `-no-pie`, the program was still reported by readelf as `EXEC (Executable file)`; adding `-pie` made it `DYN (Position-Independent Executable file)`, which lets ASLR move the program's own code.",
+    "explain_wrong": {
+      "A": "`-fPIE` changes only how the compiler generates code. Whether the result is a position-independent executable is decided by the linker, through `-pie` or its default.",
+      "C": "Making the GOT read-only is the job of RELRO, `-Wl,-z,relro` together with `-Wl,-z,now` for full RELRO.",
+      "D": "Canaries come from `-fstack-protector` and its variants, which are unrelated to position independence."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "mistake-gallery",
+    "type": "mcq",
+    "prompt": "In which of these declarations does `q` end up with type `int` rather than `int *`?",
+    "choices": {
+      "A": "`typedef int *IntPtr;` followed by `IntPtr p, q;`",
+      "B": "`int *p, *q;`",
+      "C": "`#define IPTR int *` followed by `IPTR p, q;`",
+      "D": "`int *p; int *q;`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. The macro is replaced by plain text, giving `int * p, q;`, and in a declaration each `*` belongs only to the name after it, so `q` is an `int`. A typedef creates a real type name that applies to every declarator.",
+    "explain_wrong": {
+      "A": "A typedef name is a complete type, `int *`, and it applies to every name in the declaration, so both `p` and `q` are `int *`.",
+      "B": "Each name has its own `*`, so both are pointers.",
+      "D": "Two separate declarations, each with its own `*`, declare two pointers."
+    }
+  }
+]

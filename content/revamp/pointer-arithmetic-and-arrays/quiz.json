@@ -1,0 +1,120 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pointer-arithmetic",
+    "type": "numeric",
+    "prompt": "`p` is a pointer to int holding the address 1000, and an int is 4 bytes. What address does `(char *)(p + 2) + 1` hold?",
+    "answer": 1009,
+    "tolerance": 0,
+    "explain_correct": "The parentheses are evaluated first. `p + 2` steps 2 ints of 4 bytes, so it holds 1000 + 2 × 4 = 1008. The cast turns that address into a pointer to char, and adding 1 to a pointer to char moves 1 byte, giving 1009. Each addition uses the step of the pointer type it is applied to.",
+    "explain_wrong": "Work from the inside out. `p + 2` uses the int step of 4 bytes, so it holds 1008; a 1-byte step would have given 1002. Only after that is the result converted to a pointer to char, so the final `+ 1` moves a single byte to 1009. If you got 1012, you used the int step for the `+ 1` as well; if you got 1003, you applied the cast before the first addition."
+  },
+  {
+    "id": "q2",
+    "after_section": "increment-forms",
+    "type": "numeric",
+    "prompt": "`int a[] = {10, 20, 30};` is at address 1000, and `p` points at `a[0]`. What value does `*++p` give when it runs right after `(*p)++`?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "Take the two statements in order. The first one increments the element that `p` points at and leaves `p` alone, so `a[0]` becomes 11 and `p` still holds 1000. The second one moves `p` first, to 1004, and then reads the element there, `a[1]`, which is 20. Afterwards `a` is {11, 20, 30} and `p` holds 1004.",
+    "explain_wrong": "The parentheses in the first statement make the increment apply to the element, so `a[0]` becomes 11 while `p` stays at 1000. The second statement is a prefix increment of the pointer, so `p` moves to 1004 before the read, and the result is `a[1]`, which is 20. If you got 11, you read `a[0]` again; if you got 21, you also incremented `a[1]`; if you got 1004, you gave the address instead of the value."
+  },
+  {
+    "id": "q3",
+    "after_section": "pointer-subtraction",
+    "type": "mcq",
+    "prompt": "`a` and `b` are two separate arrays declared as `int a[4], b[4];`. The pointer `p` holds `&a[1]` and the pointer `q` holds `&b[2]`. Which of these expressions has defined behaviour?",
+    "choices": [
+      "`p < q`",
+      "`q - p`",
+      "`p + q`",
+      "`p == q`"
+    ],
+    "answer": "`p == q`",
+    "explain_correct": "Equality and inequality work for any two valid pointers of compatible type, even when they point into different objects. Here `p == q` evaluates to 0. Ordering with `<`, `<=`, `>` and `>=`, and subtraction, are defined only for pointers into the same array (or one past its end), and two pointers can never be added.",
+    "explain_wrong": {
+      "`p < q`": "Relational comparison is defined only within one array, including its one-past-the-end position, or between members of one structure. `a` and `b` are separate arrays, so the result is undefined even though the machine could compare the two numbers.",
+      "`q - p`": "Subtraction counts the elements between two pointers into the same array, and its result has type `ptrdiff_t`. For pointers into two different arrays there is no such count, and the behaviour is undefined.",
+      "`p + q`": "Adding two pointers is a constraint violation, and compilers reject it with an error about invalid operands. The sum of two addresses does not name anything. Only pointer + integer, pointer - integer and pointer - pointer exist."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "one-past-the-end",
+    "type": "mcq",
+    "prompt": "Given `int a[5], sum = 0;` and a pointer variable `p` of type `int *`, which of these has undefined behaviour even though it never reads an element outside `a`?",
+    "choices": [
+      "`for (p = a + 4; p >= a; p--) sum += *p;`",
+      "`p = a + 5;`",
+      "`ptrdiff_t n = (a + 5) - a;`",
+      "`int ok = (a + 5 > a);`"
+    ],
+    "answer": "`for (p = a + 4; p >= a; p--) sum += *p;`",
+    "explain_correct": "The loop reads `a[4]` down to `a[0]`, all inside the array. After the read of `a[0]`, however, `p--` computes `a - 1` so that the test `p >= a` can fail, and forming a pointer before the start of an array is undefined. A compiler may even treat `p >= a` as always true. Starting from `a + 5` and decrementing before each read, as in `while (p > a) sum += *--p;`, never forms `a - 1`.",
+    "explain_wrong": {
+      "`p = a + 5;`": "`a + 5` is the one-past-the-end pointer. C guarantees that it may be formed so that loops can use it as a stopping point. Only reading through it is forbidden.",
+      "`ptrdiff_t n = (a + 5) - a;`": "Subtraction involving the one-past-the-end pointer is defined and gives the element count, here 5. The chapter's walking loop recovers indices the same way, as `cur - arr`.",
+      "`int ok = (a + 5 > a);`": "Relational comparison is defined within one array including the one-past-the-end position, so this is 1. Loops such as `p < a + 5` rely on it."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "array-parameters",
+    "type": "mcq",
+    "prompt": "In which of these expressions does an array keep its array type instead of being converted to a pointer to its first element? Here `a` is declared as `int a[5];`.",
+    "choices": [
+      "`a + 1`",
+      "`*a`",
+      "`sizeof a`",
+      "`sizeof arr` inside `void f(int arr[10])`",
+      "`f(a)`, passing `a` to a function"
+    ],
+    "answer": "`sizeof a`",
+    "explain_correct": "The operand of `sizeof` is one of the exceptions to array-to-pointer conversion, so `sizeof a` is 20, the size of five ints. The others are the operand of unary `&` (so `&a` has type `int (*)[5]`), a string literal that initialises an array, and since C23 the operand of `typeof`. This is why 'the array name is a pointer' is wrong: in these places the array behaves as the whole block of elements.",
+    "explain_wrong": {
+      "`a + 1`": "In `a + 1` the array converts to `&a[0]`, a pointer to int, and the addition moves one int forward, to 1004 when `a` is at 1000. The conversion happens even inside `sizeof`: `sizeof(a + 0)` is 8 on a typical 64-bit machine, because the addition converts `a` before `sizeof` sees it.",
+      "`*a`": "In `*a` the array first converts to `&a[0]`, so the expression designates the element `a[0]`, which is defined as the element at `a + 0`.",
+      "`sizeof arr` inside `void f(int arr[10])`": "A parameter declared with array syntax is adjusted to a pointer, so `arr` has type pointer to int and the bound 10 is ignored. There is no array left to keep, and `sizeof arr` is the size of a pointer, 8 on a typical 64-bit machine. gcc and clang warn about exactly this mistake.",
+      "`f(a)`, passing `a` to a function": "A function argument is an ordinary expression, so `a` converts to a pointer to its first element. That is why the called function sees a pointer and why its `sizeof` gives the pointer size."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "passing-2d",
+    "type": "numeric",
+    "prompt": "`int m[3][4]` is at address 1000 and an int is 4 bytes. What address does `*(m + 1) + 2` hold?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "`m` converts to a pointer to its first row, so `m + 1` moves one 16-byte row to 1016. Dereferencing `m + 1` gives row 1, an `int[4]`, which converts to a pointer to its first int, holding 1016. Adding 2 moves two ints: 1016 + 2 × 4 = 1024. That is `&m[1][2]`, and the element there holds 70 in the chapter's matrix.",
+    "explain_wrong": "Track the type at each step. The first `+ 1` is on a pointer to a row of 4 ints, so it moves 16 bytes, from 1000 to 1016. Dereferencing turns the row pointer into the row, which converts to a pointer to int, so the `+ 2` moves 2 × 4 = 8 bytes. If you got 1012, you used the 4-byte int step for both additions (1000 + 3 × 4); if you got 1048, you used the row step for the `+ 2` as well."
+  },
+  {
+    "id": "q7",
+    "after_section": "int-pp-vs-2d",
+    "type": "mcq",
+    "prompt": "Which parameter declaration lets `f(m)` compile cleanly for `int m[3][4]` and makes `m[i][j]` inside `f` reach the right element?",
+    "choices": [
+      "`void f(int **m)`",
+      "`void f(int (*m)[4])`",
+      "`void f(int *m[4])`",
+      "`void f(int m[][])`"
+    ],
+    "answer": "`void f(int (*m)[4])`",
+    "explain_correct": "`m` converts to a pointer to its first row, of type `int (*)[4]`, and that is exactly this parameter type. Inside `f`, `m[i]` moves `i` rows of 16 bytes and `m[i][j]` then moves `j` ints, which is the formula base + 16i + 4j. The equivalent spelling is `int m[][4]`.",
+    "explain_wrong": {
+      "`void f(int **m)`": "A pointer to pointer must point at real pointer objects, and `m` contains only ints. Recent gcc rejects the call as an incompatible pointer type and clang warns. With a cast it compiles, but `m[0]` then reads the two ints 10 and 20 as one 64-bit value, 85 899 345 930, and `m[0][0]` is undefined.",
+      "`void f(int *m[4])`": "This declares an array of 4 pointers to int, which a parameter adjusts to a pointer to pointer to int. It has the same problem: the argument holds no pointers. Note the difference from `int (*m)[4]`, where the parentheses make `m` a pointer to an array.",
+      "`void f(int m[][])`": "Every dimension except the first must be given, because the function needs the row size to compute where row `i` starts. An array of an incomplete element type is not allowed, so this declaration does not compile."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "practice",
+    "type": "numeric",
+    "prompt": "`int m[3][4]` is at address 1000 and an int is 4 bytes. What is the value of `(char*)(&m + 1) - (char*)m[1]`?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "`&m` is not converted: it points at the whole 3-by-4 array, so `&m + 1` moves one whole 48-byte array and points one past the end of `m`, at 1048. `m[1]` is row 1, which converts to a pointer to int holding 1016. Both are converted to pointers to char, so the difference counts bytes: 1048 - 1016 = 32.",
+    "explain_wrong": "Find each address separately. `&m + 1` steps by `sizeof m` = 48 bytes because `&m` points at the whole array, so it holds 1048. If you used a 4-byte or 16-byte step you would get 1004 or 1016. `m[1]` is the start of row 1 at 1000 + 16 = 1016. The conversions to pointers to char make the subtraction count bytes rather than ints or rows, so the answer is 1048 - 1016 = 32."
+  }
+]

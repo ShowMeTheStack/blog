@@ -1,0 +1,112 @@
+[
+  {
+    "id": "q1",
+    "after_section": "budget",
+    "type": "numeric",
+    "prompt": "A 4 KB cache is 2-way set associative with 64-byte blocks, and addresses are 32-bit byte addresses. How many bits wide is the tag?",
+    "answer": 21,
+    "tolerance": 0,
+    "explain_correct": "There are 4096 / (64 x 2) = 32 sets, so the set field has 5 bits and the offset 6. The tag is 32 - 5 - 6 = 21 bits, the same as 20 + log2(2) for any block size.",
+    "explain_wrong": "Set plus offset is log2(4096 / 2) = 11 bits whatever the block size, so the tag is 32 - 11 = 21 bits. A common slip is to subtract the offset of a 4 KB direct-mapped cache (12 bits) and forget that each doubling of the ways moves one bit from the set field into the tag."
+  },
+  {
+    "id": "q2",
+    "after_section": "naive",
+    "type": "mcq",
+    "prompt": "In the naive 4 KB direct-mapped cache with 32-byte blocks, every read of x[i] misses. Why?",
+    "choices": [
+      "The block of y[i] maps to the same line and is loaded between consecutive reads of x.",
+      "The cache is too small to hold one block of x.",
+      "The x stream has no spatial locality.",
+      "Write-back evicts the x block when y[i] is written."
+    ],
+    "answer": "The block of y[i] maps to the same line and is loaded between consecutive reads of x.",
+    "explain_correct": "y[i] is 16384 bytes after x[i], a multiple of the 4 KB cache size, so both blocks want the same line. The read of y[i] evicts the x block, and the next read of x misses even when it is in the same block.",
+    "explain_wrong": {
+      "The cache is too small to hold one block of x.": "A line holds a whole 32-byte block; the x block would stay if nothing else used its line.",
+      "The x stream has no spatial locality.": "It has plenty: 8 consecutive ints share a block. The conflict with y destroys the benefit before the next element is read.",
+      "Write-back evicts the x block when y[i] is written.": "The write of y[i] hits, because the read of y[i] just brought its block in. The x block is evicted at that read, before the write happens."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "block-size",
+    "type": "tf",
+    "prompt": "Among the cache designs that fit the budget, the one with the highest hit rate always has the lowest average access time.",
+    "answer": false,
+    "explain_correct": "False. The 64-byte design has the highest hit rate (0.8840) but t_avg 8.07, while the 32-byte design (0.8798) reaches 6.41, because each 64-byte miss costs 62 cycles instead of 46.",
+    "explain_wrong": "The miss penalty grows with the block size, so a slightly higher hit rate can still lose: compare 0.8840 x 1 + 0.1160 x 62 = 8.07 with 0.8798 x 1 + 0.1202 x 46 = 6.41."
+  },
+  {
+    "id": "q4",
+    "after_section": "ways",
+    "type": "numeric",
+    "prompt": "The 8-way cache hits on a fraction 0.8938 of the accesses, a hit takes 2 cycles, and a miss takes 47 cycles in all. What is its average access time, in cycles, to two decimals?",
+    "answer": 6.78,
+    "tolerance": 0.01,
+    "explain_correct": "0.8938 x 2 + 0.1062 x 47 = 1.79 + 4.99 = 6.78 cycles, slower than the 6.41 of the 4-way cache.",
+    "explain_wrong": "Use t_avg = hC + (1 - h)M with C = 2 and M = 47: 1.7876 + 4.9914 = 6.78. Forgetting that the slower hit also lengthens M (47, not 46) gives 6.67."
+  },
+  {
+    "id": "q5",
+    "after_section": "write-policy",
+    "type": "mcq",
+    "prompt": "With write-through, each pass needs 122880 memory cycles for its stores, while the loop runs for about 105000 cycles per pass. Why can a write buffer not hide these writes?",
+    "choices": [
+      "Writes arrive faster on average than memory can accept them, so the buffer fills and the processor stalls.",
+      "A write buffer only works with write-back caches.",
+      "The stores miss in the cache, so they must wait for the block to be fetched.",
+      "The buffer would return stale data to later loads."
+    ],
+    "answer": "Writes arrive faster on average than memory can accept them, so the buffer fills and the processor stalls.",
+    "explain_correct": "A buffer smooths bursts but cannot raise the average rate memory accepts writes. Here memory needs more cycles for the writes than the loop takes, so any finite buffer eventually fills.",
+    "explain_wrong": {
+      "A write buffer only works with write-back caches.": "Write buffers are the standard companion of write-through caches; write-back caches also use them for evicted blocks.",
+      "The stores miss in the cache, so they must wait for the block to be fetched.": "Every store in this trace hits, because y[i] is read just before it is written.",
+      "The buffer would return stale data to later loads.": "A correct buffer is checked (or drained) by loads. The limit here is the rate at which memory accepts writes."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "replacement",
+    "type": "mcq",
+    "prompt": "On this trace, FIFO replacement causes 4981 misses on T where LRU causes 3783. Which blocks does FIFO evict that LRU keeps?",
+    "choices": [
+      "Popular T blocks that arrived early but are still used often",
+      "x and y blocks that are still being read",
+      "Blocks that are dirty",
+      "Blocks of T that are never used again"
+    ],
+    "answer": "Popular T blocks that arrived early but are still used often",
+    "explain_correct": "FIFO orders blocks by arrival. The popular T blocks arrived long ago, so FIFO evicts them even though they were used a moment ago, while LRU evicts the finished x and y blocks.",
+    "explain_wrong": {
+      "x and y blocks that are still being read": "That is random replacement's weakness: it raises the x misses from 2048 to 2667. FIFO has the same 2048 x misses as LRU.",
+      "Blocks that are dirty": "Neither FIFO nor LRU looks at the dirty bit when it chooses a victim.",
+      "Blocks of T that are never used again": "Evicting dead blocks costs nothing; the extra misses come from evicting blocks that are needed again."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "second-level",
+    "type": "numeric",
+    "prompt": "An L1 has h1 = 0.9 and C1 = 1 cycle. The L2 hits on 80% of L1 misses with C2 = 12 cycles, and an L2 miss takes M = 60 cycles, both measured from the processor's request. What is t_avg in cycles?",
+    "answer": 3.06,
+    "tolerance": 0.005,
+    "explain_correct": "The bracket is 0.8 x 12 + 0.2 x 60 = 9.6 + 12 = 21.6 cycles per L1 miss, so t_avg = 0.9 x 1 + 0.1 x 21.6 = 3.06 cycles. Only 0.1 x 0.2 = 2% of accesses reach memory.",
+    "explain_wrong": "Compute the average time of one L1 miss first, h2 C2 + (1 - h2) M = 21.6, then t_avg = h1 C1 + (1 - h1) x 21.6 = 3.06. Using 0.8 as a fraction of all accesses mixes the local and the global rate."
+  },
+  {
+    "id": "q8",
+    "after_section": "practice",
+    "type": "mcq",
+    "prompt": "An L2 holds 2 MB in 64-byte lines and is 16-way set associative. Two addresses always fall in the same set when their distance is a multiple of which size?",
+    "choices": ["128 KB", "2 MB", "64 bytes", "32 KB"],
+    "answer": "128 KB",
+    "explain_correct": "There are 2 MB / 64 / 16 = 2048 sets, so set and offset repeat every 2048 x 64 bytes = 128 KB, the cache size divided by the ways.",
+    "explain_wrong": {
+      "2 MB": "That is true only for a direct-mapped cache, where the sets repeat every cache size. With 16 ways the pattern repeats 16 times as often.",
+      "64 bytes": "64 bytes apart is the next block, which falls in the next set.",
+      "32 KB": "32 KB would be the repeat distance for 64 ways; with 16 ways it is 2 MB / 16 = 128 KB."
+    }
+  }
+]

@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "bank-race",
+  "type": "numeric",
+  "prompt": "The balance starts at 1000. Withdraw (-500) and Deposit (+500) each run three steps on it: load, modify in a register, store. Of the 20 possible orders of the six steps, how many end with a balance of 1500?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "Only the 2 orders in which one thread finishes all three steps before the other loads give 1000. In the other 18 both loads read 1000, so the result is whatever the last store writes. By symmetry half of them, 9, end with Deposit storing 1500 last, and the other 9 end with Withdraw storing 500 last.",
+  "explain_wrong": "Count by cases. If one thread completes before the other loads (2 orders), the answer is 1000. Otherwise both threads loaded 1000, and the final balance is decided by which store comes last: 1500 if the deposit stores last, 500 if the withdrawal does. The remaining 18 orders split evenly, 9 and 9."
+ },
+ {
+  "id": "q2",
+  "after_section": "concurrency-vs-parallelism",
+  "type": "tf",
+  "prompt": "On a machine with a single CPU core, two threads that both run balance = balance + 1 without synchronization always produce the correct total, because only one thread runs at any instant.",
+  "answer": false,
+  "explain_correct": "False. A race needs only concurrency. If the scheduler switches threads between the load and the store, the preempted thread later stores a stale value and erases the other thread's updates. On one core this can wipe out a whole time slice of work at once.",
+  "explain_wrong": "One thread running at a time does not make the three steps of the update indivisible. A timer interrupt can arrive after the load and before the store; the stale value sits in the saved registers and is written back when the thread resumes. Concurrency, the interleaving of steps over time, is enough for a race; parallelism only makes it more frequent."
+ },
+ {
+  "id": "q3",
+  "after_section": "three-requirements",
+  "type": "mcq",
+  "prompt": "In some scheme, a thread that has left its critical section and is busy in its remainder section must act before anyone else may enter. If it stays in its remainder section, the other threads wait forever although the critical section is empty. Which requirement does the scheme violate?",
+  "choices": [
+   "Mutual exclusion",
+   "Progress",
+   "Bounded waiting",
+   "None of them, since nobody is in the critical section"
+  ],
+  "answer": "Progress",
+  "explain_correct": "Progress says that when the critical section is free, only the threads that want to enter take part in choosing the next one, and the choice cannot be postponed forever. A thread in its remainder section holding everyone up breaks exactly that.",
+  "explain_wrong": {
+   "Mutual exclusion": "Mutual exclusion is about two threads being inside at once. Here nobody is inside at all, so it holds trivially; the failure is that nobody can get in.",
+   "Bounded waiting": "Bounded waiting limits how often others may enter ahead of a waiting thread. Here nobody enters at all, which is the stronger failure that the progress requirement rules out.",
+   "None of them, since nobody is in the critical section": "An empty critical section with threads waiting to enter is precisely the situation the progress requirement is about. A solution must let one of the waiting threads in."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "attempt-taking-turns",
+  "type": "mcq",
+  "prompt": "With strict alternation, T0 wants five rounds and T1 only three. Which statement describes what happens?",
+  "choices": [
+   "Both threads can be in the critical section at once",
+   "T0 waits forever before its fifth round although the critical section is empty",
+   "T1 can enter many times in a row while T0 waits",
+   "All three requirements hold; alternation is only slow"
+  ],
+  "answer": "T0 waits forever before its fifth round although the critical section is empty",
+  "explain_correct": "After round 4, T0 hands the turn to T1, which has finished and never hands it back. The critical section is empty and T0 wants to enter, yet it cannot: progress is broken. Mutual exclusion and bounded waiting (bound one entry) both hold.",
+  "explain_wrong": {
+   "Both threads can be in the critical section at once": "turn has one value at a time and a thread enters only when turn equals its number, so at most one thread is past its loop. Mutual exclusion holds.",
+   "T1 can enter many times in a row while T0 waits": "Each exit hands the turn to the other thread, so no thread can enter twice in a row. Bounded waiting holds with a bound of one entry.",
+   "All three requirements hold; alternation is only slow": "The program's output shows T0 stuck before round 5 with T1 finished and the critical section empty. That is a progress violation, which no amount of waiting cures."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "peterson-trace",
+  "type": "mcq",
+  "prompt": "Both threads run Peterson's entry section. Both flags are already 1. B writes turn = 0, and only after that A writes turn = 1. What happens next?",
+  "choices": [
+   "A enters and B waits",
+   "B enters and A waits",
+   "Both enter",
+   "Neither enters: they deadlock"
+  ],
+  "answer": "B enters and A waits",
+  "explain_correct": "turn ends at 1, the value A wrote last. A tests flag[1] && turn == 1, both true, so A spins. B tests flag[0] && turn == 0; turn is 1, so B enters. Whoever writes turn last gives way.",
+  "explain_wrong": {
+   "A enters and B waits": "That would follow if the thread that did not write turn last were the one to wait. It is the other way round: A's write turn = 1 says 'B goes first', and as the last write it is the one that stays.",
+   "Both enter": "turn holds a single value, 1 here, so exactly one of the two loop conditions is false. Only B gets past its loop.",
+   "Neither enters: they deadlock": "The flags alone deadlocked in attempt 3. Peterson's turn variable breaks the tie: with turn = 1, B's condition flag[0] && turn == 0 is false, so B enters."
+  },
+  "figure": "figures/peterson-trace.svg"
+ },
+ {
+  "id": "q6",
+  "after_section": "peterson-proof",
+  "type": "mcq",
+  "prompt": "A programmer swaps the first two lines of Peterson's entry section, so each thread writes turn = other before flag[me] = 1. Which requirement can now fail, even under sequential consistency?",
+  "choices": [
+   "Mutual exclusion",
+   "Progress",
+   "Bounded waiting",
+   "None; the order of the two writes does not matter"
+  ],
+  "answer": "Mutual exclusion",
+  "explain_correct": "A writes turn = 1; B writes turn = 0, raises flag[1], sees flag[0] = 0 and enters. A then raises flag[0] and tests flag[1] && turn == 1; turn is 0, so A enters as well. The proof relied on each flag being up before its owner's write to turn.",
+  "explain_wrong": {
+   "Progress": "Progress still holds: a waiting thread can always be released by turn or by the other flag. The failure is worse: both threads can get in.",
+   "Bounded waiting": "The trace in which both threads enter shows a mutual-exclusion failure, which matters before any question of how often a thread is overtaken.",
+   "None; the order of the two writes does not matter": "Try the order A: turn = 1, B: turn = 0, B: flag[1] = 1, B tests and enters, A: flag[0] = 1, A tests and enters. Both are inside."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "litmus-test",
+  "type": "mcq",
+  "prompt": "x and y start at 0. Thread 0 runs x = 1 then r0 = y; thread 1 runs y = 1 then r1 = x. Which outcome is impossible under sequential consistency but appears on an x86 multicore without a fence?",
+  "choices": [
+   "r0 = 0, r1 = 0",
+   "r0 = 0, r1 = 1",
+   "r0 = 1, r1 = 0",
+   "r0 = 1, r1 = 1"
+  ],
+  "answer": "r0 = 0, r1 = 0",
+  "explain_correct": "In any single interleaving, one of the writes comes first, and the other thread's read comes after it and sees 1. With store buffers, both writes can still be buffered when both reads run, so both read 0. A full fence between each write and read rules it out.",
+  "explain_wrong": {
+   "r0 = 0, r1 = 1": "This happens under sequential consistency: thread 0 runs completely, then thread 1. Thread 0 reads y before thread 1 writes it, and thread 1 then sees x = 1.",
+   "r0 = 1, r1 = 0": "This is the mirror image: thread 1 runs completely first. It is a sequentially consistent outcome.",
+   "r0 = 1, r1 = 1": "Both writes happen before both reads, for example write, write, read, read. That is a valid interleaving."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "fixing-peterson",
+  "type": "tf",
+  "prompt": "Declaring flag and turn as C11 atomics, with release stores and acquire loads, is enough to make Peterson's algorithm correct on a multicore machine.",
+  "answer": false,
+  "explain_correct": "False. Release and acquire do not order a store with a later load of a different variable, and that store-load order is exactly what Peterson's entry section needs. The acquire-release version lost increments just like the volatile one; sequentially consistent atomics or a full fence fix it.",
+  "explain_wrong": "A release store orders the operations before it, and an acquire load orders the operations after it, but neither stops the store to flag and turn from becoming visible after the following loads of the other thread's flag and of turn. That is the store-buffering pattern, so both threads can still enter. Use the default sequentially consistent atomics."
+ }
+]

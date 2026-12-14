@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "streams-vs-descriptors",
+    "type": "tf",
+    "prompt": "True or false: on a POSIX system `stdout` and the integer 1 are the same thing, so `fprintf(1, \"hi\\n\")` writes to standard output.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. `stdout` is a `FILE *`, a pointer to the C library's stream object with its buffer. The integer 1 is the operating system's file descriptor that the stream writes to underneath. `fprintf` needs a `FILE *`, so the compiler diagnoses `fprintf(1, ...)`. Descriptors are used with POSIX functions such as `write(1, buf, n)`.",
+    "explain_wrong": "The two belong to different layers. `stdout` is a `FILE *` from `<stdio.h>`, used with `printf`, `fprintf` and `fputs`; 1 is the POSIX descriptor, named `STDOUT_FILENO`, used with `write`. Passing an `int` where `fprintf` expects a `FILE *` is diagnosed by the compiler."
+  },
+  {
+    "id": "q2",
+    "after_section": "redirection-and-buffering",
+    "type": "mcq",
+    "prompt": "A program runs `printf(\"result\\n\");` and then `fprintf(stderr, \"warning\\n\");`. It is started from a terminal as `./prog > out.txt`. What appears on the screen?",
+    "choices": {
+      "A": "Both lines, because the program prints both of them.",
+      "B": "Only `warning`.",
+      "C": "Only `result`.",
+      "D": "Nothing, because both lines go to out.txt."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `> out.txt` reconnects descriptor 1, which is under `stdout`, to the file. Descriptor 2, under `stderr`, still leads to the terminal, so only the warning reaches the screen. This is exactly why error messages belong on `stderr`.",
+    "explain_wrong": {
+      "A": "The redirection `> out.txt` sends descriptor 1 to the file, so the `printf` line, which goes through `stdout` and descriptor 1, ends up in out.txt and not on the screen.",
+      "C": "It is the other way round. `result` goes through `stdout` to descriptor 1, which now leads to out.txt. `warning` goes through `stderr` to descriptor 2, which still leads to the terminal.",
+      "D": "`>` redirects only descriptor 1. Descriptor 2 is redirected only by `2>` or `2>&1`, so the `stderr` line still reaches the terminal."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "format-mismatch",
+    "type": "mcq",
+    "prompt": "`x` is an `int`. Which of these calls is correct on every C implementation?",
+    "choices": {
+      "A": "`printf(\"%d\\n\", sizeof x);`",
+      "B": "`printf(\"%lu\\n\", sizeof x);`",
+      "C": "`printf(\"%zu\\n\", sizeof x);`",
+      "D": "`printf(\"%f\\n\", 10);`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `sizeof` yields a `size_t`, and `%zu` is the conversion for `size_t` on every system. The other calls pass an argument whose type does not match its conversion, which is undefined behaviour.",
+    "explain_wrong": {
+      "A": "`sizeof x` has type `size_t`, an unsigned type that is 64 bits wide on common 64-bit systems. `%d` expects an `int`, so this is a mismatch and undefined behaviour; `-Wall` warns about it. Use `%zu`.",
+      "B": "`%lu` matches `unsigned long`. That happens to be the same size as `size_t` on 64-bit Linux, but on 64-bit Windows `unsigned long` is 32 bits and `size_t` is 64 bits. `%zu` is correct everywhere.",
+      "D": "`10` is an `int` constant, and `%f` expects a `double`. `printf` cannot convert it, because it learns the types only from the format. The result is undefined; write `10.0` or `(double)10`."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "width-precision",
+    "type": "numeric",
+    "prompt": "What value does `printf(\"[%6.2f|%-4d]\\n\", 3.14159, 7)` return? (It returns the number of characters it wrote.)",
+    "answer": 14,
+    "tolerance": 0,
+    "explain_correct": "Correct. The output is `[  3.14|7   ]` followed by a newline. `%6.2f` makes `3.14`, four characters, padded to six; `%-4d` makes `7` padded on the right to four. Adding the brackets, the bar and the newline gives 1 + 6 + 1 + 4 + 1 + 1 = 14.",
+    "explain_wrong": "Count the width of each field rather than the digits that fill it. `%6.2f` always produces at least 6 characters (`  3.14`) and `%-4d` at least 4 (`7` and three spaces). Then add `[`, `|`, `]` and the newline: 1 + 6 + 1 + 4 + 1 + 1 = 14."
+  },
+  {
+    "id": "q5",
+    "after_section": "length-modifiers",
+    "type": "mcq",
+    "prompt": "Given `long double ld = 2.5L;`, `long long big = 9000000000LL;`, `int n = 1;` and `int *p = &n;`, which call is correct?",
+    "choices": {
+      "A": "`printf(\"%f %ld %p\\n\", ld, big, p);`",
+      "B": "`printf(\"%Lf %lld %p\\n\", ld, big, (void *)p);`",
+      "C": "`printf(\"%lf %lld %p\\n\", ld, big, (void *)p);`",
+      "D": "`printf(\"%Lf %d %p\\n\", ld, big, p);`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `L` with `f` names `long double`, `ll` with `d` names `long long`, and `%p` expects a `void *`, so the `int *` is converted with a cast.",
+    "explain_wrong": {
+      "A": "`%f` expects a `double`, but a `long double` is passed; `%ld` names `long`, while `big` is a `long long`; and `%p` expects a `void *`. All three are mismatches.",
+      "C": "In `printf`, `%lf` means the same as `%f`, a `double`. A `long double` needs `%Lf` with a capital L.",
+      "D": "`%d` expects an `int`, but `big` is a `long long` that does not even fit in 32 bits, and `p` should be converted to `void *` for `%p`."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "scanf-return",
+    "type": "numeric",
+    "prompt": "`int a, b;` The call `scanf(\"%d %d\", &a, &b)` reads the input `12 abc`. What does it return?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Correct. The first `%d` stores 12. The space skips the blank, and the second `%d` meets `a`, which cannot start a number, so scanf stops with one item stored and returns 1. The characters `abc` stay in the input, and `b` keeps no meaningful value.",
+    "explain_wrong": "scanf returns the number of items it stored. `%d` stores 12, then the second `%d` fails on the letter `a` (a matching failure), so the count is 1. It would return `EOF` only if the input had ended before the first conversion, and 0 only if the first conversion had failed."
+  },
+  {
+    "id": "q7",
+    "after_section": "newline-pitfall",
+    "type": "mcq",
+    "prompt": "`int n; char c;` The program calls `scanf(\"%d\", &n);` and then `scanf(\"%c\", &c);`. The user types 5, presses Enter, types Y and presses Enter. What does `c` hold?",
+    "choices": {
+      "A": "`'Y'`",
+      "B": "The newline character `'\\n'`, code 10.",
+      "C": "`'5'`",
+      "D": "Nothing yet: the second call is still waiting for input."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `%d` reads 5 and stops at the newline, which stays in the input. `%c` does not skip whitespace, so it takes that newline at once. Writing `\" %c\"` with a leading space skips the newline and reads `Y`.",
+    "explain_wrong": {
+      "A": "`%c` is the one conversion here that does not skip whitespace. The newline left behind by `%d` is the next character, so `%c` reads it before the user even types Y. `\" %c\"` would read `Y`.",
+      "C": "The `5` was already consumed by `%d`. Each character is read once, and the next unread character is the newline after it.",
+      "D": "The newline left behind by `%d` is already waiting in the input, so the second call returns at once without waiting for the user."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "bad-input",
+    "type": "tf",
+    "prompt": "True or false: `fflush(stdin)` is a portable way to throw away input that `scanf` left unread.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. The C standard defines `fflush` only for output streams, so `fflush(stdin)` is undefined behaviour. Some libraries give it a meaning, others do nothing. Portable code reads and discards characters with `getchar` up to the newline or `EOF`, or reads whole lines with `fgets` and converts them afterwards.",
+    "explain_wrong": "`fflush` is defined for output streams, where it sends the buffered characters to the descriptor. On an input stream the C standard leaves it undefined, and C libraries disagree about what it does. Discard the rest of the line with a `getchar` loop that stops at `'\\n'` or `EOF` instead."
+  }
+]

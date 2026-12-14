@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "what-a-process-owns",
+  "type": "mcq",
+  "prompt": "Which of these belongs to the program rather than to any one of its processes?",
+  "choices": [
+   "The current value of the program counter",
+   "The list of open files",
+   "The executable file stored on the disk",
+   "The stack with the active function calls"
+  ],
+  "answer": "The executable file stored on the disk",
+  "explain_correct": "The file on disk is the program, the same for every process made from it. The program counter, the open files and the stack all change while one particular instance runs, so each process has its own.",
+  "explain_wrong": {
+   "The current value of the program counter": "Each process has its own position in the code. Two shells made from the same file can be at completely different instructions, and the operating system saves each one's PC separately when it pauses it.",
+   "The list of open files": "Open files are resources the operating system keeps per process. One shell can have a file open that another shell knows nothing about.",
+   "The stack with the active function calls": "The stack holds the calls that are active right now in one process, so every process has its own stack."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "address-spaces",
+  "type": "numeric",
+  "prompt": "Process A stores 7 at virtual address 0x4000. Afterwards process B, a different process, stores 99 at virtual address 0x4000. Then A reads its address 0x4000. What value does A get?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The two processes have separate address spaces. A's page at 0x4000 and B's page at 0x4000 are mapped to different physical frames, so B's store changed only B's frame.",
+  "explain_wrong": "If you answered 99, you treated 0x4000 as a physical address shared by both processes. Each process's table maps its virtual pages to its own frames, so the same virtual address in two processes normally names two different places in RAM."
+ },
+ {
+  "id": "q3",
+  "after_section": "shared-text",
+  "type": "numeric",
+  "prompt": "Five users run the same program at the same time. Its code is 6 MB, and each running instance also has 3 MB of its own data, heap and stack. How many MB of RAM do the five processes need when the code pages are shared?",
+  "answer": 21,
+  "tolerance": 0,
+  "explain_correct": "The code is in RAM once and the private part five times: 6 + 5 × 3 = 21 MB. Without sharing it would be 5 × (6 + 3) = 45 MB.",
+  "explain_wrong": "Only read-only pages, such as the code, can be shared. If you answered 45, you gave every process its own copy of the code. If you answered 9, you shared the private data too; if you answered 15, you forgot the code. Each process needs its own 3 MB because it writes to those pages."
+ },
+ {
+  "id": "q4",
+  "after_section": "shared-text",
+  "type": "mcq",
+  "prompt": "Two copies of the program twin, built with `-no-pie`, run at the same time. Both print the same address for `&value`; one reads 7 there and the other 99. At that moment, which of their pages share one physical frame?",
+  "choices": [
+   "The code page only",
+   "The page that holds value only",
+   "Both the code page and the page that holds value",
+   "Neither, because they are separate processes"
+  ],
+  "answer": "The code page only",
+  "explain_correct": "The code page is read-only and identical in both, so both page tables point to one frame, and the kernel charged each process half of it. Each process wrote its own number into value, so each has its own frame behind the same virtual address. Copy-on-write may let the two share that page before the first write, but not after it.",
+  "explain_wrong": {
+   "The page that holds value only": "The same virtual address does not mean the same frame. If that page were shared, both processes would read the same number, yet one reads 7 and the other 99.",
+   "Both the code page and the page that holds value": "The code page is shared, but the page that holds value is not: one process reads 7 there and the other 99, so the two addresses lead to different frames.",
+   "Neither, because they are separate processes": "Separate processes have separate page tables, but two tables can point to the same frame. The code page, which nobody can write, is shared: the code share of each process fell from 4 kB to 2 kB when the second copy started."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "shared-text",
+  "type": "numeric",
+  "prompt": "A program's code is one 4 kB page, and a process of it running alone reports a code Pss of 4 kB, as in the chapter. Now four copies of the program run at the same time, all mapping that page. What code Pss, in kB, does the kernel report for each of them?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "Pss divides each shared resident page equally among the processes that map it: 4 kB / 4 = 1 kB. Added over the four processes, the Pss values give back the 4 kB that the page really occupies in RAM. Started four at a time, the chapter's program reported a code share of 1 kB in every copy.",
+  "explain_wrong": "If you answered 4, you gave the resident size (Rss), which counts a shared page in full for every process that maps it. If you answered 16, you added the four resident sizes together, as if each copy had its own page. Pss splits the page: 4 / 4 = 1 kB."
+ },
+ {
+  "id": "q6",
+  "after_section": "proc-maps",
+  "type": "mcq",
+  "prompt": "In /proc/self/maps of an ordinary, dynamically linked C program on Linux, which mapping contains the machine code of printf?",
+  "choices": [
+   "The program's own r-xp mapping",
+   "The C library's r-xp mapping",
+   "The [heap] mapping",
+   "The program's rw-p mapping"
+  ],
+  "answer": "The C library's r-xp mapping",
+  "explain_correct": "With dynamic linking the program contains only a small stub that jumps to printf. The code of printf lives in the text of the C library, mapped read-and-execute, and shared by every process that uses the library. In the run shown in the chapter, the address of printf fell inside the libc.so.6 r-xp range.",
+  "explain_wrong": {
+   "The program's own r-xp mapping": "That is where main and the program's other functions are. The library code is copied into the program's text only in a statically linked build.",
+   "The [heap] mapping": "The heap holds blocks returned by malloc, and it is not executable: its permissions are rw-p.",
+   "The program's rw-p mapping": "That page holds the program's data and bss. It is writable and not executable, so no code can run from it."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "protection",
+  "type": "mcq",
+  "prompt": "A function on Linux contains these two lines, and the file is compiled with gcc without optimization (`-O0`) and the usual warning options:\n\n```c\nchar *s = \"hi\";\ns[0] = 'H';\n```\n\nWhat happens?",
+  "choices": [
+   "The compiler rejects the second line with an error",
+   "It compiles, and the write ends the process with a segmentation fault",
+   "It compiles and runs, and s then points to \"Hi\"",
+   "It compiles, and the write is silently ignored"
+  ],
+  "answer": "It compiles, and the write ends the process with a segmentation fault",
+  "explain_correct": "The literal \"hi\" lives in rodata, on a page whose page-table entry has W = 0 inside a region that does not allow writing. The CPU stops the store and raises a page fault, and the kernel ends the process with SIGSEGV. The C standard calls the write undefined behaviour; declaring the pointer const char * would make the compiler reject it.",
+  "explain_wrong": {
+   "The compiler rejects the second line with an error": "By its type, char *, the line is valid C, and the compiler gives no error. Only a pointer declared as const char * lets the compiler catch the write.",
+   "It compiles and runs, and s then points to \"Hi\"": "That is what happens with an array, char t[] = \"hi\", which is a writable copy on the stack. The pointer points to the literal itself, on a read-only page.",
+   "It compiles, and the write is silently ignored": "Not in this build: the hardware never ignores the write. It raises a page fault, the region does not allow writing, and the kernel ends the process. An optimizing compiler, however, may remove the store altogether, since the behaviour is undefined; built with clang and -O2, the program printed hi and exited normally."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "growth",
+  "type": "numeric",
+  "prompt": "On the same Linux system as in the chapter, a program calls malloc(200) twice, and the two blocks come out next to each other. How many bytes apart are the two returned addresses?",
+  "answer": 208,
+  "tolerance": 0,
+  "explain_correct": "Each block needs the 8-byte header plus the 200 bytes requested, 208 bytes, and 208 = 13 × 16 is already a multiple of 16, so no padding is added. The second address is 208 bytes (0xd0) after the first.",
+  "explain_wrong": "Add the 8-byte header to the request, then round up to a multiple of 16. If you answered 200, you left out the header. If you answered 224, you rounded 208 up although it is already a multiple of 16. If you answered 216, you added the header twice."
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "bubbles",
+  "type": "numeric",
+  "prompt": "The pipeline has no forwarding, stalls a user in Decode, and uses the course's register-file convention. It runs `add x14, x12, x13`, then `addi x16, x14, -5`, then `sub x17, x14, x15`. How many cycles does it take from the first Fetch to the last Write?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "addi stalls 3 cycles and reads x14 in cycle 6. sub, held in Fetch behind it, reaches Decode in cycle 7, when x14 is already readable, so it does not stall: 3 + 4 + 3 = 10 cycles.",
+  "explain_wrong": "Build the rows in order. add writes x14 in cycle 5; addi waits in Decode until cycle 6 (3 stalls). sub is two places below add, but it waits in Fetch behind addi and reaches Decode in cycle 7, so it needs no stall of its own. The total is 3 + 4 + 3 = 10. Adding 3 and 2 stall cycles for the two pairs gives 12, which counts the same waiting twice."
+ },
+ {
+  "id": "q2",
+  "after_section": "split-cycle",
+  "type": "mcq",
+  "prompt": "A pipeline writes its register file in the first half of a cycle and reads it in the second half, and it has no forwarding. A user sits two instructions after the ALU instruction that produces its operand (one instruction between them). How many stall cycles does the user need?",
+  "choices": [
+   "0",
+   "1",
+   "2",
+   "3"
+  ],
+  "answer": "1",
+  "explain_correct": "Under the split-cycle convention the stall is max(0, 3 - d), and d = 2 gives 1. The producer writes in cycle 5, and the user, which reaches Decode in cycle 4, can read in cycle 5.",
+  "explain_wrong": {
+   "0": "Zero stalls needs distance 3 or more under this convention. At distance 2 the user reaches Decode in cycle 4, one cycle before the write.",
+   "2": "2 is the answer under the course's convention, where a value written in cycle 5 is readable only from cycle 6. Here the read in cycle 5 already sees it.",
+   "3": "3 stalls is the course's count for adjacent instructions (d = 1). This user is at distance 2, under the split-cycle convention."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "forwarding-table",
+  "type": "mcq",
+  "prompt": "With forwarding from RZ and RY, one independent instruction lies between an add and an instruction that uses its result. Where does the user's ALU input get the value?",
+  "choices": [
+   "From RY",
+   "From RZ",
+   "From the register file, after a 1-cycle stall",
+   "From RA, read in Decode"
+  ],
+  "answer": "From RY",
+  "explain_correct": "When the user is in Compute, the add is in Write and its result sits in RY (MEM/WB). RZ holds the result of the instruction in between.",
+  "explain_wrong": {
+   "From RZ": "RZ holds the result of the instruction that is now in Memory, the independent one in between. The add has moved on to Write, so its result is in RY.",
+   "From the register file, after a 1-cycle stall": "That is the case with two instructions in between, under the course's convention. With one in between, the RY path covers the gap.",
+   "From RA, read in Decode": "RA holds the value read in Decode, one cycle before the add wrote it, so it is stale. MuxA must pick the forwarded value."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "forwarding-table",
+  "type": "numeric",
+  "prompt": "With forwarding from RZ and RY, x12 = 30 and x13 = 12. The pipeline runs `add x14, x12, x13`, then `addi x14, x14, 1`, then `addi x16, x14, -5`. What does x16 hold afterwards?",
+  "answer": 38,
+  "tolerance": 0,
+  "explain_correct": "When the last instruction is in Compute, RZ holds 43 from the second instruction and RY holds 42 from the first. The newest x14, 43, wins, and 43 - 5 = 38.",
+  "explain_wrong": "Both RZ and RY hold a value of x14 in that cycle: 43 in RZ, from the instruction just before, and 42 in RY. Forwarding must pick the newest, the RZ value, so x16 = 43 - 5 = 38. Picking RY gives 37."
+ },
+ {
+  "id": "q5",
+  "after_section": "two-loads",
+  "type": "tf",
+  "prompt": "With forwarding from RZ and RY, a load is followed by one independent instruction and then by an instruction that uses the loaded register. The user still needs one stall cycle.",
+  "answer": false,
+  "explain_correct": "Only the instruction right after the load needs the load-use stall. Two places later, the user is in Compute while the load is in Write, and the data come from RY.",
+  "explain_wrong": "The load-use stall applies only at distance 1. At distance 2 the load's data are in RY exactly when the user computes, so the RY path removes the stall. With two instructions in between, under the course's convention, one stall does return: that is the d = 3 row of the forwarding table."
+ },
+ {
+  "id": "q6",
+  "after_section": "compare",
+  "type": "numeric",
+  "prompt": "A pipeline has no dependence checks and no forwarding, and uses the course's register-file convention. One independent instruction lies between an add and the instruction that uses its result. How many NOPs must the compiler insert between them?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The user must be at least four places below the producer. With one instruction already between them it is two places below, so two NOPs make the distance four.",
+  "explain_wrong": "Count places: a user must be 4 places below its producer to read the new value. One instruction between them puts it 2 places below, so 2 NOPs are needed. Three NOPs are needed only when the user directly follows the producer."
+ },
+ {
+  "id": "q7",
+  "after_section": "structural",
+  "type": "mcq",
+  "prompt": "A five-stage pipeline and an unpipelined processor with the same clock run the same program. Why must the pipeline's memory system deliver about five times the bandwidth?",
+  "choices": [
+   "The pipeline starts an instruction every cycle, the unpipelined processor one every five cycles",
+   "Separate instruction and data caches double the number of accesses",
+   "Each instruction is fetched five times, once per stage",
+   "Forwarding paths read memory in every stage"
+  ],
+  "answer": "The pipeline starts an instruction every cycle, the unpipelined processor one every five cycles",
+  "explain_correct": "Pipelining raises the instruction rate about five-fold, and with it the rate of instruction fetches and data accesses. Separate caches are how designers meet that demand.",
+  "explain_wrong": {
+   "Separate instruction and data caches double the number of accesses": "Splitting the caches changes no access count; it lets a fetch and a data access happen in the same cycle. The higher demand comes from pipelining itself.",
+   "Each instruction is fetched five times, once per stage": "An instruction is fetched once, in Fetch, and travels through the interstage buffers after that.",
+   "Forwarding paths read memory in every stage": "Forwarding moves values between pipeline registers and the ALU. It does not access memory."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "practice",
+  "type": "mcq",
+  "prompt": "A designer adds only the RZ forwarding path to a pipeline that had none. For a program whose dependences are all at distance 2, or follow a load directly, how much does this help?",
+  "choices": [
+   "Not at all: those users need RY or the register file",
+   "Every stall disappears",
+   "Each stall shrinks by exactly one cycle",
+   "Only the load-use stalls disappear"
+  ],
+  "answer": "Not at all: those users need RY or the register file",
+  "explain_correct": "RZ holds a result only while its producer is in Memory, which helps the very next ALU instruction. A user two places away computes while the producer is in Write, and load data never pass through RZ.",
+  "explain_wrong": {
+   "Every stall disappears": "RZ helps only a user directly after an ALU instruction. Distance-2 users and load users need RY.",
+   "Each stall shrinks by exactly one cycle": "With no usable path the user still waits for the register file, so its stall stays as it was.",
+   "Only the load-use stalls disappear": "Load data reach RY at the end of Memory and never pass through RZ, so RZ cannot help a load's user at all."
+  }
+ }
+]

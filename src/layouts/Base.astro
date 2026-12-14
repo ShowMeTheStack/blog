@@ -1,0 +1,120 @@
+---
+import '@fontsource-variable/source-serif-4/index.css';
+import '@fontsource-variable/source-serif-4/wght-italic.css';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
+import '../styles/global.css';
+import serifLatin from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import Icon from '../components/Icon.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import { SITE } from '../lib/site';
+
+interface Props {
+  title?: string; description?: string; image?: string; type?: 'website' | 'article'; noindex?: boolean;
+  published?: Date; modified?: Date; tags?: string[]; jsonld?: Record<string, unknown>; nav?: string; progress?: boolean;
+}
+const { title, description = SITE.description, image = '/og/default.png', type = 'website', noindex = false, published, modified, tags = [], jsonld, nav, progress = false } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : `${SITE.title}: ${SITE.tagline}`;
+const canonical = new URL(Astro.url.pathname, SITE.url).href;
+const ogImage = new URL(image, SITE.url).href;
+const navItems = [['/series/', 'Series'], ['/archive/', 'Archive'], ['/tags/', 'Topics'], ['/about/', 'About']];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{fullTitle}</title>
+  <meta name="description" content={description}>
+  <link rel="canonical" href={canonical}>
+  {noindex && <meta name="robots" content="noindex">}
+  <meta name="author" content={SITE.author}>
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml">
+  <link rel="sitemap" href="/sitemap-index.xml">
+  <link rel="preload" href={serifLatin} as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin>
+  <meta property="og:site_name" content={SITE.title}>
+  <meta property="og:type" content={type}>
+  <meta property="og:title" content={title ?? SITE.title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:image" content={ogImage}>
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content={title ?? SITE.title}>
+  <meta name="twitter:description" content={description}>
+  <meta name="twitter:image" content={ogImage}>
+  {published && <meta property="article:published_time" content={published.toISOString()}>}
+  {modified && <meta property="article:modified_time" content={modified.toISOString()}>}
+  {tags.map((t) => <meta property="article:tag" content={t}>)}
+  {jsonld && <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />}
+  <script is:inline>
+    (function () {
+      try {
+        var t = localStorage.getItem('jpb-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        else document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      } catch (e) {}
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <slot name="head" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {progress && <div class="read-progress" aria-hidden="true"><span></span></div>}
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Home: Jyotiprakash Mishra's blog">
+        <img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32">
+        <span class="brand-name">Jyotiprakash<span>.blog</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        {navItems.map(([href, label]) => <a href={href} aria-current={nav === href ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <button class="search-btn" type="button" data-open-search aria-label="Search (Ctrl K)" aria-haspopup="dialog">
+        <Icon name="search" /><span class="label">Search</span><kbd class="kbd-hint">⌘K</kbd>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Switch between light and dark theme" title="Toggle theme">
+        <Icon name="sun" class="sun" /><Icon name="moon" class="moon" />
+      </button>
+      <button class="icon-btn menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu-panel"><Icon name="menu" /></button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Main" hidden>
+        <a href="/">Home</a>
+        {navItems.map(([href, label]) => <a href={href}>{label}</a>)}
+        <a href="/rss.xml">RSS feed</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <slot />
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <strong style="color:var(--text)">{SITE.title}</strong><br>
+        {SITE.tagline}. Chapters are revised over time; dates show the latest revision.
+        <div class="footer-note">© {new Date().getFullYear()} {SITE.author}. Text CC BY-NC-SA 4.0, code samples MIT unless noted.</div>
+      </div>
+      <nav aria-label="Footer">
+        <a href="/series/">Series</a><a href="/archive/">Archive</a><a href="/tags/">Topics</a><a href="/about/">About</a>
+        <a href="/rss.xml">RSS</a><a href={SITE.links.home}>jyotiprakash.org</a><a href={SITE.links.github}>GitHub</a>
+      </nav>
+    </div>
+  </footer>
+  <SearchDialog />
+  <div class="toast" role="status" aria-live="polite" id="toast"></div>
+  <script>
+    import '../scripts/site';
+  </script>
+</body>
+</html>

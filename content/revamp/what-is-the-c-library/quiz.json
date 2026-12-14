@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "standard-and-implementations",
+  "type": "mcq",
+  "prompt": "A program uses each of the following. Which one needs machine code from a library when the program is linked?",
+  "choices": {
+   "A": "`INT_MAX` from `<limits.h>`",
+   "B": "`size_t` from `<stddef.h>`",
+   "C": "`strlen` from `<string.h>`",
+   "D": "`offsetof` from `<stddef.h>`"
+  },
+  "answer": "C",
+  "explain_correct": "Correct. `strlen` is a function: the header only declares it, and its code is in the C library (`libc.so.6` on glibc), which the linker connects to the call.",
+  "explain_wrong": {
+   "A": "`INT_MAX` is a macro that the preprocessor replaces with a number. Nothing is left for the linker to find.",
+   "B": "`size_t` is a type name, a `typedef` for an unsigned integer type. Types exist only during compilation.",
+   "D": "`offsetof` is a macro that the compiler evaluates to a constant. The headers `<stddef.h>`, `<limits.h>` and `<stdint.h>` contain no functions at all, which is why even a freestanding implementation provides them."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "headers-vs-libraries",
+  "type": "mcq",
+  "prompt": "`gcc -c hyp.c` succeeds, `nm hyp.o` shows `U sqrt`, and `gcc hyp.o -o hyp` fails with ``undefined reference to `sqrt'``. What should change?",
+  "choices": {
+   "A": "Add `#include <math.h>` to `hyp.c`.",
+   "B": "Add `-lm` to the link command, after `hyp.o`.",
+   "C": "Add `-lc` to the link command.",
+   "D": "Add `-I/usr/include` so that the compiler finds `math.h`."
+  },
+  "answer": "B",
+  "explain_correct": "Correct. The object file needs a definition of `sqrt`, and on glibc that code is in `libm`, which gcc does not search unless asked. `gcc hyp.o -o hyp -lm` links, and `./hyp 3 4` prints `hypotenuse = 5`.",
+  "explain_wrong": {
+   "A": "A missing header is a compile-time problem, and compilation already succeeded. The header gives the compiler a declaration; it contains no code for `sqrt`.",
+   "C": "gcc already passes `-lc` to the linker on every link. The C library proper does not contain `sqrt` on glibc; the maths functions are in the separate `libm`.",
+   "D": "`-I` affects the search for headers during compilation, which already worked. The error comes from the linker, which needs a library."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "link-order",
+  "type": "mcq",
+  "prompt": "`libreport.a` defines `report`, which calls `stats_max` from `libstats.a`. `usereport.c` calls `report`. On Linux, what does `gcc -L. -lreport -lstats usereport.c -o rep` do?",
+  "choices": {
+   "A": "It links, because both libraries are listed in dependency order.",
+   "B": "It fails with ``undefined reference to `report'``.",
+   "C": "It fails with ``undefined reference to `stats_max'`` only.",
+   "D": "It fails with `cannot find -lreport`, because `-L.` must come right before each `-l`."
+  },
+  "answer": "B",
+  "explain_correct": "Correct. The GNU linker reads its inputs from left to right. When it reaches each archive, nothing is undefined yet, so it takes no members from either. Then `usereport.o` adds the need for `report`, and no archive is left to supply it. Moving `usereport.c` to the front fixes the link.",
+  "explain_wrong": {
+   "A": "The two libraries are in the right order relative to each other, but both come before the object file that uses them, so the linker skips both.",
+   "C": "`stats_max` is needed only by `report.o`, and `report.o` is never taken, so the linker never learns that `stats_max` is needed. The missing symbol is `report`.",
+   "D": "Each `-L` option applies to every `-l` option on the line, wherever it appears, and `-L.` makes both archives findable."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "shared-objects",
+  "type": "mcq",
+  "prompt": "`gcc app.c -L/opt/foo/lib -lfoo -o app` links, but `./app` stops with the loader error \"cannot open shared object file\" for `libfoo.so.1`. Which change lets `./app` find the library without setting any variable when it runs?",
+  "choices": {
+   "A": "Repeat `-L/opt/foo/lib` at the end of the link command.",
+   "B": "Relink with `-Wl,-rpath,/opt/foo/lib`.",
+   "C": "Set `LIBRARY_PATH=/opt/foo/lib` and run `./app` again.",
+   "D": "Recompile `app.c` with `-fPIC`."
+  },
+  "answer": "B",
+  "explain_correct": "Correct. `-rpath` stores the directory inside the executable as a run path (RUNPATH on current Ubuntu toolchains), and the dynamic loader searches it when the program starts.",
+  "explain_wrong": {
+   "A": "`-L` affects only the linker's search at build time, which already succeeded. Nothing from `-L` is recorded for the loader.",
+   "C": "`LIBRARY_PATH` is read by gcc at build time, as extra `-L` directories. The loader's environment variable is `LD_LIBRARY_PATH`, and the question asks for a fix that needs no variable at run time.",
+   "D": "`-fPIC` changes how code is generated, which matters for building `libfoo.so` itself. It has no effect on where the loader looks for libraries."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "static-vs-dynamic",
+  "type": "tf",
+  "prompt": "A program linked with `-static` against glibc contains the code of every function in the C library.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. The linker copies only the archive members needed to resolve undefined symbols, together with what those members need in turn. For the small `usestats` program, a link map showed 426 of the 2,233 members of `libc.a` copied, which made a file of about 800 KB.",
+  "explain_wrong": "The linker copies archive members on demand. It takes a member only when that member defines a symbol that is still undefined, then follows the member's own needs. For the small `usestats` program this meant 426 of the 2,233 members of glibc's `libc.a`, so most of the library was left out. The static file is still about 50 times larger than the dynamic one, because `printf` alone depends on a large part of the stdio machinery."
+ },
+ {
+  "id": "q6",
+  "after_section": "finding-packages",
+  "type": "mcq",
+  "prompt": "Which command builds `words.c`, a GLib program, on Ubuntu?",
+  "choices": {
+   "A": "`gcc $(pkg-config --cflags --libs glib-2.0) -o words words.c`",
+   "B": "`gcc words.c -o words $(pkg-config --cflags --libs glib-2.0)`",
+   "C": "`gcc words.c -o words -lglib`",
+   "D": "`gcc -lglib-2.0 words.c -o words`"
+  },
+  "answer": "B",
+  "explain_correct": "Correct. The `-I` options reach the compiler, and `-lglib-2.0` comes after the source file, so the linker reads it when GLib's functions are already needed.",
+  "explain_wrong": {
+   "A": "The `-I` options work, but `-lglib-2.0` is read before `words.c`. With `--as-needed`, the linker drops a library that nothing needs yet, and the link fails with an undefined reference to every GLib function.",
+   "C": "`glib.h` lives in `/usr/include/glib-2.0`, which is not searched without `-I`, so compilation fails first. The library is also called `libglib-2.0`, so the flag is `-lglib-2.0`.",
+   "D": "There is no `-I` for the headers, and the library is named before the file that needs it."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "glib",
+  "type": "mcq",
+  "prompt": "A table is created with `g_hash_table_new(g_str_hash, g_str_equal)`. Three keys made with `g_strdup` are inserted, and the program then calls `g_hash_table_destroy`. What happens to the three key strings?",
+  "choices": {
+   "A": "`g_hash_table_destroy` frees them, as it frees everything the table holds.",
+   "B": "They leak, because the table has no key destroy notifier.",
+   "C": "They are freed twice, once on insertion and once on destruction.",
+   "D": "The program crashes, because a table must be emptied before it is destroyed."
+  },
+  "answer": "B",
+  "explain_correct": "Correct. The table stores only pointers. Without a destroy notifier it frees its own memory and nothing else, and AddressSanitizer reports the three strings as a direct leak. Creating the table with `g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL)` makes the table free each key.",
+  "explain_wrong": {
+   "A": "`g_hash_table_destroy` calls the destroy notifiers, and `g_hash_table_new` sets none. The caller's strings are never freed.",
+   "C": "Insertion stores the pointer and frees nothing; no notifier exists to free anything.",
+   "D": "Destroying a non-empty table is allowed; it removes all entries first. The problem is the memory the entries point to."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "zlib",
+  "type": "numeric",
+  "prompt": "`numbers.z`, written by `deflateInit` and `deflate` in the zlib format, is 22,188 bytes long. How many of those bytes are compressed DEFLATE data, excluding the zlib wrapper?",
+  "answer": 22182,
+  "tolerance": 0,
+  "explain_correct": "Correct. The zlib format adds a 2-byte header (`78 9c` here) and a 4-byte Adler-32 checksum at the end, so 22,188 − 6 = 22,182 bytes are DEFLATE data. The gzip version of the same data is 22,200 bytes, because its wrapper is 18 bytes.",
+  "explain_wrong": "The zlib wrapper is a 2-byte header plus a 4-byte checksum, 6 bytes in all, so the DEFLATE data is 22,188 − 6 = 22,182 bytes. (A gzip wrapper would be 10 + 8 = 18 bytes.)"
+ }
+]

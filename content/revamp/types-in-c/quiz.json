@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "data-models",
+  "type": "tf",
+  "prompt": "On every 64-bit platform, a `long` is 8 bytes.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. 64-bit Linux and macOS use the LP64 data model, where `long` is 8 bytes, but 64-bit Windows uses LLP64, where `long` stays at 4 bytes and only `long long` and pointers are 8. The C standard guarantees only that `long` has at least 32 bits.",
+  "explain_wrong": "The size of `long` depends on the data model. It is 8 bytes under LP64 (64-bit Linux and macOS) and 4 bytes under LLP64 (64-bit Windows). Use `int64_t` from `<stdint.h>` when you need exactly 64 bits."
+ },
+ {
+  "id": "q2",
+  "after_section": "char-signedness",
+  "type": "mcq",
+  "prompt": "`char word[] = \"\\xc3\\xa9\";` holds the two UTF-8 bytes of `é`. What does `printf(\"%d\", word[0]);` print?",
+  "choices": {
+   "A": "195 on every platform, because 0xC3 is 195.",
+   "B": "-61 on every platform, because char is a signed type.",
+   "C": "-61 on x86-64 Linux and 195 on ARM Linux, because the signedness of plain char is implementation-defined.",
+   "D": "Nothing: the program does not compile, because 0xC3 does not fit in a char."
+  },
+  "answer": "C",
+  "explain_correct": "Correct. The byte in memory is 0xC3 everywhere. Plain `char` is signed on x86-64, where the top bit weighs -128 and the value is -128 + 64 + 2 + 1 = -61, and unsigned on ARM Linux, where the value is 195. `CHAR_MIN` tells you which choice your compiler made.",
+  "explain_wrong": {
+   "A": "195 is the value as an unsigned char. Plain `char` is signed on x86-64, so the same byte reads as -61 there.",
+   "B": "Whether plain `char` is signed is implementation-defined. It is signed on x86-64 but unsigned on ARM Linux, where the byte reads as 195.",
+   "D": "A hexadecimal escape up to 0xFF is valid in a string literal; the byte 0xC3 is stored as is. Only its interpretation as a number depends on the platform."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "bool-type",
+  "type": "numeric",
+  "prompt": "With `#include <stdbool.h>`, a program declares `bool b = 0.5;`, `int i = 0.5;` and `bool c = -3;`. What is the value of `b + i + c`?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Correct. Converting to `bool` gives 1 for any nonzero value, so `b` and `c` are both 1. Converting 0.5 to `int` drops the fraction, so `i` is 0. The sum is 1 + 0 + 1 = 2.",
+  "explain_wrong": "Apply the conversion rule of each type. Any nonzero value converted to `bool` becomes 1, so `b` is 1 and `c` is 1. Converting 0.5 to `int` discards the fractional part, so `i` is 0. The sum is 2."
+ },
+ {
+  "id": "q4",
+  "after_section": "floating-types",
+  "type": "mcq",
+  "prompt": "`<float.h>` defines `FLT_DIG` as 6. What does that mean?",
+  "choices": {
+   "A": "A float stores 6 digits after the decimal point.",
+   "B": "Any decimal number with 6 significant digits survives conversion to float and back unchanged.",
+   "C": "A float can hold values up to about one million.",
+   "D": "A float has 6 bits of exponent."
+  },
+  "answer": "B",
+  "explain_correct": "Correct. `FLT_DIG` counts significant decimal digits, wherever the decimal point falls. 123456.0 and 0.000123456 both keep their six digits, while 123456789.0, with nine, comes back as 123456792.",
+  "explain_wrong": {
+   "A": "The digits that `FLT_DIG` counts are significant digits, wherever the decimal point falls. The exponent moves the binary point, so 0.0000001234 keeps its digits too.",
+   "C": "The largest float, `FLT_MAX`, is about 3.4e38. `FLT_DIG` describes precision and says nothing about range.",
+   "D": "A float has 8 exponent bits and a 24-bit significand. `FLT_DIG` is a decimal digit count derived from the significand."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "size-t",
+  "type": "mcq",
+  "prompt": "Which `printf` specifier correctly prints `sizeof x` on every platform?",
+  "choices": {
+   "A": "%d",
+   "B": "%lu",
+   "C": "%zu",
+   "D": "%u"
+  },
+  "answer": "C",
+  "explain_correct": "Correct. `sizeof` yields a `size_t`, and the `z` length modifier tells `printf` to expect exactly that type, whatever it is on the platform.",
+  "explain_wrong": {
+   "A": "`%d` expects a signed `int`, while `sizeof` gives an unsigned `size_t`, which is 8 bytes on 64-bit machines. The mismatch is undefined behaviour.",
+   "B": "`%lu` works on 64-bit Linux, where `size_t` is `unsigned long`, but on 64-bit Windows `size_t` is `unsigned long long` and `unsigned long` has only 4 bytes.",
+   "D": "`%u` expects an `unsigned int`, which is 4 bytes, while `size_t` is 8 bytes on 64-bit systems."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "sizeof",
+  "type": "numeric",
+  "prompt": "On 64-bit Linux, what is the value of `sizeof 2.0 * 3 + sizeof(char)`?",
+  "answer": 25,
+  "tolerance": 0,
+  "explain_correct": "Correct. `sizeof` binds tighter than `*`, so `sizeof 2.0 * 3` is (sizeof 2.0) * 3 = 8 * 3 = 24, and `sizeof(char)` is always 1, giving 25.",
+  "explain_wrong": "`sizeof` applies only to `2.0`, a `double` of 8 bytes, so the first term is 8 * 3 = 24. With parentheses, `sizeof(2.0 * 3)`, the value would be 8. `sizeof(char)` is 1 by definition. The total is 24 + 1 = 25."
+ },
+ {
+  "id": "q7",
+  "after_section": "integer-literals",
+  "type": "mcq",
+  "prompt": "On 64-bit Linux, what is the type of the expression `-2147483648`?",
+  "choices": {
+   "A": "int, because the value equals INT_MIN",
+   "B": "unsigned int",
+   "C": "long",
+   "D": "long long"
+  },
+  "answer": "C",
+  "explain_correct": "Correct. C has no negative literals. The literal is `2147483648`, which is too big for `int`, so a decimal literal moves on to `long`; unary minus then gives a `long`. That is why `<limits.h>` writes `INT_MIN` as `(-INT_MAX - 1)`.",
+  "explain_wrong": {
+   "A": "The value equals `INT_MIN`, but the expression is unary minus applied to the literal `2147483648`, and that literal does not fit in `int`.",
+   "B": "Decimal literals without a suffix never become unsigned in C99 and later; the list is int, long, long long. Hexadecimal `0x80000000` would be `unsigned int`.",
+   "D": "`long long` is next in line only when `long` is 32 bits, as on 64-bit Windows. On 64-bit Linux, `long` has 64 bits and holds the value."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "string-literals",
+  "type": "tf",
+  "prompt": "`char *s = \"Hello\"; s[0] = 'J';` is valid C, because a string literal has type `char[6]` without `const`.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. The type of a string literal is indeed `char[6]`, for historical reasons, so the declaration compiles. But the C standard makes any attempt to modify a string literal undefined behaviour, and on Linux the store crashes with a segmentation fault. Use `const char *s` for literals and `char s[] = \"Hello\";` for a modifiable copy.",
+  "explain_wrong": "The missing `const` in the type is a historical accident. Modifying a string literal is undefined behaviour, and on Linux literals live in read-only memory, so the store crashes. Declare `const char *s`, or copy the text into an array with `char s[] = \"Hello\";`."
+ }
+]

@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "memory-picture",
+  "type": "mcq",
+  "prompt": "Outside every function, a program declares `int hits;` and `int limit = 10;`. Inside `main` it declares `int n;` and calls `printf(\"%d\\n\", n);`. Where does See's memory picture draw `hits`, `limit` and the format string?",
+  "choices": {
+   "A": "hits in .bss, limit in .data, the format string in read-only data",
+   "B": "hits and limit in .data, the format string in main's frame",
+   "C": "hits in main's frame, limit in .data, the format string in .bss",
+   "D": "all three in read-only data, because none of them changes"
+  },
+  "answer": "A",
+  "explain_correct": "Correct. A global with no starting value goes in .bss, which is zeroed when the program starts, so `hits` is 0. A global with a starting value goes in .data. String literals such as the format string live in read-only data. Only `n` is in `main`'s frame, and it is drawn red until it is set.",
+  "explain_wrong": {
+   "B": "Only globals that start with a value go in .data; `hits` has none, so it goes in .bss and starts at 0. The format string is a string literal, and literals live in read-only data, outside every frame.",
+   "C": "`hits` is declared outside every function, so it is a global and has no place in any frame; with no starting value it goes in .bss. The format string is a literal in read-only data.",
+   "D": "Read-only data holds string literals and `const` globals. `hits` and `limit` are ordinary globals the program may change, so they go in .bss and .data."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "stack-frames",
+  "type": "numeric",
+  "prompt": "In See, `int f(int a, int b)` is called and its frame pointer holds the friendly address 2000. Every slot is 4 bytes and the layout is the one in Figure 3. At what address is the parameter `b`?",
+  "answer": 2012,
+  "tolerance": 0,
+  "explain_correct": "Correct. Above the frame pointer come the return address at 2000 + 4 = 2004, then the arguments in order: `a` at 2000 + 8 = 2008 and `b` at 2000 + 12 = 2012. The caller pushed `b` first, so it is at the higher address.",
+  "explain_wrong": "The frame pointer points at the saved frame pointer. The return address is 4 bytes above it at 2004, the first argument `a` at 2008 and the second argument `b` at 2012. Arguments are pushed last first, so later arguments sit at higher addresses; locals are below the frame pointer, at 1996 and down."
+ },
+ {
+  "id": "q3",
+  "after_section": "heap-blocks",
+  "type": "mcq",
+  "prompt": "In `scores.c`, you step over `free(scores);`. What does See's memory picture show next?",
+  "choices": {
+   "A": "The block is hatched; `scores` still holds the same address and its arrow still points at the hatched block",
+   "B": "The block disappears and `scores` becomes NULL",
+   "C": "Nothing changes until the program ends, when the block is reported as a leak",
+   "D": "The three ints in the block turn red, and `scores` keeps working as before"
+  },
+  "answer": "A",
+  "explain_correct": "Correct. `free` gives the block back to the allocator, and See hatches it. `free` cannot change the caller's variable, so `scores` still holds the old address: it is now a dangling pointer, and See stops the program if it reads, writes or frees through it again.",
+  "explain_wrong": {
+   "B": "`free` receives a copy of the address and has no way to change `scores` itself. The variable keeps the old address, which is why setting it to NULL yourself after `free` is a common habit.",
+   "C": "The block is freed at once and drawn hatched. A leak is reported at the end only for blocks that were never freed.",
+   "D": "Red marks values that were never set. The freed block is hatched instead, and using it through `scores` is an error that See stops."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "step-back",
+  "type": "tf",
+  "prompt": "True or false: a program that gcc compiles without warnings and that runs to the end printing the right answer cannot contain an out-of-bounds array write.",
+  "answer": false,
+  "explain_correct": "Correct. An out-of-bounds write is undefined behaviour, and the C standard places no requirement on what happens. `squares.c` wrote a fifth element into a four-element array, compiled without warnings at the default level, and printed `last square = 9` natively. See and AddressSanitizer both caught it.",
+  "explain_wrong": "The statement is false. Native C does not check array bounds, so a bad write often lands on other bytes and the program carries on. `squares.c` did exactly that: no warnings without optimisation, and a correct-looking `last square = 9`. A tool that checks every access, such as See or AddressSanitizer, is what finds it."
+ },
+ {
+  "id": "q5",
+  "after_section": "c89-vs-c17",
+  "type": "mcq",
+  "prompt": "Which of these lines inside a function body makes a build fail in See, rather than only producing a warning?",
+  "choices": {
+   "A": "`// add the next value`",
+   "B": "`for (int i = 0; i < 3; i++)`",
+   "C": "`int j = 1;` placed after a `printf` call",
+   "D": "`printf(\"%d\\n\", 3);`"
+  },
+  "answer": "B",
+  "explain_correct": "Correct. Declaring the loop counter inside the `for` came with C99, and See reports it as an error. Declare `int i;` at the start of the block and write `for (i = 0; ...)`.",
+  "explain_wrong": {
+   "A": "Line comments are C99, but See accepts them with a warning because so much C uses them. The build still succeeds.",
+   "C": "A declaration after a statement is also C99, and See accepts it with a warning that C89 forbids mixed declarations and code.",
+   "D": "This is plain C89 and builds without any message."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ilp32-vs-lp64",
+  "type": "numeric",
+  "prompt": "On 64-bit Windows (the LLP64 model), what is `sizeof(long) + sizeof(void *)`?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Correct. LLP64 keeps `long` at 4 bytes and makes pointers 8 bytes, so the sum is 4 + 8 = 12. The same expression is 8 in See (ILP32) and 16 on 64-bit Linux (LP64).",
+  "explain_wrong": "Under LLP64 only pointers (and `long long`) are 64 bits; `long` stays at 4 bytes. So the sum is 4 + 8 = 12. If you got 16 you used LP64, the model of 64-bit Linux and macOS; 8 is See's ILP32."
+ },
+ {
+  "id": "q7",
+  "after_section": "ilp32-vs-lp64",
+  "type": "mcq",
+  "prompt": "A program copies the address of a variable into a `long`, and later converts the `long` back to a pointer and uses it. On which platform does this break?",
+  "choices": {
+   "A": "In See (ILP32)",
+   "B": "On 64-bit Linux (LP64)",
+   "C": "On 64-bit Windows (LLP64)",
+   "D": "On none of them, because a long can always hold an address"
+  },
+  "answer": "C",
+  "explain_correct": "Correct. Under LLP64 a pointer is 8 bytes and a `long` only 4, so half of the address is lost. In See both are 4 bytes and on 64-bit Linux both are 8, so the round trip happens to work there. C99's `intptr_t` from `<stdint.h>` is the type made for this job.",
+  "explain_wrong": {
+   "A": "In See a `long` and a pointer are both 4 bytes, so the address fits. The model where it does not fit is LLP64, 64-bit Windows.",
+   "B": "On 64-bit Linux a `long` and a pointer are both 8 bytes, so the address fits. The model where it does not fit is LLP64, 64-bit Windows.",
+   "D": "The C standard does not promise that any integer type of C89 can hold a pointer. On 64-bit Windows a `long` has 4 bytes and a pointer 8, so the address is cut in half."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "projects-and-sharing",
+  "type": "mcq",
+  "prompt": "A program runs `printf(\"loading\");` with no newline and then crashes a few lines later. What does See's terminal show?",
+  "choices": {
+   "A": "The text was still in the stdout buffer, so it was never printed, and See says that buffered output was lost",
+   "B": "`loading` printed normally, because printf writes to the terminal at once",
+   "C": "`loading` printed in red, because the program crashed",
+   "D": "Nothing at all, because a crashing program prints no output"
+  },
+  "answer": "A",
+  "explain_correct": "Correct. `stdout` on a terminal is flushed at a newline, when the buffer fills, by `fflush`, before the program reads input, or at a normal exit. While the program is paused See shows such text dimmed; when the program crashes, the buffer is never flushed and See reports what was lost. The same happens on a real machine, which is why a crash can hide the last debugging `printf`.",
+  "explain_wrong": {
+   "B": "`printf` puts its text into the `stdout` buffer. On a terminal the buffer is written out at a newline, when it fills, by `fflush`, before the program reads input, or at a normal exit, and none of those happened here.",
+   "C": "Red in the terminal marks text written to `stderr`, which is unbuffered. `loading` went to `stdout` and was still in its buffer when the program crashed.",
+   "D": "Output that was already flushed stays on the screen after a crash. Here the text was lost because it was still in the buffer, and See reports that."
+  }
+ }
+]

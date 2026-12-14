@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "disabling-interrupts",
+    "type": "tf",
+    "prompt": "On a machine with 4 cores, kernel code that switches interrupts off on its own core before a critical section is safe from threads running on the other 3 cores.",
+    "answer": false,
+    "explain_correct": "Right. The interrupt flag belongs to one core. Switching it off stops this core from being interrupted, but the other 3 cores keep running their threads, and those can enter the critical section at any time. That is why the kernel combines the switch with a spinlock when data is shared between cores.",
+    "explain_wrong": "The interrupt-enable flag is per core. Clearing it only stops preemption on the core that executed the instruction; the other 3 cores keep running and can enter the same critical section. On one CPU the idea works, on several it does not."
+  },
+  {
+    "id": "q2",
+    "after_section": "memory-order",
+    "type": "mcq",
+    "prompt": "A spinlock is taken with an acquire test-and-set. What is the weakest memory order that the store freeing the lock (the store of false) can have, so that the stores of the critical section cannot move below it?",
+    "choices": [
+      "relaxed",
+      "acquire",
+      "release",
+      "none: a plain non-atomic store of false is enough"
+    ],
+    "answer": "release",
+    "explain_correct": "Release forbids every earlier load and store from moving after the operation, so all the work of the critical section is done before another thread can see the lock free. Sequentially consistent would also work, but it orders more than the lock needs. Acquire when taking the lock and release when freeing it together fence the critical section in from both sides.",
+    "explain_wrong": {
+      "relaxed": "Relaxed makes the store atomic but allows earlier stores, such as the update of the counter, to be moved after it by the compiler or the processor. Another thread could then take the lock and read the old value.",
+      "acquire": "Acquire stops later accesses from moving before the operation. Freeing the lock needs the opposite guarantee: earlier accesses must not move after it. That is release.",
+      "none: a plain non-atomic store of false is enough": "A plain store to a non-atomic variable that other threads read atomically at the same time is a data race, which C makes undefined behaviour, and nothing stops the critical section's stores from moving below it. The release must be an atomic store with at least release order."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "aba",
+    "type": "mcq",
+    "prompt": "In the lock-free counter, a thread's compare-and-swap returns false. What should the thread do?",
+    "choices": [
+      "Store its new value with a plain write, since it computed it correctly",
+      "Read the current value, compute a new value from it, and try the compare-and-swap again",
+      "Give up this increment, because another thread has already added 1",
+      "Go to sleep until the counter stops changing"
+    ],
+    "answer": "Read the current value, compute a new value from it, and try the compare-and-swap again",
+    "explain_correct": "False means another thread changed the counter after this thread read it, so the new value was computed from a stale value. The thread rereads (C11's compare-exchange already copied the current value into old) and retries. Some thread always succeeds, which is what makes the loop lock-free.",
+    "explain_wrong": {
+      "Store its new value with a plain write, since it computed it correctly": "The new value was computed from a value that is no longer current. Writing it would overwrite the other thread's increment, which is exactly the lost update the compare-and-swap was there to catch.",
+      "Give up this increment, because another thread has already added 1": "The other thread added its own 1. This thread's increment still has to happen, or the final count is too small.",
+      "Go to sleep until the counter stops changing": "Nothing needs to be waited for. The failure already delivered the current value; the thread can retry at once, and some thread always succeeds."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "ttas",
+    "type": "mcq",
+    "prompt": "One CPU, round-robin scheduling. Thread L holds a spinlock and is preempted inside its critical section; thread W is scheduled and tries to take the same spinlock. What happens?",
+    "choices": [
+      "W spins for its whole time slice, and the lock cannot open during that slice",
+      "W gets the lock as soon as L's time slice would have ended",
+      "The hardware notices the spinning and switches to L",
+      "W enters the critical section, because spinlocks give no guarantee on one CPU"
+    ],
+    "answer": "W spins for its whole time slice, and the lock cannot open during that slice",
+    "explain_correct": "Only L can open the lock, and L needs the CPU that W is burning. W wastes its entire slice; the lock can open only after the scheduler runs L again. This is why spinlocks are meant for short sections whose holder runs on another core, and why the kernel disables preemption while it holds one.",
+    "explain_wrong": {
+      "W gets the lock as soon as L's time slice would have ended": "Time slices do not release locks. L must run and execute its release, which it can do only when the scheduler gives it the CPU again.",
+      "The hardware notices the spinning and switches to L": "The processor does not know that the loop is waiting for a lock; only the timer interrupt ends W's slice. (The x86 pause instruction only makes the waiting loop cheaper.)",
+      "W enters the critical section, because spinlocks give no guarantee on one CPU": "Mutual exclusion still holds: W's test-and-set keeps returning true while L holds the lock. The problem is wasted time."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "bounded-waiting",
+    "type": "numeric",
+    "prompt": "The bounded-waiting test-and-set algorithm runs with n = 8 threads. Thread T5 has just set waiting[5] to true. At most how many times can other threads enter the critical section before T5 enters?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Every thread that leaves after T5 set its flag hands the section to the next waiting thread around the circle and cannot skip T5, so at most the other n - 1 = 7 threads enter first, each once.",
+    "explain_wrong": "The bound is n - 1. A leaving thread scans forward from its own number and hands over to the first waiting thread; the hand-overs move around the circle and must reach T5 before any thread can enter twice, so at most the 7 other threads go first. If you answered 8, you counted T5 itself."
+  },
+  {
+    "id": "q6",
+    "after_section": "futex",
+    "type": "mcq",
+    "prompt": "Why does FUTEX_WAIT take the value the caller expects to find in the lock word (2 in the mutex) and refuse to sleep if the word holds something else?",
+    "choices": [
+      "To close the gap between deciding to sleep and sleeping, so a release in that gap cannot be lost",
+      "To let the kernel take the lock on the thread's behalf",
+      "To tell the kernel how many threads are waiting",
+      "To make the uncontended lock faster"
+    ],
+    "answer": "To close the gap between deciding to sleep and sleeping, so a release in that gap cannot be lost",
+    "explain_correct": "The thread decides to sleep in user space and then makes the system call. If the holder releases the lock in between, the word is 0 when the kernel checks it, so the call returns EAGAIN and the thread retries. The kernel compares and enqueues as one step, which is exactly what the naive sleeping lock was missing: without the check, the thread would sleep through the only wake-up.",
+    "explain_wrong": {
+      "To let the kernel take the lock on the thread's behalf": "The kernel never takes the lock in this design. After waking, the thread retries the exchange in user space and owns the lock only if it returned 0.",
+      "To tell the kernel how many threads are waiting": "The word's 2 means only 'maybe someone waits'; the kernel keeps its own queue. The expected value is used purely for the check before sleeping.",
+      "To make the uncontended lock faster": "The uncontended lock never calls futex at all; one compare-and-swap in user space takes it. FUTEX_WAIT is used only on the slow path."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "mutex-types",
+    "type": "mcq",
+    "prompt": "A thread holds an error-checking mutex (PTHREAD_MUTEX_ERRORCHECK) and calls pthread_mutex_lock on it again. What happens on Linux?",
+    "choices": [
+      "The call returns EDEADLK (35) at once",
+      "The thread waits forever",
+      "The call succeeds and the mutex is now held twice",
+      "The call returns EBUSY (16)"
+    ],
+    "answer": "The call returns EDEADLK (35) at once",
+    "explain_correct": "An error-checking mutex records its owner, recognises the second lock as a self-deadlock and returns EDEADLK instead of sleeping. The default type would hang, and the recursive type would count the second lock.",
+    "explain_wrong": {
+      "The thread waits forever": "That is what glibc's default mutex does, because it does not check the owner. The error-checking type exists to report this mistake.",
+      "The call succeeds and the mutex is now held twice": "That is the recursive (reentrant) type, which counts locks and needs one pthread_mutex_unlock call for each of them.",
+      "The call returns EBUSY (16)": "EBUSY is what pthread_mutex_trylock returns when the mutex is held. pthread_mutex_lock on an error-checking mutex reports a relock as EDEADLK."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "priority-inversion",
+    "type": "mcq",
+    "prompt": "Why can a priority-inheriting mutex not use the lock word with values 0, 1 and 2 that the ordinary futex mutex uses?",
+    "choices": [
+      "The kernel must know which thread owns the mutex in order to raise its priority, and 0, 1 and 2 do not say who that is",
+      "Priority inheritance needs a spinlock, because sleeping threads have no priority",
+      "An inheriting mutex must make a system call on every lock, so it needs no lock word",
+      "The values 0, 1 and 2 are too small to hold a priority"
+    ],
+    "answer": "The kernel must know which thread owns the mutex in order to raise its priority, and 0, 1 and 2 do not say who that is",
+    "explain_correct": "To boost the holder, the kernel has to find it. glibc therefore stores the owner's thread ID in the word of an inheriting mutex; the uncontended lock is still one compare-and-swap in user space, and a waiter calls futex with FUTEX_LOCK_PI so that the kernel can read the ID and raise the owner's priority.",
+    "explain_wrong": {
+      "Priority inheritance needs a spinlock, because sleeping threads have no priority": "Waiters on an inheriting mutex sleep in the kernel like any other mutex waiter; their priority is what gets passed on to the holder.",
+      "An inheriting mutex must make a system call on every lock, so it needs no lock word": "The uncontended case stays in user space: one compare-and-swap from 0 to the caller's thread ID. The kernel is entered only when the mutex is already held.",
+      "The values 0, 1 and 2 are too small to hold a priority": "The word never holds a priority. What the kernel needs is the identity of the owner, so the word holds the owner's thread ID."
+    }
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "comments",
+    "type": "mcq",
+    "prompt": "Inside `main`, a line reads `/* outer /* inner */ still outer? */`. What does the compiler make of it?",
+    "choices": {
+      "A": "The whole line is one comment, because the inner `/* ... */` pair nests inside the outer one.",
+      "B": "The comment ends at the first `*/`, so `still outer? */` is read as code and compilation fails.",
+      "C": "The inner `/*` starts a second comment, so the comment ends only at the second `*/` and the line compiles.",
+      "D": "The preprocessor removes both comments and leaves an empty line."
+    },
+    "answer": "B",
+    "explain_correct": "Correct. Block comments do not nest. Inside a comment, `/*` is ordinary text, so the comment that began at the first `/*` ends at the first `*/`. What follows, `still outer? */`, is ordinary source text, and gcc reports an unknown type name `still`.",
+    "explain_wrong": {
+      "A": "C has no nesting of block comments. The first `*/` closes the comment, whatever `/*` came before it.",
+      "C": "A `/*` inside a comment does not open anything. The comment ends at the first `*/`, which leaves `still outer? */` outside it.",
+      "D": "Comments are replaced by a space, but only up to the first `*/`. The words after it are outside the comment and reach the compiler as code."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "declarations-vs-definitions",
+    "type": "tf",
+    "prompt": "In C17, `void show_menu();` is a prototype that tells the compiler `show_menu` takes no arguments, so `show_menu(5);` is rejected.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Before C23, empty parentheses in a declaration mean that the parameters are unspecified, so the declaration is not a prototype and the compiler does not check calls against it. `show_menu(5);` compiles. Write `void show_menu(void);` to declare a function with no parameters in every version of C; in C23, `()` also means no parameters.",
+    "explain_wrong": "Before C23, `()` in a declaration says nothing about the parameters, so the compiler accepts calls with any arguments. Only `(void)` means \"no parameters\" in C17. C23 changed `()` to mean the same as `(void)`."
+  },
+  {
+    "id": "q3",
+    "after_section": "main",
+    "type": "mcq",
+    "prompt": "Which definition of `main` must every hosted C implementation accept?",
+    "choices": {
+      "A": "`void main(void)`",
+      "B": "`int main(int argc, char **argv)`",
+      "C": "`int main(int argc, char *argv[], char *envp[])`",
+      "D": "`long main(void)`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. The standard lists `int main(void)` and `int main(int argc, char *argv[])` and allows equivalent forms. In a parameter list `char **argv` is the same as `char *argv[]`, and the names `argc` and `argv` are only a convention.",
+    "explain_wrong": {
+      "A": "`main` must return `int` in a hosted environment. Some compilers accept `void main` as an extension, and then the exit status is unspecified; clang rejects it outright.",
+      "C": "The three-parameter form with `envp` is a common Unix extension. The C standard mentions it only as an extension, so a portable program uses `getenv` instead.",
+      "D": "The return type must be `int`. A different return type is at most an implementation-defined extension."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "argc-argv",
+    "type": "numeric",
+    "prompt": "What is `argc` when a program is run from bash as `./count one \"two three\" four\\ five`?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Correct. The shell produces four words: `./count`, `one`, `two three` (the quotes keep the space) and `four five` (the backslash keeps the space). `argc` counts the program name too, so it is 4.",
+    "explain_wrong": "Let the shell split the line first. Quotes and a backslash keep a space inside a word, so `\"two three\"` and `four\\ five` are one argument each. Then count the program name as well: 1 + 3 = 4. The answer 6 splits at every space, and 3 forgets `argv[0]`."
+  },
+  {
+    "id": "q5",
+    "after_section": "exit-status",
+    "type": "numeric",
+    "prompt": "On Linux, a program's `main` ends with `return 513;`. What does `echo $?` print right after the program finishes?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Correct. The shell waits with `waitpid` and, on Linux, receives only the low 8 bits of the status, the remainder after division by 256. 513 = 2 × 256 + 1, so the shell sees 1.",
+    "explain_wrong": "The status is cut to its low 8 bits, so take the remainder after dividing by 256: 513 = 2 × 256 + 1, which leaves 1. The shell can never show a value above 255."
+  },
+  {
+    "id": "q6",
+    "after_section": "identifiers",
+    "type": "mcq",
+    "prompt": "Which list contains only valid identifiers in ISO C?",
+    "choices": {
+      "A": "`count2`, `max_size`, `For`",
+      "B": "`2count`, `max_size`, `For`",
+      "C": "`count2`, `max-size`, `x1`",
+      "D": "`for`, `my_var`, `x1`"
+    },
+    "answer": "A",
+    "explain_correct": "Correct. All three use only letters, digits and underscores and do not start with a digit. `For` differs from the keyword `for` because identifiers and keywords are case-sensitive.",
+    "explain_wrong": {
+      "B": "`2count` starts with a digit. gcc reads the `2` as a number and complains about the invalid suffix `count`.",
+      "C": "`max-size` contains a minus sign, so the compiler reads it as `max - size`, a subtraction.",
+      "D": "`for` is a keyword, so it cannot name a variable or a function."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "reserved-identifiers",
+    "type": "mcq",
+    "prompt": "You are writing the header `circle.h`. Which name for its include guard macro avoids every reserved pattern?",
+    "choices": {
+      "A": "`_CIRCLE_H`",
+      "B": "`__CIRCLE_H__`",
+      "C": "`CIRCLE_H`",
+      "D": "`_circle_h`"
+    },
+    "answer": "C",
+    "explain_correct": "Correct. `CIRCLE_H` starts with a letter and contains no double underscore at the start, so no rule reserves it, and the capitals follow the convention for macros.",
+    "explain_wrong": {
+      "A": "A name that begins with an underscore and an uppercase letter is reserved for every use. Many headers use such guards, which works only until the implementation happens to use the same name.",
+      "B": "A name that begins with two underscores is reserved for every use, whatever follows.",
+      "D": "A name that begins with an underscore is reserved at file scope, and a macro defined in a header affects every file scope that includes it. Use a name that starts with a letter."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "keywords",
+    "type": "mcq",
+    "prompt": "Which of these words is a keyword in C17?",
+    "choices": {
+      "A": "`main`",
+      "B": "`sizeof`",
+      "C": "`printf`",
+      "D": "`bool`"
+    },
+    "answer": "B",
+    "explain_correct": "Correct. `sizeof` is a keyword and an operator, which is why `sizeof x` works without parentheses for a variable. It has been a keyword since the first standard.",
+    "explain_wrong": {
+      "A": "`main` is an ordinary identifier with a special role: the start-up code calls the function of that name. It can even be called recursively in C.",
+      "C": "`printf` is a standard library function declared in `<stdio.h>`. Its name is reserved for the library, but it is not a keyword.",
+      "D": "In C17, `bool` is a macro from `<stdbool.h>` that expands to the keyword `_Bool`. It became a keyword only in C23."
+    }
+  }
+]

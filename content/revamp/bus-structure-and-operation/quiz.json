@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "master-slave",
+  "type": "mcq",
+  "prompt": "During a transfer the master holds the R/W-bar line at 0 and places an address that the display interface recognises. What does the display interface do?",
+  "choices": [
+   "It loads the value on the data lines into its addressed register, because 0 means Write",
+   "It places its register's value on the data lines, because 0 means Read",
+   "It ignores the transfer, because a line at 0 means no command is active",
+   "It becomes the master, because the slave drives R/W-bar"
+  ],
+  "answer": "It loads the value on the data lines into its addressed register, because 0 means Write",
+  "explain_correct": "R/W-bar is 1 for Read and 0 for Write; the bar says the Write meaning is active low. In a write the master supplies the data, and the slave copies it from the data lines into the addressed register.",
+  "explain_wrong": {
+   "It places its register's value on the data lines, because 0 means Read": "The line reads 1 for Read. The bar over W marks Write as the meaning of the low level.",
+   "It ignores the transfer, because a line at 0 means no command is active": "R/W-bar always carries a meaning during a transfer: 1 is Read and 0 is Write. Whether a transfer is under way is signalled by the timing lines.",
+   "It becomes the master, because the slave drives R/W-bar": "The master drives the command lines, including R/W-bar. The slave is whichever device the master addresses."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "two-views",
+  "type": "mcq",
+  "prompt": "On the one-cycle synchronous bus, the data reach the master at tDM and the master loads them at the clock edge t2. Which condition must hold for the load to be reliable?",
+  "choices": [
+   "t2 - tDM is at least the setup time, and the data stay valid for the hold time after t2",
+   "t2 - tDM is at least the hold time, and the data may change right after t2",
+   "tDM may come slightly after t2, as long as it comes within the hold time",
+   "Only the propagation delay matters, because a register samples the bus continuously"
+  ],
+  "answer": "t2 - tDM is at least the setup time, and the data stay valid for the hold time after t2",
+  "explain_correct": "A register loads at the edge. Its input must be stable for the setup time before the edge and for the hold time after it; data that change inside that window may be loaded wrongly.",
+  "explain_wrong": {
+   "t2 - tDM is at least the hold time, and the data may change right after t2": "The interval before the edge is the setup time. The hold time is measured after the edge, so the data may not change right after t2.",
+   "tDM may come slightly after t2, as long as it comes within the hold time": "Data that arrive after the edge were not stable before it, so the register may load the old value or a wrong one. The hold time is a requirement on the data, and it is no grace period.",
+   "Only the propagation delay matters, because a register samples the bus continuously": "An edge-triggered register samples only at the clock edge, which is why the setup and hold window around the edge matters."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "fastest-clock",
+  "type": "numeric",
+  "prompt": "A one-cycle synchronous bus: the master places the address in 1 ns, the maximum propagation delay is 4 ns, slaves decode in 3 ns and place data in at most 4 ns, and the setup time is 0.5 ns. With a 50% duty cycle, what is the shortest clock period in ns?",
+  "answer": 17,
+  "tolerance": 0.01,
+  "explain_correct": "High phase: 1 + 4 + 3 = 8 ns. Low phase: 4 + 4 + 0.5 = 8.5 ns. Equal phases must both be 8.5 ns, so the period is 17 ns (about 58.82 MHz).",
+  "explain_wrong": "Each phase has its own budget. The high phase needs 8 ns and the low phase 8.5 ns, and with a 50% duty cycle both take the larger, 8.5 ns. Adding the needs gives 16.5 ns, whose 8.25 ns low phase is too short for the data."
+ },
+ {
+  "id": "q4",
+  "after_section": "slave-ready-example",
+  "type": "numeric",
+  "prompt": "On the worked example's bus (10 ns clock, driver 1 ns, propagation 5 ns, decoding 3 ns, setup 1 ns, the slave starts at the edge that begins cycle 2), a slave needs 12 ns to fetch its data. How many clock cycles does the read take?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The data are ready at 10 + 12 = 22 ns and reach the master at 28. With the setup time the master needs an edge at 29 or later, so it loads at 30, the end of cycle 3.",
+  "explain_wrong": "Start the access at 10 ns, add the 12 ns fetch, then 6 ns for driver and wire and 1 ns of setup: 29 ns. The first edge at or after that is 30, the end of cycle 3."
+ },
+ {
+  "id": "q5",
+  "after_section": "handshake-example",
+  "type": "numeric",
+  "prompt": "In the handshake worked example (driver 1, propagation 5, skew 1, decoding 3, access 4, setup 1 ns, transfer 34 ns), the maximum skew rises to 2 ns. How long, in ns, is one transfer now?",
+  "answer": 36,
+  "tolerance": 0,
+  "explain_correct": "The skew lies on the path to the end twice: in t1 - t0 (now 5 ns) and in the master's wait after t3 (now 3 ns). The transfer grows by 2 ns to 36 ns. The extra skew before t4 is on no path, because the slave reacts to the fall of Master-ready.",
+  "explain_wrong": "Count where the skew lies on the chain of events that ends when Slave-ready's fall reaches the master: once before Master-ready rises and once in the wait after t3. The skew before t4 does not delay anything, so the transfer is 34 + 2 = 36 ns."
+ },
+ {
+  "id": "q6",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "An interviewer asks why most high-speed buses are synchronous although a full handshake adapts automatically to every device's delays. Which answer is correct?",
+  "choices": [
+   "A full handshake needs two round trips per transfer, while a synchronous clock period needs to cover only one trip plus decoding, and slow devices take extra cycles",
+   "Asynchronous buses cannot detect a missing device, while synchronous buses always can",
+   "Synchronous buses have no propagation delay, because the clock edges arrive everywhere at once",
+   "A full handshake works only for reads, so writes would need a second bus"
+  ],
+  "answer": "A full handshake needs two round trips per transfer, while a synchronous clock period needs to cover only one trip plus decoding, and slow devices take extra cycles",
+  "explain_correct": "Each of the four handshake changes must travel end to end before the next can happen, so every transfer pays four end-to-end delays. A synchronous bus with Slave-ready sets its clock for cycle 1 alone, and the data's return overlaps with waiting for the next edge.",
+  "explain_wrong": {
+   "Asynchronous buses cannot detect a missing device, while synchronous buses always can": "A missing slave never raises Slave-ready, so the handshake master detects it with a timeout. It is the one-cycle synchronous bus, without Slave-ready, that cannot tell.",
+   "Synchronous buses have no propagation delay, because the clock edges arrive everywhere at once": "Signals still take time to travel; the clock period must include the maximum propagation delay. The assumption about clock edges concerns only the clock line.",
+   "A full handshake works only for reads, so writes would need a second bus": "The output transfer uses the same handshake, with the data placed by the master at t0 and loaded by the slave at t2."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "electrical",
+  "type": "mcq",
+  "prompt": "Three tri-state drivers share a bus line. Driver A has enable 1 and input 0, driver B has enable 1 and input 1, and driver C has enable 0 and input 1. What happens on the line?",
+  "choices": [
+   "Bus contention: A pulls the line low while B pulls it high, the level is undefined and a large current flows",
+   "The line is 1, because two of the three inputs are 1",
+   "The line is 0, because the first enabled driver wins",
+   "The line is in the high-impedance state, because the drivers cancel out"
+  ],
+  "answer": "Bus contention: A pulls the line low while B pulls it high, the level is undefined and a large current flows",
+  "explain_correct": "Two enabled drivers with different inputs fight each other. The voltage ends up between the levels and the drivers carry a large current, which can damage them. C is disabled and has no effect.",
+  "explain_wrong": {
+   "The line is 1, because two of the three inputs are 1": "C's enable is 0, so its input does not matter. A bus line does not take a majority vote; two enabled drivers that disagree are a fault.",
+   "The line is 0, because the first enabled driver wins": "Wires have no order of precedence. Both enabled drivers act at the same time, and they disagree.",
+   "The line is in the high-impedance state, because the drivers cancel out": "High impedance means that no driver is enabled. Here two are enabled, and they drive opposite levels."
+  }
+ }
+]

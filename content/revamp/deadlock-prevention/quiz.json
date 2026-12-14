@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "mutual-exclusion",
+    "type": "mcq",
+    "prompt": "For which resource can deadlock prevention simply remove the mutual-exclusion condition?",
+    "choices": [
+      "A file that every process only reads",
+      "A mutex that guards a shared counter",
+      "A printer",
+      "A tape drive"
+    ],
+    "answer": "A file that every process only reads",
+    "explain_correct": "Readers of a read-only file never change it, so any number of them can use it at once and none ever waits. A resource nobody waits for cannot be part of a cycle of waiting threads.",
+    "explain_wrong": {
+      "A mutex that guards a shared counter": "A mutex exists to give one thread at a time access to data that is being changed. Making it shareable would bring back the race it was meant to stop.",
+      "A printer": "A printer cannot print two jobs on one sheet, so it stays exclusive. Spooling hides it behind a daemon so that user processes never wait for it, but the printer itself is still used by one process at a time.",
+      "A tape drive": "A tape drive is used by one process at a time, like a printer, because two processes cannot read and write one tape at the same position. Its mutual exclusion cannot be removed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "hold-and-wait",
+    "type": "numeric",
+    "prompt": "A thread runs for 20 time units. It needs a scanner from time 0 to 5 and a printer from time 15 to 20. Under Protocol 1 (everything at the start) it takes both at time 0 and keeps them until it ends at 20. For how many time units is the printer held but not in use?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "The printer is held from 0 to 20, which is 20 units, and used only from 15 to 20, which is 5 units. It sits idle for 20 - 5 = 15 units, and no other thread can print during that time.",
+    "explain_wrong": "Count the printer's holding time (0 to 20, 20 units) and subtract its use (15 to 20, 5 units): 15. If you got 5, you counted the time in use instead of the idle time. If you got 20, you forgot that the printer is used for the last 5 units. The scanner's idle time (5 to 20, 15 units) happens to be the same number, but the question asks about the printer."
+  },
+  {
+    "id": "q3",
+    "after_section": "no-preemption",
+    "type": "tf",
+    "prompt": "Two threads take two locks in opposite orders. Each takes its second lock with a timeout; on a timeout it gives back its first lock, waits a fixed 2 ms and tries again. This program is guaranteed to finish its jobs.",
+    "answer": false,
+    "explain_correct": "The timeout guarantees that no thread waits forever, but it does not guarantee progress. If both threads time out together and wait the same fixed 2 ms, they can take their first locks at the same moment again and repeat the collision indefinitely, both busy and neither finishing. That is livelock. A random pause breaks the symmetry, which is why the chapter's program waits a random 0 to 5 ms.",
+    "explain_wrong": "Giving back the lock removes the permanent wait, but two threads that retry in lockstep can collide again and again without either finishing. That is livelock, and a fixed pause invites it. Real timing jitter often breaks the pattern, but nothing guarantees it; a random pause makes a long run of collisions very unlikely."
+  },
+  {
+    "id": "q4",
+    "after_section": "circular-wait",
+    "type": "mcq",
+    "prompt": "Tape drives are numbered 1, disk drives 5 and printers 12, and every process must ask in increasing order. A process holds a printer and now needs a disk drive as well. What must it do?",
+    "choices": [
+      "Release the printer, ask for the disk drive, then ask for the printer again",
+      "Ask for the disk drive now and keep the printer",
+      "Ask for a tape drive first, because 1 is the lowest number",
+      "Nothing special: the rule applies only to the first request"
+    ],
+    "answer": "Release the printer, ask for the disk drive, then ask for the printer again",
+    "explain_correct": "Holding the printer (12) while asking for a disk drive (5) would need 12 < 5. Under the release form of the rule, a process that asks for the disk drive must first release everything numbered 5 or more, here the printer. It then asks for the disk drive and the printer again, in increasing order.",
+    "explain_wrong": {
+      "Ask for the disk drive now and keep the printer": "That asks for a lower number (5) while holding a higher one (12). Another process could hold the disk drive and wait for the printer, which closes a cycle.",
+      "Ask for a tape drive first, because 1 is the lowest number": "The rule constrains the order of what a process actually needs; it never forces a process to take a resource it does not use. The problem is the printer already held, which has a higher number than the disk drive.",
+      "Nothing special: the rule applies only to the first request": "The rule applies to every request: a process may ask for a resource only if everything it already holds has a smaller number. Ignoring it for later requests is exactly how cycles form."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "ordering-proof",
+    "type": "mcq",
+    "prompt": "Semaphores S1 and S2 both start at 1. T1 does P(S1), P(S2), works, then V(S2), V(S1). T2 does P(S2), P(S1), works, then V(S1), V(S2). T3 does the same as T1. Which change guarantees that no deadlock can occur?",
+    "choices": [
+      "Make T2 do P(S1) before P(S2)",
+      "Make T3 do P(S2) before P(S1)",
+      "Make T2 release with V(S2) before V(S1)",
+      "Start S1 at 0 instead of 1"
+    ],
+    "answer": "Make T2 do P(S1) before P(S2)",
+    "explain_correct": "The deadlock is T1 (or T3) holding S1 and waiting for S2 while T2 holds S2 and waits for S1. If all three threads take S1 before S2, every thread asks in the same order, and the proof of this section rules out a cycle. Checking every interleaving of the three threads confirms it: the original program can deadlock and the changed one cannot.",
+    "explain_wrong": {
+      "Make T3 do P(S2) before P(S1)": "T3 would then match T2, but T1 still takes S1 then S2, so T1 and T2 (or T1 and T3) can still form the same two-thread cycle.",
+      "Make T2 release with V(S2) before V(S1)": "The order of releases never matters for deadlock, because a V never waits. The cycle forms while the threads are acquiring.",
+      "Start S1 at 0 instead of 1": "Then nobody can ever pass P(S1), so T1 and T3 block at once and wait forever. That makes things worse and fixes nothing."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "bank-transfer",
+    "type": "mcq",
+    "prompt": "On Linux, the transfer function locks the lower-numbered account first, using two default (non-recursive) pthread mutexes. A caller passes the same account as both from and to. What happens?",
+    "choices": [
+      "The thread blocks forever on a lock it already holds",
+      "The order makes it safe, so the transfer completes",
+      "pthread_mutex_lock returns an error and the transfer is skipped",
+      "The two locks are taken in the wrong order and two threads deadlock"
+    ],
+    "answer": "The thread blocks forever on a lock it already holds",
+    "explain_correct": "With from equal to to, first and second are the same mutex. The thread takes it, then asks for it again. POSIX leaves relocking a default mutex undefined; on Linux the default type is the normal type, which is not reentrant, so the thread waits for itself: a cycle of length one. A real transfer must test for this case and take a single lock.",
+    "explain_wrong": {
+      "The order makes it safe, so the transfer completes": "Ordering only rules out cycles between different locks. Here the same lock is requested twice by its own holder, and ordering says nothing about that.",
+      "pthread_mutex_lock returns an error and the transfer is skipped": "An error-checking mutex (PTHREAD_MUTEX_ERRORCHECK) would return EDEADLK, but the default type gives no such guarantee; with the usual implementation the second lock simply blocks forever.",
+      "The two locks are taken in the wrong order and two threads deadlock": "Only one thread and one lock are involved. The thread deadlocks with itself, whatever any other thread does."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "enough-units",
+    "type": "numeric",
+    "prompt": "A system has 6 units of one resource. Every process needs at most 3 units, takes them one at a time, and returns all of them when it finishes. What is the largest number of processes that can run together with no possibility of deadlock?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "n processes with maximum 3 need n(3 - 1) + 1 = 2n + 1 units to rule out deadlock. 2n + 1 <= 6 gives n <= 2.5, so at most 2. With 3 processes, each could hold 2 units: all 6 taken and every process one short.",
+    "explain_wrong": "Use the bound n(k - 1) + 1 with k = 3: you need 2n + 1 <= 6, so n = 2. If you answered 3, check the worst case: 3 processes holding 2 each use all 6 units, and each waits for a third. If you answered 6, you gave each process only 1 unit; a process blocks whenever it holds less than its maximum."
+  },
+  {
+    "id": "q8",
+    "after_section": "choosing",
+    "type": "tf",
+    "prompt": "A database that uses two-phase locking (locks taken one by one in a growing phase, released only in a shrinking phase) cannot deadlock.",
+    "answer": false,
+    "explain_correct": "During the growing phase a transaction holds some locks while it waits for more, so hold and wait is present, and two transactions can lock two rows in opposite orders. Databases that use 2PL therefore detect deadlocks and abort a victim. Only conservative 2PL, which takes every lock before the transaction starts, prevents deadlock, because it removes hold and wait.",
+    "explain_wrong": "Two-phase locking is about serializability, the correctness of concurrent transactions. It keeps hold and wait: a transaction can hold row 1 and wait for row 2 while another holds row 2 and waits for row 1. Only the conservative variant, which acquires every lock up front, rules out deadlock."
+  }
+]

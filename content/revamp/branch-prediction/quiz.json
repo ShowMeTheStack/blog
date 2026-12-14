@@ -1,0 +1,78 @@
+[
+  {
+    "id": "q1",
+    "after_section": "penalty",
+    "type": "numeric",
+    "prompt": "A loop body has 5 instructions, the last one a branch back to the start, decided in ID, with one delay slot that holds a NOP. The loop runs 50 times and there are no other stalls. How many cycles pass from the first fetch to the WB of the last instruction?",
+    "answer": 304,
+    "tolerance": 0,
+    "explain_correct": "Each pass executes 6 instructions, the NOP included, so 50 passes execute 300 instructions. The last one leaves WB 4 cycles after its fetch: 300 + 4 = 304.",
+    "explain_wrong": "Count the NOP as an instruction on every pass, the last one too: 50 × 6 = 300 instructions, plus 4 cycles for the last one to reach WB. A NOP in the slot removes the taken-branch penalty but costs its own cycle."
+  },
+  {
+    "id": "q2",
+    "after_section": "static-prediction",
+    "type": "mcq",
+    "prompt": "A loop runs 40 passes, and its only conditional branch is the backward branch that closes it. What fraction of that branch's executions does the rule 'always predict not taken' get right?",
+    "choices": ["0 percent", "2.5 percent", "50 percent", "97.5 percent"],
+    "answer": "2.5 percent",
+    "explain_correct": "The branch is taken on 39 passes and falls through once, on the last pass. Always not taken is right only that once: 1 of 40, or 2.5 percent.",
+    "explain_wrong": {
+      "0 percent": "The loop-closing branch is not taken once, on the last pass, and that execution is predicted correctly.",
+      "50 percent": "50 percent is what a fixed guess achieves on random outcomes. A loop branch is far from random: it is taken 39 times out of 40.",
+      "97.5 percent": "That is the accuracy of backward taken, forward not taken on this branch, 39 of 40. Always not taken is right only on the last pass."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "one-bit",
+    "type": "tf",
+    "prompt": "A 1024-entry branch history table is untagged and indexed by address bits 11 to 2. Branches at addresses 0x4010 and 0x5010 use different entries.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. Bits 11 to 2 of both addresses give index 4 (0x4010 / 4 = 0x1004 and 0x5010 / 4 = 0x1404, and both leave 4 modulo 1024), so the two branches share one entry and disturb each other's prediction. Without a tag, the table cannot tell them apart.",
+    "explain_wrong": "The addresses differ only in bit 12, which is above the index bits 11 to 2. Both map to entry 4, so they alias in the untagged table."
+  },
+  {
+    "id": "q4",
+    "after_section": "four-state",
+    "type": "numeric",
+    "prompt": "A loop runs 6 passes each time it is entered and is entered 3 times. Its closing branch is predicted by the four-state hysteresis machine, starting in LNT. How many mispredictions occur in total?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The first entry misses on pass 1 (LNT predicts not taken) and on pass 6 (the exit). The exit drops ST only to LT, so the next two entries miss only on their last pass: 2 + 1 + 1 = 4. The 1-bit predictor would miss 2 per entry, 6 in all.",
+    "explain_wrong": "Trace the states: pass 1 of entry 1 misses and jumps to ST; the exit misses and leaves LT, which still predicts taken. So entries 2 and 3 miss only once each, on the exit: 2 + 1 + 1 = 4."
+  },
+  {
+    "id": "q5",
+    "after_section": "fsm-vs-counter",
+    "type": "tf",
+    "prompt": "A 2-bit saturating counter keeps more history than a 1-bit predictor, so on the same outcome sequence it never mispredicts more often than the 1-bit predictor.",
+    "answer": false,
+    "explain_correct": "Correct, the statement is false. On a loop entered with 3, 1, 2 and 3 passes (outcomes T T N N T N T T N), the 1-bit predictor misses 6 times and the counter 7 times. On an alternating branch both miss every time.",
+    "explain_wrong": "More states help only when the extra history matches the branch's behaviour. On a loop entered with 3, 1, 2 and 3 passes, the counter misses 7 times and the 1-bit predictor 6: after an exit the counter still predicts taken, and the 1-pass entry falls through at once."
+  },
+  {
+    "id": "q6",
+    "after_section": "btb",
+    "type": "mcq",
+    "prompt": "A five-stage pipeline decides branches in ID and has no branch target buffer. A taken branch is predicted taken by a static rule. How many cycles does this correct prediction save compared with predict-not-taken?",
+    "choices": ["0 cycles", "1 cycle", "2 cycles", "It depends on the branch offset"],
+    "answer": "0 cycles",
+    "explain_correct": "The target is computed in ID, at the end of the branch's second cycle, so the target instruction can be fetched only in the third cycle either way. Without a BTB to supply the target in the fetch cycle, predicting taken gains nothing here.",
+    "explain_wrong": {
+      "1 cycle": "To save the cycle, the target would have to be fetched in the cycle right after the branch, before the branch is decoded. Only a BTB, read with the PC in the fetch cycle, can supply that address.",
+      "2 cycles": "Two cycles is the penalty when branches are decided in EX. Here the penalty is 1 cycle, and a direction guess alone cannot remove it.",
+      "It depends on the branch offset": "The offset decides which direction BTFN guesses. The target address is known only at the end of ID, whatever the offset is."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "misprediction-cpi",
+    "type": "numeric",
+    "prompt": "In a program, 20 percent of the executed instructions are branches. The predictor is right on 90 percent of them, and each misprediction costs 3 cycles. With an ideal CPI of 1 and no other stalls, what is the CPI?",
+    "answer": 1.06,
+    "tolerance": 0.0005,
+    "explain_correct": "CPI = 1 + 0.20 × 0.10 × 3 = 1.06. Only the mispredicted 10 percent of the branches cost cycles.",
+    "explain_wrong": "Use CPI = 1 + (branch fraction) × (misprediction rate) × (penalty) = 1 + 0.20 × 0.10 × 3 = 1.06. The shortcut 1 + (1 − 0.9) = 1.1 assumes that every instruction is a branch and that a misprediction costs 1 cycle."
+  }
+]
