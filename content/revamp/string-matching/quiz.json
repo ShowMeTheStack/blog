@@ -1,0 +1,109 @@
+[
+  {
+    "id": "q1",
+    "after_section": "problem",
+    "type": "numeric",
+    "prompt": "With how many shifts does the pattern aa occur in the text aaaaa? Count overlapping occurrences.",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The text has n = 5 characters and the pattern m = 2, so the candidate shifts are 0 to 3, and every window of two characters is aa. All 5 - 2 + 1 = 4 shifts are occurrences.",
+    "explain_wrong": "Count the candidate shifts 0 to n - m, here 0 to 3, and test each window of two characters. Every window is aa, so the answer is 4. A search that jumps past each match would report only shifts 0 and 2, but occurrences may overlap."
+  },
+  {
+    "id": "q2",
+    "after_section": "naive",
+    "type": "numeric",
+    "prompt": "What is the largest number of character comparisons the naive algorithm can make on a text of length n = 1000 and a pattern of length m = 10?",
+    "answer": 9910,
+    "tolerance": 0,
+    "explain_correct": "There are n - m + 1 = 991 shifts and each costs at most m = 10 comparisons, so the bound is 991 * 10 = 9910. It is reached by a text of 1000 copies of a and the pattern aaaaaaaaab.",
+    "explain_wrong": "The bound is (n - m + 1) * m: 991 shifts, each failing only at the last of its 10 characters, which gives 9910. The product n * m = 10000 counts 9 shifts that do not exist, since the pattern must stay inside the text."
+  },
+  {
+    "id": "q3",
+    "after_section": "rk-cost",
+    "type": "numeric",
+    "prompt": "Rabin-Karp searches the text 314159265358 for the pattern 926 with base 10 and modulus 13. How many spurious hits does it find?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "926 = 13 * 71 + 3, so the pattern's hash is 3. The window hashes are 2, 11, 12, 3, 7, 3, 5, 3, 2, 7, so the hash 3 appears at shifts 3, 5 and 7. Shift 5 is the pattern itself; the window 159 at shift 3 and the window 653 at shift 7 are spurious hits, 2 in all.",
+    "explain_wrong": "First compute the pattern's hash: 926 mod 13 = 3. Then find every window with hash 3: 159 at shift 3, 926 at shift 5 and 653 at shift 7. The match at shift 5 is not spurious, so there are 2 spurious hits, each rejected by the character check."
+  },
+  {
+    "id": "q4",
+    "after_section": "rk-cost",
+    "type": "mcq",
+    "prompt": "A student writes the roll as ht = (ht - (t[s] - '0') * h) % Q; and then ht = (ht * D + (t[s + m] - '0')) % Q; without adding Q. What goes wrong in C?",
+    "choices": [
+      "A hash can become negative, so real matches may be missed",
+      "Nothing, because % always gives a value from 0 to Q - 1",
+      "Spurious hits are reported as matches",
+      "The products overflow an int for the chapter's example"
+    ],
+    "answer": "A hash can become negative, so real matches may be missed",
+    "explain_correct": "In C, integer division truncates toward zero and % follows it, so -25 % 13 is -12. A negative hash is congruent to the right one but never equal to the pattern's hash, which is computed from non-negative values, so the program can skip a window that matches. Adding Q first keeps every value non-negative.",
+    "explain_wrong": {
+      "Nothing, because % always gives a value from 0 to Q - 1": "That is the mathematical mod. C's % keeps the sign of the left operand, so -25 % 13 is -12 and the hash goes negative.",
+      "Spurious hits are reported as matches": "Every hit is still checked with strncmp, so a spurious hit is never reported as a match. The error runs the other way: a negative hash makes a real match look like a miss.",
+      "The products overflow an int for the chapter's example": "With digits and Q = 13 every product is tiny. Overflow is a concern only for large moduli and bases, where the program needs a 64-bit type."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "prefix-function",
+    "type": "mcq",
+    "prompt": "What is the prefix function of the pattern ababaca?",
+    "choices": [
+      "0 0 1 2 3 0 1",
+      "0 0 1 2 1 0 1",
+      "0 1 2 3 4 0 1",
+      "0 0 1 2 3 1 1"
+    ],
+    "answer": "0 0 1 2 3 0 1",
+    "explain_correct": "The borders grow along aba, abab and ababa (lengths 1, 2, 3). At index 5 the c matches no character after any border of ababa (P[3] = b, P[1] = b, P[0] = a), so the value drops to 0. The final a matches P[0], giving 1.",
+    "explain_wrong": {
+      "0 0 1 2 1 0 1": "At index 4 the border ab of abab extends, because P[4] = a equals P[2]. So pi[4] = 3: aba is both a prefix and a suffix of ababa.",
+      "0 1 2 3 4 0 1": "pi[1] = 1 would need a to be a suffix of ab, but ab ends in b, so pi[1] = 0. The values 1, 2, 3 belong to the prefixes aba, abab and ababa, at indices 2, 3 and 4.",
+      "0 0 1 2 3 1 1": "At index 5 the string ababac ends in c, and the pattern starts with a, so no nonempty border is possible: pi[5] = 0."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "kmp-matching",
+    "type": "numeric",
+    "prompt": "KMP searches the text abababab for the pattern abab. How many matches does it report?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The prefix function of abab is 0 0 1 2. After each match k becomes pi[3] = 2, the border ab, so the next match can start two characters later. The matches are at shifts 0, 2 and 4.",
+    "explain_wrong": "Occurrences overlap: after the match at shift 0, KMP keeps the border ab (k = pi[3] = 2) instead of starting over, and finds shifts 2 and 4 too. Resetting k to 0 after a match would find only shifts 0 and 4."
+  },
+  {
+    "id": "q7",
+    "after_section": "z-algorithm",
+    "type": "mcq",
+    "prompt": "What is the Z-array of abacaba, with Z[0] equal to the length of the string?",
+    "choices": [
+      "7 0 1 0 3 0 1",
+      "0 0 1 0 1 2 3",
+      "7 0 1 0 3 0 0",
+      "7 0 1 0 1 0 1"
+    ],
+    "answer": "7 0 1 0 3 0 1",
+    "explain_correct": "Z[2] = 1 because the suffix acaba starts with a but continues with c instead of b. Z[4] = 3 because the suffix aba matches the first three characters before the string ends. Z[6] = 1 for the final a.",
+    "explain_wrong": {
+      "0 0 1 0 1 2 3": "This is the prefix function of abacaba, which looks backward from each index. Z looks forward: Z[i] is how far the suffix starting at i agrees with the start of the string.",
+      "7 0 1 0 3 0 0": "The last suffix is the single character a, which agrees with the first character of the string, so Z[6] = 1.",
+      "7 0 1 0 1 0 1": "The suffix aba at index 4 agrees with the start aba for all three of its characters, so Z[4] = 3."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "interview",
+    "type": "numeric",
+    "prompt": "The string s = abaababaab has length 10. What is the length of the shortest string u such that s is u repeated two or more times? Answer 10 if there is none.",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The prefix function of s ends in pi[9] = 5, since abaab is both a prefix and a suffix. The shortest period is 10 - 5 = 5, which divides 10, so s is abaab repeated twice.",
+    "explain_wrong": "Use the test from Problem 1: compute pi[n - 1] = 5 for the border abaab, then p = n - pi[n - 1] = 5. Since 5 divides 10, s is abaab twice. The other divisors of 10 give the blocks a and ab, and s is neither of them repeated."
+  }
+]

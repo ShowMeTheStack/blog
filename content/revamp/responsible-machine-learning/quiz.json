@@ -1,0 +1,57 @@
+[
+  {"id": "q1", "after_section": "fairness-metrics", "type": "numeric",
+   "prompt": "A model approves 45 of 60 applicants in group A and 28 of 40 applicants in group B. What is its demographic parity difference? Give two decimals.",
+   "answer": 0.05, "tolerance": 0.001,
+   "explain_correct": "Right. The selection rates are 45/60 = 0.75 and 28/40 = 0.70, and the parity difference is their gap, 0.05.",
+   "explain_wrong": "Demographic parity compares selection rates, the share of each group approved, whatever the truth: 45/60 for group A and 28/40 for group B. Subtract the smaller from the larger."},
+
+  {"id": "q2", "after_section": "impossibility", "type": "mcq",
+   "prompt": "In group A, 80% of applicants truly repay; in group B, 60% do. A model approves exactly the applicants who will repay. Which criterion does it violate?",
+   "choices": ["Demographic parity", "Equalised odds", "Equal opportunity", "Predictive parity"],
+   "answer": "Demographic parity",
+   "explain_correct": "Right. A perfect model approves each group at its base rate, 0.8 and 0.6, a parity difference of 0.2. Its TPRs are 1, its FPRs 0 and its precision 1 in both groups, so every other criterion holds.",
+   "explain_wrong": {
+     "Equalised odds": "A perfect model approves every repayer and no defaulter in both groups, so its TPRs are both 1 and its FPRs are both 0. Equalised odds holds; compare the share of each group that is approved.",
+     "Equal opportunity": "Equal opportunity asks only for equal TPRs, and a perfect model approves every repayer in both groups. Compare the share of each whole group that is approved.",
+     "Predictive parity": "Every approval of a perfect model is a repayer, so its precision is 1 in both groups. Compare the share of each whole group that is approved."}},
+
+  {"id": "q3", "after_section": "mitigation", "type": "numeric",
+   "prompt": "A training set has 100 rows. Group A has 60 rows, of which 45 repaid; group B has 40 rows, of which 20 repaid. What reweighing weight do the rows of group B who defaulted get? Give two decimals.",
+   "answer": 0.7, "tolerance": 0.001,
+   "explain_correct": "Right. P(B) = 0.4, P(defaulted) = 35/100 = 0.35 and P(B, defaulted) = 20/100 = 0.2, so the weight is 0.4 × 0.35 / 0.2 = 0.7. Group B's defaulters are more common than independence predicts, so they are weighted down.",
+   "explain_wrong": "The weight is P(group) × P(label) / P(group, label). Here P(B) = 0.4; the defaulters are 15 in group A and 20 in group B, 35 in all; and the cell (B, defaulted) holds 20 of the 100 rows."},
+
+  {"id": "q4", "after_section": "shift", "type": "mcq",
+   "prompt": "A fraud model was trained in a year when 1% of transactions were fraudulent. This year 3% are, while fraudulent transactions and honest ones each look the same as before. Which kind of shift is this?",
+   "choices": ["Label shift", "Covariate shift", "Concept shift", "No shift"],
+   "answer": "Label shift",
+   "explain_correct": "Right. The class shares p(y) changed and each class's inputs p(x | y) did not. The posterior can be corrected by the ratio of the new to the old class shares, which moves the right threshold.",
+   "explain_wrong": {
+     "Covariate shift": "Covariate shift describes inputs moving while p(y | x) stays. Here what changed is how common each class is, while each class looks as before.",
+     "Concept shift": "Concept shift would mean the same transaction now has a different chance of being fraud for reasons the inputs do not show. Here each class looks as before; only the class shares changed.",
+     "No shift": "The share of fraud tripled, so the joint distribution of inputs and labels did change. Ask which factor of it changed."}},
+
+  {"id": "q5", "after_section": "adversarial", "type": "numeric",
+   "prompt": "A linear classifier says class 1 when s = 3x₁ − x₂ + 0.5 is positive. What is the smallest ε for which changing each coordinate of the point (0.2, 0.4) by at most ε can change the predicted class? Give three decimals.",
+   "answer": 0.175, "tolerance": 0.001,
+   "explain_correct": "Right. The score is 0.6 − 0.4 + 0.5 = 0.7, and a step of ε in each coordinate changes it by at most ε(|3| + |−1|) = 4ε. The answer flips at ε = 0.7/4 = 0.175, moving x₁ down and x₂ up.",
+   "explain_wrong": "Compute the score at the point, 3 × 0.2 − 0.4 + 0.5. The largest change a step of ε per coordinate can make is ε times the sum of the absolute weights. Divide the score by that sum."},
+
+  {"id": "q6", "after_section": "membership", "type": "numeric",
+   "prompt": "A membership attack flags 90% of a model's training records as members and 30% of records the model never saw. What is its membership advantage? Give one decimal.",
+   "answer": 0.6, "tolerance": 0.001,
+   "explain_correct": "Right. The advantage is the true-positive rate on members minus the false-positive rate on non-members, 0.9 − 0.3 = 0.6. A model this leaky has memorised much of its training data.",
+   "explain_wrong": "Membership advantage is the share of members the attack flags minus the share of non-members it also flags. Subtract the two rates."},
+
+  {"id": "q7", "after_section": "differential-privacy", "type": "numeric",
+   "prompt": "DP-SGD clips each gradient to length C = 2. One person's gradient is (6, 8). What is the first component of the clipped gradient? Give one decimal.",
+   "answer": 1.2, "tolerance": 0.001,
+   "explain_correct": "Right. The gradient has length √(36 + 64) = 10, so it is multiplied by C/10 = 0.2 and becomes (1.2, 1.6), of length exactly 2. Its direction is unchanged.",
+   "explain_wrong": "Clipping keeps the direction and shrinks the length to C when the length is larger. The length of (6, 8) is 10; multiply both components by 2/10."},
+
+  {"id": "q8", "after_section": "differential-privacy", "type": "tf",
+   "prompt": "True or false: if a model is trained with differential privacy, nothing can be learned from it about a person whose record was in the training data.",
+   "answer": false,
+   "explain_correct": "Right, it is false. Differential privacy bounds how much the output changes when one person's record is added or removed. Facts about the population still come through, and they apply to that person whether or not the record was used.",
+   "explain_wrong": "Differential privacy limits what the output reveals about whether one person's record was used, by at most a factor e^ε. A private model still learns patterns of the population, such as smokers getting lung cancer more often, and those patterns say something about every member of it."}
+]

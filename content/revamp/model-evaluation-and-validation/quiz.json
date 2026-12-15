@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "holdout",
+    "type": "numeric",
+    "prompt": "A data set has 500 rows, 50 of them positive. It is split, stratified, into 60% training, 20% validation and 20% test rows. How many positive rows does the test set get?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Right. Stratification keeps the share of positives, 50 of 500 or 10%, in every part. The test set has 100 rows, so it gets 10 positives.",
+    "explain_wrong": "A stratified split gives every part the class shares of the whole. Here 50 of 500 rows, 10%, are positive, and the test set has 20% of 500 = 100 rows, so it gets 10 positives. A plain random split could give it noticeably more or fewer."
+  },
+  {
+    "id": "q2",
+    "after_section": "cross-validation",
+    "type": "numeric",
+    "prompt": "A grid search tries 4 values of C, scores each with 5-fold cross-validation, and then refits the best value on all of its training rows. The whole search is run inside an outer 5-fold cross-validation (nested cross-validation). How many models are fitted in total?",
+    "choices": [],
+    "answer": 105,
+    "tolerance": 0,
+    "explain_correct": "Right. Each outer fold runs one search: 4 values times 5 inner folds is 20 fits, plus 1 refit, so 21. Five outer folds make 105.",
+    "explain_wrong": "Count one outer fold first. The search fits 4 values of C on 5 inner folds, 20 fits, and refits the winner once, 21 fits. The outer loop repeats this 5 times, so 5 × 21 = 105. A common slip is to forget the refit (100) or the outer loop (21)."
+  },
+  {
+    "id": "q3",
+    "after_section": "confusion-matrix",
+    "type": "numeric",
+    "prompt": "For labels 0 and 1, with 1 the positive class, scikit-learn prints the confusion matrix [[50, 10], [5, 35]]. What is F1 for the positive class? Give three decimals.",
+    "choices": [],
+    "answer": 0.824,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. In the layout [[TN, FP], [FN, TP]], TP = 35, FP = 10 and FN = 5, so F1 = 2·35/(2·35 + 10 + 5) = 70/85 = 0.824.",
+    "explain_wrong": "scikit-learn puts the positive class second: [[TN, FP], [FN, TP]], so TN = 50, FP = 10, FN = 5 and TP = 35. Precision is 35/45 = 0.778 and recall 35/40 = 0.875, and F1 = 2·TP/(2·TP + FP + FN) = 70/85 = 0.824. Reading 50 as TP gives a wrong answer."
+  },
+  {
+    "id": "q4",
+    "after_section": "imbalance",
+    "type": "numeric",
+    "prompt": "Among 400 pump readings, 20 are faults. A model flags 15 of the faults and also flags 19 of the 380 normal readings. What is its balanced accuracy? Give two decimals.",
+    "choices": [],
+    "answer": 0.85,
+    "tolerance": 0.005,
+    "explain_correct": "Right. The recall for faults is 15/20 = 0.75 and the recall for normal readings is 361/380 = 0.95, and their mean is 0.85.",
+    "explain_wrong": "Balanced accuracy is the mean of the two recalls. Faults: 15 of 20 caught, 0.75. Normal readings: 380 − 19 = 361 of 380 left alone, 0.95. The mean is (0.75 + 0.95)/2 = 0.85. Plain accuracy, (15 + 361)/400 = 0.94, is higher because the normal class dominates."
+  },
+  {
+    "id": "q5",
+    "after_section": "roc",
+    "type": "numeric",
+    "prompt": "Six test examples, sorted from the highest score to the lowest, have the classes P, N, P, P, N, N, with no ties. What is the ROC AUC? Give three decimals.",
+    "choices": [],
+    "answer": 0.778,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. There are 3 × 3 = 9 positive-negative pairs. The first positive is above all 3 negatives and the other two are above 2 each, so 7 of 9 pairs are ordered correctly: 0.778.",
+    "explain_wrong": "AUC is the share of positive-negative pairs in which the positive has the higher score. With 3 positives and 3 negatives there are 9 pairs. The positive in first place beats 3 negatives, and the positives in third and fourth place each beat the 2 negatives below them, 7 pairs in all, so AUC = 7/9 = 0.778."
+  },
+  {
+    "id": "q6",
+    "after_section": "pr-curve",
+    "type": "mcq",
+    "prompt": "About 1 card payment in 1000 is fraud, and the bank's investigators can check only a few hundred alerts a day. Which single number best compares two fraud models?",
+    "choices": [
+      "Accuracy",
+      "ROC AUC",
+      "Average precision, the summary of the precision-recall curve",
+      "Specificity"
+    ],
+    "answer": "Average precision, the summary of the precision-recall curve",
+    "tolerance": null,
+    "explain_correct": "Right. With rare positives the cost lies in the false alarms that come with each catch, and precision shows them directly. Average precision summarises precision across all levels of recall.",
+    "explain_wrong": {
+      "Accuracy": "A model that never flags fraud already has accuracy 0.999, so accuracy cannot tell two useful models apart.",
+      "ROC AUC": "ROC AUC measures ranking, but its false-positive rate divides by the huge number of honest payments, so thousands of false alarms barely move it. Two models with similar ROC AUC can differ a lot in precision.",
+      "Specificity": "Specificity only says how many honest payments are left alone. A model that flags nothing has specificity 1 and catches no fraud."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "calibration",
+    "type": "mcq",
+    "prompt": "A loan model gives 200 applicants a default probability between 0.25 and 0.35, with mean 0.3. Of these 200, 90 default. What does this bin of the reliability diagram say?",
+    "choices": [
+      "The model is calibrated in this bin",
+      "The model under-predicts the risk in this bin: 45% default against a predicted 30%",
+      "The model over-predicts the risk in this bin",
+      "Nothing, since calibration can only be judged from the AUC"
+    ],
+    "answer": "The model under-predicts the risk in this bin: 45% default against a predicted 30%",
+    "tolerance": null,
+    "explain_correct": "Right. The observed share is 90/200 = 0.45, well above the mean prediction of 0.3, so the point lies above the diagonal: these applicants are riskier than the model says.",
+    "explain_wrong": {
+      "The model is calibrated in this bin": "Calibrated would mean about 30% of these applicants default, 60 of 200. Here 90 default, 45%.",
+      "The model over-predicts the risk in this bin": "Over-prediction would mean fewer defaults than predicted. Here 45% default against a predicted 30%, so the model predicts too little risk.",
+      "Nothing, since calibration can only be judged from the AUC": "AUC depends only on the order of the scores and cannot see calibration. A reliability diagram compares each bin's mean prediction with its observed share, which is exactly what this bin gives."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "model-selection",
+    "type": "tf",
+    "prompt": "True or false: the best mean cross-validated score found by a grid search is an unbiased estimate of how the chosen model will score on new data.",
+    "choices": [],
+    "answer": false,
+    "tolerance": null,
+    "explain_correct": "Right, it is false. The winner is the candidate whose noisy score came out highest, so its score tends to be above its true performance. Nested cross-validation or an untouched test set gives an honest estimate.",
+    "explain_wrong": "It is false. Every cross-validated score is noisy, and choosing the largest of several noisy scores favours candidates that were lucky on these folds, so the best score is biased upward. Score the whole search with nested cross-validation, or score the chosen model once on a test set that played no part in the search."
+  }
+]

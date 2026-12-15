@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cross-correlation",
+  "type": "numeric",
+  "prompt": "The horizontal-edge kernel has rows (−1, −1, −1), (0, 0, 0) and (1, 1, 1). It sits on a window of a picture whose rows are (0, 1, 1), (0, 1, 1) and (0, 0, 1), with bias 0. What value does the layer write into its map at this position?",
+  "answer": -1,
+  "tolerance": 0,
+  "explain_correct": "Multiply each weight by the pixel under it and add: the top row gives −(0 + 1 + 1) = −2, the middle row 0, and the bottom row 0 + 0 + 1 = 1, so the sum is −1. The ink is heavier above the centre than below it, so the edge kernel gives a negative value.",
+  "explain_wrong": "Pair each weight with the pixel directly under it, without flipping the kernel: (−1)(0) + (−1)(1) + (−1)(1) for the top row is −2, the middle row contributes 0, and the bottom row gives 1. The sum is −1. Flipping the kernel first, as a true convolution does, would give +1."
+ },
+ {
+  "id": "q2",
+  "after_section": "sharing",
+  "type": "tf",
+  "prompt": "Because every position of a convolution layer uses the same kernel, the layer's output map stays exactly the same when the input image is shifted by one pixel.",
+  "answer": false,
+  "explain_correct": "False. Weight sharing makes convolution equivariant: the output map moves by the same pixel and is otherwise unchanged. Invariance, an output that does not move at all, comes only approximately from pooling and from global average pooling at the end of the network.",
+  "explain_wrong": "Sharing the kernel means the same pattern gives the same response wherever it is, so the response moves with the pattern. That is equivariance: conv(TI) = T conv(I). An unchanged output would be invariance, which a convolution layer does not have."
+ },
+ {
+  "id": "q3",
+  "after_section": "pooling",
+  "type": "mcq",
+  "prompt": "A 4 × 4 feature map has rows (2, 0, 1, 3), (4, 1, 0, 2), (0, 5, 1, 1) and (3, 2, 6, 0). What does 2 × 2 max pooling with stride 2 produce?",
+  "choices": [
+   "[[4, 3], [5, 6]]",
+   "[[1.75, 1.5], [2.5, 2]]",
+   "[[2, 1], [0, 1]]",
+   "[[4, 5], [3, 6]]"
+  ],
+  "answer": "[[4, 3], [5, 6]]",
+  "explain_correct": "The four windows are (2, 0, 4, 1), (1, 3, 0, 2), (0, 5, 3, 2) and (1, 1, 6, 0), read row by row. Their largest values are 4, 3, 5 and 6, which stay in the same arrangement.",
+  "explain_wrong": {
+   "[[1.75, 1.5], [2.5, 2]]": "These are the means of the four windows, which average pooling would give. Max pooling keeps the largest value of each window: 4, 3, 5 and 6.",
+   "[[2, 1], [0, 1]]": "These are the top-left values of the windows, which plain subsampling with stride 2 would keep. Max pooling keeps the largest value of each window: 4, 3, 5 and 6.",
+   "[[4, 5], [3, 6]]": "The values are right but the layout is transposed. The window over the top-right corner, with largest value 3, belongs in the top-right of the pooled map."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "channels",
+  "type": "numeric",
+  "prompt": "A convolution layer takes 64 input channels to 128 output channels with 3 × 3 kernels and one bias per output channel. How many parameters does it have?",
+  "answer": 73856,
+  "tolerance": 0,
+  "explain_correct": "Each of the 128 kernels has 3 × 3 × 64 = 576 weights and one bias, so the layer has (576 + 1) × 128 = 73,856 parameters, whatever the image size.",
+  "explain_wrong": "Use (k · k · C_in + 1) · C_out. Each kernel spans all 64 input channels: 3 × 3 × 64 = 576 weights plus a bias, and there are 128 kernels, giving 73,856. Forgetting the input channels gives (9 + 1) × 128 = 1280; leaving out the biases gives 73,728."
+ },
+ {
+  "id": "q5",
+  "after_section": "output-size",
+  "type": "numeric",
+  "prompt": "A 32 × 32 input goes through a convolution with a 5 × 5 kernel, padding 2 and stride 2. What is the height of the output map?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "The formula gives ⌊(32 + 4 − 5)/2⌋ + 1 = ⌊15.5⌋ + 1 = 16. The floor drops the half step: the last window position that fits starts at padded row 30.",
+  "explain_wrong": "Apply ⌊(n + 2p − k)/s⌋ + 1 with n = 32, p = 2, k = 5 and s = 2: (32 + 4 − 5)/2 = 15.5, which rounds down to 15, plus 1 gives 16. Without the floor you would get 16.5, which is not a size; without the padding, ⌊27/2⌋ + 1 = 14."
+ },
+ {
+  "id": "q6",
+  "after_section": "receptive-field",
+  "type": "numeric",
+  "prompt": "Three 3 × 3 convolutions are stacked; the first and third have stride 1 and the second has stride 2. How wide is the receptive field of a unit of the third layer, in input pixels?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "The field grows 1 + 2 = 3 after the first layer and 3 + 2 × 1 = 5 after the second, whose stride doubles the jump to 2. The third layer adds two steps of 2: 5 + 4 = 9.",
+  "explain_wrong": "Use r = r + (k − 1) · jump and then jump = jump · stride, layer by layer. The fields are 3, 5 and 9, because the stride of the second layer doubles the jump that the third layer's steps are measured in. Ignoring the stride gives 7."
+ },
+ {
+  "id": "q7",
+  "after_section": "residual",
+  "type": "mcq",
+  "prompt": "Why can a residual network of a hundred layers be trained when a plain network of the same depth often cannot?",
+  "choices": [
+   "Each block's Jacobian is I + J, so the backward pass always has a path through the identity and the gradient does not vanish",
+   "Residual blocks have far fewer parameters than plain layers",
+   "The shortcut makes the network linear, which is easier to optimise",
+   "Residual networks do not use ReLU, which is what makes gradients vanish"
+  ],
+  "answer": "Each block's Jacobian is I + J, so the backward pass always has a path through the identity and the gradient does not vanish",
+  "explain_correct": "With h_l = h_(l−1) + F(h_(l−1)), the product of Jacobians (I + J_L) … (I + J_1) contains the identity term, so some gradient reaches the first layers even when every J_l is small. A block can also learn F = 0, so extra depth does not hurt the best reachable fit.",
+  "explain_wrong": {
+   "Residual blocks have far fewer parameters than plain layers": "A residual block has the same convolutions as the plain layers it replaces; the shortcut adds nothing (or a 1 × 1 convolution where shapes change). The difference is in how the gradient flows.",
+   "The shortcut makes the network linear, which is easier to optimise": "The branch F still contains ReLUs, so the network stays non-linear. The shortcut only adds the input to the branch's output.",
+   "Residual networks do not use ReLU, which is what makes gradients vanish": "ResNets use ReLU throughout. Long plain stacks multiply many Jacobians, which can shrink the gradient and makes them hard to optimise; the identity term of I + J gives a direct path."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "troubleshooting",
+  "type": "mcq",
+  "prompt": "A trained CNN with dropout gives a slightly different validation accuracy each time you evaluate it on the same images. What is the most likely cause?",
+  "choices": [
+   "The model was left in training mode, so dropout still drops units",
+   "The learning rate is too high",
+   "Max pooling picks a random value in each window",
+   "The validation set needs augmentation"
+  ],
+  "answer": "The model was left in training mode, so dropout still drops units",
+  "explain_correct": "In training mode dropout zeroes a fresh random set of units on every forward pass, so the predictions change from one evaluation to the next. Calling model.eval() turns dropout into the identity (and makes batch normalisation use its running statistics); torch.no_grad() then skips the gradient bookkeeping.",
+  "explain_wrong": {
+   "The learning rate is too high": "The learning rate affects training. Evaluation does not change the weights, so it cannot make repeated evaluations disagree.",
+   "Max pooling picks a random value in each window": "Max pooling is deterministic: it always keeps the largest value of the window. The randomness comes from dropout left active in training mode.",
+   "The validation set needs augmentation": "Validation and test images are kept as they are, so their scores measure the real task. Random variation between evaluations points to dropout left active."
+  }
+ }
+]

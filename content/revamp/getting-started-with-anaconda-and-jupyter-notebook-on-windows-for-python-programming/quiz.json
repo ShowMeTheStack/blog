@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "venv",
+  "type": "mcq",
+  "prompt": "On Linux you run `source .venv/bin/activate` in a project folder. What has the activation changed?",
+  "choices": [
+   "The environment's bin folder is now first on PATH, so `python` and `pip` find the environment's copies",
+   "The packages of the main Python have been copied into .venv",
+   "The system Python is replaced by the environment's Python until the next reboot",
+   "Every later pip install goes into all environments on the machine"
+  ],
+  "answer": "The environment's bin folder is now first on PATH, so `python` and `pip` find the environment's copies",
+  "explain_correct": "Activation only edits PATH (and the prompt) for this terminal. Calling .venv/bin/python by its path has the same effect without activating.",
+  "explain_wrong": {
+   "The packages of the main Python have been copied into .venv": "Nothing is copied. A new environment starts with only pip, which is why `import numpy` failed in the chapter's run.",
+   "The system Python is replaced by the environment's Python until the next reboot": "Activation affects only the current terminal, and `deactivate` undoes it at once. The system Python is never touched.",
+   "Every later pip install goes into all environments on the machine": "The point of an environment is the opposite: `python -m pip install` goes into the one environment whose python is running."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "pinning",
+  "type": "numeric",
+  "prompt": "In a fresh virtual environment you install scikit-learn 1.9 and nothing else, then run `pip freeze`. How many packages does it list?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "scikit-learn plus its five dependencies: NumPy, SciPy, joblib, narwhals and threadpoolctl. pip freeze leaves out pip itself, and none of the five brings in anything new (SciPy needs NumPy, which is already there).",
+  "explain_wrong": "Count the transitive dependencies too: installing scikit-learn also installs NumPy, SciPy, joblib, narwhals and threadpoolctl, and pip freeze lists all of them with exact pins. It does not list pip itself."
+ },
+ {
+  "id": "q3",
+  "after_section": "conda",
+  "type": "mcq",
+  "prompt": "A company with 500 employees wants conda environments for its data team without buying a licence. Which setup fits Anaconda's terms?",
+  "choices": [
+   "Miniforge, with packages from conda-forge",
+   "Anaconda Distribution, installed for \"Just Me\" on each laptop",
+   "Miniconda, because it installs fewer packages than Anaconda Distribution",
+   "Any installer, as long as nobody runs it as administrator"
+  ],
+  "answer": "Miniforge, with packages from conda-forge",
+  "explain_correct": "Miniforge uses only the community conda-forge channel and never uses Anaconda's installers or its defaults channel, which are what the terms cover. The conda program itself is open source.",
+  "explain_wrong": {
+   "Anaconda Distribution, installed for \"Just Me\" on each laptop": "\"Just Me\" decides where the files go. Who may use Anaconda's repository is a separate question, and a company of this size needs a paid subscription for it.",
+   "Miniconda, because it installs fewer packages than Anaconda Distribution": "Miniconda is small, but it still downloads from Anaconda's defaults channel, so the same terms apply.",
+   "Any installer, as long as nobody runs it as administrator": "Administrator rights decide where software can be installed. They have no bearing on the licence of the package repository."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "kernels",
+  "type": "mcq",
+  "prompt": "`pip install scikit-learn` in a terminal succeeded, but `import sklearn` in a notebook fails. What is the most likely cause?",
+  "choices": [
+   "The kernel runs a different Python from the pip you used",
+   "Notebooks cannot import packages that contain compiled code",
+   "The package must be imported as `scikit-learn`",
+   "Jupyter caches imports until the browser page is reloaded"
+  ],
+  "answer": "The kernel runs a different Python from the pip you used",
+  "explain_correct": "Check `sys.executable` in the notebook. Then either run `%pip install scikit-learn` in a cell, which installs into the kernel's own environment, or switch the kernel to the project's environment.",
+  "explain_wrong": {
+   "Notebooks cannot import packages that contain compiled code": "Kernels are ordinary Python processes; NumPy and scikit-learn, both full of compiled code, are the usual notebook imports.",
+   "The package must be imported as `scikit-learn`": "The distribution is called scikit-learn but the module is `sklearn`; a hyphen is not even allowed in an import statement.",
+   "Jupyter caches imports until the browser page is reloaded": "Imports live in the kernel. Reloading the page keeps the same kernel and the same failure."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "cells",
+  "type": "numeric",
+  "prompt": "A notebook has three cells: cell 1 is `x = 10`, cell 2 is `y = x * 2`, cell 3 is `x = 1`. In a fresh kernel you run cell 1, then cell 3, then cell 2, then cell 1 again. What is the value of y now?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "When cell 2 ran, x was 1 (cell 3 had run before it), so y became 2. Running cell 1 afterwards resets x to 10 but does not recompute y.",
+  "explain_wrong": "Follow the kernel, not the page: y is computed once, when cell 2 runs, from the x the kernel holds at that moment. Cell 3 ran before it and had set x to 1."
+ },
+ {
+  "id": "q6",
+  "after_section": "modes",
+  "type": "mcq",
+  "prompt": "A code cell contains `2 + 3`. With the cell selected in command mode you press M and then Shift+Enter. What does the notebook show?",
+  "choices": [
+   "The text 2 + 3, rendered as a Markdown paragraph, with no output",
+   "`[1]: 5` shown as output below the cell",
+   "An error, because a Markdown cell cannot hold arithmetic",
+   "The letter m added to the cell's text, followed by the result"
+  ],
+  "answer": "The text 2 + 3, rendered as a Markdown paragraph, with no output",
+  "explain_correct": "In command mode M turns the cell into Markdown, and running a Markdown cell renders its text. Nothing is sent to the kernel.",
+  "explain_wrong": {
+   "`[1]: 5` shown as output below the cell": "That is what the code cell would have shown, but M converted it to Markdown first, and Markdown cells are not run by the kernel.",
+   "An error, because a Markdown cell cannot hold arithmetic": "A Markdown cell holds any text. It renders the characters; it never evaluates them.",
+   "The letter m added to the cell's text, followed by the result": "Keys type text only in edit mode. In command mode M is a command."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "export",
+  "type": "tf",
+  "prompt": "Exporting a notebook as an executable script keeps the outputs of the code cells, as comments, so the script records the results.",
+  "answer": false,
+  "explain_correct": "The script keeps the code and turns the Markdown into comments, but it drops the outputs. HTML or PDF exports keep them.",
+  "explain_wrong": "Only the code survives, with the Markdown as comments. To share results with their outputs, export to HTML or PDF."
+ }
+]

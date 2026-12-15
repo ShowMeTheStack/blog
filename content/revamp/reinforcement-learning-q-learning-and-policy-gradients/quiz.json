@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "monte-carlo",
+    "type": "numeric",
+    "prompt": "First-visit Monte Carlo has seen three returns after the pair (s, a), and their average is Q(s, a) = 0.3. A fourth episode visits (s, a) and the return after its first visit is 0.7. What is the new Q(s, a)?",
+    "answer": 0.4,
+    "tolerance": 0.001,
+    "explain_correct": "With N = 4 the running mean moves a quarter of the way to the new return: 0.3 + (0.7 − 0.3)/4 = 0.3 + 0.1 = 0.4. That is the mean of all four returns, (3 × 0.3 + 0.7)/4 = 1.6/4.",
+    "explain_wrong": "Use the running mean Q ← Q + (G − Q)/N with N = 4, the number of returns including the new one. Dividing by 3 instead, or averaging only the old mean and the new return as (0.3 + 0.7)/2 = 0.5, gives the new return too much weight."
+  },
+  {
+    "id": "q2",
+    "after_section": "td",
+    "type": "numeric",
+    "prompt": "A TD(0) learner has V(s) = 0.6 and V(s′) = 1.5. The agent moves from s to s′ and receives r = −1, with γ = 0.9. What is the TD error δ?",
+    "answer": -0.25,
+    "tolerance": 0.001,
+    "explain_correct": "δ = r + γV(s′) − V(s) = −1 + 0.9 × 1.5 − 0.6 = −1 + 1.35 − 0.6 = −0.25. The step went slightly worse than V(s) predicted, so V(s) will move down.",
+    "explain_wrong": "The TD error is the target minus the old estimate: δ = r + γV(s′) − V(s). The target here is −1 + 0.9 × 1.5 = 0.35; subtract V(s) = 0.6. Forgetting the discount gives −0.1, and forgetting to subtract V(s) gives the target 0.35 itself."
+  },
+  {
+    "id": "q3",
+    "after_section": "sarsa-q",
+    "type": "numeric",
+    "prompt": "Q-learning with α = 0.5 and γ = 0.9. The agent has Q(s, a) = 0.4, takes a, earns r = −0.04 and lands in s′, whose four action values are 0.2, 0.7, 0.5 and 0.1. Its ε-greedy policy will next take the action valued 0.5. What is the new Q(s, a)?",
+    "answer": 0.495,
+    "tolerance": 0.0005,
+    "explain_correct": "Q-learning uses the best next value whatever the agent will do: target = −0.04 + 0.9 × 0.7 = 0.59, so Q ← 0.4 + 0.5 × (0.59 − 0.4) = 0.4 + 0.095 = 0.495.",
+    "explain_wrong": "The target is r + γ max Q(s′, ·) = −0.04 + 0.9 × 0.7 = 0.59, and the step moves Q halfway there: 0.4 + 0.5 × 0.19 = 0.495. Using the action the agent will actually take (0.5) is SARSA's target, which gives 0.405."
+  },
+  {
+    "id": "q4",
+    "after_section": "sarsa-q",
+    "type": "numeric",
+    "prompt": "The same transition, learned by SARSA: α = 0.5, γ = 0.9, Q(s, a) = 0.4, r = −0.04, the values in s′ are 0.2, 0.7, 0.5 and 0.1, and the next action really taken is the one valued 0.5. What is the new Q(s, a)?",
+    "answer": 0.405,
+    "tolerance": 0.0005,
+    "explain_correct": "SARSA backs up the action it will take: target = −0.04 + 0.9 × 0.5 = 0.41, so Q ← 0.4 + 0.5 × (0.41 − 0.4) = 0.405. Q-learning's update from the same transition gives 0.495, because it uses the best next value 0.7.",
+    "explain_wrong": "SARSA's target is r + γ Q(s′, a′) with a′ the action actually taken next: −0.04 + 0.9 × 0.5 = 0.41. Then Q ← 0.4 + 0.5 × (0.41 − 0.4) = 0.405. The answer 0.495 uses the maximum, which is Q-learning's target."
+  },
+  {
+    "id": "q5",
+    "after_section": "cliff",
+    "type": "mcq",
+    "prompt": "On the cliff, with ε fixed at 0.1 throughout, which agent's greedy route keeps farther away from the edge, and why?",
+    "choices": [
+      "SARSA, because its targets include the random moves its own ε-greedy policy will make",
+      "Q-learning, because taking the maximum in its target makes it cautious",
+      "Neither: both learn Q*, so both learn the same route",
+      "SARSA, because it learns more slowly than Q-learning"
+    ],
+    "answer": "SARSA, because its targets include the random moves its own ε-greedy policy will make",
+    "explain_correct": "SARSA is on-policy: it learns the values of the ε-greedy policy it follows, and next to the cliff that policy sometimes steps off. Those cells get low values, so the greedy route keeps its distance (17 moves against 13).",
+    "explain_wrong": {
+      "Q-learning, because taking the maximum in its target makes it cautious": "The maximum makes Q-learning optimistic about the next step: it assumes greedy behaviour from then on, so it rates the edge as safe and walks right along it.",
+      "Neither: both learn Q*, so both learn the same route": "Only Q-learning learns Q* while exploring. SARSA learns the values of its ε-greedy policy, which differ from Q* as long as ε stays above 0.",
+      "SARSA, because it learns more slowly than Q-learning": "Both use the same step size. The difference is in what the target describes: SARSA's includes its own random moves, Q-learning's assumes none."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "dqn",
+    "type": "mcq",
+    "prompt": "Why does DQN pair experience replay with a Q-learning target rather than a SARSA target?",
+    "choices": [
+      "The stored transitions came from older policies, and Q-learning's target does not depend on which action the behaviour policy takes next",
+      "SARSA cannot be combined with a neural network",
+      "Experience replay makes a target network unnecessary, and only Q-learning works without one",
+      "Q-learning has no maximisation bias, so it is safe to replay"
+    ],
+    "answer": "The stored transitions came from older policies, and Q-learning's target does not depend on which action the behaviour policy takes next",
+    "explain_correct": "A replayed transition was generated by an earlier, more exploratory policy. Q-learning is off-policy: its target r + γ max Q(s′, ·) is valid whatever policy produced the data. A SARSA target would need the next action of the current policy, which the buffer does not hold.",
+    "explain_wrong": {
+      "SARSA cannot be combined with a neural network": "On-policy SARSA works with function approximation, and is in fact the safer combination. The trouble is the old data in the buffer.",
+      "Experience replay makes a target network unnecessary, and only Q-learning works without one": "DQN uses both: replay breaks the correlation between samples, and the target network keeps the targets still. Neither replaces the other.",
+      "Q-learning has no maximisation bias, so it is safe to replay": "Q-learning does have a maximisation bias; Double Q-learning and Double DQN were invented to reduce it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "policy-gradient",
+    "type": "numeric",
+    "prompt": "A softmax policy over two arms has logits θ = (0, ln 3), so π = (0.25, 0.75). One episode pulls arm 0 and returns G = 2. With no baseline, what is the REINFORCE estimate of ∂J/∂θ₀?",
+    "answer": 1.5,
+    "tolerance": 0.001,
+    "explain_correct": "The estimate is G times the score, G (e_a − π). For a = 0 its first component is 2 × (1 − 0.25) = 1.5, and the second is 2 × (0 − 0.75) = −1.5. The logit of the pulled arm goes up.",
+    "explain_wrong": "Use ∂ log π_a / ∂θ_b = 1[a = b] − π_b. The pulled arm is 0, so the component for θ₀ is G (1 − π₀) = 2 × 0.75 = 1.5. Using π₀ itself (0.5) or forgetting the factor G (0.75) are the usual slips."
+  },
+  {
+    "id": "q8",
+    "after_section": "baseline",
+    "type": "tf",
+    "prompt": "True or false: subtracting a baseline b(s, a) that depends on the chosen action as well as the state keeps the REINFORCE gradient unbiased.",
+    "answer": false,
+    "explain_correct": "False. The proof that a baseline adds no bias uses Σₐ π(a | s) ∇ log π(a | s) = ∇ Σₐ π(a | s) = 0, which needs b to be the same for every action so that it can be taken outside the sum. An action-dependent b(s, a) breaks that step and in general biases the gradient.",
+    "explain_wrong": "The baseline must not depend on the action. The expected score is zero, so E[b(s) ∇ log π(a | s)] = b(s) × 0 = 0; with b(s, a) the factor stays inside the sum over actions and the term no longer vanishes."
+  }
+]

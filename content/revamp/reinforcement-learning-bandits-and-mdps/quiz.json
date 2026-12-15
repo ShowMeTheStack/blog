@@ -1,0 +1,90 @@
+[
+  {
+    "id": "q1",
+    "after_section": "bandits",
+    "type": "numeric",
+    "prompt": "An arm has been pulled 4 times and its sample-average estimate is Q = 0.6. Its fifth pull pays 1. What is the new estimate?",
+    "answer": 0.68,
+    "tolerance": 0.001,
+    "explain_correct": "The incremental update moves the estimate a fifth of the way towards the new reward: Q = 0.6 + (1 − 0.6)/5 = 0.6 + 0.08 = 0.68. As a check, 4 pulls averaging 0.6 sum to 2.4, and (2.4 + 1)/5 = 0.68.",
+    "explain_wrong": "Use Q ← Q + (R − Q)/n with n = 5, the number of pulls including the new one: 0.6 + 0.4/5 = 0.68. Dividing by 4 instead gives 0.7, and averaging the old estimate with the new reward gives 0.8, which treats the single new pull as if it were worth four old ones."
+  },
+  {
+    "id": "q2",
+    "after_section": "epsilon-greedy",
+    "type": "numeric",
+    "prompt": "ε-greedy with ε = 0.2 plays a bandit with 4 arms. On any one pull, what is the probability that it pulls the arm with the highest estimate (assume a single such arm)?",
+    "answer": 0.85,
+    "tolerance": 0.001,
+    "explain_correct": "It exploits with probability 1 − ε = 0.8, and a random pull lands on the greedy arm with probability ε/k = 0.2/4 = 0.05, so the total is 0.85.",
+    "explain_wrong": "Two routes lead to the greedy arm: exploiting, with probability 1 − ε = 0.8, and exploring and happening to pick it, with probability ε/k = 0.05. Answering 0.8 forgets the second route; the total is 0.85."
+  },
+  {
+    "id": "q3",
+    "after_section": "ucb",
+    "type": "numeric",
+    "prompt": "After t = 200 pulls in all, an arm has been pulled 20 times and its estimate is 0.55. What is its UCB1 score? Give three decimals.",
+    "answer": 1.278,
+    "tolerance": 0.001,
+    "explain_correct": "The bonus is √(2 ln 200 / 20) = √(10.597 / 20) = √0.5298 = 0.728, so the score is 0.55 + 0.728 = 1.278.",
+    "explain_wrong": "Compute the bonus first: 2 ln 200 = 10.597 (natural logarithm), divided by the arm's 20 pulls gives 0.5298, whose square root is 0.728. Add the estimate: 1.278. Using log base 10 gives a bonus of 0.480 and a score of 1.030."
+  },
+  {
+    "id": "q4",
+    "after_section": "thompson",
+    "type": "mcq",
+    "prompt": "Arm A has paid 2 times in 2 pulls. Arm B has paid 60 times in 100 pulls. Both started from uniform priors. Which arm does Thompson sampling pull more often on the next pull?",
+    "choices": ["Arm A, about 78% of the time", "Arm B, because its estimate rests on far more data", "Each about half of the time", "Arm A every time"],
+    "answer": "Arm A, about 78% of the time",
+    "explain_correct": "The posteriors are Beta(3, 1) for A and Beta(61, 41) for B. The CDF of Beta(3, 1) is x³, so P(θ_A > θ_B) = 1 − E[θ_B³] = 1 − (61 × 62 × 63)/(102 × 103 × 104) = 0.782. Thompson sampling pulls A on about 78% of pulls, exploring the arm whose good start may be luck.",
+    "explain_wrong": {
+      "Arm B, because its estimate rests on far more data": "B's posterior is narrow around 0.6, but A's posterior Beta(3, 1) puts most of its mass above 0.6. A's draw beats B's with probability 0.782, so A is pulled more often.",
+      "Each about half of the time": "The two posteriors are far from symmetric. Beta(3, 1) has mean 0.75 and most of its mass above B's narrow Beta(61, 41) curve, so A wins the draw with probability 0.782.",
+      "Arm A every time": "That would be the behaviour of a deterministic rule such as UCB1. Thompson sampling draws at random from each posterior, and B's draw is the larger one with probability 0.218."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "returns",
+    "type": "numeric",
+    "prompt": "An episode gives the rewards 1, 0, 2 and 4, in that order, and then ends. With γ = 0.5, what is the return G₀ from the start?",
+    "answer": 2,
+    "tolerance": 0.001,
+    "explain_correct": "G₀ = 1 + 0.5 × 0 + 0.25 × 2 + 0.125 × 4 = 1 + 0 + 0.5 + 0.5 = 2. Working backwards with G = R + γG′ gives the same: 4, then 2 + 0.5 × 4 = 4, then 0 + 0.5 × 4 = 2, then 1 + 0.5 × 2 = 2.",
+    "explain_wrong": "The k-th later reward is multiplied by γ to the power k: 1 × 1 + 0 × 0.5 + 2 × 0.25 + 4 × 0.125 = 2. The undiscounted sum is 7; giving the first reward a weight of 0.5 as well gives 1."
+  },
+  {
+    "id": "q6",
+    "after_section": "bellman-optimality",
+    "type": "numeric",
+    "prompt": "In state s, action a leads to a state with V = 0.9 with probability 0.8 and to a state with V = 0.5 with probability 0.2. Action b leads for certain to a state with V = 0.8. Every transition has reward −0.04 and γ = 0.9. What is the backed-up value of s, the max over actions? Give three decimals.",
+    "answer": 0.698,
+    "tolerance": 0.001,
+    "explain_correct": "Action a: −0.04 + 0.9 × (0.8 × 0.9 + 0.2 × 0.5) = −0.04 + 0.9 × 0.82 = 0.698. Action b: −0.04 + 0.9 × 0.8 = 0.68. The max is 0.698, from action a.",
+    "explain_wrong": "Average over the outcomes inside each action before taking the max over actions. Action a's expected next value is 0.82, so a gives −0.04 + 0.738 = 0.698, and b gives −0.04 + 0.72 = 0.68. Taking the best single outcome of a (0.9) instead of its average gives 0.770, which ignores the risk of landing in the worse state."
+  },
+  {
+    "id": "q7",
+    "after_section": "policy-iteration",
+    "type": "mcq",
+    "prompt": "Which statement about value iteration and policy iteration on a finite MDP with γ < 1 is correct?",
+    "choices": ["Both reach the optimal values; policy iteration takes fewer rounds, each more expensive", "Policy iteration needs no transition model, because it evaluates policies by solving linear equations", "Value iteration's greedy policy can never be exactly optimal, because its values are only approximate", "Value iteration changes one action per sweep and so needs at least as many sweeps as there are states"],
+    "answer": "Both reach the optimal values; policy iteration takes fewer rounds, each more expensive",
+    "explain_correct": "Both solve the Bellman optimality equation. Policy iteration solves a linear system per round and stops after few rounds; value iteration makes many cheap sweeps and converges geometrically.",
+    "explain_wrong": {
+      "Policy iteration needs no transition model, because it evaluates policies by solving linear equations": "The linear equations contain the transition probabilities P(s′ | s, a). Both methods are planning methods and need the model; learning without one is the subject of the next chapter.",
+      "Value iteration's greedy policy can never be exactly optimal, because its values are only approximate": "Optimal actions are separated from the others by a finite margin, so once the values are close enough the greedy policy is exactly optimal. In the grid world the greedy arrows were optimal after 9 sweeps.",
+      "Value iteration changes one action per sweep and so needs at least as many sweeps as there are states": "Value iteration keeps no explicit policy, and every sweep backs up every state. The grid world has 14 states and needed 9 sweeps."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "contraction",
+    "type": "numeric",
+    "prompt": "Value iteration starts from V₀ = 0 on an MDP with γ = 0.9 whose optimal values satisfy ‖V*‖∞ = 10. By the contraction bound, after how many sweeps is the error ‖V_k − V*‖∞ guaranteed to be below 0.01?",
+    "answer": 66,
+    "tolerance": 0,
+    "explain_correct": "The bound gives ‖V_k − V*‖∞ ≤ 0.9^k × 10. It falls below 0.01 when 0.9^k < 0.001, that is k > ln 0.001 / ln 0.9 = 65.6, so 66 sweeps.",
+    "explain_wrong": "Solve 10 × 0.9^k < 0.01 for k: k > ln(0.001)/ln(0.9) = 65.6, so the first whole number of sweeps is 66. Forgetting the factor 10 gives k > ln(0.01)/ln(0.9) = 43.7, or 44."
+  }
+]

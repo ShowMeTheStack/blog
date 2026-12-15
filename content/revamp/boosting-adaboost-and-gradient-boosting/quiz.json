@@ -1,0 +1,122 @@
+[
+  {
+    "id": "q1",
+    "after_section": "boosting-idea",
+    "type": "mcq",
+    "prompt": "You keep adding trees to an ensemble and watch the validation error. For which kind of ensemble can the validation error start to rise as trees are added?",
+    "choices": ["A random forest", "A boosted ensemble", "Both, equally", "Neither"],
+    "answer": "A boosted ensemble",
+    "explain_correct": "Each boosting stage fits what the ensemble still gets wrong on the training rows. Once the real pattern is captured, the new stages fit noise, so the training error keeps falling while the validation error turns up. The number of stages has to be chosen on held-out data.",
+    "explain_wrong": {
+      "A random forest": "A forest averages independently grown trees. More trees make the average more stable and cannot make it overfit more; the error levels off.",
+      "Both, equally": "Only boosting chases the remaining errors stage by stage. A forest's average only stabilises as trees are added.",
+      "Neither": "Boosting does overfit when it runs too long: its training error keeps falling while the validation error passes a minimum and rises."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "adaboost",
+    "type": "numeric",
+    "prompt": "An AdaBoost learner has weighted error 0.1 on the current weights. What is its say α = ½ ln((1 − ε)/ε)? Give four decimals.",
+    "answer": 1.0986,
+    "tolerance": 0.0005,
+    "explain_correct": "α = ½ ln(0.9/0.1) = ½ ln 9 = ln 3 ≈ 1.0986. The misclassified rows are multiplied by e^α = 3 and the correct ones by 1/3 before normalising.",
+    "explain_wrong": "Use α = ½ ln((1 − ε)/ε) with ε = 0.1: the ratio is 9, its natural logarithm is about 2.1972, and half of that is about 1.0986. Without the ½ (the convention of scikit-learn and Nooral) the value would be twice as large."
+  },
+  {
+    "id": "q3",
+    "after_section": "exp-loss",
+    "type": "mcq",
+    "prompt": "A training set contains a few rows with wrong labels. What does AdaBoost do with them over many rounds?",
+    "choices": [
+      "Their weights grow exponentially with their negative margins, so later learners bend the boundary towards them",
+      "Their weights shrink, because the learners keep getting them wrong",
+      "They are ignored, because each learner only needs a weighted error below 0.5",
+      "They make α negative for every later learner"
+    ],
+    "answer": 0,
+    "explain_correct": "A row's weight is proportional to e^(−y F(x)). A mislabelled row that the vote keeps getting wrong has a growing negative margin, so its weight grows exponentially and later learners concentrate on it. This is why AdaBoost is sensitive to label noise.",
+    "explain_wrong": {
+      "Their weights shrink, because the learners keep getting them wrong": "It is the other way round: a miss multiplies a weight by e^α, which is larger than 1, so rows that keep being missed keep gaining weight.",
+      "They are ignored, because each learner only needs a weighted error below 0.5": "The condition ε < 0.5 is about each learner beating chance. It says nothing about ignoring rows; the reweighting moves the weight onto the misclassified rows.",
+      "They make α negative for every later learner": "α is negative only if a learner's weighted error exceeds 0.5. Each new learner is fitted to the current weights, so it still beats chance on them and gets a positive α."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "gradient-boosting",
+    "type": "numeric",
+    "prompt": "Gradient boosting with the squared loss, stumps and learning rate ν = 0.5 is run on x = 1, 2, 3 with y = 0, 2, 10. Both stumps cut between x = 2 and x = 3. What is the prediction at x = 1 after two stages?",
+    "answer": 1.75,
+    "tolerance": 0.001,
+    "explain_correct": "Stage 0 predicts the mean, 4, so the residuals are −4, −2 and 6. The first stump's leaves are −3 (left) and 6 (right), so the predictions become 2.5, 2.5 and 7. The new residuals are −2.5, −0.5 and 3, the second stump's leaves are −1.5 and 3, and the prediction at x = 1 becomes 2.5 − 0.75 = 1.75.",
+    "explain_wrong": "Start from the mean, 4. Each stage fits a stump to the current residuals, whose leaves are the means of the residuals on each side of the cut, and adds half of the leaf value. The left leaf is −3 in the first stage and −1.5 in the second, so the prediction at x = 1 is 4 − 1.5 − 0.75 = 1.75."
+  },
+  {
+    "id": "q5",
+    "after_section": "other-losses",
+    "type": "numeric",
+    "prompt": "A gradient-boosted classifier with the log loss is trained on 10 rows, 6 of them positive. What is the first pseudo-residual y − p of a negative row?",
+    "answer": -0.6,
+    "tolerance": 0.001,
+    "explain_correct": "The starting constant is the log-odds of the positive share, so every row starts at p = 0.6. A negative row has y = 0, so its pseudo-residual is 0 − 0.6 = −0.6, and a positive row's is 0.4.",
+    "explain_wrong": "The model starts at F₀ = ln(0.6/0.4), which gives every row the probability p = 0.6. The pseudo-residual of the log loss is y − p, and a negative row has y = 0."
+  },
+  {
+    "id": "q6",
+    "after_section": "shrinkage",
+    "type": "mcq",
+    "prompt": "Why does gradient boosting with a learning rate of 0.1 usually need many more stages than with a rate of 1, and often generalise better?",
+    "choices": [
+      "Each tree is added at a tenth of its size, so reaching the same fit takes more stages, and the many small corrections average out the noise any one tree fits",
+      "A small learning rate makes each tree deeper, so fewer trees fit the data",
+      "A small learning rate turns off the residuals, so the trees become independent as in bagging",
+      "The learning rate only affects training speed; the final model is the same"
+    ],
+    "answer": 0,
+    "explain_correct": "Shrinkage scales each tree's contribution, so the predictions move only part of the way at each stage and more stages are needed. The path is smoother, and the validation error usually reaches a lower minimum and rises more slowly after it.",
+    "explain_wrong": {
+      "A small learning rate makes each tree deeper, so fewer trees fit the data": "The learning rate does not change how trees are grown; their depth is a separate setting. It only scales what each tree adds.",
+      "A small learning rate turns off the residuals, so the trees become independent as in bagging": "Each tree is still fitted to the residuals of the model so far; the stages remain sequential. Only the step size is smaller.",
+      "The learning rate only affects training speed; the final model is the same": "The models differ: at rate 1 the Breast Cancer run reached its best validation loss after 3 stages and a worse value than at rate 0.1, which needed 95 stages."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "libraries",
+    "type": "mcq",
+    "prompt": "What does XGBoost add to plain gradient boosting of trees?",
+    "choices": [
+      "Second-order steps using the gradients and second derivatives of the loss, and a penalty on the number of leaves and the size of their values",
+      "Bootstrap samples drawn with replacement, averaged at the end as in bagging",
+      "The exponential loss of AdaBoost in place of the log loss",
+      "Trees in which every node at one depth uses the same split"
+    ],
+    "answer": 0,
+    "explain_correct": "XGBoost expands the loss to second order, so a leaf's value is −G/(H + λ), and it penalises the number of leaves with γ and the squared leaf values with λ. The same formulas give its split gain, with γ acting as a pruning threshold.",
+    "explain_wrong": {
+      "Bootstrap samples drawn with replacement, averaged at the end as in bagging": "XGBoost can subsample rows and columns, but the trees are still added in sequence, each fitted to the current gradients, and their contributions are summed.",
+      "The exponential loss of AdaBoost in place of the log loss": "XGBoost works with any loss that has first and second derivatives; the log loss is its usual choice for classification.",
+      "Trees in which every node at one depth uses the same split": "Symmetric (oblivious) trees are CatBoost's default; XGBoost grows ordinary trees."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "stacking",
+    "type": "mcq",
+    "prompt": "Why is the final model of a stack trained on out-of-fold predictions of the base models?",
+    "choices": [
+      "Predictions on a base model's own training rows are too good, so a final model trained on them would trust an overfitting base model too much",
+      "Out-of-fold predictions are faster to compute than in-sample ones",
+      "The final model needs fewer rows than the base models",
+      "Out-of-fold predictions remove the need for a test set"
+    ],
+    "answer": 0,
+    "explain_correct": "A deep tree or forest predicts its own training rows almost perfectly. If the final model learned from those predictions it would give that base model nearly all the weight, which fails on new rows. Out-of-fold predictions show how each base model does on rows it did not see.",
+    "explain_wrong": {
+      "Out-of-fold predictions are faster to compute than in-sample ones": "They are slower: every base model is fitted once per fold, and again on all rows. They are used because they are honest about each base model's accuracy.",
+      "The final model needs fewer rows than the base models": "Out-of-fold prediction gives a prediction for every training row, so the final model trains on as many rows as the base models.",
+      "Out-of-fold predictions remove the need for a test set": "The stack as a whole still needs to be scored on data it never saw, for example by an outer cross-validation as in the chapter's program."
+    }
+  }
+]

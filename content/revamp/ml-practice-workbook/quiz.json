@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "data",
+    "type": "numeric",
+    "prompt": "A StandardScaler is fitted on the training values 3, 5, 7 and 9. What does it output for a test value of 10? Give three decimals.",
+    "answer": 1.789,
+    "tolerance": 0.001,
+    "explain_correct": "The mean is 6 and the population variance is (9 + 1 + 1 + 9)/4 = 5, so the standard deviation is √5 ≈ 2.236 and z = (10 − 6)/2.236 ≈ 1.789. The test value is scaled with the training statistics.",
+    "explain_wrong": "Use the training mean, 6, and the population standard deviation, which divides by n: √(20/4) = √5 ≈ 2.236. Then z = 4/2.236 ≈ 1.789. Dividing by n − 1 instead gives √(20/3) ≈ 2.582 and z ≈ 1.549, which is what pandas' .std() would suggest but not what StandardScaler does."
+  },
+  {
+    "id": "q2",
+    "after_section": "linear",
+    "type": "numeric",
+    "prompt": "A screening test has sensitivity 0.95 and specificity 0.90, and 2% of the people tested have the condition. What fraction of the positive results are true positives? Give three decimals.",
+    "answer": 0.162,
+    "tolerance": 0.001,
+    "explain_correct": "Per person tested, true positives are 0.02 × 0.95 = 0.019 and false positives 0.98 × 0.10 = 0.098, so the precision is 0.019/(0.019 + 0.098) ≈ 0.162. Most positive results are false because the condition is rare.",
+    "explain_wrong": "Work with shares of everyone tested. True positives: 0.02 × 0.95 = 0.019. False positives: the healthy 98% times the false positive rate 1 − 0.90 = 0.10, which gives 0.098. The precision is 0.019/0.117 ≈ 0.162. The sensitivity, 0.95, is the share of sick people who test positive, a different quantity."
+  },
+  {
+    "id": "q3",
+    "after_section": "classical",
+    "type": "mcq",
+    "prompt": "The trees of a random forest are strongly correlated, and adding more trees no longer lowers the validation error. Which change is most likely to help?",
+    "choices": [
+      "Add another 500 trees",
+      "Lower max_features, so that each split considers fewer features",
+      "Grow every tree to full depth",
+      "Train every tree on the same bootstrap sample"
+    ],
+    "answer": 1,
+    "explain_correct": "The variance of the average is ρσ² + (1 − ρ)σ²/B. Once the second term is small, only a lower correlation ρ helps, and choosing each split among fewer features makes the trees differ more.",
+    "explain_wrong": {
+      "Add another 500 trees": "More trees only shrink the term (1 − ρ)σ²/B, which is already small. The floor ρσ² stays.",
+      "Grow every tree to full depth": "Full-depth trees have more variance each and are no less correlated, so the average does not improve for that reason.",
+      "Train every tree on the same bootstrap sample": "The same sample for every tree makes them more alike, which raises ρ and the variance of the average."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "unsupervised",
+    "type": "numeric",
+    "prompt": "For the clusters {1, 2, 3} and {8, 9, 10}, what is the silhouette of the point 2? Give three decimals.",
+    "answer": 0.857,
+    "tolerance": 0.001,
+    "explain_correct": "The mean distance to its own cluster is a = (1 + 1)/2 = 1 and to the other cluster b = (6 + 7 + 8)/3 = 7, so s = (7 − 1)/7 = 6/7 ≈ 0.857.",
+    "explain_wrong": "Use the other points of the point's own cluster for a: (1 + 1)/2 = 1. For b, average the distances to all points of the nearest other cluster: (6 + 7 + 8)/3 = 7. Then s = (b − a)/max(a, b) = 6/7 ≈ 0.857. Including the point itself in a gives a = 2/3 and s ≈ 0.905."
+  },
+  {
+    "id": "q5",
+    "after_section": "deep",
+    "type": "numeric",
+    "prompt": "How many trainable parameters does a convolution layer with 5 × 5 kernels, 16 input channels and 32 output channels have, biases included?",
+    "answer": 12832,
+    "tolerance": 0,
+    "explain_correct": "Each of the 32 filters has 5 × 5 × 16 = 400 weights and one bias, so the layer has 32 × 401 = 12,832 parameters, whatever the size of the image.",
+    "explain_wrong": "A filter spans all 16 input channels: 5 × 5 × 16 = 400 weights, plus one bias. With 32 filters that is 12,832. Forgetting the input channels gives 32 × 26 = 832, and forgetting the biases gives 12,800."
+  },
+  {
+    "id": "q6",
+    "after_section": "rl-responsible",
+    "type": "numeric",
+    "prompt": "A Q-learning agent has Q(s, a) = 0. It takes a, receives r = −1, and the largest Q(s′, ·) is 10. With α = 0.1 and γ = 0.9, what is the new Q(s, a)?",
+    "answer": 0.8,
+    "tolerance": 0.001,
+    "explain_correct": "The target is −1 + 0.9 × 10 = 8, the TD error 8 − 0 = 8, and the new estimate 0 + 0.1 × 8 = 0.8.",
+    "explain_wrong": "Form the target from the reward and the discounted best next value: −1 + 0.9 × 10 = 8. Move the estimate a fraction α of the way towards it: 0 + 0.1 × (8 − 0) = 0.8. Leaving out the discount gives 0.9, and leaving out α gives 8."
+  },
+  {
+    "id": "q7",
+    "after_section": "checklist",
+    "type": "tf",
+    "prompt": "Filling missing incomes with the median of all rows before splitting off the test set is harmless, because the median is robust to outliers.",
+    "answer": false,
+    "explain_correct": "False. Robustness to outliers has nothing to do with it: the median was computed with the test rows, so they influenced the training data. The leak may be small for a median, but the order is wrong. Split first and fit the imputer on the training rows only.",
+    "explain_wrong": "The question is not whether the median is robust but which rows it was computed from. A statistic computed with the test rows carries information from them into training, so the test score is no longer an estimate on unseen data. Split first, then fit the imputer on the training rows."
+  },
+  {
+    "id": "q8",
+    "after_section": "no-free-lunch",
+    "type": "mcq",
+    "prompt": "k-NN has the best average rank over the six data sets of Figure 4. What follows for a new data set?",
+    "choices": [
+      "k-NN will score highest on it",
+      "k-NN is a sensible candidate, but the winner has to be found by validating several models on that data",
+      "k-NN will score at least as well as it did on the noisy line",
+      "No model can beat a coin toss on average, so the choice of model does not matter"
+    ],
+    "answer": 1,
+    "explain_correct": "A good average rank makes k-NN worth trying, but it was last on the noisy line. Which model wins depends on whether its assumptions fit the data, and only validation on that data shows it.",
+    "explain_wrong": {
+      "k-NN will score highest on it": "k-NN did not win every row even in this table: it was last on the noisy line. A good average says nothing certain about one new set.",
+      "k-NN will score at least as well as it did on the noisy line": "Scores on one data set say nothing about another; a new set can be much harder or easier.",
+      "No model can beat a coin toss on average, so the choice of model does not matter": "The theorem averages over every possible problem. Real data sets are not uniformly random problems, so on a given data set some models are much better than others, and the choice matters."
+    }
+  }
+]

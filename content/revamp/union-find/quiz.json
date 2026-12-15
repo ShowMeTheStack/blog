@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "adt",
+  "type": "numeric",
+  "prompt": "Ten elements start in sets of their own. Then these unions run in order: `unite(0, 1)`, `unite(1, 2)`, `unite(2, 0)`, `unite(3, 4)`, `unite(5, 6)`, `unite(4, 3)`. How many sets are there at the end?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "Four of the unions join two different sets: `0` with `1`, then `2` with that pair, `3` with `4`, and `5` with `6`. The unions of `2` with `0` and of `4` with `3` find both elements already together and change nothing. Each successful union removes one set, so 10 - 4 = 6 sets remain.",
+  "explain_wrong": "Count only the unions that join two different sets. After `unite(0, 1)` and `unite(1, 2)`, the call `unite(2, 0)` stays inside one set, and so does `unite(4, 3)` after `unite(3, 4)`. Ten singletons minus four successful unions leave 6 sets."
+ },
+ {
+  "id": "q2",
+  "after_section": "quick-union",
+  "type": "numeric",
+  "prompt": "Quick-union with naive linking (the root of `a` goes under the root of `b`) starts from ten singletons and runs `unite(0, i)` for i = 1, 2, ..., 9 in that order. How many parent links do the finds climb in total during these nine unions?",
+  "answer": 36,
+  "tolerance": 0,
+  "explain_correct": "During the union with `i`, element `0` sits at the bottom of the chain `0 → 1 → … → i-1`, so its find climbs i - 1 links, while the find of the new element `i` climbs none. The total is 0 + 1 + ... + 8 = 9 × 8 / 2 = 36.",
+  "explain_wrong": "Look at where `0` is before each union. After `unite(0, 1)` it hangs under `1`, after `unite(0, 2)` the chain is `0 → 1 → 2`, and so on. The union with `i` climbs i - 1 links from `0`, and the finds of the new elements climb nothing, so the sum is 0 + 1 + ... + 8 = 36."
+ },
+ {
+  "id": "q3",
+  "after_section": "union-by-rank",
+  "type": "mcq",
+  "prompt": "Union by rank (equal ranks: the second root goes under the first, whose rank grows) on five singletons runs `unite(0, 1)`, `unite(2, 3)`, `unite(1, 3)`, `unite(4, 2)`. What is the array `parent` afterwards?",
+  "choices": [
+   "`0 0 0 2 0`",
+   "`1 3 3 3 3`",
+   "`0 0 0 2 2`",
+   "`4 0 0 2 4`"
+  ],
+  "answer": "`0 0 0 2 0`",
+  "explain_correct": "The first two unions make the roots `0` and `2`, each of rank 1, with `1` under `0` and `3` under `2`. `unite(1, 3)` finds the roots `0` and `2`, both of rank 1, so `2` goes under `0` and `rank[0]` becomes 2. `unite(4, 2)` finds the roots `4`, of rank 0, and `0`, of rank 2, so `4` goes under `0`.",
+  "explain_wrong": {
+   "`1 3 3 3 3`": "This is naive linking, which always puts the root of the first argument under the root of the second. Union by rank compares the ranks and hangs the lower tree under the higher one.",
+   "`0 0 0 2 2`": "This hangs `4` under the element `2` itself. A union joins roots: `find(2)` returns `0`, so `4` goes under `0`.",
+   "`4 0 0 2 4`": "This forgets to raise the rank when two equal ranks meet, so `0` keeps rank 0 and loses the tie against `4`. With the rank raised, `rank[0]` is 2 after `unite(1, 3)`, and the singleton `4` must go under `0`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "union-by-rank",
+  "type": "numeric",
+  "prompt": "Union by rank is used without path compression on 1000 elements. What is the largest number of parent links that a single find can ever climb, whatever the sequence of unions?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "A root of rank r has at least 2^r elements, so 2^r ≤ 1000 and r ≤ 9, because 2^9 = 512 and 2^10 = 1024. Ranks grow by at least one per link on the way up, so a path has at most 9 links, and joining equal ranks over and over reaches that height.",
+  "explain_wrong": "Use the theorem on rank and size: a tree of rank r holds at least 2^r elements, so the rank, and with it the number of links on any path, is at most the floor of log2 of 1000, which is 9."
+ },
+ {
+  "id": "q5",
+  "after_section": "path-compression",
+  "type": "tf",
+  "prompt": "True or false: with union by rank and path compression, `rank[r]` of every root r always equals the number of links on the longest path in r's tree.",
+  "answer": false,
+  "explain_correct": "False. Compression shortens paths but never lowers a rank. In the chapter's example, `rank[0]` stays 3 after `find(7)` and `find(5)`, while the longest path, `3 → 2 → 0`, has only 2 links. Rank is an upper bound on the number of links on the longest path.",
+  "explain_wrong": "It holds only while no path has been compressed. After `find(7)` and `find(5)` in the chapter's example, `rank[0]` is still 3 but the tree is only 2 links deep, so rank is an upper bound on that number of links."
+ },
+ {
+  "id": "q6",
+  "after_section": "inverse-ackermann",
+  "type": "mcq",
+  "prompt": "Which statement about union-find with union by rank and path compression is true?",
+  "choices": [
+   "Every single find takes constant time in the worst case.",
+   "A single find can climb about log2 n links, but any m operations take O(m α(n)) time in total.",
+   "Path compression alone already gives O(α(n)) amortized time per operation.",
+   "The O(m α(n)) bound needs the unions to arrive in sorted order."
+  ],
+  "answer": "A single find can climb about log2 n links, but any m operations take O(m α(n)) time in total.",
+  "explain_correct": "The bound is amortized. In the chapter's example `find(7)` climbed three links in a tree of eight elements, as many as log2 of eight, but such finds flatten the tree, so the total over any sequence of m operations is O(m α(n)).",
+  "explain_wrong": {
+   "Path compression alone already gives O(α(n)) amortized time per operation.": "Compression alone gives about log n per operation on average. The α(n) bound needs both techniques together.",
+   "The O(m α(n)) bound needs the unions to arrive in sorted order.": "The bound holds for every sequence of operations, in any order; that is what makes it useful for online connectivity.",
+   "Every single find takes constant time in the worst case.": "The bound is amortized over a sequence. Union by rank can build a tree of height log2 n before any find compresses it, and the first find from its deepest element climbs all of those links."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "applications",
+  "type": "mcq",
+  "prompt": "A program runs the union-find cycle test on the directed edges `0 → 1`, `1 → 2`, `0 → 2` in that order. The third edge finds both ends in one set. What does that show?",
+  "choices": [
+   "The graph has a directed cycle through `0`, `1` and `2`.",
+   "Nothing about directed cycles: the graph is acyclic, and union-find ignores direction.",
+   "The graph is not connected.",
+   "Path compression went wrong."
+  ],
+  "answer": "Nothing about directed cycles: the graph is acyclic, and union-find ignores direction.",
+  "explain_correct": "Union-find treats every edge as undirected, so it finds the undirected cycle through `0`, `1` and `2`. No edge leads back to `0`, so the directed graph has no cycle. Directed graphs need the three-colour depth-first search or Kahn's algorithm.",
+  "explain_wrong": {
+   "The graph is not connected.": "All three vertices end up in one set, so the undirected version is connected. The question is about cycles.",
+   "Path compression went wrong.": "Compression never changes which set an element is in. The result comes from ignoring the direction of the edges.",
+   "The graph has a directed cycle through `0`, `1` and `2`.": "A directed cycle would need a path back to `0`, and every edge leads away from `0` or onward to `2`. Union-find found only the cycle in the undirected version of the graph."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "Eight computers `0` to `7` are joined by the cables `0-1`, `1-2`, `2-0`, `3-4`, `4-5`, `3-5`, `6-7`. A cable may be unplugged and plugged in between two other computers. What is the least number of such moves that connects all computers?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "There are 7 cables, enough for the 7 that eight computers need. Union-find finds 3 components, `{0, 1, 2}`, `{3, 4, 5}` and `{6, 7}`, and the cables `2-0` and `3-5` close cycles, so they are spare. Joining 3 components takes 3 - 1 = 2 moves.",
+  "explain_wrong": "First check that there are at least n - 1 = 7 cables; there are exactly 7. Then count the components: `{0, 1, 2}`, `{3, 4, 5}` and `{6, 7}`, three of them. Joining c components needs c - 1 moves, so the answer is 2."
+ }
+]

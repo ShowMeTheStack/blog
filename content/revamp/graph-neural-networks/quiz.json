@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "adjacency",
+    "type": "numeric",
+    "prompt": "A friendship graph has no self loops, and its adjacency matrix holds 18 ones. How many friendships (links) does it have?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Right. Each two-way link puts a one at (i, j) and another at (j, i), so the number of links is half the number of ones: 18 / 2 = 9.",
+    "explain_wrong": "Every link is written twice in a symmetric adjacency matrix, once in each of its two rows, so the ones add up to twice the number of links. Halve the count."
+  },
+  {
+    "id": "q2",
+    "after_section": "walks",
+    "type": "numeric",
+    "prompt": "In the friends graph, how many walks of exactly three steps go from person 2 to person 4? (Person 2 is linked to 0, 1 and 3; person 4 to 3, 5 and 6.)",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "Right. A three-step walk 2, x, y, 4 needs y to be a neighbour of 4 (3, 5 or 6) and x to be a common neighbour of 2 and y. Person 2 shares no neighbour with 3, 5 or 6, so there is no such x, and the entry of A cubed is 0, although 4 is only two links from 2.",
+    "explain_wrong": "Write the walk as 2, x, y, 4: y must be a neighbour of 4, and x must be linked to both 2 and y. Check y = 3, 5 and 6 in turn; in each case person 2 and y have no neighbour in common. Being two links apart does not guarantee a walk of three steps."
+  },
+  {
+    "id": "q3",
+    "after_section": "message-passing",
+    "type": "numeric",
+    "prompt": "With the GCN rule (self loops added), what weight does the message from person 5 to person 6 get? Give three decimals.",
+    "answer": 0.333,
+    "tolerance": 0.001,
+    "explain_correct": "Right. Persons 5 and 6 each have 2 neighbours, so 3 counting the loop, and the weight is 1 / √(3 × 3) = 1/3.",
+    "explain_wrong": "Count each degree with the self loop: persons 5 and 6 each have 2 friends, so their degrees with the loop are 3. The weight is one over the square root of the product of the two degrees."
+  },
+  {
+    "id": "q4",
+    "after_section": "message-passing",
+    "type": "numeric",
+    "prompt": "After one round of GCN message passing on the friends graph, what is the first number (sport) of person 6's vector? Person 6 is (0.3, 0.8) and is linked to persons 4, (0.2, 0.7), and 5, (0.1, 0.9). Give three decimals.",
+    "answer": 0.191,
+    "tolerance": 0.001,
+    "explain_correct": "Right. Person 6 has degree 3 with its loop, person 5 also 3 and person 4 has 4. The sport number is 0.2/√12 + 0.1/3 + 0.3/3 = 0.058 + 0.033 + 0.100 = 0.191.",
+    "explain_wrong": "Person 6 hears from 4, 5 and itself. The degrees with loops are 4 for person 4 and 3 for persons 5 and 6, so the weights are 1/√12, 1/3 and 1/3. Multiply each sport number by its weight and add."
+  },
+  {
+    "id": "q5",
+    "after_section": "gcn-layer",
+    "type": "mcq",
+    "prompt": "A GCN layer without biases maps 16 features per node to 8. How many weights does it have when it runs on a graph of 1,000 nodes?",
+    "choices": [
+      "128",
+      "8,000",
+      "16,000",
+      "128,000"
+    ],
+    "answer": "128",
+    "explain_correct": "Right. W is 16 × 8 and is shared by every node, so the count does not depend on the size of the graph.",
+    "explain_wrong": {
+      "8,000": "That is the number of output numbers: 1,000 nodes times 8 features. Those are activations the layer computes; the weights are in W.",
+      "16,000": "That is the size of the input feature matrix H: 1,000 nodes times 16 features, which is data. The weights are in W alone.",
+      "128,000": "That would give every node its own copy of W. The GCN shares one W across all nodes, as a convolution shares its kernel across pixels."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "node-classification",
+    "type": "tf",
+    "prompt": "True or false: in semi-supervised node classification with a GCN, the unlabelled nodes have no effect on the trained weights, because the loss is computed on the labelled nodes only.",
+    "answer": false,
+    "explain_correct": "Right, it is false. The forward pass mixes every node with its neighbours through Â, so a labelled node's prediction depends on the features of unlabelled nodes up to two links away, and the gradient of the loss flows through those features into W1 and W2.",
+    "explain_wrong": "The loss uses only the labels of the labelled nodes, but their predictions are built from their neighbours' features, labelled or not. Those features enter the gradient, so the unlabelled nodes shape the weights."
+  },
+  {
+    "id": "q7",
+    "after_section": "over-smoothing",
+    "type": "mcq",
+    "prompt": "On a connected graph, what happens to the rows of the propagated features as the number of propagations k grows without limit (no weights, no ReLU)?",
+    "choices": [
+      "Every row points in the same direction, scaled by the square root of that node's degree with its loop",
+      "Every row shrinks to the zero vector",
+      "Every row returns to the node's original features",
+      "The rows split into one cluster per community"
+    ],
+    "answer": "Every row points in the same direction, scaled by the square root of that node's degree with its loop",
+    "explain_correct": "Right. Â has largest eigenvalue 1 with eigenvector proportional to the square roots of the degrees, and every other eigenvalue is smaller than 1 in size, so only that component survives. Nodes with equal degree end up with identical vectors.",
+    "explain_wrong": {
+      "Every row shrinks to the zero vector": "The largest eigenvalue of Â is exactly 1, so the component along its eigenvector neither grows nor shrinks; the limit is not zero.",
+      "Every row returns to the node's original features": "Repeated averaging moves the rows away from the originals and towards one shared direction; nothing brings them back.",
+      "The rows split into one cluster per community": "That is what a few propagations do, which is why one or two layers help. With many more, the communities merge as well, because the graph is connected."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "readout",
+    "type": "mcq",
+    "prompt": "A triangle and a ring of six nodes both have the feature vector (1, 1) on every node. After one GCN layer, which readout gives different vectors for the two graphs?",
+    "choices": [
+      "Sum",
+      "Mean",
+      "Maximum",
+      "None of them"
+    ],
+    "answer": "Sum",
+    "explain_correct": "Right. Every node in both graphs has two neighbours, so every node gets the same output vector. The mean and the maximum of identical vectors are that vector, while the sum is multiplied by the number of nodes, three for the triangle and six for the ring.",
+    "explain_wrong": {
+      "Mean": "Every node in both graphs ends up with the same vector, and the mean of identical vectors is that vector, so the mean is the same for both graphs.",
+      "Maximum": "All node vectors are identical in both graphs, so the maximum is that same vector in both.",
+      "None of them": "The sum keeps the number of nodes: the ring has twice as many, so its sum is twice the triangle's."
+    }
+  }
+]

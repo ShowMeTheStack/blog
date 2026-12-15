@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "boundary-example",
+    "type": "numeric",
+    "prompt": "A logistic regression starts with both weights and the bias at 0. Its training set has 200 rows, and 50 of them are class 1. What is the mean log loss (natural logarithm) before the first step? Give three decimals.",
+    "answer": 0.693,
+    "tolerance": 0.001,
+    "explain_correct": "With every number at 0, the score is 0 and the probability is 0.5 for every row. Each row's log loss is then the same, -ln 0.5 = ln 2, about 0.693, whatever its label, so the class balance does not enter.",
+    "explain_wrong": "The 50 and the 200 do not matter here. Every row gets the probability 0.5 at the start, so each row's log loss is -ln 0.5 = ln 2, about 0.693. A common slip is to use the share of class 1, 0.25, as the model's probability; that gives about 0.562, the loss a model reaches only after its bias has been fitted to the class balance."
+  },
+  {
+    "id": "q2",
+    "after_section": "boundary-example",
+    "type": "numeric",
+    "prompt": "The same start: 200 rows, 50 of them class 1, both weights and the bias at 0. What is the gradient of the mean log loss with respect to the bias b?",
+    "answer": 0.25,
+    "tolerance": 0.001,
+    "explain_correct": "The gradient with respect to b is the mean of p - y. Every p is 0.5 and the mean of y is 50/200 = 0.25, so the gradient is 0.5 - 0.25 = 0.25. It is positive, so the first step lowers b and the model leans toward the commoner class 0.",
+    "explain_wrong": "The gradient with respect to b is the mean of p - y, which is 0.5 - 50/200 = 0.25. The answer -0.25 has the sign the wrong way round (y - p instead of p - y), and 0.75 uses the share of class 0 in place of the share of class 1."
+  },
+  {
+    "id": "q3",
+    "after_section": "typed-ports",
+    "type": "mcq",
+    "prompt": "On the canvas you drag a wire from the train output of a Train/test split block to the model input of a Train block. What happens?",
+    "choices": [
+      "The canvas refuses the wire, because the model input takes a model and the wire would bring a table.",
+      "The wire is accepted, and Train reports an error when it runs.",
+      "The wire is accepted, and Train fits a default model on those rows.",
+      "The canvas turns the split's training rows into a model."
+    ],
+    "answer": "The canvas refuses the wire, because the model input takes a model and the wire would bring a table.",
+    "explain_correct": "Every port carries one kind of thing: a table, images, text, a model or predictions. A wire is accepted only when the output's kind is one the input takes, so this mistake is caught when you draw the wire, before anything runs.",
+    "explain_wrong": {
+      "The wire is accepted, and Train reports an error when it runs.": "Errors at run time exist for problems that only appear once data flows, such as missing cells. A wrong kind of thing is caught earlier, when the wire is drawn.",
+      "The wire is accepted, and Train fits a default model on those rows.": "Train never guesses a model. It needs a Models block on its model input, and the canvas refuses a table there.",
+      "The canvas turns the split's training rows into a model.": "Ports never convert one kind into another. The canvas refuses the wire and says which kinds the input takes."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "typed-ports",
+    "type": "mcq",
+    "prompt": "A table has missing cells, and the workflow fills them with an Impute block before the model. Which block must come before Impute so that nothing about the test rows leaks into training?",
+    "choices": [
+      "Train/test split",
+      "Scale",
+      "Train",
+      "Evaluate"
+    ],
+    "answer": "Train/test split",
+    "explain_correct": "Impute learns its fill values, such as column means, from the rows on its fit-on input. If the split comes first, those are the training rows only, and the same values are then applied to the test rows on the second input.",
+    "explain_wrong": {
+      "Scale": "Scale is a Prepare block too, and it has the same problem: before a split it would learn its means and standard deviations from all the rows. Only a split separates the test rows.",
+      "Train": "Train needs rows without gaps, so it comes after Impute. It cannot protect the test rows either; the split does that.",
+      "Evaluate": "Evaluate comes at the end and judges a trained model on the test rows. Placing it before Impute is impossible and would not separate the rows."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "first-pipeline",
+    "type": "numeric",
+    "prompt": "After a change of the decision threshold, Evaluate on the same 90 test rows shows the matrix [[42, 3], [10, 35]], with rows for the true class and columns for the prediction. What is the recall of class 1? Give three decimals.",
+    "answer": 0.778,
+    "tolerance": 0.001,
+    "explain_correct": "Recall of class 1 is TP/(TP + FN) = 35/(35 + 10) = 35/45, about 0.778. The accuracy is still (42 + 35)/90 = 77/90, about 0.856, so the accuracy alone does not show that the model now misses more of class 1.",
+    "explain_wrong": "Recall looks along the row of the true class: 35 of the 45 rows of class 1 were found, so the recall is 35/45, about 0.778. The value 35/38, about 0.921, is the precision of class 1 (down the column), and 77/90, about 0.856, is the accuracy."
+  },
+  {
+    "id": "q6",
+    "after_section": "text-lab",
+    "type": "tf",
+    "prompt": "The text lab's tiny GPT has the same number of parameters on every computer.",
+    "answer": false,
+    "explain_correct": "Its size depends on the browser. With WebGPU it has 4 layers of width 192 and 1,816,128 parameters; on the processor it has 3 layers of width 96 and 347,712 parameters. That is one reason the chapters never quote numbers from a model you train in the text lab.",
+    "explain_wrong": "The size depends on the browser. Where WebGPU works the GPT has 4 layers of width 192 and 1,816,128 parameters; elsewhere it has 3 layers of width 96 and 347,712 parameters. The line above the loss says which one you got."
+  },
+  {
+    "id": "q7",
+    "after_section": "chapters-and-nooral",
+    "type": "mcq",
+    "prompt": "What does a replay button under a worked example of a later chapter open?",
+    "choices": [
+      "Nooral with exactly the chapter's input, so it computes the numbers the chapter prints",
+      "A recorded video of the example",
+      "Nooral's home page, where you search for the topic yourself",
+      "The chapter's Python program, running in the browser"
+    ],
+    "answer": "Nooral with exactly the chapter's input, so it computes the numbers the chapter prints",
+    "explain_correct": "A replay button is a Nooral link that carries the input: a topic's inputs in the address, or a whole workflow packed after #share=. Nooral runs it in your browser and gives the chapter's numbers.",
+    "explain_wrong": {
+      "A recorded video of the example": "Nothing is recorded. Nooral runs the example live in your browser, and you can step it, change an input or open another block.",
+      "Nooral's home page, where you search for the topic yourself": "The link carries the topic or the workflow and its input, so Nooral opens it directly.",
+      "The chapter's Python program, running in the browser": "Nooral runs its own engines. The chapter's Python program prints the same numbers, but it runs in Python on your own machine."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "You train a random forest with seed 1 in Nooral and with random_state=1 in scikit-learn, on the same rows. The trees differ. What is the most likely reason?",
+    "choices": [
+      "The two use different random number generators, so the same seed draws different bootstrap samples and features",
+      "One of the two implementations must have a bug",
+      "A random forest gives a different model on every run even with a fixed seed",
+      "Nooral rounds the data before training"
+    ],
+    "answer": "The two use different random number generators, so the same seed draws different bootstrap samples and features",
+    "explain_correct": "A seed fixes a sequence of random numbers only within one generator. Nooral's generator and NumPy's produce different sequences from the same seed, so each forest is reproducible on its own but they do not match tree for tree. Compare their scores instead.",
+    "explain_wrong": {
+      "One of the two implementations must have a bug": "Both can be correct. Different random draws give different but equally valid forests; their scores should be close.",
+      "A random forest gives a different model on every run even with a fixed seed": "Within one tool a fixed seed gives the same forest every time. The difference comes from the two tools drawing different random numbers.",
+      "Nooral rounds the data before training": "Nooral trains on the rows as they are. The difference comes from the random draws."
+    }
+  }
+]

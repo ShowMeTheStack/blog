@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "queue-adt",
+  "type": "mcq",
+  "prompt": "Seven elements A to G are pushed onto an empty stack starting with G, so A ends on top. The stack is popped five times and each popped element is enqueued into an empty queue. Then two elements are dequeued and each is pushed back onto the stack. Finally the stack is popped once. What do the stack (bottom to top) and the queue (front to rear) hold?",
+  "choices": [
+   "Stack G, F, A; queue C, D, E",
+   "Stack G, F, A, B; queue C, D, E",
+   "Stack G, F, B; queue C, D, E",
+   "Stack G, F, E; queue A, B, C"
+  ],
+  "answer": "Stack G, F, A; queue C, D, E",
+  "explain_correct": "The five pops take A, B, C, D, E off the top in that order, so the queue holds A, B, C, D, E from front to rear and the stack keeps G, F. The two dequeues return A and then B, which are pushed in that order, so B is on top: G, F, A, B. The last pop removes B.",
+  "explain_wrong": {
+   "Stack G, F, A, B; queue C, D, E": "This is the state before the final step. The question ends with one more pop, which removes B from the top.",
+   "Stack G, F, B; queue C, D, E": "A was pushed before B, so B is on top and the final pop removes B, leaving A on the stack.",
+   "Stack G, F, E; queue A, B, C": "This treats the queue as if it removed its newest items. A queue is FIFO: the two dequeues return A and B, the first two items that went in."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "drift",
+  "type": "numeric",
+  "prompt": "A naive array queue with 6 slots (front and rear only ever move right, and an enqueue is refused once rear reaches the end) starts empty. Four items are enqueued, three are dequeued and two more are enqueued. The next enqueue is refused. How many items are waiting in the queue at that moment?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "rear has moved once per enqueue, 4 + 2 = 6 times, so it has reached the end of the 6-slot array and the next enqueue is refused. front has moved 3 times, so rear - front = 6 - 3 = 3 items are waiting, and the 3 slots behind front are wasted.",
+  "explain_wrong": "Count the moves of each index separately: rear moves on every enqueue (6 times) and front on every dequeue (3 times). The queue holds rear - front items. The enqueue is refused because rear has reached the end; the queue itself holds only 3 items."
+ },
+ {
+  "id": "q3",
+  "after_section": "modulo",
+  "type": "mcq",
+  "prompt": "A circular queue with CAP = 5 and a count starts empty with front = rear = 0. It enqueues 1, 2, 3, 4, dequeues three times, and then enqueues 5, 6, 7. What are front, rear and count?",
+  "choices": [
+   "front 3, rear 2, count 4",
+   "front 3, rear 7, count 4",
+   "front 2, rear 3, count 4",
+   "front 3, rear 2, count 5"
+  ],
+  "answer": "front 3, rear 2, count 4",
+  "explain_correct": "The four enqueues fill slots 0 to 3 and leave rear at 4. The three dequeues move front to 3 and leave 1 item. The enqueues of 5, 6, 7 go into slots 4, 0 and 1, so rear is (4 + 3) mod 5 = 2, and the count is 1 + 3 = 4. The queue from front is 4, 5, 6, 7.",
+  "explain_wrong": {
+   "front 3, rear 7, count 4": "Index 7 does not exist in a 5-slot array. After slot 4, rear wraps round: (4 + 1) mod 5 = 0, then 1, then 2.",
+   "front 2, rear 3, count 4": "front counts dequeues and rear counts enqueues, both mod 5. Three dequeues move front from 0 to 3, and seven enqueues move rear to 7 mod 5 = 2.",
+   "front 3, rear 2, count 5": "Seven items went in and three came out, so 7 - 3 = 4 are waiting. A count of 5 would mean the queue is full."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "modulo",
+  "type": "mcq",
+  "prompt": "In C, CAP is 5 and rear is 0. What is the value of (rear - 1) % CAP?",
+  "choices": [
+   "-1",
+   "4",
+   "0",
+   "The behaviour is undefined"
+  ],
+  "answer": "-1",
+  "explain_correct": "C's integer division truncates toward zero, so -1 / 5 is 0 and the remainder is -1, with the sign of the dividend. Used as an index, -1 reads before the array. Writing (rear + CAP - 1) % CAP keeps the dividend non-negative and gives 4.",
+  "explain_wrong": {
+   "4": "4 is the mathematical value of -1 mod 5, and Python's % gives it. C's % takes the sign of the dividend, so it gives -1. That difference is why the index of the last item is written (rear + CAP - 1) % CAP.",
+   "0": "The quotient -1 / 5 is 0 in C, but the remainder is -1, since (-1 / 5) * 5 + (-1 % 5) must equal -1.",
+   "The behaviour is undefined": "The C standard defines % for a negative dividend (since C99): the quotient truncates toward zero and the remainder takes the sign of the dividend. Only a zero divisor, or INT_MIN % -1, is a problem."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "full-empty",
+  "type": "numeric",
+  "prompt": "A circular queue uses the one-empty-slot convention (empty when front == rear, full when (rear + 1) % n == front) on an array of 8 slots. What is the largest number of items it can hold?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The full test refuses the enqueue that would make rear equal to front, so one slot always stays unused: 8 - 1 = 7 items.",
+  "explain_wrong": "Start from front = rear = 0 and enqueue until the full test fires: after 7 enqueues rear is 7, and (7 + 1) % 8 = 0 = front, so the 8th enqueue is refused. The capacity is n - 1. Only the count or flag conventions use all 8 slots."
+ },
+ {
+  "id": "q6",
+  "after_section": "linked-queue",
+  "type": "mcq",
+  "prompt": "A linked queue's dequeue frees the front node but forgets to set rear to NULL when the queue becomes empty. Its enqueue tests rear == NULL to detect an empty queue. The queue holds one item; it is dequeued and then 50 is enqueued. What happens?",
+  "choices": [
+   "enqueue writes rear->next into the freed node, front stays NULL, and 50 is lost",
+   "Nothing goes wrong, because front is NULL and the queue is empty",
+   "The program always stops with a null pointer dereference",
+   "50 becomes both front and rear, as in an empty queue"
+  ],
+  "answer": "enqueue writes rear->next into the freed node, front stays NULL, and 50 is lost",
+  "explain_correct": "rear still holds the address of the freed node, so the test rear == NULL is false and enqueue writes rear->next = n into freed memory, which is undefined behaviour. front is never set, so the queue still looks empty and the new node can no longer be reached.",
+  "explain_wrong": {
+   "Nothing goes wrong, because front is NULL and the queue is empty": "This enqueue looks at rear, not front, to decide whether the queue is empty, and rear is a dangling pointer.",
+   "The program always stops with a null pointer dereference": "rear is not NULL: it points at memory that was freed. Writing there is undefined behaviour, which often does not crash at once, so the bug can go unnoticed.",
+   "50 becomes both front and rear, as in an empty queue": "That needs rear == NULL to be true. Without the reset, rear still points at the freed node, so enqueue takes the other branch."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "A queue is built from two stacks: enqueue pushes onto in, and dequeue pops from out after moving every item of in onto out whenever out is empty. Starting empty, it enqueues 1, 2, 3, 4, dequeues once, enqueues 5 and 6, and then dequeues five times. How many items are moved from in to out in total?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The first dequeue finds out empty and moves all 4 items. The next three dequeues pop 2, 3 and 4 straight from out. The fifth dequeue in total finds out empty again and moves 5 and 6, 2 more items, and the last dequeue pops 6. That makes 4 + 2 = 6 moves, one for each of the 6 items, which is why the amortized cost is constant.",
+  "explain_wrong": "Only a dequeue that finds out empty moves anything, and it moves everything in in. Here that happens twice: once with 4 items in in and once with 2. Each item is moved exactly once, so the total equals the number of items enqueued."
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "A stack is built from one queue: push(x) enqueues x and then dequeues and re-enqueues each of the items that were already there. Starting empty, how many of these re-enqueues do 5 pushes make in total?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "The k-th push rotates the k - 1 older items, so 5 pushes make 0 + 1 + 2 + 3 + 4 = 10 rotations, which is n(n - 1)/2 for n = 5.",
+  "explain_wrong": "Push number k finds k - 1 items already in the queue and moves each once. Add 0, 1, 2, 3 and 4. If you got 15, you also counted a rotation of the new item itself, which stays at the rear until the old items move behind it."
+ }
+]

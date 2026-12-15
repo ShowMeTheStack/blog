@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "prefix-sums",
+    "type": "mcq",
+    "prompt": "With the chapter's convention (P[0] = 0 and n + 1 entries), what is the prefix array of a = (3, 1, 4, 1, 5)?",
+    "choices": ["0 3 4 8 9 14", "3 4 8 9 14", "0 3 4 8 9", "0 3 1 4 1 5"],
+    "answer": "0 3 4 8 9 14",
+    "explain_correct": "P[0] = 0 is the empty prefix, and each later entry adds the next element: 0, 3, 3 + 1 = 4, 4 + 4 = 8, 8 + 1 = 9, 9 + 5 = 14. The last entry is the sum of the whole array.",
+    "explain_wrong": {
+      "3 4 8 9 14": "These are the inclusive running totals, with only n entries. With them the sum of a[l..r] is P[r] - P[l-1], and a query that starts at index 0 needs a special case. The chapter's P starts with the empty prefix 0.",
+      "0 3 4 8 9": "This stops one entry early. P has n + 1 = 6 entries, and the last one, 14, is the sum of all five elements; without it no query can reach a[4].",
+      "0 3 1 4 1 5": "This is the array itself with a 0 in front. Each prefix entry must add the next element to the entry before it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "prefix-sums-2d",
+    "type": "numeric",
+    "prompt": "In the chapter's grid with rows (3, 0, 1, 4), (5, 6, 3, 2) and (1, 2, 0, 1), the corner sums are S[2][4] = 24, S[0][4] = 0, S[2][2] = 14 and S[0][2] = 0. What is the sum over rows 0 to 1 and columns 2 to 3?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "With r1 = 0, r2 = 1, c1 = 2 and c2 = 3 the formula is S[2][4] - S[0][4] - S[2][2] + S[0][2] = 24 - 0 - 14 + 0 = 10, which matches the cells 1 + 4 + 3 + 2 directly.",
+    "explain_wrong": "Use S[r2 + 1][c2 + 1] - S[r1][c2 + 1] - S[r2 + 1][c1] + S[r1][c1] with r1 = 0, r2 = 1, c1 = 2 and c2 = 3. The two terms with row index 0 are zero, so the answer is 24 - 14 = 10; the four cells 1, 4, 3 and 2 confirm it."
+  },
+  {
+    "id": "q3",
+    "after_section": "difference-arrays",
+    "type": "mcq",
+    "prompt": "An array has n = 5 elements, and its difference array D has n + 1 = 6 slots. Which writes record the update \"add 7 to every element of a[2..4]\"?",
+    "choices": ["D[2] += 7 and D[5] -= 7", "D[2] += 7 and D[4] -= 7", "D[2] += 7, D[3] += 7 and D[4] += 7", "D[1] += 7 and D[4] -= 7"],
+    "answer": "D[2] += 7 and D[5] -= 7",
+    "explain_correct": "The rise starts at index l = 2 and is taken back one place after the range ends, at r + 1 = 5. That is why D has the extra slot D[5]: an update that ends at the last index still has somewhere to write its -7.",
+    "explain_wrong": {
+      "D[2] += 7 and D[4] -= 7": "This takes the 7 back at index 4, so the prefix sums would add 7 only to a[2] and a[3]. The subtraction belongs one place after the range, at r + 1 = 5.",
+      "D[2] += 7, D[3] += 7 and D[4] += 7": "Writing into every slot of the range adds 7 to D[2], D[3] and D[4], and the prefix sums then turn that into 7, 14 and 21 on a[2], a[3] and a[4]. A difference array needs only the two writes at the ends.",
+      "D[1] += 7 and D[4] -= 7": "Both writes are one place too early. This would add 7 to a[1..3] instead of a[2..4]."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "subarray-sum-k",
+    "type": "numeric",
+    "prompt": "How many subarrays of a = (1, 2, 1, 2, 1) have sum exactly 3?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The prefixes are 0, 1, 3, 4, 6, 7. At each j from 2 to 5, P[j] - 3 is 0, 1, 3 and 4, and each of those has occurred exactly once before, so the count is 4: the subarrays a[0..1], a[1..2], a[2..3] and a[3..4], each a 1 and a 2 next to each other.",
+    "explain_wrong": "Write the prefixes 0, 1, 3, 4, 6, 7 and, for each j, count the earlier prefixes equal to P[j] - 3. The lookups for j = 2, 3, 4 and 5 find 0, 1, 3 and 4 once each, and the lookup for j = 1 finds nothing, so there are 4 subarrays. Every pair of neighbours 1, 2 or 2, 1 sums to 3, and no longer subarray does."
+  },
+  {
+    "id": "q5",
+    "after_section": "subarray-sum-k",
+    "type": "mcq",
+    "prompt": "A solution to Subarray Sum Equals K inserts P[j] into the map before it looks up P[j] - k. On which inputs does it give a wrong count?",
+    "choices": ["Only when k = 0, where every j also counts the empty subarray, so the count is too large by n", "On every input, where the count is too large by one", "Only on arrays that contain negative numbers", "On no input, because the order of the two map operations does not matter"],
+    "answer": "Only when k = 0, where every j also counts the empty subarray, so the count is too large by n",
+    "explain_correct": "After the early insert, the lookup of P[j] - k can find the entry P[j] that was just added. That happens only when P[j] - k = P[j], that is when k = 0, and then each of the n ends counts the empty subarray a[j..j-1] once.",
+    "explain_wrong": {
+      "On every input, where the count is too large by one": "For k other than 0 the key P[j] - k differs from P[j], so the entry just inserted is never found, and the count is right. Only k = 0 goes wrong, and then by n.",
+      "Only on arrays that contain negative numbers": "Negative numbers matter for sliding windows. Here the problem is a lookup finding the entry inserted a moment earlier, which depends only on whether k is 0.",
+      "On no input, because the order of the two map operations does not matter": "It does matter for k = 0: the lookup then searches for P[j] itself, finds the fresh entry and counts the empty subarray at every j."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "divisible-sums",
+    "type": "mcq",
+    "prompt": "What is the value of -7 % 3 in C, where both operands are int?",
+    "choices": ["-1", "2", "1", "-2"],
+    "answer": "-1",
+    "explain_correct": "Integer division truncates toward zero, so -7 / 3 is -2, and the remainder is -7 - 3 * (-2) = -1. It takes the sign of the dividend. To get the class 0..2 that remainder counting needs, write ((x % 3) + 3) % 3, which gives 2.",
+    "explain_wrong": {
+      "2": "2 is the mathematical remainder, the one Python's % returns. C truncates the quotient toward zero, so -7 / 3 is -2 and -7 % 3 is -1; ((x % 3) + 3) % 3 turns that into 2.",
+      "1": "1 is the remainder of 7 % 3. With a negative dividend, C's remainder is negative: -7 % 3 is -1.",
+      "-2": "-2 is the quotient -7 / 3 after truncation toward zero. The remainder is what is left over: -7 - 3 * (-2) = -1."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "kadane",
+    "type": "mcq",
+    "prompt": "A version of Kadane's algorithm starts with best = 0 and cur = 0 and resets cur to 0 whenever it goes negative. What does it return for a = (-3, -1, -2), and what is the correct answer to Maximum Subarray?",
+    "choices": ["It returns 0; the answer is -1", "It returns -1; the answer is -1", "It returns 0; the answer is 0", "It returns -6; the answer is -1"],
+    "answer": "It returns 0; the answer is -1",
+    "explain_correct": "Every element is negative, so cur keeps dropping below 0 and being reset, and best never rises above its starting 0. That 0 is the sum of the empty subarray, which the problem excludes. The largest non-empty subarray is (-1). Starting cur and best at a[0] fixes the bug.",
+    "explain_wrong": {
+      "It returns -1; the answer is -1": "The correct version, with cur and best starting at a[0], returns -1. This version starts best at 0 and nothing ever exceeds it, so it returns 0.",
+      "It returns 0; the answer is 0": "0 would be right only if the empty subarray were allowed. Maximum Subarray asks for a non-empty subarray, so the answer is -1, the single element -1.",
+      "It returns -6; the answer is -1": "-6 is the sum of the whole array. Neither version returns it: the buggy one returns 0 and the correct one -1."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "interview",
+    "type": "numeric",
+    "prompt": "For Product of Array Except Self on a = (3, 0, 2, 4), what is entry 1 of the result, the product of every element except a[1]?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "The prefix product left of index 1 is 3 and the suffix product right of it is 2 * 4 = 8, so entry 1 is 3 * 8 = 24. Every other entry is 0, because it includes the 0. Dividing the total product, which is 0, by a[1] = 0 is impossible, which is why the prefix-and-suffix method is used.",
+    "explain_wrong": "Multiply the prefix product to the left of index 1, which is 3, by the suffix product to its right, which is 2 * 4 = 8. The result is 24. Division cannot be used here, since the total product is 0 and a[1] is 0."
+  }
+]

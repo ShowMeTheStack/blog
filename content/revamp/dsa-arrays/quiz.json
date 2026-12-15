@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lower-bounds-1d",
+    "type": "numeric",
+    "prompt": "An array `A[-5..5]` of 8-byte doubles starts at address 2000. At which address does `A[3]` start?",
+    "answer": 2064,
+    "tolerance": 0,
+    "explain_correct": "`A[3]` lies i − L = 3 − (−5) = 8 elements after the first element, so it starts at 2000 + 8 · 8 = 2064. The first element, `A[−5]`, is the one at the base address.",
+    "explain_wrong": "Use addr(`A[i]`) = B + (i − L) · s with L = −5 and s = 8. If you answered 2024, you used i itself as the offset, which is right only when the indices start at 0. If you answered 1984, you computed 3 − 5 instead of 3 − (−5); subtracting a negative lower bound adds to the offset."
+  },
+  {
+    "id": "q2",
+    "after_section": "lower-bounds-2d",
+    "type": "numeric",
+    "prompt": "A 2-D array `arr[6][7]` (6 rows and 7 columns) of 4-byte elements is stored in row-major order from base address 1001. What is the address of `arr[5][3]`?",
+    "answer": 1153,
+    "tolerance": 0,
+    "explain_correct": "Row-major order skips 5 full rows of 7 elements and then 3 more: 5 · 7 + 3 = 38 elements, or 38 · 4 = 152 bytes. The address is 1001 + 152 = 1153. An odd base address is unusual for 4-byte data but changes nothing in the formula.",
+    "explain_wrong": "In row-major order the offset is i · C + j elements, where C is the number of columns. If you answered 1133, you multiplied by the number of rows, (5 · 6 + 3) · 4 = 132 bytes, which mixes up the two dimensions. If you answered 1152, you started from 1000; the offset is added to the given base, 1001."
+  },
+  {
+    "id": "q3",
+    "after_section": "lower-bounds-2d",
+    "type": "mcq",
+    "prompt": "An array `int A[5][4]` (5 rows, 4 columns, 4-byte ints) is stored in column-major order from address 1000. Where does `A[3][2]` start?",
+    "choices": [
+      "1052",
+      "1056",
+      "1044",
+      "1068"
+    ],
+    "answer": "1052",
+    "explain_correct": "Column-major order skips j = 2 full columns of R = 5 elements and then i = 3 elements: (2 · 5 + 3) · 4 = 52 bytes, so `A[3][2]` starts at 1052.",
+    "explain_wrong": {
+      "1056": "1056 is the row-major address, (3 · 4 + 2) · 4 = 56 bytes from the base. In column-major order the column index is multiplied by the number of rows.",
+      "1044": "This computes (2 · 4 + 3) · 4 = 44, multiplying the column index by the number of columns. A column holds R = 5 elements, so skipping 2 columns skips 10 elements.",
+      "1068": "This computes (3 · 5 + 2) · 4 = 68, the row-major formula with the number of rows in place of the number of columns. Column-major order multiplies the column index j by the number of rows."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "insert-delete",
+    "type": "numeric",
+    "prompt": "An array holds n = 10 elements at indices 0 to 9 and has free room after them. How many elements move when a new value is inserted at index 3?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Every element from index 3 to index 9 moves one place right, starting with the one at index 9: that is 10 − 3 = 7 shifts. The new value is then written into slot 3, and that write moves no existing element.",
+    "explain_wrong": "Inserting at pos shifts the n − pos elements at indices pos to n − 1. If you answered 6, you left out one end of the range 3 to 9, which has 9 − 3 + 1 = 7 elements. If you answered 3, you counted the elements in front of the gap, which stay where they are. If you answered 8, you counted the final write of the new value as a shift."
+  },
+  {
+    "id": "q5",
+    "after_section": "rotate",
+    "type": "numeric",
+    "prompt": "The function `rotate_left` from this chapter is called on an array of n = 8 elements with k = 11. How many swaps do its three reversals make in total?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "First k is reduced: 11 mod 8 = 3. The reversals then cover 3, 5 and 8 elements and make ⌊3/2⌋ + ⌊5/2⌋ + ⌊8/2⌋ = 1 + 2 + 4 = 7 swaps.",
+    "explain_wrong": "Reduce k modulo n first, because rotating by 8 changes nothing: 11 mod 8 = 3. A reversal of m elements makes ⌊m/2⌋ swaps, and the three reversals cover k, n − k and n elements. If you answered 9, you rounded 3/2 and 5/2 up; the middle element of an odd-length range needs no swap. Without the reduction, the first reversal would run from `a[0]` to `a[10]`, past the end of the array."
+  },
+  {
+    "id": "q6",
+    "after_section": "merge",
+    "type": "tf",
+    "prompt": "Changing the test `a[i] <= b[j]` to `a[i] < b[j]` in merge can produce an output that is not sorted.",
+    "answer": false,
+    "explain_correct": "The change only decides which of two equal elements is copied first. Either way the smaller front element is copied whenever the two differ, so the output stays sorted. What breaks is stability: equal keys from b would now come before equal keys from a, which matters when the keys carry other data, as in merge sort.",
+    "explain_wrong": "When `a[i]` and `b[j]` differ, both tests copy the smaller one, so the output is sorted in both versions. The two tests differ only on a tie, and then copying either element first gives the same sequence of values. The difference is stability: with <, an element of b would overtake an equal element of a."
+  },
+  {
+    "id": "q7",
+    "after_section": "transpose",
+    "type": "mcq",
+    "prompt": "In `transpose`, the inner loop is changed to start at j = 0 instead of j = i + 1. What does the function now do to a 4 × 4 matrix?",
+    "choices": [
+      "It leaves the matrix unchanged",
+      "It transposes the matrix with twice as many swaps",
+      "It mirrors the matrix about the other diagonal",
+      "It reverses the order of the rows"
+    ],
+    "answer": "It leaves the matrix unchanged",
+    "explain_correct": "Each off-diagonal pair is now visited twice, once as (i, j) and once as (j, i). The first swap transposes the pair and the second swaps it back. The diagonal swaps an element with itself. The matrix ends where it started.",
+    "explain_wrong": {
+      "It transposes the matrix with twice as many swaps": "The extra swaps are not harmless repeats: the second visit of a pair undoes the first, so the transpose is cancelled.",
+      "It mirrors the matrix about the other diagonal": "Every swap still exchanges `m[i][j]` with `m[j][i]`, which is a reflection about the main diagonal. Doing each such swap twice cancels it; nothing touches the other diagonal.",
+      "It reverses the order of the rows": "No swap exchanges two whole rows. Each swap exchanges an element with its mirror image across the main diagonal, and each one happens twice."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "transpose",
+    "type": "numeric",
+    "prompt": "A matrix `M[1..n][1..n]` is filled with `M[i][j]` = i − j. What is the sum of all its elements for n = 100?",
+    "answer": 0,
+    "tolerance": 0,
+    "explain_correct": "The transpose of M is −M, because `M[j][i]` = j − i = −`M[i][j]`. The diagonal holds zeros, and each element above the diagonal cancels its mirror image below it, so the sum is 0 for every n.",
+    "explain_wrong": "Pair each element with its mirror image across the diagonal: `M[i][j]` + `M[j][i]` = (i − j) + (j − i) = 0, and the diagonal elements are i − i = 0. A double loop that adds all n · n values gives the same answer, but the pairing shows it without computing anything. A nonzero answer usually comes from summing only one triangle."
+  }
+]

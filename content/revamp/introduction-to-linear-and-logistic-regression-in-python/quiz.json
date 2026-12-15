@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "derivation",
+    "type": "numeric",
+    "prompt": "Fit the least-squares line to the three points (1, 1), (2, 3) and (3, 2). What does the line predict at x = 4?",
+    "answer": 3,
+    "tolerance": 0.01,
+    "explain_correct": "The means are 2 and 2. The deviation products are 1, 0 and 0, so the cross sum is 1, and the squared x deviations add up to 2, so w = 1/2 = 0.5. Then b = 2 − 0.5 × 2 = 1, and the prediction at 4 is 0.5 × 4 + 1 = 3.",
+    "explain_wrong": "Compute the means first (both are 2), then w = S_xy / S_xx = 1/2 = 0.5 and b = ȳ − w·x̄ = 1. A common slip is to use the raw sums Σxy and Σx² in place of the deviation sums, or to forget that the line passes through the mean point (2, 2)."
+  },
+  {
+    "id": "q2",
+    "after_section": "normal-equations",
+    "type": "mcq",
+    "prompt": "A model has an intercept. Which of these makes the matrix of the normal equations singular, so that the weights are no longer unique?",
+    "choices": [
+      "Two columns holding each house's floor area, one in square metres and one in square feet",
+      "Two features whose correlation is 0.9",
+      "Features measured on very different scales",
+      "Many more rows than features"
+    ],
+    "answer": "Two columns holding each house's floor area, one in square metres and one in square feet",
+    "explain_correct": "One column is an exact multiple of the other, so the design matrix loses a rank, its Gram matrix is singular, and any split of the weight between the two columns gives the same predictions.",
+    "explain_wrong": {
+      "Two features whose correlation is 0.9": "Strongly correlated features make the matrix ill-conditioned and the weights unstable, but it stays invertible: the solution is still unique. Only an exact linear dependence makes it singular.",
+      "Features measured on very different scales": "Different scales raise the condition number and slow gradient descent, but the matrix stays invertible and the least-squares weights are unique.",
+      "Many more rows than features": "This is the usual, healthy situation. Trouble starts with more parameters than rows, which forces the rank below the number of columns."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "mle",
+    "type": "mcq",
+    "prompt": "Suppose the noise in y follows a Laplace distribution, whose density falls off like exp(−|ε|/s) instead of exp(−ε²/2σ²). Maximum likelihood then fits the line by minimising which quantity?",
+    "choices": [
+      "The sum of the absolute residuals",
+      "The sum of the squared residuals",
+      "The largest absolute residual",
+      "The number of residuals larger than s"
+    ],
+    "answer": "The sum of the absolute residuals",
+    "explain_correct": "The log-likelihood is a constant minus the sum of |r_i|/s, so maximising it minimises the sum of absolute residuals. This fit is less sensitive to outliers than least squares.",
+    "explain_wrong": {
+      "The sum of the squared residuals": "Squares come from the Gaussian density, whose exponent is quadratic in the residual. The Laplace exponent is linear in |ε|, so the log-likelihood sums absolute values.",
+      "The largest absolute residual": "Minimising the largest residual is the minimax (Chebyshev) fit. It does not come from a product of independent densities, which always turns into a sum of terms after taking the logarithm.",
+      "The number of residuals larger than s": "A count is not what the log of a product of densities gives. Each row contributes −|r_i|/s, a continuous amount, to the log-likelihood."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "gradient-descent",
+    "type": "numeric",
+    "prompt": "Two points, (1, 2) and (3, 4). With the loss (1/2n) Σ (ŷ − y)², start at w = b = 0 and take one gradient-descent step with η = 0.1. What is the new w?",
+    "answer": 0.7,
+    "tolerance": 0.001,
+    "explain_correct": "At w = b = 0 every prediction is 0, so the errors ŷ − y are −2 and −4. Then ∂L/∂w = (−2 × 1 − 4 × 3)/2 = −7, and w = 0 − 0.1 × (−7) = 0.7.",
+    "explain_wrong": "The slope's gradient weights each error by its input: (1/n) Σ (ŷ_i − y_i) x_i = (−2 − 12)/2 = −7. Using the plain mean error (−3, the intercept's gradient) gives 0.3, and forgetting the 1/n gives 1.4."
+  },
+  {
+    "id": "q5",
+    "after_section": "gradient-descent",
+    "type": "tf",
+    "prompt": "A loss in one parameter is the bowl L = (c/2)(w − w*)² with curvature c = 2. Gradient descent with learning rate η = 1.5 converges to w*.",
+    "answer": false,
+    "explain_correct": "Each step multiplies the distance to w* by 1 − ηc = 1 − 3 = −2. Its size doubles at every step, so the iterates bounce out. Convergence needs η < 2/c = 1.",
+    "explain_wrong": "The factor per step is 1 − ηc = −2. A factor of size 2 doubles the distance each step while flipping its sign: the iterates bounce out of the bowl. Only η below 2/c = 1 converges."
+  },
+  {
+    "id": "q6",
+    "after_section": "scaling",
+    "type": "tf",
+    "prompt": "Standardising the input features changes the predictions of a plain least-squares linear regression (no penalty).",
+    "answer": false,
+    "explain_correct": "A rescaled and shifted feature can be undone by the weight and the intercept: w = w_z/s and b = ȳ − w·x̄ reproduce the same line. Scaling changes the shape of the loss bowl and so the path of gradient descent, but the minimum describes the same predictions. With a penalty such as ridge the answer does change.",
+    "explain_wrong": "The model can absorb any linear rescaling of a feature into its weight and intercept, so the least-squares predictions are identical. What changes is the conditioning of the bowl, which matters for gradient descent, and for penalised models, whose penalty does depend on the scale."
+  },
+  {
+    "id": "q7",
+    "after_section": "metrics",
+    "type": "numeric",
+    "prompt": "On a test set, a model's sum of squared residuals is 60, and the sum of squared deviations of the test targets from their own mean is 48. What is its test R²?",
+    "answer": -0.25,
+    "tolerance": 0.001,
+    "explain_correct": "R² = 1 − SSE/SST = 1 − 60/48 = −0.25. The model predicts worse than the constant prediction at the test mean, which nothing forbids on data it was not fitted to.",
+    "explain_wrong": "Use R² = 1 − SSE/SST = 1 − 60/48 = −0.25. R² is not a square and is not bounded below by 0 on test data; 0.25 has the sign wrong, and 0.2 comes from dividing the sums the wrong way round, 1 − 48/60."
+  },
+  {
+    "id": "q8",
+    "after_section": "residuals",
+    "type": "mcq",
+    "prompt": "In a residual plot of a house-price model, the residuals fan out: small for cheap houses, large for expensive ones, with no curve. Which assumption of linear regression does this break?",
+    "choices": [
+      "Constant noise variance",
+      "Linearity of the mean in the parameters",
+      "Independence of the errors",
+      "That no feature is a combination of the others"
+    ],
+    "answer": "Constant noise variance",
+    "explain_correct": "A funnel means the spread of the errors grows with the prediction, which is heteroscedasticity. The weights stay unbiased, but their reported uncertainty is wrong; predicting log price or weighting the rows usually helps.",
+    "explain_wrong": {
+      "Linearity of the mean in the parameters": "A failure of linearity shows as a curve, residuals of one sign at the ends and the other in the middle. A funnel is about the spread around zero growing.",
+      "Independence of the errors": "Correlated errors show as runs of same-sign residuals when the rows are put in time or space order. The fan shape says that the variance changes.",
+      "That no feature is a combination of the others": "Exact collinearity makes the weights non-unique but leaves the residuals, and so their plot, unchanged."
+    }
+  }
+]

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "rules",
+  "type": "mcq",
+  "prompt": "In a B-tree of minimum degree t = 3, how many keys may a node other than the root hold?",
+  "choices": [
+   "1 to 3",
+   "2 to 5",
+   "3 to 6",
+   "2 to 6"
+  ],
+  "answer": "2 to 5",
+  "explain_correct": "A non-root node holds between t - 1 and 2t - 1 keys, so between 2 and 5 when t = 3. An internal node with that many keys has 3 to 6 children.",
+  "explain_wrong": {
+   "1 to 3": "That is the range for t = 2, the 2-3-4 tree. With t = 3 the bounds are t - 1 = 2 and 2t - 1 = 5.",
+   "3 to 6": "These are the bounds on the number of children of a non-root internal node, t to 2t. A node has one key fewer than children.",
+   "2 to 6": "The lower bound is right, but a node holds at most 2t - 1 = 5 keys. A node with 6 keys would have to split."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "rules",
+  "type": "tf",
+  "prompt": "True or false: in a B-tree of order m, every node except the root has at least ⌈m/2⌉ children.",
+  "answer": false,
+  "explain_correct": "False. Leaves have no children at all. The rule applies to internal nodes other than the root; counted in keys, every non-root node, leaf or internal, holds at least ⌈m/2⌉ - 1 keys.",
+  "explain_wrong": "The statement forgets the leaves, which have no children. The lower bound of ⌈m/2⌉ children holds only for internal nodes other than the root, and the root needs at least 2 children only when it is not itself a leaf."
+ },
+ {
+  "id": "q3",
+  "after_section": "height",
+  "type": "numeric",
+  "prompt": "What is the smallest number of keys a B-tree of minimum degree t = 3 and height 3 (counting nodes) can hold?",
+  "answer": 17,
+  "tolerance": 0,
+  "explain_correct": "The root holds 1 key and has 2 children; each of them holds 2 keys and has 3 children, giving 6 leaves of 2 keys each. That is 1 + 2 · 2 + 6 · 2 = 17, which matches 2t^(h - 1) - 1 = 2 · 9 - 1.",
+  "explain_wrong": "Count the minimum level by level: the root needs only 1 key but has at least 2 children, and every other node holds at least t - 1 = 2 keys and, if internal, has at least t = 3 children. If you answered 7, you gave every node a single key, which only the root may do when t = 3. If you answered 26, you gave the root 2 keys and 3 children."
+ },
+ {
+  "id": "q4",
+  "after_section": "insert",
+  "type": "mcq",
+  "prompt": "A B-tree of minimum degree t = 3 is a single full leaf holding 10, 20, 30, 40 and 50. With splitting on the way down, which key is in the root after 35 is inserted?",
+  "choices": [
+   "20",
+   "30",
+   "35",
+   "40"
+  ],
+  "answer": "30",
+  "explain_correct": "The root is full, so it is split before anything else. Its middle key, at index t - 1 = 2, is 30; it moves up into a new root, with 10, 20 on the left and 40, 50 on the right. Since 35 > 30, it then goes into the right leaf, which becomes 35, 40, 50.",
+  "explain_wrong": {
+   "20": "20 is not the middle of five keys. A full node of 2t - 1 = 5 keys splits around index t - 1 = 2, which holds 30.",
+   "35": "The new key never goes up during its own insertion here: the split happens before 35 reaches the leaf, so the middle of the old keys, 30, moves up.",
+   "40": "Splitting after the insertion would face the six keys 10, 20, 30, 35, 40, 50, which have no single middle key. Splitting on the way down splits the five old keys around their middle key, 30, before 35 arrives."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "delete",
+  "type": "mcq",
+  "prompt": "During a deletion in a B-tree with t = 2, the walk is about to step into child i, which holds a single key. Its left sibling holds one key and its right sibling holds three. What does the code of this chapter do before stepping down?",
+  "choices": [
+   "It merges child i with its left sibling.",
+   "It borrows from the right sibling: the separator comes down into child i and the sibling's smallest key goes up.",
+   "Nothing: it steps down, since the child still holds a key.",
+   "It borrows from the left sibling."
+  ],
+  "answer": "It borrows from the right sibling: the separator comes down into child i and the sibling's smallest key goes up.",
+  "explain_correct": "The child has t - 1 = 1 key, the minimum, so it must be topped up. The left sibling has only the minimum too and cannot lend, while the right sibling has 3 ≥ t keys, so case 3a borrows from the right: a rotation through the parent.",
+  "explain_wrong": {
+   "It merges child i with its left sibling.": "A merge is used only when no neighbouring sibling can lend. The right sibling has 3 keys, more than the minimum, so it lends one.",
+   "Nothing: it steps down, since the child still holds a key.": "The walk tops up every child that has only t - 1 keys before stepping into it; otherwise removing a key further down could leave a node with too few keys.",
+   "It borrows from the left sibling.": "The left sibling has only t - 1 = 1 key; lending one would leave it with none. The code checks the left sibling first, finds it cannot lend, and turns to the right."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "bplus",
+  "type": "numeric",
+  "prompt": "In the B+ tree of Figure 6 (root 30, 50, 70 over the leaves 10, 20, 25; 30, 35, 40; 50, 60; 70, 80, 90), how many leaves does the range query from 31 to 62 read?",
+  "answer": 3,
+  "tolerance": 0,
+  "figure": "figures/bplus.svg",
+  "explain_correct": "The walk down sends 31 to the second leaf (31 ≥ 30 but 31 < 50). It skips 30 there and prints 35 and 40, then 50 and 60 from the third leaf, and reads the fourth leaf only to find 70 > 62. That is 3 leaves.",
+  "explain_wrong": "The query starts in the leaf where 31 would be, the second one, so the first leaf is never read. It then needs the third leaf for 50 and 60 and the fourth to see that 70 ends the range. If you answered 2, you stopped after the last printed key; the walk has to read one more key to know the range is over."
+ },
+ {
+  "id": "q7",
+  "after_section": "interview",
+  "type": "mcq",
+  "prompt": "A table has two indexes on its price column, a B+ tree and a hash index. For which query does only the B+ tree index help?",
+  "choices": [
+   "Find the rows with price equal to 15.",
+   "Find the rows with price between 10 and 20, in increasing order of price.",
+   "Find the rows whose product name is 'lamp'.",
+   "Insert one new row."
+  ],
+  "answer": "Find the rows with price between 10 and 20, in increasing order of price.",
+  "explain_correct": "A range query in key order is exactly what the B+ tree's linked, sorted leaves serve: one walk down to 10, then a scan along the leaves until a price above 20. A hash index scatters nearby prices over unrelated buckets, so it cannot find a range or return keys in order.",
+  "explain_wrong": {
+   "Find the rows with price equal to 15.": "An equality lookup is what a hash index does well, with one probe on average, and the B+ tree also answers it with a few node reads. Both indexes help.",
+   "Find the rows whose product name is 'lamp'.": "Both indexes are on the price column, so neither one helps a search by name; the database has to read the table or use an index on the name column.",
+   "Insert one new row.": "An insert has to update both indexes, so neither helps it; each one adds work."
+  }
+ }
+]

@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q1",
+    "after_section": "invariant",
+    "type": "mcq",
+    "prompt": "A student changes the loop of binary_search to while (lo < hi) and leaves everything else as it is. Which of these searches now gives a wrong answer?",
+    "choices": [
+      "Searching the one-element array 5 for the key 5",
+      "Searching the one-element array 5 for the key 7",
+      "Searching an empty array for the key 5",
+      "None of them: the two loops behave the same"
+    ],
+    "answer": "Searching the one-element array 5 for the key 5",
+    "explain_correct": "With one element, lo and hi are both 0, so lo < hi is false and the loop never runs. The function returns -1 although the key is at index 0. The termination step of the proof needs the loop to run until the range is empty, and a range of one element is not empty.",
+    "explain_wrong": {
+      "Searching the one-element array 5 for the key 7": "The function returns -1 without probing, and -1 happens to be right because 7 is missing. A wrong loop can still give right answers on some inputs; the key 5 shows the bug.",
+      "Searching an empty array for the key 5": "Here hi = -1, both loops are skipped and -1 is correct. The bug needs a range with exactly one element left unexamined.",
+      "None of them: the two loops behave the same": "They differ whenever the range shrinks to one element: lo <= hi still probes it, lo < hi stops without looking. The one-element array 5 searched for 5 returns -1."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "midpoint",
+    "type": "mcq",
+    "prompt": "lo and hi are int indices with 0 <= lo <= hi. Which midpoint expression always lies in [lo, hi] and can never overflow?",
+    "choices": [
+      "(lo + hi) / 2",
+      "lo + (hi - lo) / 2",
+      "lo / 2 + hi / 2",
+      "(lo + hi + 1) / 2"
+    ],
+    "answer": "lo + (hi - lo) / 2",
+    "explain_correct": "The difference hi - lo lies between 0 and hi, so it fits in an int, and adding at most half of it to lo gives a value between lo and hi. Nothing is ever larger than hi.",
+    "explain_wrong": {
+      "(lo + hi) / 2": "The sum lo + hi can exceed INT_MAX when both indices are above about a billion, and signed overflow is undefined behaviour in C.",
+      "lo / 2 + hi / 2": "This cannot overflow, but it rounds twice. With lo = hi = 1 it gives 0 + 0 = 0, which lies outside the range [1, 1].",
+      "(lo + hi + 1) / 2": "This rounds up, which some variants need, but it still adds lo and hi first and overflows for the same large indices as (lo + hi) / 2."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "probe-bound",
+    "type": "numeric",
+    "prompt": "What is the largest number of probes binary_search can make on a sorted array of 4096 elements?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "4096 is 2 to the power 12, so it has 13 binary digits and the bound is 12 + 1 = 13. In the worst case the range sizes are 4096, 2048, 1024 and so on down to 1, which is 13 sizes with one probe each. A key larger than every element takes all 13.",
+    "explain_wrong": "The answer is the floor of log2 n plus 1. If you got 12, you used log2 n without the + 1: halving 4096 down to 1 takes 12 steps, but the range of size 1 still needs its own probe."
+  },
+  {
+    "id": "q4",
+    "after_section": "first-last",
+    "type": "numeric",
+    "prompt": "first_of searches an array of 1000 copies of the same value for that value. How many probes does it make?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Every probe finds a copy, records it and keeps only the left part, which has floor((m - 1)/2) elements for a range of m. The sizes are 1000, 499, 249, 124, 61, 30, 14, 6 and 2, then 0, so there are 9 probes. The bound of 10 is reached only by searches that keep the larger, right part.",
+    "explain_wrong": "Follow the range sizes: a match keeps the left part, floor((m - 1)/2) elements, so 1000 becomes 499, then 249, 124, 61, 30, 14, 6, 2 and 0. That is 9 probes. If you got 10, you used the worst-case bound, which needs the larger right part every time."
+  },
+  {
+    "id": "q5",
+    "after_section": "lower-upper",
+    "type": "mcq",
+    "prompt": "In lower_bound, a programmer writes lo = mid instead of lo = mid + 1 and keeps the rounded-down midpoint and while (lo < hi). What happens on the array 2 4 with the key 9?",
+    "choices": [
+      "It returns 2",
+      "It returns 1",
+      "It loops forever",
+      "It reads past the end of the array"
+    ],
+    "answer": "It loops forever",
+    "explain_correct": "lo = 0 and hi = 2 give mid = 1, and 4 < 9 sets lo = 1. Now lo = 1 and hi = 2 give mid = 1 again, 4 < 9 sets lo = 1 again, and the range never shrinks. A search that moves lo to mid must round the midpoint up.",
+    "explain_wrong": {
+      "It returns 2": "2 is the right answer, and the correct code returns it. The changed code never gets there: with lo = 1 and hi = 2 the midpoint stays 1 and lo stays 1.",
+      "It returns 1": "The loop only stops when lo = hi, and lo is stuck at 1 while hi stays 2, so nothing is returned.",
+      "It reads past the end of the array": "mid is always below hi, so it never reaches index 2. The problem is that it stops changing at 1."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "on-the-answer",
+    "type": "numeric",
+    "prompt": "First bad version: there are 100 versions, and a lower-bound search over 1 to 100 finds the first bad one. What is the largest number of calls to the test it can make?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Each call leaves at most half of the candidates, rounded up, and the search stops when one candidate is left. Since 64 < 100 <= 128, the candidates go 100, 50, 25, 13, 7, 4, 2, 1 in the worst case: 7 calls, the ceiling of log2 100.",
+    "explain_wrong": "Count how often 100 can be halved, rounding up, before one candidate remains: 100, 50, 25, 13, 7, 4, 2, 1 is 7 calls. If you got 6, you stopped at 64 candidates, but 100 versions need one more halving."
+  },
+  {
+    "id": "q7",
+    "after_section": "rotated",
+    "type": "mcq",
+    "prompt": "Why does search_rotated assume that the values are distinct?",
+    "choices": [
+      "With equal values, a[lo] <= a[mid] can hold although the drop lies between lo and mid, so the search may throw away the half with the key",
+      "Equal values make the midpoint overflow",
+      "Equal values make both halves unsorted at once",
+      "It does not need them: duplicates only make it slower"
+    ],
+    "answer": "With equal values, a[lo] <= a[mid] can hold although the drop lies between lo and mid, so the search may throw away the half with the key",
+    "explain_correct": "In 2 3 2 2 2, a[0] = a[2] = 2, so the test says the left part is in order, although it contains the drop from 3 to 2. A search for 3 then decides that 3 is not in [2, 2) on the left, keeps the right part and returns -1, a wrong answer.",
+    "explain_wrong": {
+      "Equal values make the midpoint overflow": "The midpoint depends only on lo and hi, never on the values stored in the array.",
+      "Equal values make both halves unsorted at once": "There is still only one drop, so at least one half is in order. The trouble is that the test a[lo] <= a[mid] can no longer tell which one.",
+      "It does not need them: duplicates only make it slower": "This code gives wrong answers on duplicates, for example -1 when searching 2 3 2 2 2 for 3. A version that handles duplicates must shrink the range by one when a[lo], a[mid] and a[hi] are equal, which makes its worst case linear."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exponential",
+    "type": "numeric",
+    "prompt": "Exponential search runs on a long sorted array of distinct values, and the key is at index 40. How many tests of a[bound] < key does the doubling loop make before the binary search starts?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The loop tests bound = 1, 2, 4, 8, 16 and 32, all below index 40, so each a[bound] is smaller than the key. The seventh test, at bound = 64, finds a larger element and ends the loop. The binary search then runs on a[32..64].",
+    "explain_wrong": "List the bounds: 1, 2, 4, 8, 16, 32 and 64. The first six elements are smaller than the key and the loop continues; the test at 64 fails and stops it, but it is still a test. If you got 6, you left out that last test."
+  }
+]

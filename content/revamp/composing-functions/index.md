@@ -460,7 +460,7 @@ fib(90) = 2880067194370816120
 
 </details>
 
-With memoization the naive Fibonacci function, which makes an exponential number of calls, needs only one computation per value of `n`, and `fib(90)` returns 2880067194370816120 at once. Without the cache, `fib(30)` alone would make more than a million calls. Memoization in general, from [thread-safe memoizing suppliers](/laziness-and-memoization#memoizing-supplier) to recursion in depth, has its home in the chapter on [laziness and memoization](/laziness-and-memoization), and [dynamic programming](/backtracking-and-dynamic-programming) is the same idea applied to algorithms.
+With memoization the naive Fibonacci function, which makes an exponential number of calls, needs only one computation per value of `n`, and `fib(90)` returns 2880067194370816120 at once. Without the cache, `fib(30)` alone would make more than a million calls. Memoization in general, from [thread-safe memoizing suppliers](/laziness-and-memoization#memoizing-supplier) to recursion in depth, has its home in the chapter on [laziness and memoization](/laziness-and-memoization), and [dynamic programming](/dynamic-programming) is the same idea applied to algorithms.
 
 The usual pitfalls with memoization come up in interviews:
 

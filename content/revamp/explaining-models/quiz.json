@@ -1,0 +1,121 @@
+[
+ {
+  "id": "q1",
+  "after_section": "global-local",
+  "type": "mcq",
+  "prompt": "A bank's model refuses a loan, and the applicant asks why. Which kind of explanation answers that question?",
+  "choices": [
+   "A local explanation, such as the Shapley values of this applicant's row",
+   "A global explanation, such as the permutation importance of each feature",
+   "A partial dependence curve of income",
+   "The impurity importance of the bank's forest"
+  ],
+  "answer": "A local explanation, such as the Shapley values of this applicant's row",
+  "explain_correct": "Right. The question is about one prediction, so it needs a local explanation: how this row's features moved the model's output away from its typical value.",
+  "explain_wrong": {
+   "A global explanation, such as the permutation importance of each feature": "Permutation importance describes how much the model relies on each feature over a whole test set. A feature can matter a lot on average and very little for this applicant.",
+   "A partial dependence curve of income": "A partial dependence curve is an average over many rows. It shows how the model responds to income in general and leaves this applicant's refusal unexplained.",
+   "The impurity importance of the bank's forest": "Impurity importance is a global summary of the training splits, and it is biased towards features with many distinct values. It says nothing about one applicant."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "permutation",
+  "type": "numeric",
+  "prompt": "A model scores accuracy 0.90 on its test rows. Shuffling the column \"age\" four times gives accuracies 0.84, 0.86, 0.85 and 0.81. What is the permutation importance of age?",
+  "choices": [],
+  "answer": 0.06,
+  "tolerance": 0.001,
+  "explain_correct": "Right. The drops are 0.06, 0.04, 0.05 and 0.09, and their mean is 0.24/4 = 0.06 points of accuracy.",
+  "explain_wrong": "Subtract each shuffled accuracy from the intact 0.90 to get the drops 0.06, 0.04, 0.05 and 0.09, then average them: 0.24/4 = 0.06."
+ },
+ {
+  "id": "q3",
+  "after_section": "permutation",
+  "type": "mcq",
+  "prompt": "A forest predicts shirt size from height, arm span (almost the same as height) and age, and it relies heavily on body size. What does permutation importance most likely report for height and arm span?",
+  "choices": [
+   "Both get modest importances, much lower than body size deserves",
+   "Height gets the full importance and arm span gets 0",
+   "Both get the full importance of body size",
+   "Both get negative importances"
+  ],
+  "answer": "Both get modest importances, much lower than body size deserves",
+  "explain_correct": "Right. When one of the two is shuffled the forest still has the other, so each drop is small. Shuffling them together shows how much the model depends on body size.",
+  "explain_wrong": {
+   "Height gets the full importance and arm span gets 0": "The forest uses both columns, because either one can serve for a split. Shuffling height leaves arm span in place, so height's drop is small too.",
+   "Both get the full importance of body size": "That would be true only if the model could not fall back on the other column. With a near-copy available, shuffling one column costs little.",
+   "Both get negative importances": "A negative importance means that shuffling happened to help by chance, as for a column the model splits on but that carries no information about the label. These columns are used; their importances are positive but understated."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "pdp-ice",
+  "type": "mcq",
+  "prompt": "The partial dependence curve of a feature is flat. What can you conclude?",
+  "choices": [
+   "Either the model ignores the feature or its effects in different rows cancel; the ICE curves tell which",
+   "The model ignores the feature",
+   "The feature has no effect on the outcome in the world",
+   "The feature is correlated with another feature"
+  ],
+  "answer": "Either the model ignores the feature or its effects in different rows cancel; the ICE curves tell which",
+  "explain_correct": "Right. A flat average is consistent with flat ICE curves, and also with curves that rise for some rows and fall for others, as for x2 in the chapter's program.",
+  "explain_wrong": {
+   "The model ignores the feature": "That is one possibility. In the chapter's program the PD curve of x2 is flat although the predictions of rows with x3 above zero rise by about 2.9 across the grid and those of the other rows fall by about 2.7.",
+   "The feature has no effect on the outcome in the world": "Partial dependence describes the model and says nothing direct about the world. Even about the model, a flat curve can hide effects that cancel.",
+   "The feature is correlated with another feature": "Correlation makes partial dependence evaluate unrealistic rows, but it does not make the curve flat. A flat curve points to an unused feature or to cancelling effects."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "shapley",
+  "type": "numeric",
+  "prompt": "Three features A, B and C have coalition values v(∅) = 0, v({A}) = 6, v({B}) = v({C}) = 0, v({A, B}) = v({A, C}) = 6, v({B, C}) = 6 and v({A, B, C}) = 12. What is the Shapley value of B?",
+  "choices": [],
+  "answer": 3,
+  "tolerance": 0.01,
+  "explain_correct": "Right. B's marginal contributions are 0 (to ∅, weight 1/3), 0 (to {A}, weight 1/6), 6 (to {C}, weight 1/6) and 6 (to {A, C}, weight 1/3), so φ_B = 0 + 0 + 1 + 2 = 3. By symmetry C also gets 3, and A gets 6, which add up to 12.",
+  "explain_wrong": "List B's marginal contributions v(S ∪ {B}) − v(S) for the four coalitions S without B: 0 for ∅, 0 for {A}, 6 for {C} and 6 for {A, C}. With three features the weights are 1/3, 1/6, 1/6 and 1/3, so φ_B = 6/6 + 6/3 = 3."
+ },
+ {
+  "id": "q6",
+  "after_section": "shap-properties",
+  "type": "numeric",
+  "prompt": "A SHAP waterfall starts at the base value 0.30 and ends at the model's output 0.41. Two of the three features contribute +0.12 and −0.05. What is the third contribution?",
+  "choices": [],
+  "answer": 0.04,
+  "tolerance": 0.001,
+  "explain_correct": "Right. Efficiency says 0.30 + 0.12 − 0.05 + φ₃ = 0.41, so φ₃ = 0.04.",
+  "explain_wrong": "The contributions add up exactly from the base value to the output: 0.30 + 0.12 − 0.05 + φ₃ = 0.41. Solve for φ₃: 0.41 − 0.37 = 0.04."
+ },
+ {
+  "id": "q7",
+  "after_section": "lime",
+  "type": "mcq",
+  "prompt": "A LIME explanation with a very wide kernel has a weighted R² of 0.3. What should you conclude about its slopes?",
+  "choices": [
+   "They are unreliable: the line is copying the model far from the point, where it curves",
+   "They are exact, because a wide kernel uses more samples",
+   "The model itself is inaccurate",
+   "The features are unimportant"
+  ],
+  "answer": "They are unreliable: the line is copying the model far from the point, where it curves",
+  "explain_correct": "Right. A low fidelity means the straight line does not match the model in the weighted neighbourhood. Narrow the kernel and check the slopes across several seeds.",
+  "explain_wrong": {
+   "They are exact, because a wide kernel uses more samples": "A wider kernel gives far samples more weight, so the line tries to copy the model over a region where it bends. In the chapter's program the wide kernel even changed the sign of one slope.",
+   "The model itself is inaccurate": "Fidelity compares the line with the model; it never looks at the labels. A perfectly accurate model can still be poorly copied by one straight line over a wide region.",
+   "The features are unimportant": "A poor straight-line copy says nothing about how much the model uses the features; it says the slopes cannot be trusted as a description of the model near the point."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "pitfalls",
+  "type": "tf",
+  "prompt": "In a loan model, years in work has a large negative SHAP value for an applicant. This shows that if the applicant had worked a few more years, they would have been less likely to default.",
+  "choices": [],
+  "answer": false,
+  "explain_correct": "Right, it is false. The SHAP value says how the model's output depends on that column for this row. Whether more years in work would change the applicant's behaviour is a causal question the model cannot answer.",
+  "explain_wrong": "SHAP values describe the fitted model: its output moves with the column. The column may stand in for other things, such as age or stable income, and changing it in the world need not change the outcome. That needs causal evidence."
+ }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "three-scalers",
+    "type": "numeric",
+    "prompt": "A standard scaler is fitted on the training values 3, 5, 7, 9 and 11, dividing by n as scikit-learn does. What does it map the test value 13 to? Give two decimals.",
+    "answer": 2.12,
+    "tolerance": 0.01,
+    "explain_correct": "The mean is 7. The squared deviations are 16, 4, 0, 4 and 16, which add up to 40, so the variance is 40/5 = 8 and the standard deviation is the square root of 8, about 2.83. Then (13 - 7)/2.83 is about 2.12.",
+    "explain_wrong": "Use the training mean and standard deviation, and divide the sum of squared deviations by n = 5. If you got 1.90, you divided by n - 1 = 4 (standard deviation the square root of 10, about 3.16), which is pandas' default but not the scaler's. If you got 1.25, you computed min-max scaling, (13 - 3)/8, and if you got 1.5, robust scaling, (13 - 7)/4; those are different scalers."
+  },
+  {
+    "id": "q2",
+    "after_section": "which-models",
+    "type": "mcq",
+    "prompt": "Every column of a data set is standardised before training. For which model are the predictions exactly the same as without standardising?",
+    "choices": [
+      "A decision tree",
+      "k-nearest neighbours with Euclidean distance",
+      "A support vector machine with an RBF kernel",
+      "Ridge regression"
+    ],
+    "answer": "A decision tree",
+    "explain_correct": "A tree splits on one column at a time with questions like x <= t. Standardising is an increasing linear map of each column, so every threshold moves with the data, the same splits are available, and the midpoint thresholds map to the same midpoints. The predictions do not change.",
+    "explain_wrong": {
+      "k-nearest neighbours with Euclidean distance": "k-NN adds squared differences across columns, so the column with the largest units dominates the distance. Standardising changes which rows are nearest, as the Wine example shows.",
+      "A support vector machine with an RBF kernel": "The RBF kernel is a function of the Euclidean distance between rows, so it depends on the units of the columns exactly as k-NN does.",
+      "Ridge regression": "Ridge penalises the squared size of the weights. A column in small units needs a large weight and is penalised more, so standardising changes which weights the penalty shrinks and therefore the predictions."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "one-hot",
+    "type": "numeric",
+    "prompt": "A table has 3 numeric columns, a colour column with 4 categories and a size column with the values S, M and L. Colour is one-hot encoded with drop=\"first\", size is ordinal-encoded, and the numeric columns are kept as they are. How many columns go into the model?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The 3 numeric columns stay, colour gives 4 - 1 = 3 one-hot columns after dropping the first category, and the ordinal encoding of size is a single column: 3 + 3 + 1 = 7.",
+    "explain_wrong": "Count each part separately. If you got 8, you kept all 4 colour columns; drop=\"first\" removes one. If you got 9, you also one-hot encoded size into 2 columns, but ordinal encoding gives one column of codes 0, 1, 2. If you got 5, you counted each categorical column as one."
+  },
+  {
+    "id": "q4",
+    "after_section": "target-encoding",
+    "type": "mcq",
+    "prompt": "A target encoder is fitted on the training rows, and those same rows are encoded for training with fit(X, y).transform(X). One shop appears in a single training row. What goes wrong?",
+    "choices": [
+      "The shop's encoding is built mostly from that row's own label, so the model learns to trust a column that will not contain the label for new rows",
+      "The test rows leak into the training rows' encodings",
+      "The encoder fails, because each category needs at least two rows",
+      "Nothing, because smoothing towards the overall mean removes the problem"
+    ],
+    "answer": "The shop's encoding is built mostly from that row's own label, so the model learns to trust a column that will not contain the label for new rows",
+    "explain_correct": "Fitted on the rows it then encodes, the encoder puts each row's own label into its category mean, and for a category with one row the mean is that label (scikit-learn's automatic smoothing does not shrink it at all, since one row has no spread). The model sees an encoding that tracks the answer on training rows and puts weight on it; on new rows the encoding no longer contains their labels. Cross-fitting, which fit_transform does, encodes each fold from the other folds.",
+    "explain_wrong": {
+      "The test rows leak into the training rows' encodings": "The encoder was fitted on the training rows only, so no test label is involved. The leak is each training row's own label inside its own encoding.",
+      "The encoder fails, because each category needs at least two rows": "A category with one row is encoded without error; that is exactly the dangerous case, because its encoding is close to its own label.",
+      "Nothing, because smoothing towards the overall mean removes the problem": "Smoothing pulls a rare category's mean towards the overall mean (scikit-learn's automatic smoothing leaves a one-row category unshrunk), but the encoding still moves with the row's own label. In the shop program the smoothed naive encoding still got weight 0.36 and lowered the test score."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "power",
+    "type": "mcq",
+    "prompt": "A column of monthly account balances is strongly right-skewed and contains zeros and negative values. Which of these can be fitted to it directly to reduce the skew?",
+    "choices": [
+      "Yeo-Johnson",
+      "Box-Cox",
+      "The natural logarithm",
+      "Standard scaling"
+    ],
+    "answer": "Yeo-Johnson",
+    "explain_correct": "Yeo-Johnson applies a power to x + 1 for x >= 0 and a mirrored power to 1 - x for x < 0, so it is defined for every real value, and its lambda is chosen by maximum likelihood like Box-Cox's.",
+    "explain_wrong": {
+      "Box-Cox": "Box-Cox is defined only for strictly positive values; zeros and negatives would first have to be shifted, which makes the result depend on an arbitrary shift.",
+      "The natural logarithm": "The logarithm of zero or of a negative number is undefined. log(1 + x) handles zeros but still fails below -1.",
+      "Standard scaling": "Standard scaling is a linear map. It changes the centre and the units but leaves the skew exactly as it was."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "trees-invariant",
+    "type": "tf",
+    "prompt": "Applying a quantile transform to a feature before training a decision tree changes the ways the tree can split the training rows.",
+    "answer": false,
+    "explain_correct": "The quantile transform is increasing, so it keeps the order of the values. Any split x <= t corresponds to the split g(x) <= g(t) with the same rows on each side and the same impurity, so the tree can make exactly the same partitions as before.",
+    "explain_wrong": "A tree only compares a column's values with a threshold, and an increasing transform keeps every comparison's outcome. The set of possible partitions of the training rows is unchanged. Only predictions for new values that fall between two training values can differ slightly, because the midpoint threshold moves."
+  },
+  {
+    "id": "q7",
+    "after_section": "interactions",
+    "type": "numeric",
+    "prompt": "How many columns does PolynomialFeatures(degree=2, include_bias=False) produce from 3 input columns?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "There are 3 original columns, 3 squares and 3 products of two different columns, 3 + 3 + 3 = 9. In general p inputs at degree d give C(p + d, d) columns with the constant, here C(5, 2) = 10, and 10 - 1 = 9 without it.",
+    "explain_wrong": "List them: x1, x2, x3, then x1^2, x2^2, x3^2, then x1x2, x1x3, x2x3. If you got 10, you included the constant column, which include_bias=False removes. If you got 6, you left out the products, which are the interaction terms."
+  },
+  {
+    "id": "q8",
+    "after_section": "selection-in-cv",
+    "type": "mcq",
+    "prompt": "With 100 rows and 5,000 random columns, a colleague picks the 10 columns most correlated with the label using all the rows, then reports a 5-fold cross-validated accuracy of 0.93 on those columns. What gives an honest estimate?",
+    "choices": [
+      "Redo the selection inside each fold, using only that fold's training rows",
+      "Use 10-fold cross-validation instead of 5-fold",
+      "Select with mutual information instead of correlation",
+      "Standardise the 10 chosen columns before cross-validating"
+    ],
+    "answer": "Redo the selection inside each fold, using only that fold's training rows",
+    "explain_correct": "The selection learned from the labels of every row, including the rows each fold later tests on, so the chosen columns agree with the test labels partly by chance. Putting the selection in a pipeline refits it on each fold's training rows, and the estimate falls to chance level when the columns are noise.",
+    "explain_wrong": {
+      "Use 10-fold cross-validation instead of 5-fold": "The number of folds does not matter while the selection has already seen every label. The estimate stays optimistic.",
+      "Select with mutual information instead of correlation": "Any score computed from all the labels leaks in the same way. The problem is when the selection is fitted, whatever criterion it uses.",
+      "Standardise the 10 chosen columns before cross-validating": "Scaling does not change which columns were chosen or why. Logistic regression's accuracy would also barely change."
+    }
+  }
+]

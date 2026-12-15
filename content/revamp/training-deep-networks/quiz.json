@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "init",
+    "type": "numeric",
+    "prompt": "A ReLU layer has 50 inputs. What standard deviation does He initialisation give its weights? Give three decimals.",
+    "answer": 0.2,
+    "tolerance": 0.001,
+    "explain_correct": "He initialisation sets Var(w) = 2/n_in = 2/50 = 0.04, so the standard deviation is √0.04 = 0.200.",
+    "explain_wrong": "He initialisation sets the variance, Var(w) = 2/n_in = 2/50 = 0.04, and the standard deviation is its square root, 0.200. The value 0.04 is the variance itself, √(1/50) = 0.141 leaves out ReLU's factor 2, and the Xavier rule would need the layer's output size as well."
+  },
+  {
+    "id": "q2",
+    "after_section": "init",
+    "type": "mcq",
+    "prompt": "In a network with one hidden layer of 20 tanh units, every weight, into and out of the hidden layer, starts at 0.5, the biases start at 0, and the network is trained by gradient descent. What happens to the 20 hidden units?",
+    "choices": [
+      "They stay identical to one another at every step, so the layer behaves like a single unit.",
+      "They start identical, but the first gradient step makes them different.",
+      "The loss cannot be computed because the weights are not random.",
+      "Their weights never change; only the output layer learns."
+    ],
+    "answer": "They stay identical to one another at every step, so the layer behaves like a single unit.",
+    "explain_correct": "Units with the same incoming weights compute the same output for every input. Their outgoing weights are equal too, so they receive the same gradient and take the same step, and they remain copies forever. Random initial weights break this symmetry.",
+    "explain_wrong": {
+      "They start identical, but the first gradient step makes them different.": "Gradient descent is deterministic: identical units receive identical gradients, so every step keeps them identical. Only randomness in the starting weights (or in something like dropout) can separate them.",
+      "The loss cannot be computed because the weights are not random.": "The forward pass and the loss are perfectly well defined for any weights. The problem is what training does afterwards: the units never become different.",
+      "Their weights never change; only the output layer learns.": "The hidden weights do change, because tanh(z) passes a nonzero gradient. They change by the same amount for every unit, so the units remain identical."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "normalisation",
+    "type": "numeric",
+    "prompt": "In a batch of four examples one feature takes the values 2, 4, 6 and 8. Batch normalisation with γ = 1, β = 0 and a negligible ε is applied. What is the output for the example whose value is 8? Give three decimals.",
+    "answer": 1.342,
+    "tolerance": 0.001,
+    "explain_correct": "The mean is 5 and the variance, dividing by N = 4, is (9 + 1 + 1 + 9)/4 = 5, so the output is (8 − 5)/√5 = 1.342.",
+    "explain_wrong": "Use the batch's own statistics: mean (2 + 4 + 6 + 8)/4 = 5 and variance (9 + 1 + 1 + 9)/4 = 5, dividing by N. Then (8 − 5)/√5 = 1.342. Dividing by N − 1 gives the unbiased variance 20/3 and the value 1.162, which is what the running variance would use, and forgetting the square root gives 0.6."
+  },
+  {
+    "id": "q4",
+    "after_section": "normalisation",
+    "type": "mcq",
+    "prompt": "A trained model with batch norm gives a different prediction for the same image depending on which other images are sent with it. What is the most likely cause?",
+    "choices": [
+      "The model is still in training mode; it should be switched to evaluation mode before predicting.",
+      "The learning rate was too high during training.",
+      "Batch norm always depends on the batch, so the model should use layer norm instead.",
+      "The running variance was updated with the unbiased estimate."
+    ],
+    "answer": "The model is still in training mode; it should be switched to evaluation mode before predicting.",
+    "explain_correct": "In training mode batch norm normalises with the statistics of the current batch, so each output depends on the other examples. In evaluation mode it uses the running mean and variance collected during training, and each prediction depends only on its own input. In PyTorch the switch is model.eval().",
+    "explain_wrong": {
+      "The learning rate was too high during training.": "A bad learning rate gives a worse model, but a fixed model would still give each image the same prediction. A prediction that depends on the rest of the batch points to batch statistics being used at test time.",
+      "Batch norm always depends on the batch, so the model should use layer norm instead.": "Only in training mode. In evaluation mode batch norm uses its stored running statistics, and the outputs no longer depend on the batch.",
+      "The running variance was updated with the unbiased estimate.": "That is PyTorch's normal behaviour and it does not make predictions depend on the batch. The running statistics are fixed numbers once training ends."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "weight-decay",
+    "type": "mcq",
+    "prompt": "What is the difference between PyTorch's Adam with weight_decay = λ and AdamW with weight_decay = λ?",
+    "choices": [
+      "Adam adds λw to the gradient and then divides it by the running RMS of the gradient, so the decay depends on the gradient history; AdamW shrinks the weights by ηλw separately from the Adam step.",
+      "There is no difference; AdamW is a newer name for the same algorithm.",
+      "Adam applies the decay to the biases and AdamW to the weights.",
+      "AdamW uses the decay instead of the learning rate, so it takes no learning rate."
+    ],
+    "answer": "Adam adds λw to the gradient and then divides it by the running RMS of the gradient, so the decay depends on the gradient history; AdamW shrinks the weights by ηλw separately from the Adam step.",
+    "explain_correct": "With the penalty inside the gradient, Adam's per-parameter scaling rescales it as well: weights with large gradients are barely decayed and weights with small gradients strongly. AdamW decouples the decay, so every weight shrinks by the same factor 1 − ηλ per step.",
+    "explain_wrong": {
+      "There is no difference; AdamW is a newer name for the same algorithm.": "For plain gradient descent an L2 penalty and weight decay are the same, but Adam divides the gradient by its running RMS, so the two differ. On the first step Adam with L2 moves a weight exactly as far as without any penalty.",
+      "Adam applies the decay to the biases and AdamW to the weights.": "Both apply the decay to whatever parameters they are given; which parameters to exclude is chosen with parameter groups. The difference is where the decay enters the update.",
+      "AdamW uses the decay instead of the learning rate, so it takes no learning rate.": "AdamW takes a learning rate like Adam. Its decay step is ηλw, so it even scales with the learning rate."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "dropout",
+    "type": "numeric",
+    "prompt": "A layer uses inverted dropout with p = 0.2. A unit computes the value 4 before dropout. What value does it pass on in a training step in which it is not switched off?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Survivors are multiplied by 1/(1 − p) = 1/0.8 = 1.25, so the unit passes on 4 × 1.25 = 5. With probability 0.2 it passes on 0 instead, and the expected value is 0.8 × 5 = 4, the unit's own value.",
+    "explain_wrong": "Inverted dropout scales the survivors during training by 1/(1 − p) = 1.25, giving 4 × 1.25 = 5. The value 4 is what the unit passes on at test time, and 3.2 = 0.8 × 4 is the old convention of scaling at test time applied in the wrong place."
+  },
+  {
+    "id": "q7",
+    "after_section": "early-stopping",
+    "type": "numeric",
+    "prompt": "The validation loss is checked after every epoch and reads 0.90, 0.70, 0.62, 0.65, 0.61, 0.63, 0.64, 0.66 for epochs 1 to 8. Early stopping uses patience 3. After which epoch does training stop?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Epoch 3 sets a best of 0.62 and epoch 4 is worse, but epoch 5 sets a new best, 0.61, and resets the counter. Epochs 6, 7 and 8 are all worse than 0.61, so after epoch 8 three checks in a row have failed and training stops. The weights of epoch 5 are restored.",
+    "explain_wrong": "Count the checks without a new lowest value since the last one. Epoch 5 (0.61) beats the earlier best of 0.62 and resets the counter, so the count restarts there: epochs 6, 7 and 8 fail, and training stops after epoch 8 with the weights of epoch 5. Stopping after epoch 7 forgets that epoch 5 reset the counter."
+  },
+  {
+    "id": "q8",
+    "after_section": "pytorch",
+    "type": "tf",
+    "prompt": "Calling model.eval() turns off gradient tracking, so torch.no_grad() is not needed when computing the validation loss.",
+    "answer": false,
+    "explain_correct": "False. model.eval() only switches layers such as dropout and batch norm to their evaluation behaviour. Gradient tracking is controlled separately by torch.no_grad(), which saves the memory and time of recording the graph.",
+    "explain_wrong": "The two calls do different jobs. model.eval() changes how dropout and batch norm behave; torch.no_grad() stops autograd from recording operations. Without it the validation pass still builds a graph, which costs memory and time although the result is the same."
+  }
+]

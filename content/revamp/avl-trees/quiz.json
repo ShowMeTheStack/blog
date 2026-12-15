@@ -1,0 +1,89 @@
+[
+ {
+  "id": "q1",
+  "after_section": "balance-factor",
+  "type": "tf",
+  "prompt": "If the root of a binary search tree has balance factor 0, the tree is an AVL tree.",
+  "answer": false,
+  "explain_correct": "Right, the rule must hold at every node. A root whose left and right subtrees are both chains of three nodes has balance factor 0, but its left child has +2 and its right child has -2.",
+  "explain_wrong": "The balance factor of the root compares only the heights of its two subtrees. Each subtree can be badly shaped inside: two chains of three nodes under one root give the root 0 and its children +2 and -2. The AVL rule is a condition on every node."
+ },
+ {
+  "id": "q2",
+  "after_section": "rotations",
+  "type": "numeric",
+  "prompt": "A right rotation is applied at a node y deep inside a large tree, and y's left child x has two non-empty subtrees. How many pointers in the tree change, counting the link from y's parent?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "y's left link now points to T2, x's right link now points to y, and the parent's link that pointed to y now points to x. Every other pointer, including all those inside T1, T2 and T3, stays as it was, which is why a rotation takes constant time.",
+  "explain_wrong": "Count the links whose target changes: y->left (to T2), x->right (to y), and the link from y's parent (to x). If you answered 2, you left out the parent's link, which the caller sets from the returned pointer. If you counted more, remember that the subtrees T1, T2 and T3 move as whole units and none of their internal links change."
+ },
+ {
+  "id": "q3",
+  "after_section": "four-cases",
+  "type": "mcq",
+  "prompt": "The keys 50, 20 and 40 are inserted, in that order, into an empty AVL tree. Which case occurs, and which key is the root afterwards?",
+  "choices": [
+   "LR case, root 40",
+   "LL case, root 20",
+   "RL case, root 40",
+   "No rotation, root 50"
+  ],
+  "answer": "LR case, root 40",
+  "explain_correct": "After 40 goes in, 50 has balance factor +2 and its left child 20 has -1: the path from 50 goes left, then right. A left rotation at 20 lifts 40, and a right rotation at 50 lifts 40 to the root with children 20 and 50.",
+  "explain_wrong": {
+   "LL case, root 20": "The LL case needs the left child to lean left or be even. Here 20 has only a right child, 40, so it has balance factor -1 and the path zig-zags. A single right rotation would make 20 the root with 50 as its right child and 40 under 50, still out of balance.",
+   "RL case, root 40": "The root is too tall on the left, since 20 and 40 are both smaller than 50, so the first letter is L. RL would need the root to be too tall on the right.",
+   "No rotation, root 50": "Three keys in a chain or a zig-zag always break the rule at the top: 50 has a left subtree of height 2 and an empty right subtree, a balance factor of +2."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "insert",
+  "type": "numeric",
+  "prompt": "Insert 5 into the top tree of Figure 1 (the keys 40, 20, 60, 10, 30, 50, 70 and 25). How many rotations does the insertion make?",
+  "answer": 0,
+  "tolerance": 0,
+  "figure": "figures/balance-factors.svg",
+  "explain_correct": "5 becomes the left child of 10. Key 10 gets balance factor +1, key 20 goes from -1 to 0 because its shorter side grew, and the height of 20's subtree does not change, so the root keeps +1. No node reaches +2 or -2.",
+  "explain_wrong": "A node goes out of balance only when the side that grew was already the taller one. Here the new key lands under 10, on the shorter side of 20, so 20 becomes even and its height stays 3. Nothing above it changes, and no rotation is needed."
+ },
+ {
+  "id": "q5",
+  "after_section": "delete",
+  "type": "tf",
+  "prompt": "Like insertion, deletion from an AVL tree needs at most one single or double rotation.",
+  "answer": false,
+  "explain_correct": "Right. A rotation after a deletion usually leaves its subtree one level shorter than before the deletion, and the parent can then be out of balance too. Deleting 15 in Figure 4 rotates at two levels, and in the worst case a deletion rotates at every level of the path.",
+  "explain_wrong": "The one-rebalance rule holds for insertion because the rotation restores the height the subtree had before the insertion. After a deletion the rotation can leave the subtree shorter than before, so the imbalance can move up. Figure 4 shows a deletion with rotations at two levels."
+ },
+ {
+  "id": "q6",
+  "after_section": "height-bound",
+  "type": "numeric",
+  "prompt": "What is the largest possible height of an AVL tree with 100 nodes? (Height counts nodes, so a single node has height 1.)",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "The smallest AVL trees of heights 9 and 10 have 88 and 143 nodes. With 100 nodes a tree of height 9 is possible, and height 10 would need at least 143 nodes.",
+  "explain_wrong": "Find the largest h with N(h) <= 100, using N(h) = 1 + N(h - 1) + N(h - 2): 0, 1, 2, 4, 7, 12, 20, 33, 54, 88, 143. N(9) = 88 fits and N(10) = 143 does not. The bound 1.44 log2 n gives about the same size, but the table gives the exact answer."
+ },
+ {
+  "id": "q7",
+  "after_section": "avl-vs-rb",
+  "type": "mcq",
+  "prompt": "A service keeps a large, ordered set of keys in memory. The keys are looked up constantly and change only rarely. Which tree fits this workload best?",
+  "choices": [
+   "An AVL tree, because its smaller height means fewer comparisons per lookup",
+   "A red-black tree, because its lookups are faster",
+   "A plain BST, because lookups do not change the tree",
+   "Either balanced tree, because both have the same worst-case height"
+  ],
+  "answer": "An AVL tree, because its smaller height means fewer comparisons per lookup",
+  "explain_correct": "AVL trees are at most about 1.44 log2 n tall, red-black trees up to 2 log2(n + 1). When updates are rare, the extra rotations an AVL tree may make on a deletion cost little, and every lookup profits from the shorter paths.",
+  "explain_wrong": {
+   "A red-black tree, because its lookups are faster": "A red-black tree saves rotations on deletions; on insertions both trees make at most two. Its looser shape makes paths longer, so lookups are, if anything, slightly slower.",
+   "A plain BST, because lookups do not change the tree": "Lookups do not change the tree, but the tree they search was built by insertions, and sorted or nearly sorted input makes it a chain with linear-time lookups.",
+   "Either balanced tree, because both have the same worst-case height": "Both are logarithmic, but the constants differ: about 1.44 log2 n for AVL trees against 2 log2(n + 1) for red-black trees."
+  }
+ }
+]

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "min-max",
+  "type": "numeric",
+  "prompt": "In the running tree (keys 50, 30, 70, 20, 40, 60 and 80, inserted in that order), a search for 65 fails. How many nodes does it look at before it reaches an empty link?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "65 is larger than 50, so the search goes right to 70; it is smaller than 70, so it goes left to 60; it is larger than 60, so it follows the right link of 60, which is empty. It looked at 50, 70 and 60.",
+  "explain_wrong": "Count only the nodes whose keys are compared with 65: one per level on the path. If you answered 4, you counted the empty link as a node. If you answered 7, you searched every node as in a list, but each comparison rules out a whole subtree. If you answered 2, you stopped at 70, but the empty link is below 60, a leaf at the third level."
+ },
+ {
+  "id": "q2",
+  "after_section": "delete",
+  "type": "mcq",
+  "prompt": "Take the tree of Figure 2 before any deletion (the running tree plus 65 as the right child of 60). The root 50 is deleted using the in-order predecessor instead of the successor. Which key is in the root afterwards?",
+  "choices": [
+   "40",
+   "60",
+   "30",
+   "65"
+  ],
+  "answer": "40",
+  "explain_correct": "The predecessor of 50 is the largest key in its left subtree: go to 30, then right as far as possible, to 40. Its key is copied into the root and the leaf 40 is deleted. The in-order sequence becomes 20, 30, 40, 60, 65, 70, 80, the old one without 50.",
+  "explain_wrong": {
+   "60": "60 is the in-order successor, the smallest key in the right subtree. The question uses the predecessor, the largest key in the left subtree.",
+   "30": "30 is the left child of the root, but it is not the largest key on the left: 40, in its right subtree, is larger. Putting 30 in the root would leave 40 in the left subtree with a key larger than the root's.",
+   "65": "65 is not next to 50 in sorted order at all; it moves only when the successor 60 is used and 65 takes 60's place."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "order-queries",
+  "type": "numeric",
+  "prompt": "In the tree of Figure 2 before any deletion (keys 50, 30, 70, 20, 40, 60, 80 and 65), what is the ceiling of 62, the smallest key that is at least 62?",
+  "answer": 65,
+  "tolerance": 0,
+  "explain_correct": "The pass goes right at 50 (floor so far 50), left at 70 (ceiling so far 70), right at 60 (floor 60), and left at 65 (ceiling 65), where the left link is empty. The last ceiling recorded is 65, and indeed 65 comes right after 62 in the sorted keys 20, 30, 40, 50, 60, 65, 70, 80.",
+  "explain_wrong": "Keep updating the candidate until the search reaches an empty link. If you answered 70, you stopped at the first node larger than 62, but 70 has smaller keys in its left subtree. If you answered 60, you gave the floor, the largest key at most 62. If you answered 62, the value itself is not in the tree."
+ },
+ {
+  "id": "q4",
+  "after_section": "sorted-input",
+  "type": "numeric",
+  "prompt": "The keys 1, 2, 3, 4, 5, 6, 7 and 8 are inserted, in that order, into an empty BST. Counting one comparison for each existing node a new key is compared with, how many comparisons do the 8 insertions make in total?",
+  "answer": 28,
+  "tolerance": 0,
+  "explain_correct": "Each key is larger than all keys before it, so the tree is a chain to the right and the i-th key is compared with the i - 1 keys already there: 0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 = 28, which is n(n - 1)/2 for n = 8.",
+  "explain_wrong": "The first insertion compares nothing, and the i-th compares with all i - 1 keys in the chain. If you answered 36, you counted one comparison too many per key (8 · 9/2). If you answered 7, you counted only the last insertion. If you answered 24, you used n log2 n, the cost in a balanced tree. If you answered 56, you counted the < and > tests of the C code separately; the count here is one per node visited."
+ },
+ {
+  "id": "q5",
+  "after_section": "random-order",
+  "type": "mcq",
+  "prompt": "A BST is built by inserting n distinct keys in a uniformly random order. Which statement is correct for large n?",
+  "choices": [
+   "The expected height is about 1.39 log2 n.",
+   "A successful search looks at about 1.39 log2 n nodes on average, and the expected height is about 2.99 log2 n.",
+   "The height is O(log n) for every insertion order.",
+   "The average search cost is about log2 n, the same as in a perfectly balanced tree."
+  ],
+  "answer": "A successful search looks at about 1.39 log2 n nodes on average, and the expected height is about 2.99 log2 n.",
+  "explain_correct": "The average depth and the height are different quantities. The average successful search costs 2(1 + 1/n)H_n - 3, about 2 ln n or 1.39 log2 n nodes, while the height, the deepest path, grows like 4.311 ln n, about 2.99 log2 n. In the chapter's experiment with 1000 keys the average search cost was 12.00 and the average height 22.2.",
+  "explain_wrong": {
+   "The expected height is about 1.39 log2 n.": "1.39 log2 n is the average depth of a node, the cost of an average successful search. The deepest path is longer: the expected height grows like 4.311 ln n, about 2.99 log2 n.",
+   "The height is O(log n) for every insertion order.": "The result is an average over random orders. Sorted input, one particular order, gives a chain of height n; only balanced trees guarantee O(log n) for every order.",
+   "The average search cost is about log2 n, the same as in a perfectly balanced tree.": "A random tree is about 39% deeper on average than a perfectly balanced one: 2 ln n is about 1.39 log2 n."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "validate",
+  "type": "tf",
+  "prompt": "If every node's key is larger than its left child's key and smaller than its right child's key, the binary tree is a binary search tree.",
+  "answer": false,
+  "explain_correct": "The property is about whole subtrees. Changing 40 into 55 in the running tree passes every parent and child test, since 55 is larger than its parent 30, but 55 lies in the left subtree of 50 and is larger than 50. A search for 55 goes right at the root and never finds it. The window check or an in-order walk catches the problem.",
+  "explain_wrong": "The child test looks at one level only. A key deep in a subtree must also respect every ancestor above it: in the running tree with 40 changed into 55, each pair passes, but 55 is in the left subtree of 50 and larger than 50, so the tree is not a BST."
+ },
+ {
+  "id": "q7",
+  "after_section": "from-sorted",
+  "type": "numeric",
+  "prompt": "The function from_sorted builds a BST from a sorted array of 20 keys. What is the height of the tree, counting nodes?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The halves differ in size by at most one, so the height is the minimum possible, the ceiling of log2(n + 1). For n = 20 that is the ceiling of log2 21, and since 16 < 21 ≤ 32, the height is 5.",
+  "explain_wrong": "A tree of height h holds at most 2^h - 1 keys: 15 for height 4, which is too few for 20 keys, and 31 for height 5, which is enough. If you answered 4, you used log2 20 rounded down. If you answered 6, you counted the empty links below the leaves as one more level. If you answered 20, you described the chain that sorted insertion builds; this function builds the shortest possible tree."
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "mcq",
+  "prompt": "In the tree of Figure 2 before any deletion (keys 50, 30, 70, 20, 40, 60, 80 and 65), what is the lowest common ancestor of 65 and 80?",
+  "choices": [
+   "70",
+   "50",
+   "60",
+   "80"
+  ],
+  "answer": "70",
+  "explain_correct": "Both keys are larger than 50, so go right to 70. Now 65 is smaller and 80 larger than 70, so the keys split here and 70 is the lowest common ancestor.",
+  "explain_wrong": {
+   "50": "50 is a common ancestor, but not the lowest: both keys are larger than 50, so both lie in its right subtree, below 70.",
+   "60": "60 is an ancestor of 65 only; 80 lies in the right subtree of 70, outside the subtree of 60.",
+   "80": "A node is its own ancestor, but 80 is not an ancestor of 65, which lies in the left subtree of 70."
+  }
+ }
+]

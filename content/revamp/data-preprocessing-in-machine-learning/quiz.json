@@ -1,0 +1,129 @@
+[
+ {
+  "id": "q1",
+  "after_section": "assessment",
+  "type": "mcq",
+  "prompt": "A column of sex codes holds only the values 0 and 1, yet pandas reports its dtype as float64. What is the most likely reason?",
+  "choices": [
+   "The column has missing values, which pandas stores as NaN in a float column",
+   "pandas reads every number column as float64",
+   "The codes were typed with decimal points",
+   "pandas has recognised the column as a category"
+  ],
+  "answer": "The column has missing values, which pandas stores as NaN in a float column",
+  "explain_correct": "Right. A NumPy integer column cannot hold a missing value, so a number column with any gap is stored as floating point, with NaN in the gaps. In the penguin table, sex has 11 gaps and is float64, while island and species have none and stay int64.",
+  "explain_wrong": {
+   "pandas reads every number column as float64": "Columns without gaps and without decimals are read as int64: island, year and species in the penguin table are int64.",
+   "The codes were typed with decimal points": "Possible in principle, but the values are exactly 0 and 1. The usual cause is a gap: NaN needs a floating-point column.",
+   "pandas has recognised the column as a category": "pandas never infers a category from numbers; a category column would show the dtype category. The float type comes from the gaps."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "mechanisms",
+  "type": "mcq",
+  "prompt": "Patients who feel worst are the most likely to skip a follow-up questionnaire about how they feel, and nothing else recorded about them predicts how they feel. The missing answers are:",
+  "choices": [
+   "Missing not at random (MNAR)",
+   "Missing at random (MAR)",
+   "Missing completely at random (MCAR)",
+   "Not a problem, because only a few answers are missing"
+  ],
+  "answer": "Missing not at random (MNAR)",
+  "explain_correct": "Right. The chance that an answer is missing depends on the answer itself (how bad the patient feels), and no observed column explains it, so the gaps are MNAR. The complete answers will look healthier than the patients are.",
+  "explain_wrong": {
+   "Missing at random (MAR)": "MAR would need the missingness to depend only on observed columns, for example on a diagnosis in the records. Here it depends on the unrecorded answer itself.",
+   "Missing completely at random (MCAR)": "MCAR means the gaps depend on nothing at all. Here they depend on how the patient feels, so the complete answers are biased towards patients who feel better.",
+   "Not a problem, because only a few answers are missing": "Even a few gaps bias the result when they are the worst cases. The mechanism matters more than the count."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "imputation",
+  "type": "numeric",
+  "prompt": "A column of 100 values has 64 present, with population standard deviation 10. The 36 gaps are filled with the mean of the present values. What is the new population standard deviation?",
+  "choices": [],
+  "answer": 8,
+  "tolerance": 0.01,
+  "explain_correct": "Right. The filled cells sit at the mean and add nothing to the sum of squares, so s_new = 10 × √(64/100) = 8. The mean is unchanged.",
+  "explain_wrong": "Filling keeps the mean but not the spread: s_new = s√(n_o/n) = 10 × 0.8 = 8. Answering 10 forgets that 36 values now sit exactly at the centre."
+ },
+ {
+  "id": "q4",
+  "after_section": "indicators",
+  "type": "mcq",
+  "prompt": "Income is missing mostly for people with high incomes (MNAR). Which preparation gives a model the best chance of handling these rows?",
+  "choices": [
+   "Fill the gaps and add a missing-indicator column",
+   "Fill the gaps with the median income",
+   "Fill the gaps with k-nearest-neighbour imputation",
+   "Drop the rows with a gap"
+  ],
+  "answer": "Fill the gaps and add a missing-indicator column",
+  "explain_correct": "Right. No fill computed from the observed values can recover what the gaps hide when they are MNAR. The indicator keeps the fact that the value was missing, so the model can learn that these rows tend to have high incomes.",
+  "explain_wrong": {
+   "Fill the gaps with the median income": "The median of the present incomes is too low for exactly these people, and after filling the model cannot tell them apart from real median earners.",
+   "Fill the gaps with k-nearest-neighbour imputation": "Neighbours are found among the rows that reported income, which are mostly lower earners, so the fills are biased low. Without an indicator the model cannot correct them.",
+   "Drop the rows with a gap": "Dropping removes mostly high earners, so the remaining rows no longer represent the population, and the model never learns about the people it will meet again."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "outliers",
+  "type": "numeric",
+  "prompt": "A box plot has Q1 = 10 and Q3 = 20. Where is the upper fence of the box-plot rule with k = 1.5?",
+  "choices": [],
+  "answer": 35,
+  "tolerance": 0,
+  "explain_correct": "Right. IQR = 20 − 10 = 10, so the upper fence is 20 + 1.5 × 10 = 35. Values above 35 are flagged.",
+  "explain_wrong": "The fence is measured from the box, not from the median: IQR = 20 − 10 = 10 and the upper fence is Q3 + 1.5 × IQR = 20 + 15 = 35. The lower fence is 10 − 15 = −5."
+ },
+ {
+  "id": "q6",
+  "after_section": "outliers",
+  "type": "tf",
+  "prompt": "True or false: in a column of 10 values, the rule that flags values more than 3 standard deviations from the mean can flag a value, provided that value is wild enough.",
+  "choices": [],
+  "answer": false,
+  "explain_correct": "Right, it is false. No value can be more than √(n − 1) population standard deviations from the mean, and √9 = 3 exactly, so |z| > 3 is impossible with 10 values. A huge value inflates the very standard deviation it is measured with.",
+  "explain_wrong": "It is false. By Samuelson's inequality no value lies more than √(n − 1) standard deviations from the mean; with n = 10 that is exactly 3, so no value can exceed 3. The rule needs at least 11 values. The robust z-score, based on the median and the MAD, has no such limit."
+ },
+ {
+  "id": "q7",
+  "after_section": "robust",
+  "type": "mcq",
+  "prompt": "In a loan table, years employed is right-skewed: most applicants have 0 to 10 years, a few have 30 to 40. The box-plot rule flags all of the long careers. What should you do with them?",
+  "choices": [
+   "Keep them, and consider a log transform if the model is sensitive to extreme values",
+   "Drop them as outliers",
+   "Replace them with the median",
+   "Treat them as missing values"
+  ],
+  "answer": "Keep them, and consider a log transform if the model is sensitive to extreme values",
+  "explain_correct": "Right. Forty years of work is unusual but real, and the model will meet such applicants again. The box-plot rule flags long tails by design; a transformation or winsorising reduces their pull without throwing information away.",
+  "explain_wrong": {
+   "Drop them as outliers": "They are valid values in a long tail. Dropping them teaches the model that such applicants do not exist.",
+   "Replace them with the median": "That replaces true information by a wrong value and erases exactly the applicants who differ most.",
+   "Treat them as missing values": "Nothing is missing or wrong here; turning valid values into gaps only adds a problem to solve."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "model-based",
+  "type": "mcq",
+  "prompt": "What does the contamination parameter of scikit-learn's IsolationForest control?",
+  "choices": [
+   "The fraction of training rows the model flags as outliers",
+   "The fraction of rows each tree is trained on",
+   "How many trees the forest grows",
+   "The fraction of rows the detector removes from the table"
+  ],
+  "answer": "The fraction of training rows the model flags as outliers",
+  "explain_correct": "Right. The forest scores every row; contamination sets the cutoff so that this fraction of the training rows falls beyond it. It is a threshold chosen in advance, so the method always flags about that many rows, outliers or not. When it is left at its default, \"auto\", the cutoff is the paper's score 0.5 instead of a fraction.",
+  "explain_wrong": {
+   "The fraction of rows each tree is trained on": "That is max_samples, which by default is 256 rows (or all rows if fewer).",
+   "How many trees the forest grows": "That is n_estimators.",
+   "The fraction of rows the detector removes from the table": "The detector only labels rows (predict returns −1 for an outlier). Removing them is a separate decision, made by a person who has looked at them."
+  }
+ }
+]

@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lowest-set-bit",
+  "type": "numeric",
+  "prompt": "For an unsigned variable x holding 12, what is the value of `x & -x`?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "12 is 1100 in binary, so its lowest set bit is bit 2. The expression x & -x keeps exactly that bit and clears every other one, which leaves 100 in binary, that is 4.",
+  "explain_wrong": "Write 12 in binary first: 1100. The expression keeps only the lowest set bit, here bit 2 with weight 4. An answer of 8 picks the highest set bit instead, and 12 or 0 would mean that nothing or everything was cleared."
+ },
+ {
+  "id": "q2",
+  "after_section": "power-of-two",
+  "type": "mcq",
+  "prompt": "Which expression is true exactly when the unsigned value x is a power of two?",
+  "choices": [
+   "`(x & (x - 1)) == 0`",
+   "`x & (x - 1) == 0`",
+   "`x && !(x & (x - 1))`",
+   "`(x & -x) == x`"
+  ],
+  "answer": "`x && !(x & (x - 1))`",
+  "explain_correct": "The right operand is true when clearing the lowest set bit leaves nothing, that is, when x has at most one set bit. The left operand x rules out 0, which has no set bit at all.",
+  "explain_wrong": {
+   "`(x & (x - 1)) == 0`": "This is the core of the test without the guard. For x = 0 it computes 0 & 0xFFFFFFFF, which is 0, so it wrongly calls 0 a power of two.",
+   "`x & (x - 1) == 0`": "Without parentheses == binds first, so this is x & ((x - 1) == 0). The comparison is 1 only when x is 1, so the whole expression is true only for x = 1 and false for 2, 4, 8 and every other power of two.",
+   "`(x & -x) == x`": "For nonzero x this does hold exactly for powers of two, because the lowest set bit is the whole value only when there is no other set bit. But for x = 0 both sides are 0, so it also accepts 0."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "popcount",
+  "type": "numeric",
+  "prompt": "How many times does the body of Kernighan's loop, `while (x != 0) { x &= x - 1; n++; }`, run for x = 45?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "45 is 101101 in binary, which has four set bits. Each pass removes the lowest one: 45, 44, 40, 32 and then 0. That is 4 passes, one per set bit.",
+  "explain_wrong": "Write 45 in binary, 101101, and remove the lowest set bit at each step: 44 (101100), 40 (101000), 32 (100000), 0. An answer of 6 counts every bit position up to the highest set bit, which is how many passes the direct shift-and-test method makes."
+ },
+ {
+  "id": "q4",
+  "after_section": "xor-swap",
+  "type": "mcq",
+  "prompt": "A sort swaps with the three-XOR function `xor_swap(&a[i], &a[j])`. What happens to a[i] when i == j and a[i] holds 9?",
+  "choices": [
+   "a[i] stays 9",
+   "a[i] becomes 0",
+   "a[i] becomes 18",
+   "The behaviour is undefined"
+  ],
+  "answer": "a[i] becomes 0",
+  "explain_correct": "Both pointers refer to the same int, so the first step computes 9 ^ 9 = 0 and stores it. The next two steps compute 0 ^ 0 and leave 0. A swap through a temporary would have left the 9 in place.",
+  "explain_wrong": {
+   "a[i] stays 9": "That is what a swap through a temporary does. In the XOR version the first step, *p ^= *q, XORs the value with itself and stores 0, so the original value is gone.",
+   "a[i] becomes 18": "XOR does not add. A value XORed with itself is 0, because every bit meets an equal bit.",
+   "The behaviour is undefined": "Each step is a separate statement, so reading and writing the same int through two pointers is well defined here. The undefined case is the one-line form a ^= b ^= a ^= b, which modifies a twice in one expression."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "bitmask-subsets",
+  "type": "numeric",
+  "prompt": "With a as bit 0, b as bit 1 and c as bit 2, which mask stands for the subset {b, c}?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "Bits 1 and 2 are set and bit 0 is clear, so the mask is 110 in binary, which is 2 + 4 = 6.",
+  "explain_wrong": "Add the weights of the members: b is bit 1 with weight 2 and c is bit 2 with weight 4, so the mask is 6. An answer of 3 reads the bits in the wrong order (011 is {a, b})."
+ },
+ {
+  "id": "q6",
+  "after_section": "bitsets",
+  "type": "mcq",
+  "prompt": "A bitset uses 32-bit words, with element i in word i >> 5 at bit i & 31. Where is element 70 stored?",
+  "choices": [
+   "Word 2, bit 6",
+   "Word 3, bit 6",
+   "Word 2, bit 70",
+   "Word 7, bit 0"
+  ],
+  "answer": "Word 2, bit 6",
+  "explain_correct": "70 >> 5 is 70 / 32 rounded down, which is 2, and 70 & 31 is 70 mod 32, which is 6. Word 2 covers the elements 64 to 95, and 70 = 64 + 6.",
+  "explain_wrong": {
+   "Word 3, bit 6": "Words are numbered from 0: word 0 holds 0 to 31, word 1 holds 32 to 63 and word 2 holds 64 to 95, so 70 is in word 2.",
+   "Word 2, bit 70": "A 32-bit word has bits 0 to 31 only. The position inside the word is 70 mod 32, which is 6.",
+   "Word 7, bit 0": "This splits the decimal digits of 70. The split is by powers of two: 70 = 2 * 32 + 6."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "signed-pitfalls",
+  "type": "mcq",
+  "prompt": "With gcc and a 32-bit int, starting from n = 0, what does `while (x != 0) { n += x & 1; x >>= 1; }` do for int x = -8?",
+  "choices": [
+   "It ends with n = 29",
+   "It ends with n = 1",
+   "It never ends, because x reaches -1 and stays there",
+   "It does not compile"
+  ],
+  "answer": "It never ends, because x reaches -1 and stays there",
+  "explain_correct": "gcc shifts a negative int arithmetically, copying the sign bit in from the left. x goes -8, -4, -2, -1, and -1 >> 1 is -1 again, so x never becomes 0. The counter n keeps growing until it overflows, which is undefined behaviour as well.",
+  "explain_wrong": {
+   "It ends with n = 29": "29 is the number of set bits in the 32-bit pattern of -8, and the same loop on (unsigned)x would print it. On the int the shift brings in copies of the sign bit, so x never reaches 0.",
+   "It ends with n = 1": "Bit 0 of -8, -4 and -2 is 0, and bit 0 of -1 is 1, so n does reach 1. But x stays at -1 from then on and the loop keeps adding 1.",
+   "It does not compile": "The code is valid C. Right-shifting a negative value is implementation-defined, which means it compiles and the compiler documents what it does; gcc and clang shift in copies of the sign bit."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "What is the XOR of all integers from 1 to 10?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "Pair each even number with the next odd one: 2 ^ 3, 4 ^ 5, 6 ^ 7 and 8 ^ 9 are each 1, and four 1s XOR to 0. What remains is 1 ^ 10 = 11. The closed form agrees: 10 mod 4 is 2, so the XOR from 1 to n is n + 1 = 11.",
+  "explain_wrong": "Group the terms: 1, then (2 ^ 3), (4 ^ 5), (6 ^ 7), (8 ^ 9), then 10. Each pair in parentheses is 1, and four 1s cancel. So the result is 1 ^ 10, and 0001 ^ 1010 = 1011 in binary, which is 11. An answer of 55 adds the numbers instead of XORing them."
+ }
+]

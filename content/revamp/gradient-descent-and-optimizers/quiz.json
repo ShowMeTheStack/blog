@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "stability",
+  "type": "numeric",
+  "prompt": "A quadratic loss has Hessian eigenvalues 8 and 0.5. What is the largest learning rate below which gradient descent converges?",
+  "answer": 0.25,
+  "tolerance": 0.001,
+  "explain_correct": "Every eigen-direction needs |1 − ηλ| < 1, and the steepest one is the hardest to satisfy: η < 2/λmax = 2/8 = 0.25. The gentle direction would allow up to 2/0.5 = 4, but the steep one diverges long before that.",
+  "explain_wrong": "The bound comes from the largest curvature: η < 2/λmax = 2/8 = 0.25. Using the smallest curvature gives 4, at which the steep direction's factor is 1 − 4 × 8 = −31 and the run explodes. Using 1/λmax = 0.125 gives the rate that solves the steep direction in one step, which is well inside the limit."
+ },
+ {
+  "id": "q2",
+  "after_section": "stability",
+  "type": "mcq",
+  "prompt": "Gradient descent runs with η = 0.3 on a direction of curvature λ = 5. What happens to the signed offset w − w* along that direction at each step?",
+  "choices": [
+   "It flips sign and halves",
+   "It halves and keeps its sign",
+   "It grows by half and flips sign",
+   "It stays the same"
+  ],
+  "answer": "It flips sign and halves",
+  "explain_correct": "The factor is 1 − ηλ = 1 − 0.3 × 5 = −0.5. The minus sign means each step jumps over the floor to the other wall, and the size 0.5 means the offset halves in size, so the direction still converges while zig-zagging.",
+  "explain_wrong": {
+   "It halves and keeps its sign": "A factor of +0.5 would need ηλ = 0.5. Here ηλ = 1.5, so the factor is 1 − 1.5 = −0.5: the size halves but the sign flips, and the iterate lands on the other side of the minimum.",
+   "It grows by half and flips sign": "That is a factor of −1.5, which needs ηλ = 2.5. Here ηλ = 0.3 × 5 = 1.5, below the limit of 2, so the factor is −0.5 and the offset shrinks.",
+   "It stays the same": "A factor of size 1 needs ηλ = 0 or ηλ = 2. Here ηλ = 1.5 and the factor is −0.5, so the offset halves in size and flips sign at every step."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "sgd",
+  "type": "numeric",
+  "prompt": "Mini-batches are drawn independently. If the batch size grows from 16 to 64, by what factor does the standard deviation of the mini-batch gradient change?",
+  "answer": 0.5,
+  "tolerance": 0.001,
+  "explain_correct": "The standard deviation of a mean of B independent gradients is σ/√B. Going from 16 to 64 multiplies B by 4 and so divides the standard deviation by √4 = 2: the factor is 0.5. The program's numbers show it too, from 1.150 at B = 16 to 0.576 at B = 64.",
+  "explain_wrong": "The variance falls as 1/B, so four times the batch gives a quarter of the variance, but the standard deviation is its square root and falls only by √4 = 2. The factor is 0.5, not 0.25. The mean of the mini-batch gradient does not change at all: it is the full gradient for every batch size."
+ },
+ {
+  "id": "q4",
+  "after_section": "momentum",
+  "type": "numeric",
+  "prompt": "Momentum runs with η = 0.05 and β = 0.8 on a stretch where the gradient is constant and equal to 2. How long does each step become once the velocity has settled?",
+  "answer": 0.5,
+  "tolerance": 0.001,
+  "explain_correct": "The velocity tends to g/(1 − β) = 2/0.2 = 10, and each step moves by η times the velocity, 0.05 × 10 = 0.5. That is five times the plain gradient step of 0.05 × 2 = 0.1.",
+  "explain_wrong": "Sum the geometric series: v = g(1 + β + β² + …) = g/(1 − β) = 2/0.2 = 10, so the step is ηv = 0.05 × 10 = 0.5. Multiplying by β instead of dividing by 1 − β gives 0.08, and forgetting the momentum gives the plain step 0.1."
+ },
+ {
+  "id": "q5",
+  "after_section": "adaptive",
+  "type": "numeric",
+  "prompt": "Adam starts with η = 0.01, β1 = 0.9, β2 = 0.999, and the first gradient of one parameter is 250. How far does that parameter move on the first step, with the bias correction and ignoring ε?",
+  "answer": 0.01,
+  "tolerance": 0.0001,
+  "explain_correct": "On the first step m1 = 0.1 × 250 = 25 and v1 = 0.001 × 250² = 62.5. The corrections divide by 0.1 and 0.001, giving m̂ = 250 and v̂ = 62,500, so the step is η × 250/√62,500 = η × 250/250 = 0.01. Adam's first step is η in every coordinate, whatever the gradient's size.",
+  "explain_wrong": "Adam divides the corrected mean by the root of the corrected square, so on the first step the gradient cancels: η × g/|g| = 0.01. Plain gradient descent would move by η × 250 = 2.5. Without the bias correction the step would be η × 0.1/√0.001 ≈ 0.0316."
+ },
+ {
+  "id": "q6",
+  "after_section": "adamw",
+  "type": "tf",
+  "prompt": "Adding the L2 penalty λw to the gradient inside Adam shrinks every weight by the same factor 1 − ηλ per step, exactly as AdamW does.",
+  "answer": false,
+  "explain_correct": "False. Inside Adam the penalty is divided by √v̂ with the rest of the gradient, so weights with large gradient histories barely decay and weights with tiny gradients decay fast. AdamW applies the decay ηλw outside the normalisation, so every weight shrinks at the same rate.",
+  "explain_wrong": "The two agree only for plain gradient descent. In Adam the penalty term passes through the division by √v̂: for a weight whose loss gradient is 0, the first step is a full η instead of ηλw, a hundred times larger in the chapter's example. AdamW decouples the decay to fix this."
+ },
+ {
+  "id": "q7",
+  "after_section": "schedules",
+  "type": "mcq",
+  "prompt": "What problem does a learning-rate warm-up address?",
+  "choices": [
+   "Large early steps, taken while the gradients are large and erratic and Adam's averages rest on few samples",
+   "The noise band of SGD at the end of training",
+   "Overfitting in the last epochs",
+   "Loss surfaces that are not convex"
+  ],
+  "answer": "Large early steps, taken while the gradients are large and erratic and Adam's averages rest on few samples",
+  "explain_correct": "At the start the weights are random and the gradients large and changing, and Adam's v̂ is estimated from a handful of gradients. Full-size steps then can push the parameters into a bad region. Raising η from near zero over the first steps avoids this.",
+  "explain_wrong": {
+   "The noise band of SGD at the end of training": "That is what the decay part of a schedule handles: a smaller η at the end narrows the band. Warm-up changes only the first steps.",
+   "Overfitting in the last epochs": "Overfitting is handled by regularisation and early stopping. Warm-up acts at the start of training, where the danger is unstable early steps.",
+   "Loss surfaces that are not convex": "No schedule makes a loss convex. Warm-up only keeps the first steps small while the gradients and Adam's averages settle."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "landscape",
+  "type": "mcq",
+  "prompt": "An interviewer asks why, in a network with millions of parameters, most points of zero gradient at high loss are believed to be saddles rather than local minima. Which answer matches the usual argument?",
+  "choices": [
+   "A minimum needs every Hessian eigenvalue positive, which becomes very unlikely as the number of directions grows",
+   "Neural network losses are convex, so they have no local minima",
+   "Gradient descent cannot reach local minima, only saddles",
+   "Saddles have lower loss than local minima"
+  ],
+  "answer": "A minimum needs every Hessian eigenvalue positive, which becomes very unlikely as the number of directions grows",
+  "explain_correct": "At a point of zero gradient, a minimum needs all d curvatures positive. If each sign were a coin flip, the chance would be 2^(-d), about 0.001 already for d = 10. The coin-flip model is a heuristic, but experiments on large networks support the conclusion.",
+  "explain_wrong": {
+   "Neural network losses are convex, so they have no local minima": "They are not convex: swapping two hidden units gives a different weight vector with the same loss, and averaging the two makes the units identical, which generally fits worse. A convex loss would have no saddles at all.",
+   "Gradient descent cannot reach local minima, only saddles": "Gradient descent with a small rate does end in local minima, as in the one-parameter example of this section. The argument is about how many points of each kind exist.",
+   "Saddles have lower loss than local minima": "The argument says nothing of the sort. It counts how often a point of zero gradient has all curvatures positive, which is rare when there are many directions."
+  }
+ }
+]

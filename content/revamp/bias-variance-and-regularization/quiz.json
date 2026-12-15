@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "overfitting",
+    "type": "numeric",
+    "prompt": "Twenty training points have twenty different x values. A polynomial in x is fitted to them by least squares. What is the smallest degree for which the training error is certain to be exactly 0, whatever the y values are?",
+    "choices": [],
+    "answer": 19,
+    "tolerance": 0,
+    "explain_correct": "Right. A polynomial of degree 19 has 20 weights, one per point, and through 20 points with distinct x values there is exactly one such polynomial. It interpolates them, so its training error is 0, which says nothing about its test error.",
+    "explain_wrong": "Count weights: a polynomial of degree d has d + 1 of them (the constant included). With 20 distinct x values, 20 weights are needed to pass through every point whatever the y values are, so the degree is 19. A lower degree passes through all of them only if the points happen to lie on such a curve."
+  },
+  {
+    "id": "q2",
+    "after_section": "decomposition",
+    "type": "numeric",
+    "prompt": "At a test input x0 the true value is f(x0) = 2.5 and the noise variance is 0.1. Five training sets give the predictions 2.0, 2.4, 1.6, 2.2 and 1.8 at x0. What is the expected squared error at x0, bias² + variance + noise? Give two decimals.",
+    "choices": [],
+    "answer": 0.43,
+    "tolerance": 0.005,
+    "explain_correct": "Right. The mean prediction is 2.0, so bias² = (2.5 − 2.0)² = 0.25. The deviations 0, 0.4, −0.4, 0.2 and −0.2 give variance (0 + 0.16 + 0.16 + 0.04 + 0.04)/5 = 0.08. Adding the noise: 0.25 + 0.08 + 0.1 = 0.43.",
+    "explain_wrong": "Work in three steps. The average prediction is (2.0 + 2.4 + 1.6 + 2.2 + 1.8)/5 = 2.0, so bias² = (2.5 − 2.0)² = 0.25. The variance is the mean squared deviation from 2.0: (0 + 0.16 + 0.16 + 0.04 + 0.04)/5 = 0.08. The noise adds 0.1, for a total of 0.43. Forgetting the noise gives 0.33; forgetting to square the bias gives 0.68."
+  },
+  {
+    "id": "q3",
+    "after_section": "curves",
+    "type": "mcq",
+    "prompt": "With 2000 training rows a model has training error 0.02 and cross-validated validation error 0.35. The noise variance of the data is about 0.09. Which change is most likely to lower the validation error?",
+    "choices": [
+      "Stronger regularisation or more training rows",
+      "A more flexible model",
+      "Weaker regularisation",
+      "Nothing: the error is already at the noise floor"
+    ],
+    "answer": "Stronger regularisation or more training rows",
+    "tolerance": null,
+    "explain_correct": "Right. A training error far below the noise floor with a much larger validation error is high variance: the model has learned noise. Constraining it, or giving it more data to pin it down, narrows the gap.",
+    "explain_wrong": {
+      "A more flexible model": "Flexibility is the cause here. The training error, 0.02, is already below the noise variance of 0.09, so the model is fitting noise; more flexibility would widen the gap to the validation error.",
+      "Weaker regularisation": "Weakening the penalty makes the model more flexible, which raises variance further. The large gap between 0.02 and 0.35 calls for the opposite.",
+      "Nothing: the error is already at the noise floor": "The validation error, 0.35, is far above the noise floor of about 0.09, so there is a lot of room to improve. It is the training error that sits below the floor, which is the sign of overfitting."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "ridge",
+    "type": "numeric",
+    "prompt": "Fit a line through the origin, ŷ = wx, by ridge regression with λ = 3 to the points x = (1, 2, 2) and y = (3, 4, 5). The cost is the sum of squared errors plus λw². What is w?",
+    "choices": [],
+    "answer": 1.75,
+    "tolerance": 0.005,
+    "explain_correct": "Right. With one weight the closed form is w = Σxy/(Σx² + λ) = (3 + 8 + 10)/(1 + 4 + 4 + 3) = 21/12 = 1.75. Least squares alone would give 21/9 = 2.333.",
+    "explain_wrong": "For one weight, (XᵀX + λI)w = Xᵀy reads (Σx² + λ)w = Σxy. Here Σxy = 3 + 8 + 10 = 21 and Σx² = 1 + 4 + 4 = 9, so w = 21/(9 + 3) = 1.75. Leaving out λ gives the least-squares weight 2.333."
+  },
+  {
+    "id": "q5",
+    "after_section": "lasso",
+    "type": "numeric",
+    "prompt": "With orthonormal features, a lasso with threshold t = 0.3 is applied to a least-squares weight z = −0.7. What is the lasso weight?",
+    "choices": [],
+    "answer": -0.4,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. Soft thresholding moves z toward 0 by t: S(−0.7, 0.3) = sign(−0.7)·max(0.7 − 0.3, 0) = −0.4. A weight with |z| ≤ 0.3 would have become exactly 0.",
+    "explain_wrong": "The soft-threshold rule is S(z, t) = sign(z)·max(|z| − t, 0). For z = −0.7 and t = 0.3, |z| − t = 0.4, and the sign stays negative, so the weight is −0.4. Subtracting t from −0.7 gives −1.0, which moves away from 0, the wrong way; dividing by 1 + t is what ridge would do."
+  },
+  {
+    "id": "q6",
+    "after_section": "search",
+    "type": "numeric",
+    "prompt": "Random search draws settings independently and uniformly from a search space. How many draws are needed for a probability of at least 0.95 that at least one of them lands in the best 5% of the space?",
+    "choices": [],
+    "answer": 59,
+    "tolerance": 0,
+    "explain_correct": "Right. All n draws miss with probability 0.95ⁿ, so we need 1 − 0.95ⁿ ≥ 0.95, that is 0.95ⁿ ≤ 0.05. Since 0.95⁵⁸ = 0.0510 and 0.95⁵⁹ = 0.0485, the answer is 59.",
+    "explain_wrong": "Each draw misses the best 5% with probability 0.95, and independent draws all miss with probability 0.95ⁿ. Solve 0.95ⁿ ≤ 0.05: n ≥ ln 0.05 / ln 0.95 = 58.4, so n = 59. Note that this does not depend on how many hyperparameters there are."
+  },
+  {
+    "id": "q7",
+    "after_section": "search",
+    "type": "mcq",
+    "prompt": "A ridge regression with an unpenalised intercept is fitted with larger and larger λ. What happens to its predictions as λ grows without bound?",
+    "choices": [
+      "They approach the mean of the training targets",
+      "They approach the least-squares predictions",
+      "They approach 0",
+      "Some weights become exactly 0 one by one, as on the lasso path"
+    ],
+    "answer": "They approach the mean of the training targets",
+    "tolerance": null,
+    "explain_correct": "Right. Every weight is driven to 0, but the intercept is not penalised, so it settles at the value that fits best on its own, the mean of the targets. The training error rises to the variance of y.",
+    "explain_wrong": {
+      "They approach the least-squares predictions": "That is the other limit: as λ goes to 0, ridge becomes least squares. A large λ makes the weights shrink toward 0.",
+      "They approach 0": "The weights go to 0, but the intercept is not penalised. It becomes the mean of the training targets, which is the best constant prediction, so the predictions approach that mean.",
+      "Some weights become exactly 0 one by one, as on the lasso path": "Ridge shrinks weights smoothly and, for any finite λ, leaves them non-zero in general. Exact zeros come from the corner of the absolute value in the lasso penalty."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "search",
+    "type": "tf",
+    "prompt": "True or false: increasing ridge's λ can lower its training error.",
+    "answer": false,
+    "explain_correct": "False. A larger penalty can only trade fit for smaller weights, so the training error never falls as λ grows. In the ridge table of this chapter it rises steadily, from 0.0104 to 0.4843, while the test error falls first and rises later.",
+    "explain_wrong": "Compare the fits for a smaller and a larger λ. Each one minimises its own cost, so neither can do better on the other's cost. Writing out both inequalities and adding them shows that the fit for the larger λ has a penalty no larger and a training error no smaller. A larger λ can lower the test error, while the training error can only stay the same or rise."
+  }
+]

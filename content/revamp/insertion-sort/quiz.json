@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q1",
+    "after_section": "stable-online",
+    "type": "mcq",
+    "prompt": "The inner loop test of insertion sort is changed from `a[j] > key` to `a[j] >= key`. What changes?",
+    "choices": [
+      "The output is no longer sorted",
+      "The output is still sorted, but equal keys can change order, and every equal key passed costs an extra slide",
+      "Nothing changes, because equal keys are indistinguishable",
+      "The loop can now read a[-1]"
+    ],
+    "answer": "The output is still sorted, but equal keys can change order, and every equal key passed costs an extra slide",
+    "explain_correct": "The key now slides past elements equal to it and lands in front of them, so the sort is still correct but no longer stable. Each equal element passed is one more slide that the strict test would have avoided.",
+    "explain_wrong": {
+      "The output is no longer sorted": "The invariant still holds: everything left of the hole is smaller than the key and everything right of it is at least the key, so the prefix stays sorted.",
+      "Nothing changes, because equal keys are indistinguishable": "Equal plain integers are indistinguishable, but records with equal keys and different data are not. The order of such records changes, so the sort is no longer stable.",
+      "The loop can now read a[-1]": "The test j >= 0 still comes first and stops the loop at the front, so a[-1] is never read."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "cases",
+    "type": "numeric",
+    "prompt": "Insertion sort runs on 4 1 3 1 2. How many key comparisons does it make?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "The inversions are (4, 1), (4, 3), (4, 1), (4, 2), (3, 1) and (3, 2); the two 1s are equal and form no inversion, so I = 6. Only the first 1 reaches the front, because the second 1 stops at the first, so F = 1 and C = 6 + 4 - 1 = 9.",
+    "explain_wrong": "Use C = I + (n - 1) - F. Count the inversions with a strict >, so the two equal 1s do not count, and note that the second 1 stops at the first 1 instead of reaching the front."
+  },
+  {
+    "id": "q3",
+    "after_section": "binary-insertion",
+    "type": "mcq",
+    "prompt": "Binary insertion sort, as in the chapter, runs on an already sorted array of n distinct values. What is its running time?",
+    "choices": ["Θ(n)", "Θ(n log n)", "Θ(n²)", "Θ(log n)"],
+    "answer": "Θ(n log n)",
+    "explain_correct": "No element moves, but each pass still runs a full binary search over the prefix, about log2 i comparisons for the key at index i, which adds up to Θ(n log n).",
+    "explain_wrong": {
+      "Θ(n)": "That is plain insertion sort on sorted input, which stops after one comparison per pass. The binary search does not stop early, so it costs about log2 i comparisons per pass.",
+      "Θ(n²)": "The quadratic cost comes from the moves, and on sorted input there are none. Only the searches remain.",
+      "Θ(log n)": "Every one of the n - 1 passes runs a search, so the cost is at least linear in n."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "small-n-cutoff",
+    "type": "mcq",
+    "prompt": "Every element of an array of n values is at most k positions away from its place in sorted order. Which bound on insertion sort's running time does the chapter's argument give?",
+    "choices": ["O(nk)", "O(n log k)", "O(n + k)", "Θ(n²) whatever k is"],
+    "answer": "O(nk)",
+    "explain_correct": "Each element has fewer than 2k larger elements to its left, so there are fewer than 2kn inversions, and the running time Θ(n + I) is O(nk).",
+    "explain_wrong": {
+      "O(n log k)": "That is the bound for a min-heap of k + 1 elements, a different algorithm. Insertion sort pays one slide per inversion, and there can be about kn of them.",
+      "O(n + k)": "Each element can have close to 2k inversions, so the inversions can number about kn, which is more than n + k.",
+      "Θ(n²) whatever k is": "Insertion sort is adaptive: its time is Θ(n + I), and a k-sorted array has fewer than 2kn inversions, which is linear for a fixed k."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "shell-unstable",
+    "type": "mcq",
+    "prompt": "Shell sort with Shell's gaps n/2, n/4, ..., 1 (integer division) sorts an array of 10 values. Which gaps does it use?",
+    "choices": ["5, 2, 1", "5, 3, 1", "4, 2, 1", "8, 4, 2, 1"],
+    "answer": "5, 2, 1",
+    "explain_correct": "The first gap is 10 / 2 = 5, then 5 / 2 = 2 in integer division, then 2 / 2 = 1, and the loop stops when the gap would be 0.",
+    "explain_wrong": {
+      "5, 3, 1": "Halving 5 with integer division gives 2, not 3: the division rounds down.",
+      "4, 2, 1": "Those are the gaps for 8 or 9 values. For 10 values the first gap is 10 / 2 = 5.",
+      "8, 4, 2, 1": "Those would be the powers of 2 below n. Shell's gaps are halvings of n itself, so the first gap is 10 / 2 = 5."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "shell-unstable",
+    "type": "tf",
+    "prompt": "Each gap pass of Shell sort is an insertion sort with the strict test a[j - gap] > key, so Shell sort is stable.",
+    "answer": false,
+    "explain_correct": "Each pass is stable within one group, but the groups are interleaved, and a move across a gap can carry an element past an equal element of another group. On 5 4a 4b 1 the gap-2 pass puts 4b in front of 4a, and the output is 1 4b 4a 5.",
+    "explain_wrong": "Stability within each group is not enough. A long move passes elements of other groups without comparing with them; on 5 4a 4b 1, 4b jumps over 4a in the gap-2 pass and stays in front of it."
+  },
+  {
+    "id": "q7",
+    "after_section": "interview",
+    "type": "numeric",
+    "prompt": "Insertion sort on a singly linked list searches the sorted list from the front, with no check of the last node. How many key comparisons does it make on the ascending list 1 2 3 4 5 6 7 8?",
+    "answer": 28,
+    "tolerance": 0,
+    "explain_correct": "Each new value is the largest so far, so the walk passes every node of the sorted list: 0 + 1 + 2 + ... + 7 = 28 comparisons. Ascending input is the worst case of this version, the opposite of the array version, which needs only 7.",
+    "explain_wrong": "The walk starts at the front each time, and every node already in the sorted list is at most the new value, so the new value is compared with all of them: 0 for the first node, 1 for the second, and so on up to 7."
+  }
+]

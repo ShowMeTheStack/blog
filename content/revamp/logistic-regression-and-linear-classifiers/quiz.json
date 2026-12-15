@@ -1,0 +1,103 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sigmoid",
+    "type": "numeric",
+    "prompt": "A logistic model gives the score z = 0.5x − 2. What probability p = σ(z) does it give at x = 6? Give three decimals.",
+    "choices": [],
+    "answer": 0.731,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. At x = 6 the score is z = 0.5 · 6 − 2 = 1, and σ(1) = 1/(1 + e^(−1)) = 1/1.368 = 0.731.",
+    "explain_wrong": "First compute the score, z = 0.5 · 6 − 2 = 1, then apply the sigmoid: σ(1) = 1/(1 + e^(−1)) = 0.731. A common slip is to use e^(+1) in the denominator, which gives σ(−1) = 0.269, the probability of the other class."
+  },
+  {
+    "id": "q2",
+    "after_section": "log-loss",
+    "type": "numeric",
+    "prompt": "A model gives P(y = 1) = 0.2 to an example whose true label is 1. What log loss does this example contribute? Give three decimals.",
+    "choices": [],
+    "answer": 1.609,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. The example pays −ln of the probability given to its true class, −ln 0.2 = 1.609. Compare ln 2 = 0.693 for a shrug at 0.5.",
+    "explain_wrong": "Only the term for the true class counts: with y = 1 the loss is −ln p = −ln 0.2 = 1.609. Using 1 − p gives −ln 0.8 = 0.223, which would be the loss if the label were 0."
+  },
+  {
+    "id": "q3",
+    "after_section": "gradient",
+    "type": "numeric",
+    "prompt": "Three examples have x = 1, 2 and 3 and labels y = 1, 0 and 1. At w = 0 and b = 0, what is ∂L/∂w for the mean log loss? Give three decimals.",
+    "choices": [],
+    "answer": -0.333,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. Every p is 0.5, so the errors p − y are −0.5, 0.5 and −0.5. Then ∂L/∂w = (−0.5 · 1 + 0.5 · 2 − 0.5 · 3)/3 = −1/3 = −0.333.",
+    "explain_wrong": "Use ∂L/∂w = (1/n) Σ (pᵢ − yᵢ) xᵢ. At w = b = 0 every p is 0.5, so the errors are −0.5, 0.5 and −0.5, and the sum is −0.5 + 1 − 1.5 = −1. Dividing by n = 3 gives −0.333. Forgetting the 1/n gives −1, and writing y − p gives the wrong sign."
+  },
+  {
+    "id": "q4",
+    "after_section": "separable",
+    "type": "mcq",
+    "prompt": "Logistic regression with no penalty is trained by gradient descent on data that a straight line separates perfectly. What happens as the training runs on?",
+    "choices": [
+      "The weights grow without limit and the training loss keeps falling towards 0 without reaching it",
+      "Gradient descent converges to the unique minimum, as it does for any convex loss",
+      "The weights shrink towards 0 because the loss is already small",
+      "The training loss reaches exactly 0 after finitely many steps and the weights stop changing"
+    ],
+    "answer": "The weights grow without limit and the training loss keeps falling towards 0 without reaching it",
+    "explain_correct": "Right. Multiplying a separating w and b by any c > 1 lowers every example's loss, so there is no minimum to converge to. The weights keep growing (slowly), and a penalty on the weights is the usual cure.",
+    "explain_wrong": {
+      "Gradient descent converges to the unique minimum, as it does for any convex loss": "Convexity rules out local minima, but it does not promise that a minimum exists. On separable data scaling a separating w up always lowers the loss, so the infimum 0 is never attained.",
+      "The weights shrink towards 0 because the loss is already small": "The gradient keeps pointing towards longer weights: making the scores larger pushes every p closer to its label and lowers the loss further.",
+      "The training loss reaches exactly 0 after finitely many steps and the weights stop changing": "The log loss of an example is −ln p with p strictly below 1, so it is never exactly 0. It approaches 0 only as the weights grow without limit."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "softmax",
+    "type": "numeric",
+    "prompt": "A softmax model gives three classes the scores 2, 0 and 0. What probability does it give the first class? Give three decimals.",
+    "choices": [],
+    "answer": 0.787,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. p₁ = e² / (e² + e⁰ + e⁰) = 7.389 / 9.389 = 0.787. The other two classes get 0.107 each.",
+    "explain_wrong": "Exponentiate every score and divide by the sum: e² = 7.389 and e⁰ = 1, so p₁ = 7.389 / (7.389 + 1 + 1) = 0.787. Dividing the scores themselves, 2/2 = 1, is not softmax."
+  },
+  {
+    "id": "q6",
+    "after_section": "perceptron",
+    "type": "mcq",
+    "prompt": "A perceptron with η = 1 starts at w = (0, 0), b = 0 and visits three points in order: A = (2, 1) with t = +1, B = (−1, −2) with t = −1, C = (1, −2) with t = −1. A score of 0 counts as a mistake. Where does it stop?",
+    "choices": [
+      "w = (1, 3), b = 0, after 2 updates",
+      "w = (2, 1), b = 1, after 1 update",
+      "w = (3, −1), b = 2, after 2 updates",
+      "w = (0, 0), b = 0, because no point is misclassified"
+    ],
+    "answer": "w = (1, 3), b = 0, after 2 updates",
+    "explain_correct": "Right. A scores 0, a mistake: w = (2, 1), b = 1. B scores −2 − 2 + 1 = −3 with t = −1, correct. C scores 2 − 2 + 1 = 1 with t = −1, a mistake: w = (2, 1) − (1, −2) = (1, 3), b = 0. A second pass scores A at 5, B at −7 and C at −5, all correct, so it stops.",
+    "explain_wrong": {
+      "w = (2, 1), b = 1, after 1 update": "That is the weight after the first update, on A. Check C next: its score is 2 · 1 + 1 · (−2) + 1 = 1, but its label is −1, so it is a mistake and the perceptron subtracts C: w = (1, 3), b = 0.",
+      "w = (3, −1), b = 2, after 2 updates": "That adds C instead of subtracting it. The update is w ← w + t·x with t = −1 for C, so C is subtracted: (2, 1) − (1, −2) = (1, 3), and b = 1 − 1 = 0.",
+      "w = (0, 0), b = 0, because no point is misclassified": "At w = 0 and b = 0 every score is 0, and a score of 0 counts as a mistake, so A triggers the first update at once."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "sklearn",
+    "type": "mcq",
+    "prompt": "In scikit-learn's LogisticRegression, C is raised from 1 to 100 on the same standardised training data. Which change is expected?",
+    "choices": [
+      "The penalty becomes weaker, so the weights can grow and the training log loss falls or stays the same",
+      "The penalty becomes stronger, so the weights shrink towards zero",
+      "Nothing changes, because C only sets the number of iterations",
+      "The decision boundary stops being a straight line"
+    ],
+    "answer": "The penalty becomes weaker, so the weights can grow and the training log loss falls or stays the same",
+    "explain_correct": "Right. C is the inverse of the penalty strength: the objective is C times the sum of log losses plus ½‖w‖², so a larger C puts relatively more weight on fitting the training rows. On the separable Iris pair, |w| grew from 4.315 at C = 1 to 16.046 at C = 100.",
+    "explain_wrong": {
+      "The penalty becomes stronger, so the weights shrink towards zero": "C works the other way round from λ: it multiplies the data term, so the penalty's relative strength is 1/C. A larger C means a weaker penalty and longer weights.",
+      "Nothing changes, because C only sets the number of iterations": "The number of iterations is max_iter. C sets the trade-off between the log loss and the size of the weights, so changing it changes the fitted model.",
+      "The decision boundary stops being a straight line": "The boundary is w·x + b = 0 for any C, so it stays a hyperplane in the features the model receives. C changes where it lies and how steep the probabilities are."
+    }
+  }
+]

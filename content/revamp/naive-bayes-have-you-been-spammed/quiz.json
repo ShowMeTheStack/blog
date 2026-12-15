@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "naive",
+    "type": "tf",
+    "prompt": "True or false: if two features are conditionally independent given the class, they are also independent when the class is unknown.",
+    "choices": [],
+    "answer": false,
+    "tolerance": null,
+    "explain_correct": "Right. Two words that are both common in spam and rare in ham tend to appear together across all emails, so they are dependent overall, even if they are independent within each class. The converse fails too: two independent coins become dependent once you know whether they match.",
+    "explain_wrong": "Independence within each class does not carry over to the mixture of classes. If \"sale\" and \"click\" are both common in spam and rare in ham, seeing \"sale\" makes spam more likely, and that makes \"click\" more likely. Overall they are dependent; only within one class are they independent."
+  },
+  {
+    "id": "q2",
+    "after_section": "six-emails",
+    "type": "numeric",
+    "prompt": "Using the six training emails without smoothing, a new email contains neither \"sale\" nor \"click\", so x = (0, 0). What is P(spam | x)? Give four decimals.",
+    "choices": [],
+    "answer": 0.1429,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. The spam score is (1/3)(1/3)(0.5) = 1/18 and the ham score is (2/3)(1)(0.5) = 1/3, so P(spam | x) = (1/18)/(1/18 + 1/3) = 1/7, about 0.1429.",
+    "explain_wrong": "Use the probabilities of zeros: P(x1 = 0 | spam) = 1/3, P(x2 = 0 | spam) = 1/3, P(x1 = 0 | ham) = 2/3 and P(x2 = 0 | ham) = 1. The scores are 1/18 for spam and 1/3 for ham. Dividing the spam score by their sum gives 1/7, about 0.1429. Leaving out the division gives a score, which is not yet a probability."
+  },
+  {
+    "id": "q3",
+    "after_section": "logs",
+    "type": "numeric",
+    "prompt": "A two-class filter computes the log scores −1203.4 for spam and −1205.6 for ham. What is P(spam | x)? Give four decimals.",
+    "choices": [],
+    "answer": 0.9002,
+    "tolerance": 0.0005,
+    "explain_correct": "Right. The log-odds are −1203.4 − (−1205.6) = 2.2, and the sigmoid gives 1/(1 + e^(−2.2)), about 0.9002. The huge negative scores never need to be exponentiated.",
+    "explain_wrong": "Exponentiating the scores themselves underflows to 0. Take their difference instead: the log-odds are 2.2, and P(spam | x) = 1/(1 + e^(−2.2)), about 0.9002."
+  },
+  {
+    "id": "q4",
+    "after_section": "multinomial",
+    "type": "numeric",
+    "prompt": "In the 90-message filter, \"prize\" appears 3 times among the 496 word tokens of spam, and the vocabulary has 435 words. With α = 1, what is the estimate of P(prize | spam)? Give four significant figures.",
+    "choices": [],
+    "answer": 0.004296,
+    "tolerance": 0.0000005,
+    "explain_correct": "Right. (3 + 1)/(496 + 1·435) = 4/931, about 0.004296.",
+    "explain_wrong": "The multinomial estimate adds α to the word's count and α·V to the class's token count: (3 + α)/(496 + α·435) = 4/931, about 0.004296. Adding only 2α to the denominator is the Bernoulli formula, which counts messages, and leaving α out gives 3/496, which would be 0 for an unseen word."
+  },
+  {
+    "id": "q5",
+    "after_section": "pipeline",
+    "type": "mcq",
+    "prompt": "A TfidfVectorizer is fitted on all 90 messages, and only then are the rows split into training and test sets. What is wrong?",
+    "choices": [
+      "The vocabulary and the IDF values have seen the test messages, so the test score is no longer a score on unseen data",
+      "Nothing: the vectoriser does not look at the labels, so it cannot leak",
+      "TF-IDF values cannot be used with multinomial naive Bayes",
+      "The split must come after the model is fitted"
+    ],
+    "answer": "The vocabulary and the IDF values have seen the test messages, so the test score is no longer a score on unseen data",
+    "tolerance": null,
+    "explain_correct": "Right. The vectoriser learns from the texts: words that occur only in test messages enter the vocabulary, and the test messages change every document frequency. Split first, then fit the vectoriser and the model together on the training texts, for example in a pipeline.",
+    "explain_wrong": {
+      "Nothing: the vectoriser does not look at the labels, so it cannot leak": "Leakage needs no labels. The vocabulary and the document frequencies are statistics of the texts, and computing them on test texts lets the test set shape the features the model is trained on.",
+      "TF-IDF values cannot be used with multinomial naive Bayes": "scikit-learn accepts TF-IDF weights as fractional counts, and the combination often works well on text. The problem lies in where the vectoriser is fitted.",
+      "The split must come after the model is fitted": "The split must come first: every step that learns from data, the vectoriser included, is fitted on the training rows only."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "lda-qda",
+    "type": "numeric",
+    "prompt": "Counting means and covariance entries only (not the priors), how many numbers does QDA estimate for K = 3 classes in d = 4 dimensions?",
+    "choices": [],
+    "answer": 42,
+    "tolerance": 0,
+    "explain_correct": "Right. Each class has a mean of 4 numbers and a symmetric 4 × 4 covariance with 4·5/2 = 10 distinct entries, so 14 per class and 42 in all.",
+    "explain_wrong": "A symmetric d × d covariance has d(d + 1)/2 distinct entries, 10 for d = 4. QDA estimates a mean (4 numbers) and a covariance (10 numbers) for each of the 3 classes: 3 · 14 = 42. LDA would estimate 3 means and one shared covariance: 12 + 10 = 22."
+  },
+  {
+    "id": "q7",
+    "after_section": "generative-vs-discriminative",
+    "type": "mcq",
+    "prompt": "A clinic has 20 labelled patients, each described by 30 measurements, and must build a classifier now. Which choice does the generative-discriminative comparison favour?",
+    "choices": [
+      "Gaussian naive Bayes",
+      "Logistic regression",
+      "QDA",
+      "It makes no difference at any training size"
+    ],
+    "answer": "Gaussian naive Bayes",
+    "tolerance": null,
+    "explain_correct": "Right. With so few examples the generative model reaches its best error sooner, as in the Breast Cancer runs, where naive Bayes kept level at 10 and 20 tumours and logistic regression needed 40 to pull ahead. With hundreds of patients logistic regression would be the better bet.",
+    "explain_wrong": {
+      "Logistic regression": "Logistic regression has the lower error in the long run, but it needs more examples to get there; at 20 training tumours it was only level with naive Bayes in the chapter's runs.",
+      "QDA": "QDA needs a full 30 × 30 covariance for each class from about 10 patients per class, fewer points than dimensions, so its covariances cannot even be inverted without regularisation.",
+      "It makes no difference at any training size": "The runs show a clear change with size: the two are level at 10 and 20 examples, logistic regression ahead from 40 on."
+    }
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lomuto",
+    "type": "numeric",
+    "prompt": "Lomuto's partition runs once on 4 7 1 9 3 6, with the last element, 6, as the pivot. At which index does the pivot land?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Three of the other values, 4, 1 and 3, are at most 6. They fill indices 0 to 2, so the pivot lands at index 3 and the array becomes 4 1 3 6 7 9.",
+    "explain_wrong": "The pivot lands at lo plus the number of other values that are at most the pivot. Here lo is 0; count the values in 4 7 1 9 3 that are at most 6."
+  },
+  {
+    "id": "q2",
+    "after_section": "worst-case",
+    "type": "numeric",
+    "prompt": "How many key comparisons does the chapter's Lomuto quicksort make on 10 values that are already in increasing order?",
+    "answer": 45,
+    "tolerance": 0,
+    "explain_correct": "Every pivot is the largest value of its range, so the ranges have 10, 9, ..., 2 elements and the partitions make 9 + 8 + ... + 1 = 45 comparisons, which is n(n - 1)/2 for n = 10.",
+    "explain_wrong": "A range of m elements costs m - 1 comparisons, and on sorted input each call removes only the pivot. Add 9 + 8 + ... + 1."
+  },
+  {
+    "id": "q3",
+    "after_section": "hoare",
+    "type": "tf",
+    "prompt": "True or false: when Hoare's partition returns j, the pivot value is at index j.",
+    "answer": false,
+    "explain_correct": "False. Hoare's partition only guarantees that `a[lo..j]` is at most the pivot and `a[j+1..hi]` is at least the pivot. In Figure 3 the function returns 3 while the pivot 5 sits at index 5, which is why the recursion includes `a[j]` in the left part.",
+    "explain_wrong": "That is Lomuto's guarantee. Hoare's partition returns a split point: in Figure 3 it returns 3, but the pivot 5 ends at index 5."
+  },
+  {
+    "id": "q4",
+    "after_section": "average-case",
+    "type": "mcq",
+    "prompt": "On average quicksort makes more comparisons than merge sort. Why is it usually faster in practice?",
+    "choices": [
+      "Its comparisons are cheaper because it only sorts integers",
+      "Its inner loop is short and reads memory in order, and it copies nothing into a second array",
+      "Its worst case is better than merge sort's",
+      "It makes no swaps at all"
+    ],
+    "answer": "Its inner loop is short and reads memory in order, and it copies nothing into a second array",
+    "explain_correct": "Each step compares the next value with a pivot held in a register and sometimes swaps, scanning memory from left to right. Merge sort moves every value into a buffer and back at every level.",
+    "explain_wrong": {
+      "Its comparisons are cheaper because it only sorts integers": "Both sorts compare the same keys in the same way; quicksort sorts anything that has an order.",
+      "Its worst case is better than merge sort's": "Quicksort's worst case is quadratic, while merge sort's is n log n. The advantage is on typical input.",
+      "It makes no swaps at all": "Partitioning swaps values; what quicksort avoids is copying into a second array."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "stack-space",
+    "type": "numeric",
+    "prompt": "A quicksort recurses on the smaller part and loops on the larger one. Counting the top call as depth 1, what is the largest depth the bound of this section allows when sorting 1000 values?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The bound is floor(log2 n) + 1. Since 512 <= 1000 < 1024, floor(log2 1000) = 9, and the depth is at most 10.",
+    "explain_wrong": "Each frame gets at most half the elements of its caller, so the depth is at most floor(log2 n) + 1. Find the largest power of 2 that does not exceed 1000."
+  },
+  {
+    "id": "q6",
+    "after_section": "three-way",
+    "type": "mcq",
+    "prompt": "An array holds 1000 copies of the same value. Which version of quicksort sorts it with a number of comparisons linear in n?",
+    "choices": [
+      "Lomuto's partition with the last element as pivot",
+      "Hoare's partition with the middle element as pivot",
+      "Three-way partitioning",
+      "None of them"
+    ],
+    "answer": "Three-way partitioning",
+    "explain_correct": "One three-way pass puts all 1000 copies in the equal region with 2(n - 1) = 1998 comparisons, and both recursive calls get empty ranges.",
+    "explain_wrong": {
+      "Lomuto's partition with the last element as pivot": "Every copy is at most the pivot, so each partition keeps all but one element: n(n - 1)/2 = 499500 comparisons.",
+      "Hoare's partition with the middle element as pivot": "Hoare's scans stop at every equal value and meet in the middle, so the splits are balanced, but the cost is still about n log2 n.",
+      "None of them": "Three-way partitioning finishes every copy of the pivot in one pass."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "quickselect",
+    "type": "tf",
+    "prompt": "True or false: quickselect with a random pivot finds the median of n values in O(n) time in the worst case.",
+    "answer": false,
+    "explain_correct": "False. Its expected time is linear, but an unlucky sequence of pivots peels off one element per partition and costs Theta(n^2). Worst-case linear selection needs the median-of-medians pivot.",
+    "explain_wrong": "The linear bound is an expectation over the random pivots. If every pivot happens to be an extreme value of its range, quickselect does quadratic work."
+  },
+  {
+    "id": "q8",
+    "after_section": "in-practice",
+    "type": "mcq",
+    "prompt": "The chapter's Lomuto quicksort sorts the records 3a 3b 2 by their number. In which order do they come out?",
+    "choices": [
+      "2 3a 3b",
+      "2 3b 3a",
+      "3a 3b 2",
+      "3b 3a 2"
+    ],
+    "answer": "2 3b 3a",
+    "explain_correct": "The pivot 2 is smaller than both 3s, so it trades places with 3a, giving 2 3b 3a. The next partition, with pivot 3a, leaves 3b before it. The equal keys changed order, so quicksort is not stable.",
+    "explain_wrong": {
+      "2 3a 3b": "That would be a stable result. The pivot swap moves 3a from the front to the back, past 3b.",
+      "3a 3b 2": "The output is sorted by number, so 2 comes first.",
+      "3b 3a 2": "The output is sorted by number, so 2 comes first."
+    }
+  }
+]

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "worked-splay",
+  "type": "mcq",
+  "prompt": "Start again from the tree at the top of Figure 2 (keys 50, 30, 70, 20, 40, 60, 80, 10, 25, 5 inserted without splaying) and access 25 instead of 5. Which steps does the splay take?",
+  "choices": [
+   "zig-zag, then zig",
+   "zig-zig, then zig",
+   "zig-zag, then zig-zag",
+   "three zigs"
+  ],
+  "answer": "zig-zag, then zig",
+  "explain_correct": "25 is the right child of 20, and 20 is the left child of 30: the path bends, so the first step is a zig-zag that lifts 25 above 20 and then above 30. Now 25 is a child of the root 50, so a single zig finishes. Three rotations in all, and 25 is the root.",
+  "explain_wrong": {
+   "zig-zig, then zig": "A zig-zig needs x and its parent on the same side. 25 is a right child while its parent 20 is a left child, so the path bends and the step is a zig-zag.",
+   "zig-zag, then zig-zag": "After the first zig-zag, 25 sits where 30 was, directly below the root 50. With no grandparent left, the last step is a single zig.",
+   "three zigs": "A zig is only used when the parent is the root. Lifting 25 one level at a time would be move-to-root; splaying looks at the grandparent and uses two-level steps."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "why-zigzig",
+  "type": "tf",
+  "prompt": "In a splay tree with n keys, every single access takes O(log n) rotations.",
+  "answer": false,
+  "explain_correct": "False. The bound is amortized. After inserting 1 to 1000 in increasing order the tree is a chain, and the next access of 1 takes 999 rotations. What is guaranteed is that a long sequence of operations costs O(log n) per operation on average.",
+  "explain_wrong": "A splay tree stores no balance information, so nothing stops it from becoming a chain: inserting keys in increasing order builds one. Accessing the deepest key then costs n - 1 rotations. Only the total over a sequence is bounded by O(log n) per operation."
+ },
+ {
+  "id": "q3",
+  "after_section": "amortized",
+  "type": "numeric",
+  "prompt": "A splay tree holds 1024 keys. What upper bound does the access lemma give for the amortized cost, in rotations, of one splay?",
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "The bound is 3 log2 n + 1. With n = 1024, log2 n = 10, so the bound is 3 · 10 + 1 = 31. A single splay may make more rotations than that; the excess is paid for by a drop in potential.",
+  "explain_wrong": "Use 3 log2 n + 1 with log2 1024 = 10. If you got 30, you left out the +1 from the final zig. If you got 10 or 11, you used log2 n without the factor 3 from the zig-zig bound."
+ },
+ {
+  "id": "q4",
+  "after_section": "treaps",
+  "type": "mcq",
+  "prompt": "The keys 10, 20, 30 and 40 have the priorities 5, 9, 1 and 7, larger priorities on top. What does the treap look like?",
+  "choices": [
+   "20 at the root with children 10 and 40, and 30 as the left child of 40",
+   "40 at the root, with 20 as its left child",
+   "20 at the root with children 10 and 30, and 40 as the right child of 30",
+   "It depends on the order in which the keys are inserted"
+  ],
+  "answer": "20 at the root with children 10 and 40, and 30 as the left child of 40",
+  "explain_correct": "The root holds the largest priority, 9, so it is 20. Only 10 is smaller, so 10 is its left child. Among 30 and 40, the larger priority is 7, so 40 is the right child, and 30 goes to its left. Inserting by decreasing priority, 20, 40, 10, 30, as a plain BST gives the same tree.",
+  "explain_wrong": {
+   "40 at the root, with 20 as its left child": "The heap order puts the largest priority at the root. 40 has priority 7, but 20 has 9.",
+   "20 at the root with children 10 and 30, and 40 as the right child of 30": "This tree is a BST, but 30 (priority 1) would be the parent of 40 (priority 7), which breaks the heap order. Among the keys larger than 20, the one with the largest priority, 40, must be the root of that subtree.",
+   "It depends on the order in which the keys are inserted": "With distinct keys and distinct priorities the treap is unique: the root is forced by the priorities, and so is every subtree. The insertion order changes only how many rotations are made on the way."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "treap-delete",
+  "type": "numeric",
+  "prompt": "Insert key 65 with priority 99 into the seven-key treap at the top of Figure 4 (without 45). How many rotations does the insert make?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The BST insert goes 50, 70, 60 and places 65 as the right child of 60, at depth 3. Its priority 99 is larger than every other, so it climbs past 60, 70 and 50 to the root: one rotation per level, 3 in all.",
+  "explain_wrong": "The largest priority always climbs to the root, so the count is the depth of the leaf where the BST insert puts 65. It goes right at 50, left at 70 and right at 60, ending at depth 3. If you got 2, you placed 65 below 70 instead of below 60."
+ },
+ {
+  "id": "q6",
+  "after_section": "expected-depth",
+  "type": "numeric",
+  "prompt": "A treap holds the keys of ranks 1 to 10 with random priorities. What is the probability that the key of rank 2 is an ancestor of the key of rank 6?",
+  "answer": 0.2,
+  "tolerance": 0.001,
+  "explain_correct": "By the ancestor lemma, key 2 is an ancestor of key 6 exactly when it has the largest priority among the ranks 2, 3, 4, 5 and 6. Each of these 5 keys is equally likely to have it, so the probability is 1/5 = 0.2. The other keys, 1 and 7 to 10, play no part.",
+  "explain_wrong": "Count the keys in the range from rank 2 to rank 6, both included: there are 5, and key 2 must have the largest priority among them, which happens with probability 1/5 = 0.2. If you got 0.25, you left one end out of the range; if you got 0.1, you compared against all 10 keys."
+ },
+ {
+  "id": "q7",
+  "after_section": "skip-lists",
+  "type": "numeric",
+  "prompt": "A skip list adds a level with probability p = 1/4 instead of 1/2. About how many forward links does it hold, in expectation, for 1200 keys?",
+  "answer": 1600,
+  "tolerance": 0,
+  "explain_correct": "A node reaches level i with probability (1/4)^i, so the expected number of links per node is 1 + 1/4 + 1/16 + ... = 1/(1 - 1/4) = 4/3. For 1200 keys that is 1600 links, against 2400 with a fair coin. Searches take about (1/p) log_{1/p} n steps, which for p = 1/4 is 4 · (log2 n)/2 = 2 log2 n, the same as with a fair coin.",
+  "explain_wrong": "Sum the geometric series: each node expects 1 + p + p^2 + ... = 1/(1 - p) links. With p = 1/4 that is 4/3 per node, so 1200 · 4/3 = 1600. If you got 2400, you used the fair coin's 2 links per node; if you got 1500, you added only the first two terms."
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "mcq",
+  "prompt": "A trading system keeps open orders in a sorted map, and every single lookup or update must finish within a fixed time bound. Which structure fits best?",
+  "choices": [
+   "A red-black or AVL tree",
+   "A splay tree",
+   "A treap",
+   "A skip list"
+  ],
+  "answer": "A red-black or AVL tree",
+  "explain_correct": "Only the balanced trees bound every single operation: each search, insert and delete costs Θ(log n) in the worst case. The other three give amortized or expected bounds, which allow an occasional slow operation.",
+  "explain_wrong": {
+   "A splay tree": "A splay tree is fast over sequences, but one operation can take Θ(n) rotations, for example the first access to the bottom of a chain. That breaks a per-operation time bound.",
+   "A treap": "A treap is fast in expectation for every input, but a single operation can be slow when the random priorities happen to make the tree deep. The chance is small, yet the bound is not guaranteed.",
+   "A skip list": "A skip list's search is short in expectation, but unlucky coin flips can make one search long. It suits concurrent maps; a hard per-operation bound needs a balanced tree."
+  }
+ }
+]

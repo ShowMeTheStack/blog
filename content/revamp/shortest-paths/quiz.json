@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dijkstra-proof",
+  "type": "numeric",
+  "prompt": "Run Dijkstra's algorithm on the six-city graph of Figure 1, this time starting from vertex 5. What is the distance from vertex 5 to vertex 3?",
+  "answer": 13,
+  "tolerance": 0,
+  "explain_correct": "From 5 the cheapest edge leads to vertex 2 at cost 2, and from 2 the road to vertex 3 costs 11, so the path 5, 2, 3 costs 2 + 11 = 13. Every other route is dearer: 5, 4, 3 costs 9 + 6 = 15, and 5, 2, 1, 3 costs 2 + 10 + 15 = 27.",
+  "explain_wrong": "List the routes into vertex 3: it is reached from 1 (cost 15), from 2 (cost 11) and from 4 (cost 6). From 5, vertex 2 is at distance 2, vertex 4 at 9 and vertex 1 at 2 + 10 = 12. So the candidates are 2 + 11 = 13, 9 + 6 = 15 and 12 + 15 = 27. If you answered 15, you took the route through 4, which uses the cheaper last road but a dearer first one. If you answered 20, you reused the distance from vertex 0 instead of starting at 5."
+ },
+ {
+  "id": "q2",
+  "after_section": "dijkstra-heap",
+  "type": "mcq",
+  "prompt": "What is the worst-case running time of Dijkstra's algorithm with a binary heap and lazy deletion, on a graph with V vertices and E edges?",
+  "choices": [
+   "O((V + E) log V)",
+   "Θ(V^2)",
+   "O(E + V log V)",
+   "O(VE)"
+  ],
+  "answer": "O((V + E) log V)",
+  "explain_correct": "Each relaxation pushes at most one entry, so there are at most E + 1 pushes and pops, each costing O(log E) = O(log V) because E is at most V^2. Reading the adjacency lists adds O(V + E). Together that is O((V + E) log V).",
+  "explain_wrong": {
+   "Θ(V^2)": "That is the array version, which scans all V labels in each of its V rounds. The heap replaces that scan with O(log V) pops.",
+   "O(E + V log V)": "That bound needs a Fibonacci heap, whose decrease-key costs O(1) amortized. With a binary heap, every relaxation costs a push of O(log V), so the E term is multiplied by log V.",
+   "O(VE)": "That is Bellman-Ford, which relaxes every edge in each of up to V rounds. Dijkstra relaxes each edge only once, when its tail is settled."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "negative-edges",
+  "type": "tf",
+  "prompt": "A directed graph has some negative edges, but every one of them leaves the start vertex s, and no edge enters s. Dijkstra's algorithm from s still gives the correct distances.",
+  "answer": true,
+  "explain_correct": "True. Vertex s is settled first with label 0, which is correct because no edge enters s. In the proof, the part of the shortest path after the first unsettled vertex y never contains an edge out of s, since a shortest path visits s only at its start. That part therefore has weight at least 0, and the step that needs non-negative weights still holds.",
+  "explain_wrong": "The proof needs only one thing: the part of a shortest path after the first unsettled vertex weighs at least 0. Here every negative edge leaves s, and a shortest path from s uses at most one of them, as its first edge. Its first edge is relaxed when s is settled, and every later edge is non-negative, so the proof goes through and the distances are correct. Negative edges further along a path, as in Figure 2, are what break Dijkstra."
+ },
+ {
+  "id": "q4",
+  "after_section": "bellman-ford",
+  "type": "numeric",
+  "prompt": "The graph is a single path 0 → 1 → 2 → 3 → 4, and Bellman-Ford from 0 relaxes the edges in the order 3→4, 2→3, 1→2, 0→1. How many rounds lower at least one label?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "In round 1 only the last edge in the list, 0→1, has a finite label at its tail, so only vertex 1 gets a label. In each later round the label moves one vertex further: vertex 2 in round 2, vertex 3 in round 3 and vertex 4 in round 4. Round 5 is quiet. This is the worst order, and it needs all V - 1 = 4 rounds.",
+  "explain_wrong": "A label can move along an edge only when its tail already has a finite label. With the edges listed backwards, each round extends the labelled part of the path by just one vertex, so the four vertices after 0 need four rounds. If you answered 1, you used the order of the path itself, in which one round labels every vertex. If you answered 5, you counted the quiet round as well."
+ },
+ {
+  "id": "q5",
+  "after_section": "negative-cycles",
+  "type": "mcq",
+  "prompt": "A graph contains a negative cycle, but no vertex of the cycle can be reached from s. What does Bellman-Ford from s do?",
+  "choices": [
+   "It reports no negative cycle and gives the correct distances from s",
+   "It reports a negative cycle",
+   "It gives wrong distances for some vertices reachable from s",
+   "It never stops"
+  ],
+  "answer": "It reports no negative cycle and gives the correct distances from s",
+  "explain_correct": "The vertices of the cycle keep the label INF, and the test dist[u] != INF skips every edge leaving them, so the cycle never lowers anything. No path from s uses the cycle, so the distances from s are well defined and the algorithm finds them.",
+  "explain_wrong": {
+   "It reports a negative cycle": "The extra round reports a cycle only if some edge can still be relaxed. The edges of an unreachable cycle start from labels equal to INF and are skipped, so nothing is lowered.",
+   "It gives wrong distances for some vertices reachable from s": "A path from s that entered the cycle would make the cycle reachable from s. Since it is not, no path from s goes near it, and every distance from s is unaffected.",
+   "It never stops": "Bellman-Ford runs a fixed number of rounds, at most V, whatever the graph contains."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "floyd-warshall",
+  "type": "numeric",
+  "prompt": "In the four-town example of Figure 5, what is d[2][1] after the rounds k = 0 and k = 1 only, before vertices 2 and 3 are allowed as stops?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "There is no road from 2 to 1, so d[2][1] starts at infinity. In round k = 0 the path 2, 0, 1 costs d[2][0] + d[0][1] = 5 + 3 = 8. Round k = 1 cannot help a path that ends at 1. Later, in round 3, it drops to 6 through the path 2, 3, 0, 1.",
+  "explain_wrong": "Start from the initial matrix: d[2][1] is infinity because there is no road from 2 to 1. Round 0 tries vertex 0 as a stop: 5 + 3 = 8. Round 1 tries vertex 1, which is already the end of the trip, so the entry stays 8. If you answered 6, you read the final matrix, which also allows stops at 2 and 3: the path 2, 3, 0, 1 costs 1 + 2 + 3 = 6."
+ },
+ {
+  "id": "q7",
+  "after_section": "paths",
+  "type": "tf",
+  "prompt": "If all edge weights in a graph are different, the shortest-path tree from s is unique.",
+  "answer": false,
+  "explain_correct": "False. Different weights do not stop two paths from having the same total. With edges 0→1 of weight 1, 1→2 of weight 2 and 0→2 of weight 3, both paths to vertex 2 cost 3, so vertex 2 can have parent 0 or parent 1. Distinct weights do make a minimum spanning tree unique, which is a different statement.",
+  "explain_wrong": "Uniqueness would need every vertex to have a single shortest path, and different edge weights do not guarantee that, because paths are compared by their sums. The edges 0→1 of weight 1, 1→2 of weight 2 and 0→2 of weight 3 are all different, yet both paths from 0 to 2 cost 3. The claim you may be thinking of is about minimum spanning trees, which are unique when all weights are different."
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "mcq",
+  "prompt": "In Cheapest Flights Within K Stops, each Bellman-Ford round reads the labels from a copy made at the start of the round. What goes wrong without the copy?",
+  "choices": [
+   "A round can chain several flights, so a route with too many stops can be accepted",
+   "Negative prices would be missed",
+   "The answer could be dearer than the true cheapest price within k stops",
+   "The loop would never stop"
+  ],
+  "answer": "A round can chain several flights, so a route with too many stops can be accepted",
+  "explain_correct": "Round r must only extend routes by one flight. If a round lowers a label and then uses that new label for a later edge in the same round, the round adds two or more flights. With 0→1 for 100, 1→2 for 100 and 0→2 for 500 and k = 0, an in-place round finds 200 using two flights, while the correct answer is 500.",
+  "explain_wrong": {
+   "Negative prices would be missed": "Ticket prices are not negative in this problem, and the copy has nothing to do with the sign of the weights. It limits how many flights one round may add.",
+   "The answer could be dearer than the true cheapest price within k stops": "Updating in place only ever lowers labels further, so the result can be too cheap, by using too many flights, but never too dear.",
+   "The loop would never stop": "The loop runs exactly k + 1 rounds whatever happens inside them."
+  }
+ }
+]

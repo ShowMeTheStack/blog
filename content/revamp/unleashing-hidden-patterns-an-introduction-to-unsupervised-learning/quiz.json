@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "kmeans",
+    "type": "numeric",
+    "prompt": "Six points lie on a line at 1, 2, 4, 9, 11 and 13. k-means with k = 2 starts with its centres at 1 and 2. After one assign step and one update step, where is the second centre?",
+    "choices": [],
+    "answer": 7.8,
+    "tolerance": 0.01,
+    "explain_correct": "Right. Only the point 1 is nearer to the centre 1. The point 4 is 3 from the first centre and 2 from the second, so it joins the second centre with 2, 9, 11 and 13, and their mean is 39/5 = 7.8.",
+    "explain_wrong": "Do the assign step first. The point 1 stays with the centre 1; the point 4 is at distance 3 from 1 and 2 from 2, so it goes to the second centre, and so do 9, 11 and 13. The second cluster is {2, 4, 9, 11, 13}, and the update step moves its centre to the mean, (2 + 4 + 9 + 11 + 13)/5 = 7.8. The first centre stays at 1, a poor start that later steps will repair."
+  },
+  {
+    "id": "q2",
+    "after_section": "kmeans-plus-plus",
+    "type": "numeric",
+    "prompt": "Three points lie on a line at 0, 2 and 10. k-means++ has picked 0 as the first centre. What is the probability that it picks 10 as the second centre? Give a decimal.",
+    "choices": [],
+    "answer": 0.9615,
+    "tolerance": 0.001,
+    "explain_correct": "Right. The squared distances to the nearest centre are 0, 4 and 100, so the point 10 is drawn with probability 100/104 = 0.9615.",
+    "explain_wrong": "k-means++ draws the next centre with probability proportional to D(x)², the squared distance to the nearest centre already chosen. Here D² is 0 for the point 0, 4 for the point 2 and 100 for the point 10, so the point 10 has probability 100/(4 + 100) = 0.9615. Using plain distances instead of squared ones would give 10/12 = 0.833, which spreads the centres less."
+  },
+  {
+    "id": "q3",
+    "after_section": "choosing-k",
+    "type": "numeric",
+    "prompt": "In the final clustering of the six points, the left cluster is P1 = (1, 1), P2 = (3, 1), P3 = (2, 4) and the right cluster is P4 = (6, 5), P5 = (8, 5), P6 = (7, 8). What is the silhouette of P1? Give four decimals.",
+    "choices": [],
+    "answer": 0.6731,
+    "tolerance": 0.001,
+    "explain_correct": "Right. a = (2 + √10)/2 = 2.5811 and b = (√41 + √65 + √85)/3 = 7.8950, so s = (b − a)/b = 0.6731. The program's first line prints the same value.",
+    "explain_wrong": "a is the mean distance from P1 to the other points of its cluster: P2 is 2 away and P3 is √10 = 3.1623 away, so a = 2.5811. b is the mean distance to the other cluster: √41, √65 and √85, that is 6.4031, 8.0623 and 9.2195, so b = 7.8950. Since b > a, s = (b − a)/b = 1 − a/b = 0.6731. A common slip is to use the distance to the nearest centre instead of the mean distance to the points."
+  },
+  {
+    "id": "q4",
+    "after_section": "hierarchical",
+    "type": "mcq",
+    "prompt": "For which linkage are the merge heights of agglomerative clustering exactly the edge weights of a minimum spanning tree of the points?",
+    "choices": ["single linkage", "complete linkage", "average linkage", "Ward linkage"],
+    "answer": "single linkage",
+    "explain_correct": "Right. Single linkage merges the two clusters that contain the closest pair of points, which is the edge Kruskal's algorithm adds next: the shortest edge joining two different components.",
+    "explain_wrong": {
+      "complete linkage": "Complete linkage uses the farthest pair, so a merge can happen at a height much larger than any spanning-tree edge: in the six-point example the last merge is at 14, while the longest tree edge is 5.",
+      "average linkage": "Average linkage uses the mean over all pairs, which depends on every point of both clusters; a spanning tree only ever looks at single edges.",
+      "Ward linkage": "Ward linkage measures the rise in the sum of squares, which depends on the cluster sizes and means; it is the k-means objective applied greedily, and its heights have nothing to do with spanning-tree edges."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "dbscan",
+    "type": "mcq",
+    "prompt": "Run DBSCAN on the seven points of Figure 3 again with the same ε = 1.5 but minPts = 3. What does F become?",
+    "choices": ["a border point of the cluster", "a core point of the cluster", "noise", "the core point of a second cluster"],
+    "answer": "a border point of the cluster",
+    "explain_correct": "Right. E now has three points within ε (D, F and itself), so E is a core point and expands the cluster. F has only E and itself, two points, so it is not core, but it lies within ε of the core point E and joins as a border point.",
+    "explain_wrong": {
+      "a core point of the cluster": "Count F's neighbourhood: only E (at 1.2) and F itself lie within 1.5, two points, fewer than minPts = 3. F is not a core point.",
+      "noise": "With minPts = 4, F was noise because its only neighbour E was a border point. With minPts = 3, E has D, F and itself, three points, so E becomes a core point and F is within ε of it.",
+      "the core point of a second cluster": "F has only two points within ε, so it cannot be a core point, and it is reachable from the cluster through the core point E, so it cannot start a separate one."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "gmm",
+    "type": "numeric",
+    "prompt": "A one-dimensional mixture has two components with variance 1, means 0 and 4, and weights π₁ = 0.2 and π₂ = 0.8. What is the responsibility of component 1 for the point x = 1.5? Give four decimals.",
+    "choices": [],
+    "answer": 0.6488,
+    "tolerance": 0.001,
+    "explain_correct": "Right. The ratio of the two Gaussian factors is e^(4x − 8) = e^(−2) at x = 1.5, so r₁ = 0.2/(0.2 + 0.8 e^(−2)) = 0.2/0.3083 = 0.6488. The point is nearer to 0, but the larger weight of component 2 pulls its responsibility down from 0.8808, the equal-weight value.",
+    "explain_wrong": "Write r₁ = π₁N₁/(π₁N₁ + π₂N₂) and divide through by N₁: r₁ = π₁/(π₁ + π₂ N₂/N₁). With equal variances N₂/N₁ = e^((x² − (x − 4)²)/2) = e^(4x − 8), which is e^(−2) = 0.1353 at x = 1.5. So r₁ = 0.2/(0.2 + 0.8 × 0.1353) = 0.6488. Forgetting the weights gives 1/(1 + e^(−2)) = 0.8808."
+  },
+  {
+    "id": "q7",
+    "after_section": "gmm",
+    "type": "numeric",
+    "prompt": "How many free parameters does a Gaussian mixture with 2 components and full covariance matrices have in 3 dimensions? This is the p in BIC.",
+    "choices": [],
+    "answer": 19,
+    "tolerance": 0,
+    "explain_correct": "Right. 2 × 3 = 6 mean entries, 2 × 3 × 4/2 = 12 covariance entries (each symmetric 3 × 3 matrix has 6 free entries) and 2 − 1 = 1 weight: 6 + 12 + 1 = 19.",
+    "explain_wrong": "Count by kind. The means have k·d = 2 × 3 = 6 entries. A symmetric 3 × 3 covariance matrix has d(d + 1)/2 = 6 free entries, so the two of them have 12 between them. Counting all 9 entries of each matrix would overcount the symmetric pairs. The two weights add up to 1, so only 1 of them is free. The total is 6 + 12 + 1 = 19."
+  },
+  {
+    "id": "q8",
+    "after_section": "evaluation",
+    "type": "mcq",
+    "prompt": "DBSCAN labels 30 of 300 points as noise (−1) and the rest as clusters 0, 1 and 2. What happens if all 300 labels are passed unchanged to silhouette_score?",
+    "choices": ["the noise points are scored as a fourth cluster", "the noise points are skipped automatically", "scikit-learn raises an error", "the noise points get silhouette 0"],
+    "answer": "the noise points are scored as a fourth cluster",
+    "explain_correct": "Right. To silhouette_score, −1 is just another label, so the scattered noise points form one wide fake cluster and usually pull the mean down. Filter with labels != -1 first, and check that at least two clusters remain.",
+    "explain_wrong": {
+      "the noise points are skipped automatically": "silhouette_score knows nothing about DBSCAN's convention; −1 is an ordinary label to it. Leaving the noise out is up to you: keep the rows where the label is not −1.",
+      "scikit-learn raises an error": "An error comes only when fewer than two distinct labels (or as many labels as points) are given. With labels −1, 0, 1 and 2 there are four, so it computes a score, with the noise treated as a cluster.",
+      "the noise points get silhouette 0": "Only a point alone in its cluster gets 0. The 30 noise points share the label −1, so each gets an ordinary silhouette computed against that fake cluster."
+    }
+  }
+]

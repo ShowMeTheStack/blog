@@ -1,0 +1,118 @@
+[
+  {
+    "id": "q1",
+    "after_section": "notations",
+    "type": "numeric",
+    "prompt": "A postfix expression uses only binary operators and has 7 operands. How many operators does it have?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Each binary operator joins two values into one, so each lowers the number of values by one. Going from 7 values to a single result takes 6 operators.",
+    "explain_wrong": "Each operator pops two values and pushes one, a net loss of one value. Starting from 7 operands and ending with exactly one value takes 7 - 1 = 6 operators."
+  },
+  {
+    "id": "q2",
+    "after_section": "precedence",
+    "type": "numeric",
+    "prompt": "The power operator `^` is right associative. What is the value of `2^2^3`?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "Grouping from the right, `2^3` is 8 first, and then `2^8` is 256.",
+    "explain_wrong": "Group from the right: `2^(2^3)` is `2^8`, which is 256. Grouping from the left gives `(2^2)^3`, which is `4^3` or 64, the left-associative reading that power does not use."
+  },
+  {
+    "id": "q3",
+    "after_section": "infix-to-postfix",
+    "type": "mcq",
+    "prompt": "What is the postfix form of `(a+b)*c-d/e`?",
+    "choices": [
+      "ab+c*de/-",
+      "abc*+de/-",
+      "ab+cde/-*",
+      "ab+c*d-e/"
+    ],
+    "answer": "ab+c*de/-",
+    "explain_correct": "The brackets make a+b one operand of the *, giving ab+c*. The / binds more tightly than the -, giving de/, and the - joins the two parts last.",
+    "explain_wrong": {
+      "abc*+de/-": "This ignores the brackets and multiplies b by c first. In (a+b)*c the sum is computed before the product.",
+      "ab+cde/-*": "This makes c-d/e the right operand of the *. The * binds more tightly than the -, so when the - arrives it pops the *, and the product is finished before the subtraction.",
+      "ab+c*d-e/": "This divides (a+b)*c-d by e. The / binds more tightly than the -, so it applies to d and e only."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "right-assoc",
+    "type": "mcq",
+    "prompt": "An incoming ^ meets operators on the stack. Which test, as the condition for popping the top operator, makes ^ right associative?",
+    "choices": [
+      "prec(top) > prec(c)",
+      "prec(top) >= prec(c)",
+      "prec(top) < prec(c)",
+      "pop everything on the stack"
+    ],
+    "answer": "prec(top) > prec(c)",
+    "explain_correct": "A right-associative operator must wait behind an equal one, so an incoming ^ pops only operators that rank strictly higher. A^B^C then gives ABC^^.",
+    "explain_wrong": {
+      "prec(top) >= prec(c)": "Popping on equal precedence is the left-associative rule. With it, A^B^C becomes AB^C^, which means (A^B)^C.",
+      "prec(top) < prec(c)": "This pops operators that bind less tightly, such as a + below the ^, before the ^ has even received its right operand. The output would apply the + too early.",
+      "pop everything on the stack": "Popping everything ignores precedence altogether. In A+B^C the + would leave before B^C is complete, giving AB+C^."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "reversal-trap",
+    "type": "mcq",
+    "prompt": "What is the prefix form of `A-B-C`?",
+    "choices": [
+      "--ABC",
+      "-A-BC",
+      "AB-C-",
+      "-AB-C"
+    ],
+    "answer": "--ABC",
+    "explain_correct": "A-B-C means (A-B)-C. The outer - comes first, then the prefix of A-B, which is -AB, then C: --ABC.",
+    "explain_wrong": {
+      "-A-BC": "This means A-(B-C), the result of keeping the ordinary tie rule in the reversed pass. Reversed, the string is C-B-A, and a - there must not pop an equal - on the stack.",
+      "AB-C-": "This is the postfix form, with each operator after its operands.",
+      "-AB-C": "This is not a valid prefix string: the first - takes A and B, and the second - is left with only C."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "postfix-evaluation",
+    "type": "numeric",
+    "prompt": "Evaluate the postfix expression `623+-382/+*`, in which every number has one digit.",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "`2 3 +` gives 5 and `6 5 -` gives 1. Then `8 2 /` gives 4 and `3 4 +` gives 7. Finally `1 7 *` gives 7.",
+    "explain_wrong": "Follow the stack: after `623+` it holds 6 and 5, and the `-` pops 5, then 6, and pushes 6 - 5 = 1. The `/` turns 8 and 2 into 4, the `+` adds the 3 to make 7, and the `*` gives 1 times 7, which is 7. A result of -7 means the two pops of the `-` were swapped."
+  },
+  {
+    "id": "q7",
+    "after_section": "tokenising",
+    "type": "numeric",
+    "prompt": "The evaluator of this section, written in C, reads `5 0 3 - /`. What value does it return?",
+    "answer": -1,
+    "tolerance": 0,
+    "explain_correct": "`0 3 -` is -3, and 5 divided by -3 is about -1.67. C truncates the quotient toward zero, so the result is -1.",
+    "explain_wrong": "First `0 3 -` gives -3. C's integer division truncates toward zero, so 5 divided by -3 gives -1. Rounding down, as Python's `//` does, would give -2."
+  },
+  {
+    "id": "q8",
+    "after_section": "errors",
+    "type": "mcq",
+    "prompt": "What does the checking evaluator report for `5 1 2 + 4 * + 3`?",
+    "choices": [
+      "leftover values",
+      "17",
+      "underflow",
+      "20"
+    ],
+    "answer": "leftover values",
+    "explain_correct": "The first seven tokens evaluate to 17. Then 3 is pushed, and the input ends with two values on the stack, so an operator is missing.",
+    "explain_wrong": {
+      "17": "17 is the value of `5 1 2 + 4 * +`, but the final 3 is still on the stack beside it. A well-formed expression ends with exactly one value.",
+      "underflow": "Underflow means that an operator found fewer than two values. Every operator here finds enough; the problem is at the end, where two values remain.",
+      "20": "20 would need a final `+` that the input does not contain. The evaluator reports the missing operator instead of guessing it."
+    }
+  }
+]

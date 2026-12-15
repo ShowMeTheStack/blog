@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "stack-adt",
+  "type": "mcq",
+  "prompt": "Starting from an empty stack, a program runs push 1, push 2, push 3, pop, push 4, pop, pop. What do the three pops return, in order, and what is left on the stack?",
+  "choices": [
+   "3, 4, 2; the stack holds 1",
+   "1, 2, 3; the stack holds 4",
+   "3, 2, 1; the stack holds 4",
+   "3, 4, 1; the stack holds 2"
+  ],
+  "answer": "3, 4, 2; the stack holds 1",
+  "explain_correct": "The first pop takes 3, the newest item. Then 4 goes on top of 1 and 2, so the next pop returns 4 and the one after it returns 2. Only 1, the first item pushed, is left.",
+  "explain_wrong": {
+   "1, 2, 3; the stack holds 4": "This is the order of a queue, first in, first out. A stack returns the newest item first.",
+   "3, 2, 1; the stack holds 4": "This ignores the push of 4 between the pops. After the first pop, 4 lands on top of 2, so the second pop returns 4.",
+   "3, 4, 1; the stack holds 2": "After 3 and 4 are gone, the top item is 2, which was pushed after 1. The stack keeps 1 at the bottom."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "garbage",
+  "type": "mcq",
+  "prompt": "An array stack with CAP 5, whose top is -1 when it is empty, runs push 7, push 8, push 9, pop, pop. What are top and items[2] afterwards?",
+  "choices": [
+   "top is 0 and items[2] is 9",
+   "top is 0 and items[2] is 0",
+   "top is 2 and items[2] is 9",
+   "top is 1 and items[2] is 8"
+  ],
+  "answer": "top is 0 and items[2] is 9",
+  "explain_correct": "The three pushes put 7, 8, 9 in slots 0 to 2 and leave top at 2. Each pop only moves top down, so top ends at 0 and the 9 stays in items[2] as garbage until a push writes over it.",
+  "explain_wrong": {
+   "top is 0 and items[2] is 0": "pop does not clear the slot it leaves. The 9 is still in items[2]; it simply no longer counts, because it is above top.",
+   "top is 2 and items[2] is 9": "Each pop moves top down by one, so two pops take it from 2 to 0.",
+   "top is 1 and items[2] is 8": "Nothing moves inside the array. Slot 2 still holds 9, and two pops leave top at 0, the slot of 7."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "error-signalling",
+  "type": "numeric",
+  "prompt": "A stack holds 3, -1, 5, 2 from bottom to top. Its pop returns -1 when the stack is empty, and a caller adds up the items with `while ((x = pop(&s)) != -1) sum += x;`, starting from `sum = 0`. What sum does the loop compute?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The loop pops 2 and 5, adding them to get 7, then pops the stored -1 and takes it for an empty stack. It stops with 7 although the items add up to 9, and the 3 is never popped.",
+  "explain_wrong": "The loop cannot tell the stored -1 from the empty-stack signal. It adds 2 and 5, then stops at the -1, so the sum is 7, while the true sum of the items is 9. A pop that returns a status and passes the item through a pointer has no such problem."
+ },
+ {
+  "id": "q4",
+  "after_section": "stack-growing-downward",
+  "type": "numeric",
+  "prompt": "Two stacks share an array of 12 slots: stack 1 grows up from slot 0 and stack 2 grows down from slot 11. Stack 1 has seen 7 pushes and 2 pops, and stack 2 has seen 4 pushes and 1 pop, all successful. How many more pushes, to either stack, can succeed before the array is full?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "Stack 1 holds 7 - 2 = 5 items in slots 0 to 4, so top1 = 4. Stack 2 holds 4 - 1 = 3 items in slots 11 to 9, so top2 = 9. The free slots are 5 to 8, which is top2 - top1 - 1 = 4, and either stack may take any of them.",
+  "explain_wrong": "Count the items, not the pushes: stack 1 holds 5 and stack 2 holds 3, so 12 - 5 - 3 = 4 slots are free. With two stacks growing toward each other every free slot is usable by both, so all 4 pushes succeed in any mix."
+ },
+ {
+  "id": "q5",
+  "after_section": "balanced-brackets",
+  "type": "numeric",
+  "prompt": "The bracket check reads the string ((a+b)*c)-d, whose characters are numbered from 0. How many brackets are on the stack just after the character at index 5 has been processed?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "Indices 0 and 1 are both (, so two brackets are pushed. Indices 2 to 4 are a, + and b, which leave the stack alone. Index 5 is the first ), which pops the inner (, so 1 bracket remains. The ) at index 8 pops it later, and the stack ends empty.",
+  "explain_wrong": "Count the characters: ( ( a + b ) puts the first ) at index 5. Two openers were pushed, and that ) pops one of them, which leaves 1. Letters and operators do not touch the stack."
+ },
+ {
+  "id": "q6",
+  "after_section": "monotonic-amortized",
+  "type": "mcq",
+  "prompt": "What are the next greater elements of 4, 5, 2, 25, in order?",
+  "choices": [
+   "5, 25, 25, none",
+   "5, 25, 25, 25",
+   "5, none, 25, none",
+   "25, 25, 25, none"
+  ],
+  "answer": "5, 25, 25, none",
+  "explain_correct": "The 5 pops the 4 and answers it. The 2 waits on top of the 5, and the 25 pops both of them, so each gets 25. Nothing follows the 25, so it has no greater element.",
+  "explain_wrong": {
+   "5, 25, 25, 25": "No element comes after the 25, so it has no next greater element. An element can never be its own answer.",
+   "5, none, 25, none": "The 5 is answered by the 25 two places later. The next greater element is the first larger element anywhere to the right, and it need not be the neighbour.",
+   "25, 25, 25, none": "The 4 is answered by the first larger element to its right, which is the 5 right next to it. The 25 is the largest element, which is a different question."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "monotonic-amortized",
+  "type": "numeric",
+  "prompt": "next_greater runs on the 8 elements 1, 2, 3, 4, 5, 6, 7, 8. How many pops does the inner while loop perform in total?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Each element is larger than the one before it, so each arrival from the second on pops exactly the one index waiting on top, and that gives 7 pops. The 8 is left over and is drained at the end. Every index is popped at most once, which is why the whole run is linear.",
+  "explain_wrong": "In an increasing array each element answers only its left neighbour: the stack never holds more than one index when a new element arrives. The 7 arrivals after the first make one pop each, and the last index is never popped by the loop."
+ },
+ {
+  "id": "q8",
+  "after_section": "min-stack",
+  "type": "mcq",
+  "prompt": "A min stack keeps a separate stack of minima but pushes x onto it only when x is strictly smaller than its top, and pops it when the popped item equals its top. After push 5, push 3, push 3, pop, what does getMin return?",
+  "choices": [
+   "5, although a 3 is still on the stack",
+   "3, the correct minimum",
+   "Nothing: the stack of minima is empty",
+   "3, because the first 3 is still on the stack of minima"
+  ],
+  "answer": "5, although a 3 is still on the stack",
+  "explain_correct": "The second 3 is not strictly smaller than the 3 on the stack of minima, so it is not recorded. The pop removes one 3, sees it equals the top of the minima and pops that too, which leaves 5. The stack still holds 5 and 3, so getMin is wrong. Recording x when it is at most the top fixes it.",
+  "explain_wrong": {
+   "3, the correct minimum": "That is what a correct min stack returns, but this one records only strictly smaller items. The second 3 was never recorded, so the pop removes the only 3 from the stack of minima.",
+   "Nothing: the stack of minima is empty": "The stack of minima still holds 5, recorded by the first push. Only the 3 was removed from it.",
+   "3, because the first 3 is still on the stack of minima": "There is only one 3 on the stack of minima, and the pop of a 3 removes it, since the popped item equals its top."
+  }
+ }
+]

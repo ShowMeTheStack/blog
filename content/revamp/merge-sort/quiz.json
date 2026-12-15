@@ -1,0 +1,109 @@
+[
+ {
+  "id": "q1",
+  "after_section": "merge-cost",
+  "type": "numeric",
+  "prompt": "The merge of this chapter merges the sorted arrays 10 20 30 and 5 15 40 50. How many key comparisons does it make?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The comparisons write 5, 10, 15, 20 and 30, one each. Then the first array is used up, and 40 and 50 are copied without comparing. In the chapter's words: 7 values, minus the 2 values of one array that are larger than everything in the other, gives 5.",
+  "explain_wrong": "Write the output one value at a time: 10 against 5 writes 5, 10 against 15 writes 10, 20 against 15 writes 15, 20 against 40 writes 20, 30 against 40 writes 30. Now the first array is empty, and 40 and 50 are copied with no comparison. If you got 6, you used the upper bound m + n - 1, which a merge reaches only when one value is left over at the end, that is, when the two largest values are in different arrays. Here 40 and 50 are both in the second array, so both are left over and copied without comparison, and the count is 7 - 2 = 5."
+ },
+ {
+  "id": "q2",
+  "after_section": "stability",
+  "type": "mcq",
+  "prompt": "In the merge, the test a[i] <= a[j] is changed to a[i] < a[j]. What happens to merge sort?",
+  "choices": [
+   "It still sorts correctly, but it is no longer stable",
+   "It no longer sorts correctly when there are equal keys",
+   "It makes more comparisons on inputs with distinct values",
+   "Nothing changes on any input"
+  ],
+  "answer": "It still sorts correctly, but it is no longer stable",
+  "explain_correct": "On a tie, < takes the record from the right run first. Equal keys are interchangeable for the order, so the output is still sorted, but a record from the right half now overtakes an equal record from the left half: 5a 3 5b 1 becomes 1 3 5b 5a.",
+  "explain_wrong": {
+   "It no longer sorts correctly when there are equal keys": "Equal keys can come out in either order and the array is still sorted. Only their relative order, which is what stability is about, changes.",
+   "It makes more comparisons on inputs with distinct values": "With distinct values the two tests give the same answer every time, so the merges and the comparison counts are identical.",
+   "Nothing changes on any input": "Nothing changes for distinct values or plain integers, but records with equal keys from different halves swap their order. Sorting 5a 3 5b 1 gives 1 3 5b 5a."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "levels",
+  "type": "numeric",
+  "prompt": "How many levels of merging does top-down merge sort have when it sorts 100 values?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The number of levels is the ceiling of log2 100. Since 64 < 100 ≤ 128, it is 7: halving with rounding up gives ranges of at most 50, 25, 13, 7, 4, 2 and finally 1 value.",
+  "explain_wrong": "Halve repeatedly, rounding up: 100, 50, 25, 13, 7, 4, 2, 1 takes 7 halvings, so there are 7 levels of merging. If you got 6, you rounded log2 100, about 6.64, down; 6 levels of halving reach single values only for up to 64 values."
+ },
+ {
+  "id": "q4",
+  "after_section": "exact-counts",
+  "type": "numeric",
+  "prompt": "What is the largest number of key comparisons merge sort can make when it sorts 16 values?",
+  "answer": 49,
+  "tolerance": 0,
+  "explain_correct": "For n = 16, log2 n = 4, so the worst case is n log2 n - n + 1 = 64 - 16 + 1 = 49. Level by level: 8 merges of 1 + 1 make 8, 4 merges of 2 + 2 make 12, 2 merges of 4 + 4 make 14, and 1 merge of 8 + 8 makes 15, which adds up to 49.",
+  "explain_wrong": "Use the worst case of each merge, m + n - 1, level by level: 8 × 1 + 4 × 3 + 2 × 7 + 1 × 15 = 49. If you got 64, you counted n log2 n, which is the number of values the merges place; the comparisons are fewer, because values copied after a run is used up cost none. If you got 32, that is the best case, (n/2) log2 n, reached by sorted or reversed input."
+ },
+ {
+  "id": "q5",
+  "after_section": "space",
+  "type": "mcq",
+  "prompt": "Which statement about the extra memory of top-down merge sort on an array of n values is correct?",
+  "choices": [
+   "Θ(n) for the buffer and Θ(log n) for the call stack",
+   "O(1), because it only moves values within the array",
+   "Θ(n log n), because every level of merging needs n new slots",
+   "Θ(log n) in total, because the call stack is the only extra memory"
+  ],
+  "answer": "Θ(n) for the buffer and Θ(log n) for the call stack",
+  "explain_correct": "The buffer tmp has n slots, allocated once and reused by every merge. The call stack holds at most the ceiling of log2 n plus 1 frames of merge_sort. The buffer dominates, so the auxiliary space is Θ(n) and merge sort on arrays is not in place.",
+  "explain_wrong": {
+   "O(1), because it only moves values within the array": "The merge cannot write into the array it is reading without overwriting unread values, so it writes into tmp first. That buffer has n slots.",
+   "Θ(n log n), because every level of merging needs n new slots": "Every level does place n values, but all levels reuse the same buffer, and only one merge runs at a time. The memory is Θ(n), while Θ(n log n) is the time.",
+   "Θ(log n) in total, because the call stack is the only extra memory": "Quicksort that recurses into the smaller part first needs only O(log n) extra memory for its stack, but merge sort on an array also needs the buffer of n slots for its merges."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "bottom-up",
+  "type": "numeric",
+  "prompt": "How many passes does bottom-up merge sort make on an array of 37 values?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The run length doubles each pass: 1, 2, 4, 8, 16, 32 are the widths of the passes, and after the pass with width 32 one run of 64 covers all 37 values. That is 6 passes, the ceiling of log2 37.",
+  "explain_wrong": "List the widths: the loop runs for width = 1, 2, 4, 8, 16 and 32, because each is less than 37, and stops at 64. If you got 5, you stopped when the runs reached 32, but then a run of 32 and a run of 5 still have to be merged."
+ },
+ {
+  "id": "q7",
+  "after_section": "linked-lists",
+  "type": "mcq",
+  "prompt": "Why is merge sort the usual choice for sorting a singly linked list?",
+  "choices": [
+   "It reads the lists strictly from front to back and merges by relinking nodes, so it needs no buffer",
+   "It is the only comparison sort whose average case is Θ(n log n)",
+   "It makes no key comparisons when the data is in a list",
+   "It uses binary search on the list to find where each node goes"
+  ],
+  "answer": "It reads the lists strictly from front to back and merges by relinking nodes, so it needs no buffer",
+  "explain_correct": "A list has no index arithmetic, so sorts that jump around, such as heapsort, do not fit. A merge only looks at the two front nodes and changes next pointers, which costs O(1) extra space, and the sort stays stable and Θ(n log n) on every input.",
+  "explain_wrong": {
+   "It is the only comparison sort whose average case is Θ(n log n)": "Quicksort and heapsort are Θ(n log n) on average too. The reason is the access pattern: merge sort needs only sequential access and no buffer on a list.",
+   "It makes no key comparisons when the data is in a list": "The list version makes exactly the same comparisons as the array version; on the ten example values both make 22.",
+   "It uses binary search on the list to find where each node goes": "Binary search needs to jump to the middle in O(1), which a linked list cannot do. Merge sort avoids searching altogether."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "LeetCode 88 with nums1 = 1 2 3 0 0 0 (m = 3) and nums2 = 2 5 6 (n = 3), merged from the back. At which index of nums1 does the value 3 end up?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Writing from index 5 down: 6 goes to index 5 and 5 to index 4, both from nums2. Then 3 from nums1 is larger than 2 from nums2, so 3 goes to index 3. The final array is 1 2 2 3 5 6.",
+  "explain_wrong": "Trace the writes from the back: index 5 gets 6, index 4 gets 5, and then 3 beats 2, so index 3 gets 3. The result 1 2 2 3 5 6 confirms it. If you got 2, the original index of 3, remember that the merge moves 3 to make room for the values of nums2 that are smaller."
+ }
+]

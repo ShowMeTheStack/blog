@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "fit-on-train",
+  "type": "numeric",
+  "prompt": "The training rows of a column hold 1, 3, 5 and 7, and a test row holds 9. A standard scaler, which divides by the population standard deviation, is fitted on the training rows only. What value does the test row get? Give three decimals.",
+  "choices": [],
+  "answer": 2.236,
+  "tolerance": 0.01,
+  "explain_correct": "Right. The training mean is 4 and the variance is 5, so the standard deviation is √5 ≈ 2.236, and the test row becomes (9 − 4)/√5 = √5 ≈ 2.236.",
+  "explain_wrong": "Fit the scaler on the four training values only: their mean is 4 and their standard deviation is √5 ≈ 2.236. Then scale the test row with those two numbers. Including the test value in the fit would let the test row shape its own scaling."
+ },
+ {
+  "id": "q2",
+  "after_section": "selection-leak",
+  "type": "numeric",
+  "prompt": "A noise column and a set of random labels have 401 rows. About how large is the standard deviation of their sample correlation?",
+  "choices": [],
+  "answer": 0.05,
+  "tolerance": 0.002,
+  "explain_correct": "Right. For unrelated columns the sample correlation has standard deviation about 1/√(n − 1) = 1/√400 = 0.05. With hundreds of such columns, the largest correlations reach several times that by chance, which is what leaky selection picks up.",
+  "explain_wrong": "For two unrelated columns of n rows, the sample correlation is roughly normal around zero with standard deviation 1/√(n − 1). Here that is 1/√400 = 1/20."
+ },
+ {
+  "id": "q3",
+  "after_section": "pipelines",
+  "type": "mcq",
+  "prompt": "Which of these procedures lets the test rows influence what the model learns?",
+  "choices": [
+   "SelectKBest is fitted on all rows, then cross_val_score runs on the selected columns",
+   "make_pipeline(StandardScaler(), model) is passed to cross_val_score",
+   "A SimpleImputer is fitted on the training split and then transforms the test split",
+   "GridSearchCV searches over a pipeline whose first step is a scaler"
+  ],
+  "answer": "SelectKBest is fitted on all rows, then cross_val_score runs on the selected columns",
+  "tolerance": null,
+  "explain_correct": "Right. The selector chose its columns by looking at every row's label, including the rows that later serve as test folds, so the columns are tuned to the test folds' chance patterns. Put SelectKBest inside the pipeline and cross-validate the pipeline.",
+  "explain_wrong": {
+   "make_pipeline(StandardScaler(), model) is passed to cross_val_score": "This is the honest procedure: cross_val_score clones the pipeline and refits the scaler on each training fold, so no test fold shapes the scaling. The leaky one fits SelectKBest on all rows before cross-validating.",
+   "A SimpleImputer is fitted on the training split and then transforms the test split": "This is the correct order: the imputer learns its statistics from the training split only and then applies them unchanged to the test split. The leaky one fits SelectKBest on all rows before cross-validating.",
+   "GridSearchCV searches over a pipeline whose first step is a scaler": "A grid search over a pipeline refits every step, the scaler included, on each training fold, so nothing leaks. The leaky one fits SelectKBest on all rows before cross-validating."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "grid-search",
+  "type": "numeric",
+  "prompt": "A table has 8 columns. A ColumnTransformer scales 4 numeric columns, one-hot encodes a colour column with 5 categories and a size column with 3 categories, and leaves remainder at its default. How many columns come out?",
+  "choices": [],
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Right. The scaled columns, 5 colour indicators and 3 size indicators give 4 + 5 + 3 = 12 columns. The columns that no entry lists are removed by the default remainder=\"drop\".",
+  "explain_wrong": "Count each branch: 4 scaled columns, 5 indicators for colour and 3 for size, 12 in all. The 2 columns that no entry lists are dropped, because the default remainder is \"drop\"; with remainder=\"passthrough\" they would be kept as well."
+ },
+ {
+  "id": "q5",
+  "after_section": "target-leakage",
+  "type": "mcq",
+  "prompt": "A data set holds 5 X-ray scans for each of 200 patients. The scans are split at random into training and test sets, and a network scores 97% on the test scans. Which problem is most likely to make this score too high?",
+  "choices": [
+   "Scans of the same patient appear in both training and test sets",
+   "The classes are imbalanced",
+   "The scans were not scaled before the split",
+   "Five folds are too few for cross-validation"
+  ],
+  "answer": "Scans of the same patient appear in both training and test sets",
+  "tolerance": null,
+  "explain_correct": "Right. Scans of one patient share anatomy, equipment and often the label, so a test scan whose sibling is in training is easy. Splitting by patient, for example with GroupKFold, keeps all of a patient's scans on one side.",
+  "explain_wrong": {
+   "The classes are imbalanced": "Imbalance can make accuracy misleading, but nothing in the setup says the classes are imbalanced. The clear problem is that one patient's scans fall on both sides of the split.",
+   "The scans were not scaled before the split": "Scaling before the split would be a small leak, if anything. Not doing it is the correct order. The real problem is that one patient's scans fall on both sides of the split.",
+   "Five folds are too few for cross-validation": "The setup uses a single train-test split, and the number of folds mainly changes how noisy an estimate is. It does not make a score 97% when the truth is lower. The problem is that one patient's scans fall on both sides of the split."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "time-series",
+  "type": "numeric",
+  "prompt": "TimeSeriesSplit(n_splits=5) is applied to 300 rows in time order with its default settings. How many rows does each test block hold?",
+  "choices": [],
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "Right. By default TimeSeriesSplit cuts the rows into n_splits + 1 blocks of equal size, here 300 // 6 = 50 rows. The first block only ever trains, and each later block is tested once, after training on all the blocks before it.",
+  "explain_wrong": "The default test block size is n_samples // (n_splits + 1) = 300 // 6 = 50 rows. The first block only ever trains, and each later block is tested once, after training on all the blocks before it."
+ },
+ {
+  "id": "q7",
+  "after_section": "thresholds",
+  "type": "numeric",
+  "prompt": "In the training rows of a fraud data set, 4% of the payments are fraud. A logistic model trained with class_weight=\"balanced\" flags a payment when its probability is at least 0.5. Roughly which threshold on an unweighted model's probability gives the same decisions?",
+  "choices": [],
+  "answer": 0.04,
+  "tolerance": 0.001,
+  "explain_correct": "Right. Balanced weights multiply the odds by n₋/n₊, so the weighted model crosses one half where the true probability crosses n₊/(n₊ + n₋), the share of positives: 0.04.",
+  "explain_wrong": "With balanced weights w₊/w₋ = n₋/n₊. The weighted model reaches one half exactly when the true probability reaches w₋/(w₊ + w₋) = n₊/(n₊ + n₋), the share of positives in training, here 0.04."
+ },
+ {
+  "id": "q8",
+  "after_section": "resampling",
+  "type": "mcq",
+  "prompt": "An analyst runs SMOTE on the whole data set and then reports 5-fold cross-validated recall of the rare class. Why is the reported recall too high?",
+  "choices": [
+   "Synthetic rows built from test-fold rows sit in the training folds",
+   "SMOTE removes common rows, so there are fewer to misclassify",
+   "Recall cannot be computed on resampled data",
+   "Cross-validation always overestimates recall"
+  ],
+  "answer": "Synthetic rows built from test-fold rows sit in the training folds",
+  "tolerance": null,
+  "explain_correct": "Right. Each synthetic row lies between two real rare rows. When one of them is a test row, a point close to it is in training, so the test row is easy to recognise, and the test folds also contain synthetic rows rather than only the real class mix. Resampling belongs inside each training fold, for example in an imbalanced-learn Pipeline.",
+  "explain_wrong": {
+   "SMOTE removes common rows, so there are fewer to misclassify": "SMOTE adds synthetic rare rows and removes nothing. Recall concerns the rare rows only. The inflation comes from synthetic rows made from test-fold rows sitting in the training folds.",
+   "Recall cannot be computed on resampled data": "Recall can be computed on any labelled rows. The problem is which rows: synthetic neighbours of the test rows sit in the training folds, so the test rows are easier than new data would be.",
+   "Cross-validation always overestimates recall": "Done properly, with resampling inside each training fold, cross-validation is a fair estimate. The inflation here comes from resampling before the split, which puts synthetic neighbours of test rows into training."
+  }
+ }
+]

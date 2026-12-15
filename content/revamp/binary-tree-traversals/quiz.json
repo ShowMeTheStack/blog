@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q1",
+    "after_section": "walker",
+    "type": "mcq",
+    "prompt": "A tree has root 1 with children 2 and 3, and 2 has children 4 and 5. What is its in-order sequence?",
+    "choices": ["4 2 5 1 3", "1 2 4 5 3", "4 5 2 3 1", "1 2 3 4 5"],
+    "answer": "4 2 5 1 3",
+    "explain_correct": "In-order prints the whole left subtree first (4, 2, 5, which is the in-order of the subtree rooted at 2), then the root 1, then the right subtree 3. In the walk around the tree, these are the passes underneath each node.",
+    "explain_wrong": {
+      "1 2 4 5 3": "This is pre-order: the root first, then its left subtree, then its right subtree.",
+      "4 5 2 3 1": "This is post-order: both subtrees before their root, so the root 1 comes last.",
+      "1 2 3 4 5": "This is level order: the nodes by depth, from left to right within each level."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "dfs-cost",
+    "type": "numeric",
+    "prompt": "The recursive pre-order function of this chapter runs on a binary tree with 12 nodes. How many calls of preorder are made in total, counting the first call and every call on an empty subtree?",
+    "answer": 25,
+    "tolerance": 0,
+    "explain_correct": "There is one call per node (12) and one per NULL child link. A tree of 12 nodes has 24 child links, of which 11 are used (every node except the root has one parent), so 13 are NULL. In total 12 + 13 = 25 = 2n + 1, whatever the shape of the tree.",
+    "explain_wrong": "Count one call per node and one per NULL link. A tree of n nodes has n + 1 NULL links, so the total is 2n + 1, which for 12 nodes is 25. The answer does not depend on the shape of the tree."
+  },
+  {
+    "id": "q3",
+    "after_section": "iterative-inorder",
+    "type": "mcq",
+    "prompt": "The iterative in-order traversal runs on a chain of 6 nodes in which every node is the right child of the node before it. What is the largest number of pointers on the stack at any moment?",
+    "choices": ["1", "2", "3", "6"],
+    "answer": "1",
+    "explain_correct": "No node has a left child, so every dive pushes one node and stops. That node is popped and visited at once, and the walk turns right to the next node. The stack never holds more than 1 pointer, although the height is 6.",
+    "explain_wrong": {
+      "2": "The next node is pushed only after the previous one has been popped, because the walk turns right after the pop. The stack never holds two nodes at once.",
+      "3": "The stack holds the nodes waiting for their left subtree. In a chain of right children no node has a left subtree to wait for, so each node leaves the stack as soon as it arrives.",
+      "6": "That is the answer for a chain of left children, where the first dive pushes every node. The stack is bounded by the height, but it reaches the height only when the path to the deepest node goes left at every step."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "iterative-pre-post",
+    "type": "tf",
+    "prompt": "The post-order traversal with two stacks uses auxiliary space proportional to the height of the tree.",
+    "answer": false,
+    "explain_correct": "False. The second stack receives every node before the first one is printed, so it holds all n nodes: the space is Theta(n) on every tree. The recursive post-order and the one-stack version with a pointer to the last visited node need only Theta(h).",
+    "explain_wrong": "The first stack stays within the height, but the second stack collects every node before printing anything, so it holds all n of them. The two-stack version needs Theta(n) auxiliary space even on a balanced tree."
+  },
+  {
+    "id": "q5",
+    "after_section": "level-order",
+    "type": "numeric",
+    "prompt": "The level-order loop of this chapter (take a node from the front, then add its children at the back) runs on a perfect binary tree of height 4, which has 15 nodes. What is the largest number of nodes in the queue at any moment?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "When the last node of depth 2 has been taken and its two children added, the queue holds the whole bottom level: 2^(4 - 1) = 8 leaves. Before that, each node of depth 2 adds one net node (one out, two in), growing the queue from 4 to 8. For a perfect tree this is (n + 1)/2, so level order needs Theta(n) space there.",
+    "explain_wrong": "Follow the queue through depth 2. It starts that level with the 4 nodes of depth 2; each of them leaves and adds its 2 children, so the length goes 5, 6, 7 and finally 8, which is the whole bottom level of 2^(h - 1) nodes."
+  },
+  {
+    "id": "q6",
+    "after_section": "evaluate",
+    "type": "mcq",
+    "prompt": "An expression tree is built from the postfix string 2 3 4 * + 5 -. What is its prefix form, the pre-order of the tree?",
+    "choices": ["- + 2 * 3 4 5", "- + * 2 3 4 5", "+ 2 - * 3 4 5", "* + 2 3 - 4 5"],
+    "answer": "- + 2 * 3 4 5",
+    "explain_correct": "The operator * combines 3 and 4, + combines 2 with that tree, and - combines the result with 5, so - is the root, with the tree of 2 + 3 * 4 on the left and 5 on the right. Pre-order gives - + 2 * 3 4 5, and the value is (2 + 12) - 5 = 9.",
+    "explain_wrong": {
+      "- + * 2 3 4 5": "This puts * over 2 and 3. In the postfix string, * comes right after 3 and 4, so it pops those two and 2 is left below them for the +.",
+      "+ 2 - * 3 4 5": "This makes + the root. The last token of a postfix string is applied last, so the root is -, the last operator.",
+      "* + 2 3 - 4 5": "This is the tree of (2 + 3) * (4 - 5), which has the postfix 2 3 + 4 5 - *. The order of operands and operators in the given string groups them differently."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "threaded",
+    "type": "mcq",
+    "prompt": "A search runs Morris in-order traversal and returns as soon as it finds the key it is looking for. What goes wrong?",
+    "choices": [
+      "Threads made on the way down stay in the tree, so the tree is left with cycles",
+      "Nothing; Morris traversal never changes the tree",
+      "The search needs a stack of size h to return",
+      "Keys before the one found are printed twice"
+    ],
+    "answer": "Threads made on the way down stay in the tree, so the tree is left with cycles",
+    "explain_correct": "Each node whose left subtree contains the current position still has a thread from its predecessor back to it. Those threads are removed only when the walk returns through them, so stopping early leaves them in place, and the next traversal of the tree loops or visits nodes twice.",
+    "explain_wrong": {
+      "Nothing; Morris traversal never changes the tree": "Morris traversal leaves the tree unchanged only when it runs to the end. While it runs, it writes temporary threads into empty right links.",
+      "The search needs a stack of size h to return": "Morris traversal uses no stack at all, which is its point. The problem is the threads it leaves behind when it stops early.",
+      "Keys before the one found are printed twice": "Within one run every node is visited exactly once. The trouble with stopping early lies in the threads that stay in the tree afterwards."
+    }
+  }
+]

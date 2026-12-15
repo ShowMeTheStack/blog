@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "dag",
+    "type": "mcq",
+    "prompt": "The six-task graph has the edges 3 → 0, 3 → 1, 0 → 2, 1 → 2, 2 → 5, 4 → 1 and 4 → 5. Which list is a topological order of it?",
+    "choices": [
+      "3, 0, 4, 1, 2, 5",
+      "3, 4, 0, 2, 1, 5",
+      "4, 1, 3, 0, 2, 5",
+      "0, 3, 4, 1, 2, 5"
+    ],
+    "answer": "3, 0, 4, 1, 2, 5",
+    "explain_correct": "Every edge has its tail first: 3 comes before 0 and 1, 0 and 1 come before 2, 4 comes before 1 and 5, and 2 comes before 5. Vertex 4 only has to come before 1 and 5, so it may follow 0.",
+    "explain_wrong": {
+      "3, 4, 0, 2, 1, 5": "The edge 1 → 2 points backwards here, because 2 is listed before 1.",
+      "4, 1, 3, 0, 2, 5": "The edge 3 → 1 points backwards here, because 1 is listed before 3.",
+      "0, 3, 4, 1, 2, 5": "The edge 3 → 0 points backwards here, because 0 is listed first."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "kahn",
+    "type": "numeric",
+    "prompt": "Kahn's algorithm runs on a graph with 7 vertices and the edges 0 → 1, 1 → 2, 2 → 3, 3 → 4, 4 → 2, 1 → 5 and 5 → 6. How many vertices does it place before the queue runs empty?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Only 0 starts with count 0. Placing 0 frees 1, placing 1 frees 5 (vertex 2 still has the edge from 4), and placing 5 frees 6. Vertices 2, 3 and 4 form the cycle 2 → 3 → 4 → 2, so none of them ever reaches 0, and 4 vertices are placed.",
+    "explain_wrong": "Trace the counts: 0 starts at 0, and 2 starts at 2 because of the edges from 1 and from 4. The cycle 2 → 3 → 4 → 2 keeps each of 2, 3 and 4 above 0, while 0, 1, 5 and 6 are all placed."
+  },
+  {
+    "id": "q3",
+    "after_section": "dfs-order",
+    "type": "tf",
+    "prompt": "True or false: if a depth-first search of a DAG lists each vertex at the moment it first reaches it, every edge points forwards in that list.",
+    "answer": false,
+    "explain_correct": "False. On the six-task graph the search from 0 reaches 0, 2, 5 and only then 1, so the edge 1 → 2 points backwards. The order of first visits says nothing about vertices reached from a later start. The reverse of the finishing order is the one that works.",
+    "explain_wrong": "Try the six-task graph: the search reaches 0, 2, 5, 1, 3, 4 in that order, and the edge 1 → 2 points backwards because 2 was reached from 0 before the search ever started at 1. Only the reverse of the finishing order is guaranteed to work."
+  },
+  {
+    "id": "q4",
+    "after_section": "cycle",
+    "type": "mcq",
+    "prompt": "A depth-first search of a directed graph, at vertex u, finds an edge u → v to a vertex v that was reached before. When does this edge show that the graph has a cycle?",
+    "choices": [
+      "Exactly when v is grey, still on the current path",
+      "Always, unless v is the vertex the search came from",
+      "Exactly when v is black, already finished",
+      "Never: a cycle shows only when v is white"
+    ],
+    "answer": "Exactly when v is grey, still on the current path",
+    "explain_correct": "A grey v is an ancestor of u, so the chain of calls from v to u plus the edge u → v is a cycle. If v is black, v was finished along another path, as 3 is in the diamond, and no cycle follows.",
+    "explain_wrong": {
+      "Always, unless v is the vertex the search came from": "That is the undirected test. In the diamond the search reaches 3 a second time from 2, and 3 is not the parent of 2, yet the graph has no cycle.",
+      "Exactly when v is black, already finished": "A black vertex has been finished, so nothing reachable from it leads back to the current path. The diamond's edge 2 → 3 reaches a black vertex and closes no cycle.",
+      "Never: a cycle shows only when v is white": "A white vertex has not been reached yet, so the edge to it is a tree edge. Cycles show up as edges to grey vertices."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "course-schedule",
+    "type": "numeric",
+    "prompt": "There are 5 courses and the prerequisite pairs [1, 0], [2, 1] and [4, 3], where [a, b] means that b must be taken before a. Any number of courses may be taken in one semester once their prerequisites are passed. What is the smallest number of semesters?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The edges are 0 → 1, 1 → 2 and 3 → 4. The layers are {0, 3}, then {1, 4}, then {2}, and the path 0 → 1 → 2 holds 3 courses, so 3 semesters are needed and enough.",
+    "explain_wrong": "Turn each pair [a, b] into the edge b → a and count the vertices on a longest path. The path 0 → 1 → 2 has 3 vertices, and the courses 3 and 4 fit beside it."
+  },
+  {
+    "id": "q6",
+    "after_section": "scc",
+    "type": "numeric",
+    "prompt": "How many strongly connected components does the graph with 6 vertices and the edges 0 → 1, 1 → 0, 1 → 2, 2 → 3, 3 → 4, 4 → 2 and 5 → 4 have?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The components are {0, 1}, {2, 3, 4} and {5}. Vertex 5 reaches 4, but nothing reaches 5, so it is a component on its own. The condensation is {0, 1} → {2, 3, 4} ← {5}.",
+    "explain_wrong": "Look for groups that reach each other both ways: 0 and 1 form a cycle, and so do 2, 3 and 4. The edges 1 → 2 and 5 → 4 cannot be followed back, so they join no components, and vertex 5 stays alone. That makes three components."
+  },
+  {
+    "id": "q7",
+    "after_section": "kosaraju",
+    "type": "mcq",
+    "prompt": "After pass 1 of Kosaraju's algorithm, which vertex is certain to lie in a component that no edge enters from another component?",
+    "choices": [
+      "The vertex that finished last",
+      "The vertex that finished first",
+      "The vertex where pass 1 started its first search",
+      "The vertex with the most outgoing edges"
+    ],
+    "answer": "The vertex that finished last",
+    "explain_correct": "An edge from component X to component Y forces the latest finish in X to be later than the latest finish in Y. The overall last finisher therefore lies in a component with no incoming edge from another component, which is why pass 2 starts there.",
+    "explain_wrong": {
+      "The vertex that finished first": "The first vertex to finish has nothing unexplored below it, so it tends to lie in a sink component, the opposite end of the condensation.",
+      "The vertex where pass 1 started its first search": "That vertex finishes last only among the vertices its own search reaches. If pass 1 starts at 0 and the graph has the edge 3 → 0, a later search starts at 3 and finishes after 0, and the component of 0 has an edge coming in.",
+      "The vertex with the most outgoing edges": "The number of edges says nothing about where a component sits in the condensation; only the finishing times do."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "interview",
+    "type": "mcq",
+    "prompt": "An alien dictionary lists the word \"abc\" directly before the word \"ab\". What should a solution to Alien Dictionary return?",
+    "choices": [
+      "An empty string, because no alphabet sorts these words",
+      "Any order of a, b and c, because the words give no edge",
+      "The order c, b, a",
+      "The order a, b, c"
+    ],
+    "answer": "An empty string, because no alphabet sorts these words",
+    "explain_correct": "In every alphabet a word comes after its own proper prefix, so \"abc\" before \"ab\" is impossible. The solution must detect this case while comparing neighbours and reject the input before building any edge.",
+    "explain_wrong": {
+      "Any order of a, b and c, because the words give no edge": "The words indeed give no edge, which is exactly the trap: a solution that only looks for a first difference accepts an impossible input.",
+      "The order c, b, a": "No order of the letters helps, because the longer word must come after its prefix in every alphabet.",
+      "The order a, b, c": "This alphabet would put \"ab\" first, contradicting the given order. No alphabet can do better."
+    }
+  }
+]

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "aggregate",
+    "type": "numeric",
+    "prompt": "An empty dynamic array with capacity 1 doubles its block whenever a push finds it full. How many elements are copied in total by 17 pushes?",
+    "answer": 31,
+    "tolerance": 0,
+    "explain_correct": "The growths happen when the size before the push is 1, 2, 4, 8 and 16, and each copies that many elements: 1 + 2 + 4 + 8 + 16 = 31. That equals 2 × 17 - 3, the worst case of the bound, because 17 - 1 = 16 is a power of two and push 17 has just paid for the biggest growth.",
+    "explain_wrong": "List the sizes at which a push finds the block full: 1, 2, 4, 8 and 16 (push 17 finds 16 elements in 16 slots). Add them: 31 copies. A common slip is to stop at 8 and get 15, which forgets that push 17 triggers a growth; 32 is the final capacity and 48 counts the 17 stores as well."
+  },
+  {
+    "id": "q2",
+    "after_section": "potential",
+    "type": "numeric",
+    "prompt": "With the potential Φ = 2·size - cap, what is the potential of a dynamic array that holds 13 elements in a block of 16 slots?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Φ = 2 × 13 - 16 = 10. Three more pushes raise it by 2 each to 16, which is exactly the number of elements the growing push then has to copy.",
+    "explain_wrong": "Substitute size 13 and cap 16 into Φ = 2·size - cap: 26 - 16 = 10. The potential counts twice the elements minus the slots; it is 2 just after a growth and equal to cap when the block is full."
+  },
+  {
+    "id": "q3",
+    "after_section": "growth-factor",
+    "type": "mcq",
+    "prompt": "A dynamic array grows by an exact factor of 1.5 whenever a push finds it full (ignore rounding to whole slots). By the geometric-series bound, at most how many element writes does a push cost in amortized terms?",
+    "choices": ["2", "3", "4", "6"],
+    "answer": "4",
+    "explain_correct": "The copies stay below n·g/(g - 1), which is 3n for g = 1.5. Adding the n stores gives at most 4n writes for n pushes, so 4 per push.",
+    "explain_wrong": {
+      "2": "That would leave only one write per push for all the copies. With factor 1.5 the growths are closer together than with doubling, so the copies add up to about 3n, three per push.",
+      "3": "That is the bound for doubling, where the copies stay below 2n. A factor of 1.5 grows more often, and the series 1 + 1/1.5 + 1/1.5² + ... sums to 3, so the copies reach about 3n and the writes 4n.",
+      "6": "The bound is 1 + g/(g - 1). For g = 1.5 that is 1 + 1.5/0.5 = 1 + 3 = 4."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "growth-factor",
+    "type": "mcq",
+    "prompt": "A dynamic array starts with 100 slots and adds 100 more slots whenever a push finds it full. What is the total cost of n pushes, counting element writes, as n grows?",
+    "choices": ["Θ(n)", "Θ(n log n)", "Θ(n²)", "Θ(n) once n is much larger than 100"],
+    "answer": "Θ(n²)",
+    "explain_correct": "The growths come every 100 pushes, at sizes 100, 200, 300 and so on, and the j-th one copies 100j elements. About n/100 growths copy about n²/200 elements in total, which is Θ(n²): the constant 100 divides the cost but does not change its growth rate.",
+    "explain_wrong": {
+      "Θ(n)": "Only a growth by a constant factor keeps the total linear. With a constant increment, the copies are 100 + 200 + 300 + ..., an arithmetic series whose sum grows with n².",
+      "Θ(n log n)": "There is no halving or doubling anywhere in this rule. The number of growths is about n/100, and each copies a number of elements proportional to n, so the total is Θ(n²).",
+      "Θ(n) once n is much larger than 100": "A large n makes it worse: the copies add up to about n²/200, so the average cost per push grows in proportion to n."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "shrinking",
+    "type": "mcq",
+    "prompt": "A dynamic array doubles when a push finds it full and halves when a pop leaves it at most half full. It now holds 64 elements in a block of 64 slots. Which sequence of operations makes every single operation copy 64 elements?",
+    "choices": ["push, pop, push, pop, ...", "64 pushes, then 64 pops", "pop, pop, pop, ...", "push, push, push, ..."],
+    "answer": "push, pop, push, pop, ...",
+    "explain_correct": "The push grows the block to 128 slots and copies 64 elements. The pop leaves 64 elements, half of 128, so the block shrinks back to 64 and copies 64 again. The array is full again, so the next push grows it, and so on: every operation copies 64 elements. Halving at a quarter removes this case.",
+    "explain_wrong": {
+      "64 pushes, then 64 pops": "The first push copies 64 elements, and the next 63 pushes have room. The pops then bring the size from 128 back to 64, where a single shrink copies 64 elements. Two copies of 64 spread over 128 operations, and every other operation costs one write.",
+      "pop, pop, pop, ...": "The first pop leaves 63 elements in 64 slots, more than half, so nothing is copied. Shrinks come only at sizes 32, 16, 8 and so on, and each copies no more elements than the pops since the previous shrink.",
+      "push, push, push, ...": "Only the first push copies 64 elements; the next 63 fit in the new block of 128. That is the ordinary doubling sequence with amortized cost below 3."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "amortized-vs-average",
+    "type": "tf",
+    "prompt": "If push_back has amortized cost O(1), then no single call of push_back can take more than constant time.",
+    "answer": false,
+    "explain_correct": "False. An amortized bound limits the total cost of every sequence and says nothing about a single operation. A push that finds a block of n elements full still copies all n of them; it is the cheap pushes around it that keep the total linear.",
+    "explain_wrong": "An amortized bound is a statement about sums. The push that triggers a growth copies every element, so a single call costs Θ(n) in the worst case even though n calls cost O(n) together."
+  },
+  {
+    "id": "q7",
+    "after_section": "loop-counting",
+    "type": "mcq",
+    "prompt": "In the function func of this section, j is moved inside the outer loop, so it starts again at 0 for every i. What is the worst-case running time now?",
+    "choices": ["Θ(n)", "Θ(n log n)", "Θ(n²)", "Θ(n³)"],
+    "answer": "Θ(n²)",
+    "explain_correct": "The amortized argument needed j to only ever increase. With a fresh j for each i, the inner loop can scan a long prefix every time: if the first half of the array holds large values and the second half small ones, each of the n/2 small values scans all n/2 large ones, n²/4 steps in all, which is Θ(n²). It can never exceed n steps per i, so the bound is Θ(n²).",
+    "explain_wrong": {
+      "Θ(n)": "The linear bound came from j being shared: it rises at most n times over the whole call. When j restarts at 0, the same steps can be repeated for every i, and an array whose first half is larger than its second half forces about n²/4 of them.",
+      "Θ(n log n)": "Nothing halves here. Each i can make up to n inner steps independently of the others, and inputs exist that make n/2 values each take n/2 steps.",
+      "Θ(n³)": "There are only two nested loops, and the inner one runs at most n times per outer iteration, so n² bounds the total."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "loop-counting",
+    "type": "numeric",
+    "prompt": "A binary counter starts at 0 and is incremented 12 times. How many bit flips do the 12 increments make in total?",
+    "answer": 22,
+    "tolerance": 0,
+    "explain_correct": "Bit i flips once every 2^i increments: bit 0 flips 12 times, bit 1 flips 6 times, bit 2 flips 3 times and bit 3 flips once, so 12 + 6 + 3 + 1 = 22 flips, below the bound 2 × 12 = 24.",
+    "explain_wrong": "Count per bit: bit 0 flips on every increment (12), bit 1 on every second (6), bit 2 on every fourth (3) and bit 3 on every eighth (1). The total is 22. Counting the flips of each increment separately gives the same answer but is easy to get wrong at 7 to 8, which flips 4 bits."
+  }
+]

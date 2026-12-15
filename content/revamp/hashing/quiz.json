@@ -1,0 +1,102 @@
+[
+ {
+  "id": "q1",
+  "after_section": "division-method",
+  "type": "mcq",
+  "prompt": "A table stores objects keyed by their memory addresses, and every address is a multiple of 16. With h(k) = k mod M, which table size is the worst choice?",
+  "choices": ["64", "61", "97", "101"],
+  "answer": "64",
+  "explain_correct": "64 is a power of 2, so k mod 64 keeps only the lowest 6 bits of the address. Every multiple of 16 has its lowest 4 bits equal to 0, so only 4 of the 64 buckets (0, 16, 32 and 48) can ever be used, and the chains are 16 times longer than they need to be.",
+  "explain_wrong": {
+   "61": "61 is prime, so k mod 61 depends on all the bits of the address, and multiples of 16 spread over all 61 buckets. The power of 2 among the choices is the poor one.",
+   "97": "97 is prime and not close to a power of 2, a good choice for the division method. Look for the size whose remainder only keeps low bits.",
+   "101": "101 is prime, so the remainder uses every bit of the key. The poor choice is the power of 2, which ignores all but the low bits."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "string-hashing",
+  "type": "mcq",
+  "prompt": "Which property does the djb2 string hash lack?",
+  "choices": ["It is deterministic", "It uses every character of the string", "The avalanche effect", "It is fast to compute"],
+  "answer": "The avalanche effect",
+  "explain_correct": "The last character is added with weight 1, so \"ab\" and \"ac\" get hashes that differ by exactly 1. A hash with the avalanche effect would change about half of its output bits. A table does not need avalanche, but it means djb2 gives no protection against keys chosen on purpose.",
+  "explain_wrong": {
+   "It is deterministic": "djb2 always returns the same value for the same string; it uses no randomness at all.",
+   "It uses every character of the string": "Every character goes through h = 33h + c, and its position decides its weight, which is why anagrams such as listen and silent get different hashes.",
+   "It is fast to compute": "djb2 costs one multiplication by 33 (a shift and an add) and one addition per character, which is why it is popular for tables."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "collisions",
+  "type": "numeric",
+  "prompt": "Five keys are hashed into 10 buckets under simple uniform hashing. What is the probability that no two of them share a bucket? Give three decimal places.",
+  "answer": 0.302,
+  "tolerance": 0.001,
+  "explain_correct": "The second key must avoid 1 bucket, the third 2, the fourth 3 and the fifth 4, so P = (9/10)(8/10)(7/10)(6/10) = 3024/10000 = 0.3024. A collision is therefore about 70% likely, although half of the buckets stay empty.",
+  "explain_wrong": "Multiply the chances that each new key avoids the buckets already used: P = (1 - 1/10)(1 - 2/10)(1 - 3/10)(1 - 4/10) = 0.3024. If you got 0.5, you used the fraction of buckets that are free at the end instead of multiplying step by step."
+ },
+ {
+  "id": "q4",
+  "after_section": "load-factor",
+  "type": "numeric",
+  "prompt": "A chained hash table has 50 buckets and holds 100 keys. Under simple uniform hashing, how many key comparisons does an unsuccessful search make on average?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The load factor is α = 100/50 = 2. A missing key hashes to a random bucket and the search compares it with every key in that chain, whose expected length is α = 2. Counting the hash computation as well, the time is Θ(1 + α).",
+  "explain_wrong": "An unsuccessful search walks one whole chain, and the expected chain length is the load factor α = n/M = 100/50 = 2. If you answered 3, you added the hash computation, which is part of the Θ(1 + α) time but is not a key comparison."
+ },
+ {
+  "id": "q5",
+  "after_section": "rehashing",
+  "type": "numeric",
+  "prompt": "A chained table starts with 1 bucket. After each insert it doubles its buckets, relinking every entry, whenever it holds more than 2 keys per bucket. How many entries are relinked in total during the first 20 inserts?",
+  "answer": 34,
+  "tolerance": 0,
+  "explain_correct": "The table grows when the count passes 2m: at 3 keys (1 to 2 buckets), at 5 keys (2 to 4), at 9 keys (4 to 8) and at 17 keys (8 to 16). Each grow relinks every key present, so the total is 3 + 5 + 9 + 17 = 34, fewer than two moves per insert.",
+  "explain_wrong": "List the grows: the count must exceed 2m, so they happen at 3, 5, 9 and 17 keys, each moving all the keys present. The next one would be at 33 keys, beyond 20 inserts. The sum is 3 + 5 + 9 + 17 = 34."
+ },
+ {
+  "id": "q6",
+  "after_section": "lru-cache",
+  "type": "mcq",
+  "prompt": "Why does each list entry of the LRU cache store its key as well as its value?",
+  "choices": ["So that eviction can delete the evicted key from the hash map", "So that get can compare keys while walking the list", "So that the list stays sorted by key", "Because the hash map stores only values"],
+  "answer": "So that eviction can delete the evicted key from the hash map",
+  "explain_correct": "Eviction reaches the least recent entry from the back of the list and never consults the map. To remove that entry from the map as well, the cache needs its key, and starting from the list entry the key can only be known if the entry stores it.",
+  "explain_wrong": {
+   "So that get can compare keys while walking the list": "get never walks the list. It finds the entry through the hash map in expected O(1) time and only moves it to the front.",
+   "So that the list stays sorted by key": "The list is ordered by recency of use. Keeping it sorted by key would make every move to the front impossible in O(1).",
+   "Because the hash map stores only values": "The map sends a key to its list entry, so it does hold keys. The point is that eviction starts from the list, where the key is otherwise unknown."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "crypto-vs-table",
+  "type": "mcq",
+  "prompt": "A web server keeps the fields of each request in a hash table. Which measure protects it against hash flooding, where an attacker sends many field names that collide?",
+  "choices": ["Hashing the names with MD5", "Making the table size prime", "A keyed hash such as SipHash with a random secret chosen at start-up", "A lower load-factor limit"],
+  "answer": "A keyed hash such as SipHash with a random secret chosen at start-up",
+  "explain_correct": "The attacker can only build colliding keys for a hash function it can compute. With a random secret key the function is unknown, so the keys spread like random keys, and a keyed hash such as SipHash is still fast enough for a table.",
+  "explain_wrong": {
+   "Hashing the names with MD5": "MD5 is a fixed public function, so the attacker can compute which names land in the same bucket; reduced to a bucket index, its output collides as easily as any other. It is also slow and broken as a cryptographic hash.",
+   "Making the table size prime": "A prime size helps with keys that share low bits, but an attacker who knows h and M can still choose keys with the same remainder.",
+   "A lower load-factor limit": "Growing the table earlier does not help when all the keys go to one bucket: the chain stays as long, however many buckets there are."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "mcq",
+  "prompt": "In the hash-set solution of Longest Consecutive Sequence, an inner loop walks x + 1, x + 2, ... for some values x. Why is the total time still O(n) expected?",
+  "choices": ["A walk starts only at a value x whose x - 1 is absent, so each value is walked over at most once", "Hash set lookups take O(1) time in the worst case", "Runs of consecutive values are short in typical input", "The set keeps its values sorted, so the walk is a binary search"],
+  "answer": "A walk starts only at a value x whose x - 1 is absent, so each value is walked over at most once",
+  "explain_correct": "Every run is walked once, from its first value, and the runs do not overlap, so the walks together visit each value at most once. With the n checks of x - 1, the algorithm makes O(n) set lookups of expected O(1) time each.",
+  "explain_wrong": {
+   "Hash set lookups take O(1) time in the worst case": "Lookups take O(1) expected time, not worst-case time, and that alone would not help: walking a run from every one of its values would cost Θ(n²) lookups on the input 1, 2, ..., n.",
+   "Runs of consecutive values are short in typical input": "The bound holds for every input, including one long run such as 1, 2, ..., n. It comes from starting each walk only at the first value of a run.",
+   "The set keeps its values sorted, so the walk is a binary search": "A hash set keeps no order at all. Each step of the walk is a single expected O(1) lookup of the next value."
+  }
+ }
+]

@@ -17,6 +17,8 @@ import { transformerMetaHighlight, transformerNotationHighlight } from '@shikijs
 import { remarkSeeLinks, rehypeSeeAnchors } from './see';
 import { remarkProsesReplay, rehypeProsesAnchors } from './proses';
 import { remarkArkitekReplay, rehypeArkitekAnchors } from './arkitek';
+import { remarkNooralReplay, rehypeNooralAnchors } from './nooral';
+import { remarkStruxReplay, rehypeStruxAnchors } from './strux';
 
 export interface TocItem { id: string; text: string; depth: number }
 export interface Section { anchor: string; heading: string; depth: number; parent?: string; text: string }
@@ -171,6 +173,8 @@ const CALLOUT_TITLES: Record<string, string> = {
   see: 'Practice in See',
   proses: 'Practice in Proses',
   arkitek: 'Practice in Arkitek',
+  nooral: 'Practice in Nooral',
+  strux: 'Practice in Strux',
 };
 // Callouts whose header shows the kind ("On a real machine") plus an optional author label (the machine, the exercise).
 const KIND_LABELLED = new Set(['realrun', 'solution', 'deeper']);
@@ -358,7 +362,7 @@ export function cleanTex(t: string) {
 function nodeText(n: any): string {
   if (n.type === 'code') return n.value;
   if (n.type === 'math' || n.type === 'inlineMath') return cleanTex(n.value);
-  if (n.type === 'html') return n.value.includes('quiz-slot') || n.value.includes('see-link') || n.value.includes('arkitek-replay') ? '' : n.value.replace(/<[^>]+>/g, ' ');
+  if (n.type === 'html') return n.value.includes('quiz-slot') || n.value.includes('see-link') || n.value.includes('arkitek-replay') || n.value.includes('nooral-replay') || n.value.includes('strux-replay') ? '' : n.value.replace(/<[^>]+>/g, ' ');
   if (n.type === 'image') return n.alt ?? '';
   if (n.type === 'break') return ' ';
   if (n.children) return n.children.map(nodeText).join(n.type === 'paragraph' || n.type === 'heading' || n.type === 'tableCell' ? '' : ' ');
@@ -396,11 +400,15 @@ export async function renderChapter(src: string, opts: { slug: string; dir: stri
     .use(remarkSeeLinks, { dir: opts.dir })
     .use(remarkProsesReplay, { dir: opts.dir })
     .use(remarkArkitekReplay, { dir: opts.dir })
+    .use(remarkNooralReplay, { dir: opts.dir })
+    .use(remarkStruxReplay, { dir: opts.dir })
     .use(remarkRehype, { allowDangerousHtml: true, footnoteLabel: 'Notes', footnoteBackLabel: 'Back to text' })
     .use(rehypeRaw)
     .use(rehypeSeeAnchors)
     .use(rehypeProsesAnchors)
     .use(rehypeArkitekAnchors)
+    .use(rehypeNooralAnchors)
+    .use(rehypeStruxAnchors)
     .use(rehypeKatex, KATEX_OPTS)
     .use(rehypeShiki)
     .use(rehypeEnhance, opts)

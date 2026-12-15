@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "neuron",
+    "type": "numeric",
+    "prompt": "A tanh neuron has weights w₁ = 0.4 and w₂ = 0.9 and bias b = −0.3. What does it output for the input x₁ = 2, x₂ = −1? Give three decimals.",
+    "answer": -0.38,
+    "tolerance": 0.001,
+    "explain_correct": "The weighted sum is z = 0.4 × 2 + 0.9 × (−1) − 0.3 = 0.8 − 0.9 − 0.3 = −0.4, and tanh(−0.4) = −0.380.",
+    "explain_wrong": "Compute the weighted sum first, bias included: z = 0.8 − 0.9 − 0.3 = −0.4. Then apply tanh, which gives −0.380. Applying the sigmoid instead gives 0.401, and leaving out the bias gives tanh(−0.1) = −0.100."
+  },
+  {
+    "id": "q2",
+    "after_section": "activations",
+    "type": "tf",
+    "prompt": "A network whose hidden units all use ReLU cannot suffer from vanishing gradients.",
+    "answer": false,
+    "explain_correct": "False. An active ReLU unit passes the gradient with slope 1, but a unit whose pre-activation is negative passes back exactly 0, and a dead unit does so for every example. The backward pass also multiplies by the weight matrices, so small weights shrink the gradient layer by layer whatever the activation.",
+    "explain_wrong": "ReLU removes one cause, the flat tails of sigmoid and tanh, but not the others. Units with negative pre-activations pass back zero gradient, and the products of weight matrices in the backward pass can still shrink or blow up the gradient. Initialisation and normalisation are needed for that."
+  },
+  {
+    "id": "q3",
+    "after_section": "forward",
+    "type": "numeric",
+    "prompt": "How many trainable parameters (weights and biases) does a fully connected 784-128-10 network have?",
+    "answer": 101770,
+    "tolerance": 0,
+    "explain_correct": "The first layer has 784 × 128 weights and 128 biases, 100,480 parameters; the second has 128 × 10 weights and 10 biases, 1290 parameters; together 101,770.",
+    "explain_wrong": "Count each layer as inputs × units weights plus one bias per unit: 784 × 128 + 128 = 100,480 and 128 × 10 + 10 = 1290, which add to 101,770. Leaving out the biases gives 101,632."
+  },
+  {
+    "id": "q4",
+    "after_section": "why-depth",
+    "type": "mcq",
+    "prompt": "A network has three hidden layers of 50 units each, but every activation, hidden and output, is the identity. Which functions can it represent?",
+    "choices": [
+      "Only affine maps xW + b, the kind a single linear layer computes",
+      "Any continuous function on a bounded region, given enough units",
+      "XOR, because it has hidden layers",
+      "Only linear functions through the origin"
+    ],
+    "answer": "Only affine maps xW + b, the kind a single linear layer computes",
+    "explain_correct": "Each layer computes xW + b, and a composition of such maps is again of the form xW + b with W = W₁W₂W₃W₄. That W has rank at most 50, so a narrow layer can limit which affine maps are reachable, but the result is always affine. Depth adds nothing without a non-linear activation.",
+    "explain_wrong": {
+      "Any continuous function on a bounded region, given enough units": "The universal approximation theorem needs a non-linear activation that is not a polynomial. With the identity, the whole network collapses to one affine map.",
+      "XOR, because it has hidden layers": "XOR needs a non-linear step such as ReLU. With identity activations the network is one affine map, which cannot separate XOR.",
+      "Only linear functions through the origin": "The biases survive the collapse: the result is xW + b with b = b₁W₂W₃W₄ + b₂W₃W₄ + b₃W₄ + b₄, which need not be zero."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "worked",
+    "type": "numeric",
+    "prompt": "Keep the worked example's inputs and starting weights, but change the target to t = 0. What is ∂L/∂c now? Give three decimals.",
+    "answer": -1.605,
+    "tolerance": 0.001,
+    "explain_correct": "The forward pass up to y does not involve t, so y = −0.802 as before. Then ∂L/∂c = ∂L/∂y = 2(y − t) = 2 × (−0.802) = −1.605.",
+    "explain_wrong": "The output y = −0.802 is unchanged because t enters only at d = y − t. The gradient of c equals the gradient of y, 2(y − t) = −1.605. The value −3.605 is the gradient for t = 1."
+  },
+  {
+    "id": "q6",
+    "after_section": "softmax-ce",
+    "type": "numeric",
+    "prompt": "A three-class network outputs the logits z = (2, 0, 0) for an example whose true class is the second. What is the gradient of the cross-entropy loss with respect to the first logit? Give three decimals.",
+    "answer": 0.787,
+    "tolerance": 0.001,
+    "explain_correct": "The softmax gives p = (0.787, 0.107, 0.107), since e² / (e² + 2) = 0.787. The gradient is p − y, and the first class is not the true one, so its component is 0.787 − 0 = 0.787. It is positive, so gradient descent lowers that wrongly confident logit.",
+    "explain_wrong": "Use ∂ℓ/∂z = p − y. The first probability is e² / (e² + 1 + 1) = 0.787 and its label is 0, so the component is 0.787. The true class's component is 0.107 − 1 = −0.893."
+  },
+  {
+    "id": "q7",
+    "after_section": "numpy-mlp",
+    "type": "mcq",
+    "prompt": "Every weight from the inputs to a tanh hidden layer starts at 0.5, every hidden-to-output weight at 0.3, and every bias at 0. What happens during training?",
+    "choices": [
+      "The hidden units stay identical to one another, so the layer acts like a single unit",
+      "Nothing happens at all, because every gradient is zero",
+      "The first gradient step makes the hidden units different, so the problem fixes itself",
+      "Training diverges because the weights are too large"
+    ],
+    "answer": "The hidden units stay identical to one another, so the layer acts like a single unit",
+    "explain_correct": "All hidden units compute the same weighted sum, so they have the same activation, the same outgoing weight and therefore the same gradient. Every update keeps them equal, and the layer never uses more than one distinct unit. Random starting weights break this symmetry.",
+    "explain_wrong": {
+      "Nothing happens at all, because every gradient is zero": "The gradients are not zero; the weights do change. They change by the same amount for every hidden unit, which is the problem.",
+      "The first gradient step makes the hidden units different, so the problem fixes itself": "Identical units receive identical gradients, so after any number of steps they are still identical. Only a difference in the starting values can separate them.",
+      "Training diverges because the weights are too large": "Weights of 0.5 and 0.3 are moderate. The trouble is that they are all equal."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "pytorch",
+    "type": "mcq",
+    "prompt": "In the PyTorch program, suppose that right after the first loss.backward() (before the optimiser step) the loss is computed again from net(x) and loss.backward() is called a second time, with no optimizer.zero_grad() in between. What does net[2].bias.grad then hold?",
+    "choices": [
+      "−7.2095, twice the true gradient",
+      "−3.6047, because the second call overwrites the first",
+      "0, because the second call cancels the first",
+      "Nothing: PyTorch raises an error"
+    ],
+    "answer": "−7.2095, twice the true gradient",
+    "explain_correct": "backward() adds each new gradient into .grad. The gradient of c is −3.6047 both times, so .grad holds −7.2095. This is why a training loop clears the gradients before every backward pass.",
+    "explain_wrong": {
+      "−3.6047, because the second call overwrites the first": "PyTorch accumulates gradients so that a sum of losses, or several small batches, can contribute to one update. It never overwrites .grad.",
+      "0, because the second call cancels the first": "Both calls compute the same gradient, −3.6047, and both are added, so the result is −7.2095.",
+      "Nothing: PyTorch raises an error": "An error comes only when backward() runs twice on the same graph, whose stored values were freed. Recomputing the loss builds a new graph, so the call succeeds and the gradients add up."
+    }
+  }
+]

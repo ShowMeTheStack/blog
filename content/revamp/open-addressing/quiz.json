@@ -1,0 +1,103 @@
+[
+  {
+    "id": "q1",
+    "after_section": "linear-probing",
+    "type": "numeric",
+    "prompt": "In the 11-slot table built by linear probing (22 in slot 0; 13, 35, 46, 5, 16, 27 in slots 2 to 7), how many probes does a search for 60 make before it can answer?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "60 mod 11 = 5. The search probes slots 5, 6 and 7, which hold 5, 16 and 27, and then slot 8, which is EMPTY. That is 4 probes, and the answer is \"not found\".",
+    "explain_wrong": "Start at the home slot, 60 mod 11 = 5, and count every slot looked at, including the EMPTY slot 8 that ends the search: slots 5, 6, 7 and 8."
+  },
+  {
+    "id": "q2",
+    "after_section": "primary-clustering",
+    "type": "numeric",
+    "prompt": "In the same table (one run in slots 2 to 7), insert 38 with linear probing. How many filled slots does the run that contains slot 2 have afterwards?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "38 mod 11 = 5. Slots 5, 6 and 7 are taken, so 38 goes into slot 8, at the end of the run. The run now covers slots 2 to 8, which is 7 slots. A key whose home was in the middle of the run still made the run longer: that is primary clustering.",
+    "explain_wrong": "Find the home slot (38 mod 11 = 5), walk to the first EMPTY slot (slot 8), and count the filled slots from 2 up to that slot."
+  },
+  {
+    "id": "q3",
+    "after_section": "quadratic-probing",
+    "type": "mcq",
+    "prompt": "With M = 11 and quadratic probing h(k) + i² mod 11, what are the first five slots that key 46 probes?",
+    "choices": ["2, 3, 6, 0, 7", "2, 3, 4, 5, 6", "2, 9, 5, 1, 8", "2, 3, 5, 8, 1"],
+    "answer": "2, 3, 6, 0, 7",
+    "explain_correct": "The home is 46 mod 11 = 2 and the offsets are 0, 1, 4, 9, 16. So the slots are 2, 3, 6, 11 mod 11 = 0 and 18 mod 11 = 7.",
+    "explain_wrong": {
+      "2, 3, 4, 5, 6": "That is linear probing, with offsets 0, 1, 2, 3, 4. Quadratic probing adds i squared.",
+      "2, 9, 5, 1, 8": "That is double hashing with step 1 + 46 mod 10 = 7. Quadratic probing uses the offsets 0, 1, 4, 9, 16.",
+      "2, 3, 5, 8, 1": "These are the triangular offsets 0, 1, 3, 6, 10, the variant used with power-of-two tables. Here the offsets are the squares 0, 1, 4, 9, 16."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "prime-size",
+    "type": "numeric",
+    "prompt": "A table of M = 13 slots uses quadratic probing. Up to how many keys can it hold while every insert is guaranteed to find a free slot?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "13 is prime, so the first (13 + 1)/2 = 7 probes of any key are different slots. While at most (13 - 1)/2 = 6 slots are filled, one of those 7 is free, so even the 7th insert is guaranteed. The 8th is not: a key whose 7 probe slots are all taken has nowhere to go.",
+    "explain_wrong": "The theorem guarantees an insert while at most (M - 1)/2 = 6 keys are already present, so the insert that brings the table to 7 keys still succeeds. The bound is not M - 1, because quadratic probing reaches only (M + 1)/2 different slots."
+  },
+  {
+    "id": "q5",
+    "after_section": "double-hashing",
+    "type": "mcq",
+    "prompt": "A table of M = 12 slots uses double hashing with step h2(k) = 1 + k mod 11. For which key does the probe sequence miss some of the 12 slots?",
+    "choices": ["13", "10", "15", "17"],
+    "answer": "13",
+    "explain_correct": "The step for 13 is 1 + 13 mod 11 = 3, and 3 shares the factor 3 with 12, so the sequence visits only 12 / 3 = 4 slots. A prime M avoids this for every step.",
+    "explain_wrong": {
+      "10": "The step for 10 is 1 + 10 = 11, which shares no factor with 12, so all 12 slots are visited.",
+      "15": "The step for 15 is 1 + 4 = 5, which shares no factor with 12, so all 12 slots are visited.",
+      "17": "The step for 17 is 1 + 6 = 7, which shares no factor with 12, so all 12 slots are visited."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "deletion",
+    "type": "mcq",
+    "prompt": "12, 23 and 34 (all with home 1) sit in slots 1, 2 and 3 of an 11-slot table with linear probing. 23 is deleted by writing EMPTY into slot 2. What does a search for 34 return?",
+    "choices": ["Not found, although 34 is in slot 3", "Slot 3", "Slot 2", "It never stops"],
+    "answer": "Not found, although 34 is in slot 3",
+    "explain_correct": "The search probes slot 1 (12) and then slot 2, which is EMPTY, so it stops and reports that 34 is absent. Writing DELETED instead would let it go on to slot 3.",
+    "explain_wrong": {
+      "Slot 3": "That is what happens with a tombstone. With EMPTY in slot 2, the search stops there before it reaches slot 3.",
+      "Slot 2": "Slot 2 is EMPTY after the delete, so it cannot hold 34; the search stops there with \"not found\".",
+      "It never stops": "The search stops at the first EMPTY slot, which is slot 2; in any case the loop ends after M probes."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "hash-set",
+    "type": "mcq",
+    "prompt": "Why does an insert keep probing after it passes the first tombstone, instead of placing the key there at once?",
+    "choices": [
+      "The key may already be further along its probe sequence, and stopping early would store it twice",
+      "A tombstone may not be reused until the table is rebuilt",
+      "Search stops at tombstones, so the key would be lost",
+      "It keeps the load factor below one half"
+    ],
+    "answer": "The key may already be further along its probe sequence, and stopping early would store it twice",
+    "explain_correct": "Insert must first be sure the key is absent, and only an EMPTY slot proves that. It remembers the first tombstone and puts the key there once it reaches EMPTY.",
+    "explain_wrong": {
+      "A tombstone may not be reused until the table is rebuilt": "Tombstones may be reused at once; the hash set reuses slot 2 for 24. The question is only when it is safe to do so.",
+      "Search stops at tombstones, so the key would be lost": "Search goes past tombstones and stops only at EMPTY or at the key, so a key placed in a tombstone is found.",
+      "It keeps the load factor below one half": "Probing further does not change the load factor; the rebuild rule does that. The reason is duplicates."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "expected-probes",
+    "type": "numeric",
+    "prompt": "Under uniform hashing, at most how many probes does an unsuccessful search expect in a table with load factor 0.8?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The bound is 1/(1 - α) = 1/0.2 = 5 probes.",
+    "explain_wrong": "Use 1/(1 - α) for an unsuccessful search. The formula (1/α) ln(1/(1 - α)) is for a successful one."
+  }
+]

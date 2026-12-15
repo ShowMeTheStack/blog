@@ -1,0 +1,100 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sdpa",
+    "type": "numeric",
+    "prompt": "Two tokens have keys k₁ = (2, 0) and k₂ = (0, 0). A query q = (1, 1) attends to them with scaled dot-product attention and dₖ = 2. What weight does the first token receive? Give three decimals.",
+    "answer": 0.804,
+    "tolerance": 0.001,
+    "explain_correct": "The scores are q·k₁ = 2 and q·k₂ = 0. Dividing by √2 = 1.414 gives 1.414 and 0, and the softmax gives the first token e^1.414 / (e^1.414 + 1) = 0.804.",
+    "explain_wrong": "Compute the two dot products, 2 and 0, divide both by √dₖ = √2, and only then apply the softmax: e^1.414 / (e^1.414 + 1) = 0.804. Leaving out the scaling gives e² / (e² + 1) = 0.881, and dividing by dₖ instead of its square root gives e / (e + 1) = 0.731."
+  },
+  {
+    "id": "q2",
+    "after_section": "scaling",
+    "type": "numeric",
+    "prompt": "Queries and keys have dₖ = 64 entries, each independent with mean 0 and variance 1. What is the standard deviation of a raw score q·k before any scaling?",
+    "answer": 8,
+    "tolerance": 0.01,
+    "explain_correct": "The score is a sum of 64 independent products, each with mean 0 and variance 1, so its variance is 64 and its standard deviation √64 = 8. Dividing by √dₖ = 8 brings the spread back to 1.",
+    "explain_wrong": "Each product qᵢkᵢ has variance E[qᵢ²]E[kᵢ²] = 1, and the variances of 64 independent terms add up to 64. The standard deviation is the square root of that, 8. The answer 64 is the variance, and 1 is the spread after dividing by √dₖ."
+  },
+  {
+    "id": "q3",
+    "after_section": "masks",
+    "type": "numeric",
+    "prompt": "A decoder reads a sequence of 6 tokens. How many entries of its 6 × 6 score matrix does the causal mask set to −∞?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "The mask hides every key j > i, the entries above the diagonal: 6 × 5 / 2 = 15. The other 21 entries, the diagonal and everything below it, survive.",
+    "explain_wrong": "Query i may see keys 0 to i, so row i loses 6 − 1 − i entries: 5 + 4 + 3 + 2 + 1 + 0 = 15, which is n(n − 1)/2. The diagonal stays, because a token may attend to itself; 21 is the number of surviving entries, and 30 counts both triangles."
+  },
+  {
+    "id": "q4",
+    "after_section": "multi-head",
+    "type": "mcq",
+    "prompt": "A multi-head attention layer of width d = 512 with 8 heads reads a batch of 32 sequences of 10 tokens, a tensor of shape (32, 10, 512). What is the shape of the layer's output?",
+    "choices": [
+      "(32, 10, 512)",
+      "(32, 10, 64)",
+      "(32, 8, 10, 10)",
+      "(32, 10, 4096)"
+    ],
+    "answer": "(32, 10, 512)",
+    "explain_correct": "Each head returns width 512 / 8 = 64, the 8 heads placed side by side give width 512 again, and W_o keeps it at 512. The output has the input's shape, which is what lets the residual connection add them.",
+    "explain_wrong": {
+      "(32, 10, 64)": "That is the output of one head. The layer joins the 8 heads into width 8 × 64 = 512 and multiplies by the 512 × 512 matrix W_o.",
+      "(32, 8, 10, 10)": "That is the shape of the attention weights: one 10 × 10 matrix per head and sequence. The output is the weights times the values, one row per token.",
+      "(32, 10, 4096)": "That would be 8 heads of full width 512 each. The heads split the width: each has 512 / 8 = 64, so together they are 512 wide."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "positions",
+    "type": "numeric",
+    "prompt": "With the sinusoidal encoding of width d = 4, what is the entry PE(50, 2), the third entry of the vector for position 50? Angles are in radians; give three decimals.",
+    "answer": 0.479,
+    "tolerance": 0.001,
+    "explain_correct": "Entry 2 is the sine with i = 1, so its angle is 50 / 10000^(2/4) = 50 / 100 = 0.5, and sin 0.5 = 0.479.",
+    "explain_wrong": "Entry 2i uses the angle p / 10000^(2i/d). Here 2i = 2 and d = 4, so the divisor is 10000^(1/2) = 100 and the angle is 0.5: sin 0.5 = 0.479. sin 50 = −0.262 forgets the divisor, and cos 0.5 = 0.878 is entry 3."
+  },
+  {
+    "id": "q6",
+    "after_section": "block",
+    "type": "mcq",
+    "prompt": "Why do transformer blocks use layer normalisation where convolutional networks use batch normalisation?",
+    "choices": [
+      "Layer normalisation uses only each token's own features, so it does not depend on the other sequences, the padding or the batch size, and it behaves the same in training and in generation",
+      "Batch normalisation cannot be differentiated, so a network that uses it cannot be trained by backpropagation",
+      "Layer normalisation has no learned parameters, so it cannot overfit",
+      "Batch normalisation would cancel the residual connections"
+    ],
+    "answer": "Layer normalisation uses only each token's own features, so it does not depend on the other sequences, the padding or the batch size, and it behaves the same in training and in generation",
+    "explain_correct": "Batch statistics would mix tokens from different sequences and from padding and change with each batch's lengths and contents, so the running averages batch normalisation uses at inference fit the data poorly. Layer normalisation computes the mean and variance over the d features of a single token, so none of that matters.",
+    "explain_wrong": {
+      "Batch normalisation cannot be differentiated, so a network that uses it cannot be trained by backpropagation": "Batch normalisation is differentiable and trains convolutional networks well. Its problem in transformers is that its statistics come from the batch, which for sequences means other sentences, padding and varying lengths.",
+      "Layer normalisation has no learned parameters, so it cannot overfit": "Layer normalisation has the learned scale γ and shift β, one of each per feature. The reason for using it is that its statistics come from a single token.",
+      "Batch normalisation would cancel the residual connections": "Neither normalisation cancels a residual connection; in a pre-norm block the normalisation sits on the branch. The issue is where batch normalisation gets its statistics: from the other sequences and the padding in the batch."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "encoder-decoder",
+    "type": "numeric",
+    "prompt": "An encoder-decoder model reads an input of 12 tokens and has written 7 output tokens so far. One head of a decoder block's cross-attention processes all 7 decoder positions. How many attention weights does it compute?",
+    "answer": 84,
+    "tolerance": 0,
+    "explain_correct": "The queries come from the 7 decoder positions and the keys from the 12 encoder positions, so the weight matrix is 7 × 12 = 84 entries. Cross-attention has no causal mask, because the whole input is known.",
+    "explain_wrong": "In cross-attention the rows are the decoder's queries (7) and the columns the encoder's keys (12): 7 × 12 = 84. The decoder's own self-attention would be 7 × 7 = 49 entries, and the encoder's self-attention 12 × 12 = 144."
+  },
+  {
+    "id": "q8",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "A decoder has 32 layers of width 4096 and stores its cached keys and values as 2-byte numbers. How many GiB does the key-value cache of one sequence of 4096 tokens take? (1 GiB = 2³⁰ bytes.)",
+    "answer": 2,
+    "tolerance": 0.01,
+    "explain_correct": "Each layer keeps a key and a value of 4096 numbers per position: 2 × 32 × 4096 × 4096 = 2³⁰ numbers. At 2 bytes each that is 2³¹ bytes, 2 GiB, for a single sequence.",
+    "explain_wrong": "Count 2 vectors (key and value) × 32 layers × 4096 positions × 4096 numbers = 2³⁰ numbers, then multiply by 2 bytes: 2³¹ bytes = 2 GiB. Counting only the keys gives 1 GiB, and forgetting the layers gives 64 MiB."
+  }
+]

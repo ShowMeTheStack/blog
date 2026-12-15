@@ -1,0 +1,93 @@
+[
+ {
+  "id": "q1",
+  "after_section": "range-queries",
+  "type": "mcq",
+  "prompt": "An array of n numbers receives q operations that alternate between a point update and a range sum. A prefix array is kept and repaired after every update. What is the worst-case total time?",
+  "choices": ["Θ(nq)", "Θ(n + q)", "Θ(q log n)", "Θ(q)"],
+  "answer": "Θ(nq)",
+  "explain_correct": "An update near the front of the array changes almost every prefix, which costs Θ(n). About q/2 such updates cost Θ(nq), and the Θ(1) queries do not change that.",
+  "explain_wrong": {
+   "Θ(n + q)": "That is the cost of building a prefix array once and then answering q queries. Here the array changes between queries, and each repair can touch n prefixes.",
+   "Θ(q log n)": "That is what a segment tree or a Fenwick tree achieves. A prefix array pays Θ(n) for an update near the front.",
+   "Θ(q)": "Each query is Θ(1), but an update to a[i] changes P[i+1] through P[n], which is Θ(n) when i is small."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "array-layout",
+  "type": "numeric",
+  "prompt": "A segment tree over n = 10 elements is built with the chapter's split m = floor((l + r)/2), root at index 1 and children at 2i and 2i + 1. What is the largest array index it uses?",
+  "answer": 25,
+  "tolerance": 0,
+  "explain_correct": "The root [0, 9] has children [0, 4] at 2 and [5, 9] at 3. Index 3 has the child [5, 7] at index 6, which has the child [5, 6] at index 12, whose leaves [5, 5] and [6, 6] sit at indices 24 and 25. No path goes deeper, so the largest index is 25, more than 2n = 20 and below 4n = 40.",
+  "explain_wrong": "Follow the deepest path. The right half [5, 9] sits at index 3, its left part [5, 7] at index 6, its left part [5, 6] at index 12, and the leaf for a[6] at index 25. An answer of 19 counts the nodes (2n - 1) rather than the largest index, and 20 is 2n, which is too small here."
+ },
+ {
+  "id": "q3",
+  "after_section": "query",
+  "type": "numeric",
+  "prompt": "On the chapter's tree for a = [5, 3, 6, 1, 2, 7, 4, 8], how many nodes does query(0, 6) enter, counting the root?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The root [0, 7] is partial. Its child [0, 3] is full and returns 15. Its child [4, 7] is partial; below it [4, 5] is full (9) and [6, 7] is partial, whose leaves are [6, 6], full (4), and [7, 7], outside. That is 7 nodes, and the sum is 15 + 9 + 4 = 28.",
+  "explain_wrong": "Count every node the recursion calls, including those that return 0 at once. The entered nodes are [0, 7], [0, 3], [4, 7], [4, 5], [6, 7], [6, 6] and [7, 7]. The node [0, 3] is full, so none of its four descendants is entered."
+ },
+ {
+  "id": "q4",
+  "after_section": "lazy-propagation",
+  "type": "tf",
+  "prompt": "True or false: with lazy propagation, when a range update reaches a node whose segment lies completely inside the update range, the node must push its tag to its children before the update returns.",
+  "answer": false,
+  "explain_correct": "False. A completely covered node fixes its own sum and stores the tag, and the update stops there. The tag is pushed only later, when some operation has to go below that node. Stopping at covered nodes is what keeps a range update at Θ(log n).",
+  "explain_wrong": "The statement is false. If covered nodes pushed their tags at once, the push would continue down to every leaf of the range, and a range update would cost Θ(n) again. Tags are pushed by partial nodes, just before the recursion enters their children."
+ },
+ {
+  "id": "q5",
+  "after_section": "lowbit",
+  "type": "numeric",
+  "prompt": "In a Fenwick tree with at least 40 entries, how many array elements does tree[40] add up?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "40 = 101000 in binary, so lowbit(40) = 8, and tree[40] holds the 8 elements ending at tree index 40, that is a[32] through a[39].",
+  "explain_wrong": "The length of the range of tree[i] is lowbit(i), the lowest set bit of i. In binary 40 is 101000, whose lowest 1 is worth 8. Answers such as 40 (a prefix) or 1 (a single element) belong to other indices: 32 covers 32 elements and every odd index covers 1."
+ },
+ {
+  "id": "q6",
+  "after_section": "fenwick-update",
+  "type": "mcq",
+  "prompt": "In a Fenwick tree of size 16, which entries does an update at tree index 3 change?",
+  "choices": ["3, 4, 8, 16", "3, 2", "every index from 3 to 16", "3, 5, 9"],
+  "answer": "3, 4, 8, 16",
+  "explain_correct": "The update adds the lowest set bit each time: 3 + 1 = 4, 4 + 4 = 8, 8 + 8 = 16, and the next step, 32, is beyond the tree. The ranges of 3, 4, 8 and 16 are exactly those that contain index 3.",
+  "explain_wrong": {
+   "3, 2": "That is the prefix path of 3, which subtracts the lowest set bit (3 - 1 = 2, then 2 - 2 = 0). An update moves upward by adding it.",
+   "every index from 3 to 16": "Most of those entries cover ranges that end after index 3 and start after it too, for example tree[5] covers only a[4]. Only 4 entries change.",
+   "3, 5, 9": "These come from adding 2, then 4. The step is the lowest set bit of the current index: 3 has lowest bit 1, so the next index is 4."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "An array receives point updates, some of which decrease and some of which increase an element, mixed with queries for the maximum of a[l..r]. Which structure answers each operation in Θ(log n)?",
+  "choices": ["a segment tree with max as the operation", "a Fenwick tree of prefix maxima", "a prefix-maximum array", "a sparse table"],
+  "answer": "a segment tree with max as the operation",
+  "explain_correct": "Maximum is associative with identity INT_MIN, so a segment tree combines blocks with max and needs no inverse. A query and an update each cost Θ(log n).",
+  "explain_wrong": {
+   "a Fenwick tree of prefix maxima": "A Fenwick tree gets a range answer by subtracting two prefix answers, and a maximum cannot be subtracted. It also cannot lower a stored maximum when an element decreases.",
+   "a prefix-maximum array": "Prefix maxima answer only ranges that start at index 0, and one update can change Θ(n) of them.",
+   "a sparse table": "A sparse table answers range maximum in Θ(1), but only on an array that never changes; an update would force Θ(n log n) of rebuilding."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "For nums = [4, 1, 3, 2], the method of Problem 3 returns one count per element. What is the sum of the four counts?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The counts are 3 (1, 3 and 2 are smaller than 4), 0, 1 (only 2 is smaller than 3) and 0, so the sum is 4. It equals the number of inversions of the array.",
+  "explain_wrong": "Count, for each element, the smaller elements to its right: 4 has three, 1 has none, 3 has one and 2 has none, which gives 3 + 0 + 1 + 0 = 4. Counting larger elements, or elements on the left, gives a different total."
+ }
+]

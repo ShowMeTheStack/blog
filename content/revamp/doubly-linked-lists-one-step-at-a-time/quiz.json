@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "invariant",
+    "type": "tf",
+    "prompt": "A function walks forwards from head, checks that head->prev is NULL, and checks p->next->prev == p for every node p that has a successor. All checks pass. Then p->prev->next == p also holds for every node p that has a predecessor.",
+    "answer": true,
+    "explain_correct": "Every node except the first is reached as q->next for some node q, and the check found that its prev is q. So its predecessor q has next equal to the node, which is the third line of the invariant.",
+    "explain_wrong": "The two conditions describe the same pair of links from its two ends. Any node other than the first is some q's next, and the check showed that its prev is that q, so following prev and then next comes straight back."
+  },
+  {
+    "id": "q2",
+    "after_section": "insert-after",
+    "type": "mcq",
+    "prompt": "A new node n goes between p and its successor. Which order of the four writes corrupts the list?",
+    "choices": [
+      "n->prev = p; n->next = p->next; p->next->prev = n; p->next = n;",
+      "n->next = p->next; n->prev = p; p->next->prev = n; p->next = n;",
+      "n->prev = p; n->next = p->next; p->next = n; p->next->prev = n;",
+      "n->next = p->next; p->next->prev = n; n->prev = p; p->next = n;"
+    ],
+    "answer": "n->prev = p; n->next = p->next; p->next = n; p->next->prev = n;",
+    "explain_correct": "Once p->next = n has run, p->next->prev is n->prev, so the last write sets n->prev = n, and the successor still points back at p. Forwards the list looks right; backwards it skips n.",
+    "explain_wrong": {
+      "n->prev = p; n->next = p->next; p->next->prev = n; p->next = n;": "This is the order in insert_at. Every write that reads p->next runs before p->next changes, so it is safe.",
+      "n->next = p->next; n->prev = p; p->next->prev = n; p->next = n;": "The two writes into n do not depend on each other, so swapping them is harmless. p->next still changes last.",
+      "n->next = p->next; p->next->prev = n; n->prev = p; p->next = n;": "This order is also safe: p->next->prev = n runs while p->next still points at the successor, and p->next changes last."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "tail",
+    "type": "mcq",
+    "prompt": "Why does deleting the last node of a singly linked list take Θ(n) time even when the list keeps a tail pointer?",
+    "choices": [
+      "Because free() takes time proportional to the length of the list",
+      "Because the node before the tail must become the new tail, and only a walk from head finds it",
+      "Because the tail pointer must be checked against every node",
+      "It does not: with a tail pointer it takes Θ(1)"
+    ],
+    "answer": "Because the node before the tail must become the new tail, and only a walk from head finds it",
+    "explain_correct": "The new last node needs its next set to NULL and the tail pointer must move to it, but a singly linked node does not know its predecessor. A doubly linked list finds it as tail->prev in one step.",
+    "explain_wrong": {
+      "Because free() takes time proportional to the length of the list": "free() works on one block and does not depend on how many nodes the list has. The cost is in finding the predecessor.",
+      "Because the tail pointer must be checked against every node": "Nothing needs checking against the tail. The problem is that the node before it is unknown.",
+      "It does not: with a tail pointer it takes Θ(1)": "Appending becomes Θ(1) with a tail pointer, but deleting the last node also needs the node before it, which a singly linked list cannot reach without a walk."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "delete",
+    "type": "mcq",
+    "prompt": "The two statements ptr->prev->next = ptr->next; and ptr->next->prev = ptr->prev; are used to delete the node ptr points to. What happens if that node is the first node of a list with several nodes?",
+    "choices": [
+      "The node is removed correctly",
+      "The first statement dereferences a null pointer, because ptr->prev is NULL",
+      "The second statement dereferences a null pointer, because ptr->next is NULL",
+      "Only head is left pointing at the freed node, which is harmless"
+    ],
+    "answer": "The first statement dereferences a null pointer, because ptr->prev is NULL",
+    "explain_correct": "The first node has no predecessor, so ptr->prev->next writes through NULL, which is undefined behaviour and normally a crash. For the first node, head = ptr->next replaces that statement, as in delete_key.",
+    "explain_wrong": {
+      "The node is removed correctly": "The two statements assume both neighbours exist. The first node has no left neighbour, so ptr->prev is NULL.",
+      "The second statement dereferences a null pointer, because ptr->next is NULL": "The first node of a list with several nodes has a successor, so ptr->next is not NULL. The problem is ptr->prev.",
+      "Only head is left pointing at the freed node, which is harmless": "The program never gets that far: the first statement already writes through NULL. And head pointing at a freed node would not be harmless either."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "reverse",
+    "type": "numeric",
+    "prompt": "reverse() is called on a doubly linked list of 6 nodes. How many pointer writes into nodes does it make? (Count writes to prev and next fields only.)",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "Every node gets exactly two writes, p->prev = p->next and p->next = tmp, so 6 nodes take 12. The assignments to tmp, p and head are to local variables.",
+    "explain_wrong": "Count per node: the loop body writes prev and next once each, and it runs once per node. Writes to tmp, head and p are not writes into nodes."
+  },
+  {
+    "id": "q6",
+    "after_section": "sorted-insert",
+    "type": "mcq",
+    "prompt": "In insert_sorted, the loop test p->cgpa <= s->cgpa is changed to p->cgpa < s->cgpa. Alice (8.5) arrives before Eve (8.5). Where does Eve end up?",
+    "choices": [
+      "Just before Alice",
+      "Just after Alice",
+      "At the end of the list",
+      "The loop never stops"
+    ],
+    "answer": "Just before Alice",
+    "explain_correct": "With <, the walk stops at the first record whose CGPA is not less than 8.5, which is Alice, so Eve goes in front of her. The list is still sorted, but equal keys no longer keep their arrival order, so the insertion is not stable.",
+    "explain_wrong": {
+      "Just after Alice": "That is what <= does: it walks past every record with a CGPA of 8.5 or less. With < the walk stops at Alice.",
+      "At the end of the list": "Charlie (9.1) is the tail and has a greater CGPA, so Eve does not belong at the end and the walk runs.",
+      "The loop never stops": "The tail's CGPA is greater than 8.5, so the walk stops at Alice or, at the latest, at the tail."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "tradeoffs",
+    "type": "mcq",
+    "prompt": "A function finds the first node holding num and reports the values of its left and right neighbours. Why should it not report -1 when a neighbour is missing?",
+    "choices": [
+      "Because -1 cannot be stored in an int",
+      "Because -1 may be a real value in the list, so the caller cannot tell a missing neighbour from a neighbour holding -1",
+      "Because printing -1 is slower than printing a status",
+      "Because a doubly linked list never has a missing neighbour"
+    ],
+    "answer": "Because -1 may be a real value in the list, so the caller cannot tell a missing neighbour from a neighbour holding -1",
+    "explain_correct": "A sentinel value is ambiguous whenever it can also be data. Return a status for each neighbour (true or false) and pass the value out through a pointer, as pop_back does.",
+    "explain_wrong": {
+      "Because -1 cannot be stored in an int": "int is signed, so -1 is an ordinary int value. That is exactly why it can also be a value in the list.",
+      "Because printing -1 is slower than printing a status": "Speed is not the issue. The issue is that the caller cannot tell the two meanings apart.",
+      "Because a doubly linked list never has a missing neighbour": "The first node has no left neighbour and the last has no right neighbour; their prev and next are NULL."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "interview",
+    "type": "mcq",
+    "prompt": "An LRU cache keeps a hash map from key to list node and the nodes in order of use. Why is the list doubly linked?",
+    "choices": [
+      "So that the cache can be printed in both orders",
+      "So that a node found through the hash map can be unlinked in Θ(1) and moved to the front",
+      "Because a hash map can only point at doubly linked nodes",
+      "So that a lookup can search the list from both ends"
+    ],
+    "answer": "So that a node found through the hash map can be unlinked in Θ(1) and moved to the front",
+    "explain_correct": "On a hit the map gives the node directly. Unlinking it needs its left neighbour, which prev provides in one step; with a singly linked list the move would cost a walk. Eviction at the tail also needs tail->prev.",
+    "explain_wrong": {
+      "So that the cache can be printed in both orders": "Printing is not what the cache does on each access. The prev link is there so that a node in the middle can be removed quickly.",
+      "Because a hash map can only point at doubly linked nodes": "A hash map can store any pointer. The reason is the cost of removing the node it points to.",
+      "So that a lookup can search the list from both ends": "Lookups go through the hash map and never search the list."
+    }
+  }
+]

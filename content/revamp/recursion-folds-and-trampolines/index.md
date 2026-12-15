@@ -663,7 +663,7 @@ computeIfAbsent: java.util.ConcurrentModificationException
 
 </details>
 
-Memoization removes the repeated work but leaves the depth as it was. On its first call `fibMemo(n)` still recurses $n$ levels deep, so a large enough $n$ overflows the stack. For Fibonacci the real answer is a loop over two variables, or the `Stream.iterate` of the previous section. Memoization shines on problems whose subproblems overlap irregularly, such as counting paths through a grid (the exercise at the end of this chapter) or the edit distance between two strings. That is [dynamic programming](/backtracking-and-dynamic-programming) seen from the top down. Memoizing single values as well as functions, including safely across threads, is the subject of the next chapter, [laziness and memoization](/laziness-and-memoization).
+Memoization removes the repeated work but leaves the depth as it was. On its first call `fibMemo(n)` still recurses $n$ levels deep, so a large enough $n$ overflows the stack. For Fibonacci the real answer is a loop over two variables, or the `Stream.iterate` of the previous section. Memoization shines on problems whose subproblems overlap irregularly, such as counting paths through a grid (the exercise at the end of this chapter) or the edit distance between two strings. That is [dynamic programming](/dynamic-programming) seen from the top down. Memoizing single values as well as functions, including safely across threads, is the subject of the next chapter, [laziness and memoization](/laziness-and-memoization).
 
 <Quiz id="q6" />
 

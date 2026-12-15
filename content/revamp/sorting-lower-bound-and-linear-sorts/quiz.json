@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "log-factorial",
+  "type": "numeric",
+  "prompt": "What is the smallest number of comparisons that every comparison sort must make, on some input, to sort six distinct keys?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "Six keys have 6! = 720 orders, so the decision tree needs at least 720 leaves. A tree whose longest path has 9 comparisons has at most 2^9 = 512 leaves, too few, while 2^10 = 1024 is enough. So the bound is the ceiling of log2 720, which is 10.",
+  "explain_wrong": "Count the orders first: 6! = 720. Then find the smallest d with 2^d at least 720. With 9 comparisons a tree has at most 512 leaves, which cannot tell 720 orders apart, so 10 is the answer. If you got 16, you computed 6 log2 6, which is only an upper estimate of log2(6!)."
+ },
+ {
+  "id": "q2",
+  "after_section": "average-case",
+  "type": "tf",
+  "prompt": "True or false: insertion sort makes only n - 1 comparisons on an array that is already sorted, so the lower bound of about n log2 n comparisons for comparison sorts must be wrong.",
+  "answer": false,
+  "explain_correct": "False. The lower bound says that every comparison sort needs about log2(n!) comparisons on some input, and on average over all orders. It does not say that every input is expensive. A sorted array is one cheap input among n! orders; on the reverse sorted array insertion sort makes n(n - 1)/2 comparisons.",
+  "explain_wrong": "The bound is a statement about the worst case and the average case. A best case of n - 1 comparisons is allowed, because the decision tree may have a few short paths as long as some paths, and on average the paths, have length at least log2(n!)."
+ },
+ {
+  "id": "q3",
+  "after_section": "stable-counting",
+  "type": "numeric",
+  "prompt": "The counting sort of this chapter, with keys from 0 to 2, sorts the input 2 0 2 1 0. At which output position, counting from 0, does the first 2 of the input end up?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The tally is 2, 1, 2 for the keys 0, 1 and 2, and the prefix sums are 2, 3, 5. The backward pass meets the second 2 (input index 2) first and puts it at position 4, and later the first 2 (input index 0) at position 3. The two 2s keep their input order, as a stable sort must.",
+  "explain_wrong": "Compute the prefix sums 2, 3, 5: the 2s fill positions 3 and 4. The backward pass reads the input from the right, so the last 2 takes the last place of the block, position 4, and the first 2 takes position 3. Answering 4 means placing the first 2 first, which a forward pass with the same counters would do, reversing the 2s."
+ },
+ {
+  "id": "q4",
+  "after_section": "radix-correctness",
+  "type": "mcq",
+  "prompt": "LSD radix sort in base 10 sorts 329, 457, 657, 839, 436, 720, 355 with a stable pass for each digit. What is the order after the second pass, on the tens digit?",
+  "choices": [
+   "720, 329, 436, 839, 355, 457, 657",
+   "329, 720, 436, 839, 355, 457, 657",
+   "329, 720, 839, 436, 457, 657, 355",
+   "720, 355, 436, 457, 657, 329, 839"
+  ],
+  "answer": "720, 329, 436, 839, 355, 457, 657",
+  "explain_correct": "The ones pass gives 720, 355, 436, 457, 657, 329, 839. The tens pass groups by the tens digits 2, 3 and 5 and keeps the order of the first pass inside each group: 720 before 329, 436 before 839, and 355, 457, 657.",
+  "explain_wrong": {
+   "329, 720, 436, 839, 355, 457, 657": "This puts 329 before 720, although both have tens digit 2 and 720 came first after the ones pass. Only an unstable tens pass could do that, and then the order on the last two digits (20 before 29) is lost.",
+   "329, 720, 839, 436, 457, 657, 355": "This is the input sorted by the tens digit alone, as if the ones pass had not happened. The second pass works on the output of the first.",
+   "720, 355, 436, 457, 657, 329, 839": "This is the order after the first pass, on the ones digit. The question asks for the order after the tens pass."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "radix-base",
+  "type": "numeric",
+  "prompt": "LSD radix sort runs on 64-bit keys with digits of 11 bits. How many passes does it make?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "A 64-bit key has the ceiling of 64/11 digits of 11 bits. Five digits cover only 55 bits, so 6 passes are needed, each with 2048 counters.",
+  "explain_wrong": "Divide the key width by the digit width and round up: 64/11 is about 5.8, and five digits of 11 bits cover only 55 bits, so 6 passes are needed. Rounding down to 5 would leave the top 9 bits unsorted."
+ },
+ {
+  "id": "q6",
+  "after_section": "bucket-sort",
+  "type": "mcq",
+  "prompt": "Bucket sort with n buckets and insertion sort inside each bucket receives n keys that all fall into the same bucket. What is its running time?",
+  "choices": [
+   "Θ(n)",
+   "Θ(n log n)",
+   "Θ(n^2) in the worst case",
+   "Θ(n + K), where K is the largest key"
+  ],
+  "answer": "Θ(n^2) in the worst case",
+  "explain_correct": "With every key in one bucket, the work is an insertion sort of all n keys, which takes Θ(n^2) time in the worst case, for example when the keys arrive in reverse order. The linear expected time holds only when the keys are spread evenly.",
+  "explain_wrong": {
+   "Θ(n)": "Θ(n) is the expected time for keys spread evenly over the range, when each bucket holds about one key. Here one bucket holds all n keys.",
+   "Θ(n log n)": "That would be the worst case if each bucket were sorted with merge sort. With insertion sort inside the buckets, one full bucket costs Θ(n^2) in the worst case.",
+   "Θ(n + K), where K is the largest key": "Θ(n + K) is the time of counting sort, which uses the keys as indexes. Bucket sort's cost depends on how many keys share a bucket."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "You must sort 50 million 32-bit signed integers in memory as fast as possible. Stability does not matter, and there is room for one extra copy of the array. Which approach fits best?",
+  "choices": [
+   "LSD radix sort on bytes, with the sign bit flipped",
+   "Counting sort with one counter for every possible value",
+   "Bucket sort with insertion sort in each bucket",
+   "Insertion sort"
+  ],
+  "answer": "LSD radix sort on bytes, with the sign bit flipped",
+  "explain_correct": "Radix sort with byte digits makes four passes of Θ(n + 256) each over fixed-width keys, uses one extra array of n elements, and the sign-bit flip handles negative values. A tuned quicksort would also be reasonable, but for this many fixed-width integers radix sort makes far fewer passes over the data.",
+  "explain_wrong": {
+   "Counting sort with one counter for every possible value": "A 32-bit key has 2^32 possible values, so the counters alone would need 16 GiB with 4-byte counters, far more than the data.",
+   "Bucket sort with insertion sort in each bucket": "Bucket sort needs keys spread evenly over a known range. Nothing is known about the distribution here, and crowded buckets make it quadratic.",
+   "Insertion sort": "Insertion sort takes Θ(n^2) time on random input, about 6 * 10^14 key comparisons for 50 million keys."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "Radix sort with base n sorts n integers in the range 0 to n^3 - 1. How many counting-sort passes does it make?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Every key below n^3 has three digits in base n, so there are 3 passes, each with n keys and n counters. The total time is Θ(n), as for the range 0 to n^2 - 1 with two passes.",
+  "explain_wrong": "Write a key x below n^3 as three base-n digits, from x mod n up to the floor of x/n^2. Each digit needs one stable pass, so the answer is 3. The number of passes depends only on the exponent of the range."
+ }
+]

@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cell",
+  "type": "numeric",
+  "prompt": "A one-number recurrent cell has w_x = 2, w_h = 0.5 and b = −1, and starts from h₀ = 0. It reads the inputs 1 and then 1 again. What is h₂? Give three decimals.",
+  "answer": 0.881,
+  "tolerance": 0.002,
+  "explain_correct": "First h₁ = tanh(2 × 1 − 1) = tanh(1) = 0.762. Then h₂ = tanh(2 × 1 + 0.5 × 0.762 − 1) = tanh(1.381) = 0.881.",
+  "explain_wrong": "Work one step at a time. h₁ = tanh(2 × 1 − 1) = 0.762. The second step adds the recurrent term 0.5 × 0.762 = 0.381 to the same input term and bias: h₂ = tanh(1 + 0.381) = 0.881. Leaving out the recurrent term gives 0.762 again, and leaving out the bias gives tanh(2.381) = 0.983."
+ },
+ {
+  "id": "q2",
+  "after_section": "unrolling",
+  "type": "numeric",
+  "prompt": "A plain recurrent cell reads inputs of 10 numbers and keeps a hidden state of 20 numbers, with one bias vector. It is unrolled over a sentence of 50 words. How many weights and biases does the unrolled cell have?",
+  "answer": 620,
+  "tolerance": 0,
+  "explain_correct": "The cell has 10 × 20 input weights, 20 × 20 recurrent weights and 20 biases, 200 + 400 + 20 = 620. All 50 copies share them, so unrolling adds no parameters.",
+  "explain_wrong": "Count the cell once: dH + H² + H = 200 + 400 + 20 = 620. Multiplying by 50 gives 31,000, which counts every copy separately, but the copies are the same weights used 50 times; that sharing is what lets the cell read sequences of any length."
+ },
+ {
+  "id": "q3",
+  "after_section": "vanishing",
+  "type": "numeric",
+  "prompt": "A recurrent cell has no activation, and its W_h is a rotation scaled by 0.8. The gradient of the loss with respect to the last hidden state has size 5. What is the size of the gradient with respect to the hidden state 10 steps earlier? Give three decimals.",
+  "answer": 0.537,
+  "tolerance": 0.002,
+  "explain_correct": "Each step back multiplies the gradient by W_hᵀ, which turns it and shrinks its length by exactly 0.8. After 10 steps the size is 5 × 0.8¹⁰ = 5 × 0.107 = 0.537.",
+  "explain_wrong": "A rotation keeps lengths, so only the scale matters, once per step: 5 × 0.8¹⁰ = 0.537. Subtracting 0.2 per step treats the shrinking as additive, but the Jacobians multiply, so the scale enters as a power. The answer 0.107 forgets the starting size of 5."
+ },
+ {
+  "id": "q4",
+  "after_section": "lstm",
+  "type": "numeric",
+  "prompt": "One slot of an LSTM has the old memory c = 2. The forget gate is 0.5, the input gate 0.9, the candidate −0.4 and the output gate 0.8. What is the new hidden value h? Give three decimals.",
+  "answer": 0.452,
+  "tolerance": 0.002,
+  "explain_correct": "The memory becomes 0.5 × 2 + 0.9 × (−0.4) = 1 − 0.36 = 0.64, and the hidden value is 0.8 × tanh(0.64) = 0.8 × 0.565 = 0.452.",
+  "explain_wrong": "First update the memory: c = f × c_old + i × g = 1 − 0.36 = 0.64. Then h = o × tanh(c) = 0.8 × 0.565 = 0.452. Forgetting the tanh gives 0.8 × 0.64 = 0.512, and stopping at the memory gives 0.64."
+ },
+ {
+  "id": "q5",
+  "after_section": "gru",
+  "type": "mcq",
+  "prompt": "PyTorch's GRU computes h_t = (1 − z_t) ⊙ n_t + z_t ⊙ h_{t−1}. Over a long stretch of the input, one unit's update gate z stays at about 0.99. What is that unit doing?",
+  "choices": [
+   "Keeping its old value almost unchanged",
+   "Overwriting its value with the candidate at every step",
+   "Resetting its value to zero",
+   "Computing its candidate from the input alone"
+  ],
+  "answer": "Keeping its old value almost unchanged",
+  "explain_correct": "In this convention z is the share of the old state that is kept, so z = 0.99 keeps 99% of the old value and takes 1% from the candidate. The unit is holding a memory, and its gradient also passes back almost unchanged, like an LSTM slot with its forget gate open.",
+  "explain_wrong": {
+   "Overwriting its value with the candidate at every step": "That is what z near 0 does in this convention. Texts that write h_t = (1 − z) h_{t−1} + z n_t use the opposite meaning, so always read z with the formula it comes with.",
+   "Resetting its value to zero": "Neither gate sets the state to zero. A reset gate near 0 makes the candidate ignore the old state, but the update gate here keeps the old value.",
+   "Computing its candidate from the input alone": "That is the effect of the reset gate r near 0, which is a different gate. The question is about the update gate z."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "seq2seq",
+  "type": "mcq",
+  "prompt": "An encoder-decoder is trained with teacher forcing. At step t of training, what does the decoder read as its input token?",
+  "choices": [
+   "The true output token of step t − 1",
+   "Its own prediction from step t − 1",
+   "The input token at position t of the encoder's sequence",
+   "Nothing but the context vector"
+  ],
+  "answer": "The true output token of step t − 1",
+  "explain_correct": "Teacher forcing feeds the correct previous token, so one early mistake cannot derail the rest of the training sequence. The price is exposure bias: at test time the decoder must continue from its own outputs, which it never saw during training.",
+  "explain_wrong": {
+   "Its own prediction from step t − 1": "That is what the decoder reads at test time, when the true output is unknown. Training on its own outputs is called free running; scheduled sampling mixes the two.",
+   "The input token at position t of the encoder's sequence": "The input and output sequences have different lengths and need not line up word for word, so the decoder reads output tokens. Looking back at encoder positions is what attention adds.",
+   "Nothing but the context vector": "The context starts the decoder, but at every step it also reads the previous output token, which tells it where in the output it is."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "forecasting",
+  "type": "mcq",
+  "prompt": "Which forecasting setup gives an honest estimate of how well a model will predict the future?",
+  "choices": [
+   "Shuffle the windows and hold out a random fifth of them as the test set",
+   "Fit the scaler on the whole series, then split by time",
+   "Split by time, fit the scaler on the earlier part, and compare with the last-value forecast",
+   "Split by time and report the model's test MSE alone, since a small MSE shows the model works"
+  ],
+  "answer": "Split by time, fit the scaler on the earlier part, and compare with the last-value forecast",
+  "explain_correct": "The test windows come after the training windows, the scaler has seen only the past, and the naive forecast shows whether the model adds anything over repeating the last value.",
+  "explain_wrong": {
+   "Shuffle the windows and hold out a random fifth of them as the test set": "Neighbouring windows share all but one value, so a shuffled split puts near-copies of each test window into training, and the score is far too good.",
+   "Fit the scaler on the whole series, then split by time": "The scaler's mean and spread, or minimum and maximum, then include the future. Fit it on the training part and apply it to the test part.",
+   "Split by time and report the model's test MSE alone, since a small MSE shows the model works": "An MSE means little without a baseline. For a slowly changing series the last-value forecast already has a small error, and a model may only be lagging the series by one step."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "pytorch",
+  "type": "mcq",
+  "prompt": "The layer nn.LSTM(1, 16, batch_first=True) receives a batch of shape (32, 20, 1), that is 32 sequences of 20 steps. What is the shape of h_n in its output out, (h_n, c_n)?",
+  "choices": [
+   "(1, 32, 16)",
+   "(32, 1, 16)",
+   "(32, 20, 16)",
+   "(32, 16)"
+  ],
+  "answer": "(1, 32, 16)",
+  "explain_correct": "h_n has the shape (layers × directions, batch, hidden) whatever batch_first says. With one layer in one direction that is (1, 32, 16). The batch_first flag changes only the layout of the input and of out.",
+  "explain_wrong": {
+   "(32, 1, 16)": "That would be a batch-first h_n, but batch_first does not apply to h_n and c_n: the batch stays in the middle.",
+   "(32, 20, 16)": "That is the shape of out, the hidden state at every step. h_n holds only the final state.",
+   "(32, 16)": "h_n keeps a leading dimension for the layers and directions even when there is only one; h_n[-1] gives this (32, 16) tensor, the top layer's final state."
+  }
+ }
+]

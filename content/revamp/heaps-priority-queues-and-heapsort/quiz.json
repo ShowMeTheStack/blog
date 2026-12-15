@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "array",
+  "type": "numeric",
+  "prompt": "A max-heap is stored in an array from index 0. During a sift-up the key at index 6 is compared with its parent. At which index is the parent?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The parent of index i is (i - 1)/2 rounded down: (6 - 1)/2 = 2.5, rounded down to 2. Check it from the other side: the children of index 2 are 2·2 + 1 = 5 and 2·2 + 2 = 6.",
+  "explain_wrong": "Use parent(i) = (i - 1)/2 rounded down. If you answered 3, you used i/2, the formula for an array that starts at index 1. If you answered 13 or 14, you computed the children of index 6 instead of its parent."
+ },
+ {
+  "id": "q2",
+  "after_section": "sift-up",
+  "type": "mcq",
+  "prompt": "The max-heap 50, 30, 40, 10, 20, 35 receives the key 99. What does the array hold after the insert?",
+  "choices": [
+   "99, 30, 50, 10, 20, 35, 40",
+   "99, 50, 30, 10, 20, 35, 40",
+   "50, 30, 40, 10, 20, 35, 99",
+   "99, 30, 40, 10, 20, 35, 50"
+  ],
+  "answer": "99, 30, 50, 10, 20, 35, 40",
+  "explain_correct": "99 starts at index 6, the next leaf, below 40 at index 2. It is larger, so they swap; at index 2 its parent is 50, larger again, so they swap. 99 reaches the root, 50 moves down to index 2 and 40 to index 6. The left subtree, 30, 10, 20, is never touched.",
+  "explain_wrong": {
+   "99, 50, 30, 10, 20, 35, 40": "Sift-up moves the key along one path, from index 6 to index 2 to index 0. The keys of the left subtree, 30 at index 1, do not move; this answer reorders the root's children as if the array were being sorted.",
+   "50, 30, 40, 10, 20, 35, 99": "This is the array right after 99 is stored at the next leaf, before the sift-up. 99 is larger than its parent 40, so the order property is broken and the key must rise.",
+   "99, 30, 40, 10, 20, 35, 50": "This swaps 99 directly with the root. Sift-up swaps with the parent one level at a time, so 50 moves down only one level, to index 2, and 40 moves down to index 6."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "sift-down",
+  "type": "numeric",
+  "prompt": "Extract-max runs on the max-heap 90, 70, 80, 30, 60, 50, 20, 10, 25, using the chapter's sift-down. How many key comparisons does the sift-down make? (Tests such as c + 1 < n compare indices and do not count.)",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The last key, 25, moves to the root and the heap has 8 keys. At the root: 70 against 80 picks 80, and 25 against 80 says swap (2 comparisons). At index 2: 50 against 20 picks 50, and 25 against 50 says swap (2 more). At index 5 the key has no children (2·5 + 1 = 11 is past the 8 keys), so the loop ends. In all: 4 comparisons and 2 swaps, leaving 80, 70, 50, 30, 60, 25, 20, 10.",
+  "explain_wrong": "Each level the key passes costs two comparisons: one between the two children and one between the key and the larger child. If you answered 2, you stopped after the first level; 25 is still smaller than its new children 50 and 20. If you answered 6, you looked for children below index 5, but after the extraction the heap has only 8 keys, at indices 0 to 7."
+ },
+ {
+  "id": "q4",
+  "after_section": "change-key",
+  "type": "tf",
+  "prompt": "To delete the entry at index i from the middle of a max-heap, the last key is moved into index i. True or false: a sift-down from index i always restores the heap.",
+  "answer": false,
+  "explain_correct": "False. The last key comes from another subtree and can be larger than the new parent at index i. In 100, 50, 90, 40, 45, 80, 85, deleting index 3 moves 85 below 50, and 85 must sift up. The repair has to go up or down, whichever the new key needs.",
+  "explain_wrong": "A sift-down only fixes edges to the children. The key moved in was a leaf of a different subtree, so nothing guarantees it is at most the parent of index i: in 100, 50, 90, 40, 45, 80, 85, deleting index 3 puts 85 below 50, and sifting down leaves 85 there."
+ },
+ {
+  "id": "q5",
+  "after_section": "build-linear",
+  "type": "mcq",
+  "prompt": "Bottom-up build-heap calls sift-down on about n/2 nodes, and a single sift-down can cost Θ(log n). Why is the whole build Θ(n) and not Θ(n log n)?",
+  "choices": [
+   "Most nodes are near the bottom and can sink only a few levels; the total of all sink distances is less than n",
+   "On random input sift-down stops after a level or two, so Θ(n) is an average over random inputs",
+   "The input array is usually almost sorted, so few swaps happen",
+   "Bottom-up build uses sift-up, which is cheaper than sift-down"
+  ],
+  "answer": "Most nodes are near the bottom and can sink only a few levels; the total of all sink distances is less than n",
+  "explain_correct": "A key can sink only as far as the levels below it. Half the nodes are leaves (0 levels), a quarter can sink at most 1, an eighth at most 2, and so on: n(1/4 + 2/8 + 3/16 + ...) = n. The expensive Θ(log n) sifts happen only at the few nodes near the top.",
+  "explain_wrong": {
+   "On random input sift-down stops after a level or two, so Θ(n) is an average over random inputs": "The bound holds for every input, increasing keys included. It comes from adding up how far each node can sink, which totals less than n, and needs no assumption about random input.",
+   "The input array is usually almost sorted, so few swaps happen": "The bound holds for every input, including increasing keys, which make the build do nearly the maximum number of swaps (992 for 1000 keys).",
+   "Bottom-up build uses sift-up, which is cheaper than sift-down": "Bottom-up build uses sift-down. Building with sift-up, one insert at a time, is the slower method: there the many leaves are the keys that may travel the whole height, which costs Θ(n log n) in the worst case."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "build-linear",
+  "type": "numeric",
+  "prompt": "Bottom-up build-heap runs on 31 keys (a perfect tree with 5 levels). What is the largest number of swaps it can make?",
+  "answer": 26,
+  "tolerance": 0,
+  "explain_correct": "16 leaves sink 0 levels, 8 nodes at most 1, 4 nodes at most 2, 2 nodes at most 3 and the root at most 4: 8 + 8 + 6 + 4 = 26. The formula for a perfect tree gives the same: 2^5 - 5 - 1 = 26, fewer swaps than keys.",
+  "explain_wrong": "Add up, level by level, how far each key can sink: 16·0 + 8·1 + 4·2 + 2·3 + 1·4. If you answered 15, you counted one swap per parent; parents near the top can sink several levels. If you answered 155 or another number near n log n, you used the bound for n inserts; the bottom-up build is linear."
+ },
+ {
+  "id": "q7",
+  "after_section": "heapsort",
+  "type": "mcq",
+  "prompt": "Heapsort (max-heap, the chapter's code) sorts the records (5, a), (5, b), (3, c) by their numbers. In what order do they end up?",
+  "choices": [
+   "(3, c), (5, b), (5, a)",
+   "(3, c), (5, a), (5, b)",
+   "(5, a), (5, b), (3, c)",
+   "It depends on the compiler"
+  ],
+  "answer": "(3, c), (5, b), (5, a)",
+  "explain_correct": "The array is already a max-heap, since ties never swap. Round 1 swaps the root (5, a) with the last record, so (5, a) jumps past (5, b) to the end. (3, c) is now at the root and sinks below (5, b); round 2 then swaps (5, b) into the middle. The two equal keys come out reversed, which shows that heapsort is not stable.",
+  "explain_wrong": {
+   "(3, c), (5, a), (5, b)": "This is the stable order. Heapsort's first round swaps the root, (5, a), straight to the end of the array, past (5, b), so the original order of the equal keys is lost.",
+   "(5, a), (5, b), (3, c)": "That is the max-heap built in phase 1. Phase 2 then moves the maximum to the end in every round, so the array ends in increasing order.",
+   "It depends on the compiler": "The algorithm is deterministic: the same comparisons and swaps happen on every machine. The result for equal keys is fixed by the code, and for this input it reverses them."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "median",
+  "type": "mcq",
+  "prompt": "A log file streams 10 million response times, and you want the 100 largest with as little memory as possible. Which approach fits best?",
+  "choices": [
+   "A min-heap of size 100: replace its root whenever a larger time arrives",
+   "A max-heap of all the times, then extract 100 times",
+   "Sort all the times and take the last 100",
+   "A max-heap of size 100: replace its root whenever a larger time arrives"
+  ],
+  "answer": "A min-heap of size 100: replace its root whenever a larger time arrives",
+  "explain_correct": "The min-heap holds the 100 largest times seen so far, with the smallest of them at the root, which is exactly the one to evict when a larger time arrives. It uses Θ(k) memory and O(n log k) time, and it reads the stream once.",
+  "explain_wrong": {
+   "A max-heap of all the times, then extract 100 times": "This is fast, Θ(n) to build plus O(k log n) to extract, but it keeps all 10 million times in memory.",
+   "Sort all the times and take the last 100": "Sorting stores all the values and costs Θ(n log n), far more than keeping 100 candidates.",
+   "A max-heap of size 100: replace its root whenever a larger time arrives": "The root of a max-heap is the largest candidate. A new time has to be compared with the smallest candidate, the one it would push out, and a max-heap keeps that one somewhere among its leaves."
+  }
+ }
+]

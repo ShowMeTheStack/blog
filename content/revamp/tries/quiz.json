@@ -1,0 +1,84 @@
+[
+ {
+  "id": "q1",
+  "after_section": "insert",
+  "type": "numeric",
+  "prompt": "A trie holds car, cart, cat and dog. How many new nodes does inserting cattle make?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The walk follows c, a and t, which exist because of cat. The letters t, l and e that follow have no nodes yet, so three nodes are made, and the end flag is set on the last one, the node for e.",
+  "explain_wrong": "Only the letters after the longest stored prefix of the word need new nodes. That prefix is cat, so the new nodes are t, l and e. If you answered 6, you made a node for every letter; if you answered 4, you also counted the first t, which cattle shares with cat."
+ },
+ {
+  "id": "q2",
+  "after_section": "search",
+  "type": "tf",
+  "prompt": "A trie holds exactly two words, car and cart. A search for ca returns true, because the path c, a exists.",
+  "answer": false,
+  "explain_correct": "The path exists, but ca was never inserted, so the end flag of the a node is cleared. The search returns the flag of the node it reaches, which is false.",
+  "explain_wrong": "Reaching the node of the last letter is not enough. The search returns that node's end flag, and only an insert of the word itself sets it. Here ca is a prefix of the stored words and not a stored word."
+ },
+ {
+  "id": "q3",
+  "after_section": "prefix",
+  "type": "mcq",
+  "prompt": "A trie holds cat, car, cart, care and card, inserted in that order. In what order does collect() print them when the prefix is ca?",
+  "choices": [
+   "car card care cart cat",
+   "cat car cart care card",
+   "car cat card care cart",
+   "cat car card care cart"
+  ],
+  "answer": "car card care cart cat",
+  "explain_correct": "The walk prints a node's word before visiting its children and visits the children in the order a to z. Below ca, the child r comes before t, so car and its three extensions come first, in the order d, e, t, and cat comes last. The order of insertion plays no part.",
+  "explain_wrong": {
+   "cat car cart care card": "This is the order of insertion, which the trie does not remember. The walk visits children in letter order, so it is alphabetical.",
+   "car cat card care cart": "This lists the shorter words first, which a level-by-level walk would do. collect() goes depth first: after printing car it finishes the whole subtree of r before it moves to t.",
+   "cat car card care cart": "The child t of the a node comes after r in the order a to z, so cat is printed after every word that continues with r."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "delete",
+  "type": "numeric",
+  "prompt": "Start from the running trie with cattle added (car, card, care, cart, cat, cattle and dog, 14 nodes). Delete cattle and then cat. How many nodes are freed in total?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "Deleting cattle frees e, l and the second t, and stops at the t of cat, which still ends a word. Deleting cat then clears that flag; the node now ends no word and has no children, so it is freed too. Its parent a still has the child r, so the deletion stops there: 3 + 1 = 4 nodes.",
+  "explain_wrong": "Count each deletion separately. The first frees the three nodes that only cattle used. The second clears the flag of the t of cat, which has had no children since the first deletion, so that node goes as well; a is kept because car and its extensions still pass through it."
+ },
+ {
+  "id": "q5",
+  "after_section": "space",
+  "type": "numeric",
+  "prompt": "A trie whose nodes each hold an array of 26 child pointers has 50 nodes. How many of its child pointers are NULL?",
+  "answer": 1251,
+  "tolerance": 0,
+  "explain_correct": "The nodes hold 50 × 26 = 1300 pointers. Every node except the root has exactly one pointer leading to it, so 49 pointers are in use and 1300 − 49 = 1251 are NULL.",
+  "explain_wrong": "Count the pointers in use through the nodes they lead to: each node other than the root is the target of exactly one pointer, so 49 are in use out of 50 × 26 = 1300, and 1251 are NULL. The answer does not depend on which words are stored."
+ },
+ {
+  "id": "q6",
+  "after_section": "compressed",
+  "type": "numeric",
+  "prompt": "How many nodes, the root included, does the compressed trie of the three words test, team and toast have?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The root has one edge, t, to a node that branches to e and to o. The node at the end of e branches again, to the edge st (test) and the edge am (team); the edge oast leads to toast. The nodes are the root, the two branching nodes and the three word ends: 6, which is exactly the bound 2n for n = 3. The ordinary trie has 11 nodes.",
+  "explain_wrong": "Keep the root, every node that ends a word and every node with two or more children; every other node disappears into an edge label. Here the branching nodes are those for t and te, and the word ends are test, team and toast. If you answered 11, you counted the ordinary trie."
+ },
+ {
+  "id": "q7",
+  "after_section": "interview",
+  "type": "mcq",
+  "prompt": "In Replace Words, the roots are a, ab and abc. What does the word abcd become?",
+  "choices": ["a", "abc", "ab", "abcd"],
+  "answer": "a",
+  "explain_correct": "The problem asks for the shortest root that is a prefix of the word. The walk stops at the first node whose flag is set, which is the node for a, after one letter.",
+  "explain_wrong": {
+   "abc": "abc is the longest root that is a prefix of abcd. Replace Words asks for the shortest one, so the walk stops at the first flagged node.",
+   "ab": "ab is a root and a prefix of abcd, but a is shorter and is met first on the walk.",
+   "abcd": "A word stays unchanged only when no root is a prefix of it, and all three roots are prefixes of abcd."
+  }
+ }
+]

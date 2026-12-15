@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "state-space-tree",
+    "type": "numeric",
+    "prompt": "The take-or-skip tree lists the subsets of a set with 4 elements. How many nodes does the tree have, counting the root and the leaves?",
+    "answer": 31,
+    "tolerance": 0,
+    "explain_correct": "Level d has 2^d nodes, one for each way of deciding the first d elements, so the tree has 1 + 2 + 4 + 8 + 16 = 31 nodes, which is 2^5 - 1.",
+    "explain_wrong": "Add the nodes level by level: the root, then 2, 4, 8 and 16. If you answered 16, you counted only the leaves, which are the subsets themselves. If you answered 15, you stopped one level early, which is the tree for 3 elements."
+  },
+  {
+    "id": "q2",
+    "after_section": "choose-explore-unchoose",
+    "type": "mcq",
+    "prompt": "In the function subsets, the line that decrements len (the unchoose step) is deleted. Which statement describes the effect?",
+    "choices": [
+      "Nothing changes, because the second call overwrites pick anyway.",
+      "The branch that skips a[i] starts with a[i] still in pick, so leaves contain elements their path skipped, and pick can overflow.",
+      "The recursion never reaches a leaf, so nothing is printed.",
+      "Only the first subset, {1, 2, 3}, is printed, and the search stops."
+    ],
+    "answer": "The branch that skips a[i] starts with a[i] still in pick, so leaves contain elements their path skipped, and pick can overflow.",
+    "explain_correct": "The skip branch must start from the state before the choice. Without the decrement, len keeps growing: after the first leaf {1, 2, 3}, the branch that skips 3 starts with three elements already taken, and every later take writes past the end of the three-element array, which is undefined behaviour.",
+    "explain_wrong": {
+      "Nothing changes, because the second call overwrites pick anyway.": "The second call writes at position len, and len was never decremented, so it appends after the old elements instead of overwriting them.",
+      "The recursion never reaches a leaf, so nothing is printed.": "The recursion still stops when i reaches n, because the decrement does not affect i. The first leaf prints {1, 2, 3}, and the next leaf, which skips 3, prints {1, 2, 3} again because len was never decremented.",
+      "Only the first subset, {1, 2, 3}, is printed, and the search stops.": "The search does not stop after the first leaf: the leaf that skips 3 prints {1, 2, 3} a second time, and the next take writes past the end of pick, after which the behaviour is undefined."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "permutations",
+    "type": "numeric",
+    "prompt": "The permutation search with a used array runs on 4 distinct elements. How many calls does it make in total, counting the first call and the leaves?",
+    "answer": 65,
+    "tolerance": 0,
+    "explain_correct": "Level d has 4!/(4 - d)! nodes: 1, 4, 12, 24 and 24. Their sum is 65, a little less than e times 24.",
+    "explain_wrong": "Count the nodes level by level: the root, then 4 choices for slot 0, then 3 for each of those, then 2, then 1. If you answered 24, you counted only the leaves. If you answered 64, you left out the root."
+  },
+  {
+    "id": "q4",
+    "after_section": "combinations",
+    "type": "numeric",
+    "prompt": "The function combine runs with the bound to choose 3 of the elements 1 to 5. How many calls does it make, counting the first call and the leaves?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "With j elements chosen, the last one is at most 5 - 3 + j. That gives 1 node with none chosen, 3 with one ({1}, {2}, {3}), 6 with two and the 10 leaves: 20 calls, which is C(6, 3).",
+    "explain_wrong": "Only nodes that can still be completed are visited. If you answered 26, you counted the search without the bound, which also visits {4}, {5} and the pairs ending in 5. If you answered 10, you counted only the leaves."
+  },
+  {
+    "id": "q5",
+    "after_section": "n-queens",
+    "type": "mcq",
+    "prompt": "Each vector gives the column of the queen in rows 0 to 4 of a 5 by 5 board. Which one is a solution of 5-queens?",
+    "choices": [
+      "[0, 2, 4, 1, 3]",
+      "[0, 2, 4, 3, 1]",
+      "[0, 2, 1, 4, 3]",
+      "[1, 3, 2, 0, 4]"
+    ],
+    "answer": "[0, 2, 4, 1, 3]",
+    "explain_correct": "All five columns differ, the values r + c are 0, 3, 6, 4 and 7, and the values r - c are 0, -1, -2, 2 and 1. No two queens share a column or a diagonal.",
+    "explain_wrong": {
+      "[0, 2, 4, 3, 1]": "Rows 2 and 3 hold columns 4 and 3: the row distance and the column distance are both 1, so these queens share a diagonal.",
+      "[0, 2, 1, 4, 3]": "Rows 1 and 2 hold columns 2 and 1, one row and one column apart, so they share a diagonal.",
+      "[1, 3, 2, 0, 4]": "Rows 1 and 2 hold columns 3 and 2, one row and one column apart, so they share a diagonal."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "hanoi",
+    "type": "numeric",
+    "prompt": "How many moves does the recursive solution make for the Towers of Hanoi with 5 disks?",
+    "answer": 31,
+    "tolerance": 0,
+    "explain_correct": "T(n) = 2T(n - 1) + 1 with T(0) = 0 gives 1, 3, 7, 15 and 31, which is 2^5 - 1.",
+    "explain_wrong": "Use T(n) = 2T(n - 1) + 1: two solutions for the smaller tower and one move of the largest disk. If you answered 32, you used 2^n instead of 2^n - 1. If you answered 16, you counted only the moves of the smallest disk, which moves on every other move."
+  },
+  {
+    "id": "q7",
+    "after_section": "branch-and-bound",
+    "type": "tf",
+    "prompt": "In branch and bound for a maximum, a bound that is sometimes lower than the best completion of a node can make the search return a value below the optimum.",
+    "answer": true,
+    "explain_correct": "True. The search cuts a node when its bound is no better than the best value so far. If the bound underestimates, a node whose subtree holds the optimum can be cut, and the optimum is never seen.",
+    "explain_wrong": "A bound may be loose (too high), which only costs time, but it must never be too low. A bound below the true best completion can cut off the very subtree that holds the optimum."
+  },
+  {
+    "id": "q8",
+    "after_section": "interview",
+    "type": "numeric",
+    "prompt": "How many balanced strings of 4 pairs of parentheses does the Generate Parentheses search produce?",
+    "answer": 14,
+    "tolerance": 0,
+    "explain_correct": "The count is the Catalan number C(8, 4)/5 = 70/5 = 14. The search with the two rules (open while fewer than 4 are open, close while fewer closes than opens) produces exactly these 14 strings.",
+    "explain_wrong": "Apply the formula C(2n, n)/(n + 1) with n = 4. If you answered 70, you counted all arrangements of 4 opening and 4 closing parentheses, most of which are unbalanced. If you answered 5, that is the count for 3 pairs."
+  }
+]

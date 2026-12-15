@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "margin",
+    "type": "numeric",
+    "prompt": "A linear SVM in canonical scaling has w = (5, 12) and b = 3. How wide is its street, the distance between the hyperplanes f(x) = +1 and f(x) = -1? Give three significant figures.",
+    "choices": [],
+    "answer": 0.154,
+    "tolerance": 0.001,
+    "explain_correct": "Right. The norm is the square root of 25 + 144 = 169, so ||w|| = 13 and the street is 2/13 = 0.154 wide. The offset b moves the street but does not change its width.",
+    "explain_wrong": "The width of the street is 2/||w||, whatever b is. Here ||w|| is the square root of 5^2 + 12^2 = 169, which is 13, so the width is 2/13 = 0.154. The distance from the boundary to each edge, the margin, is half of that, 1/13 = 0.0769."
+  },
+  {
+    "id": "q2",
+    "after_section": "dual",
+    "type": "mcq",
+    "prompt": "In a hard-margin SVM, which training points end up with a multiplier alpha_i > 0?",
+    "choices": [
+      "Exactly the points on the edges of the street, where y_i f(x_i) = 1",
+      "The misclassified training points",
+      "The points farthest from the boundary",
+      "Every training point, with alpha_i growing with its distance from the boundary"
+    ],
+    "answer": "Exactly the points on the edges of the street, where y_i f(x_i) = 1",
+    "tolerance": null,
+    "explain_correct": "Right. Complementary slackness says alpha_i [y_i f(x_i) - 1] = 0, so a positive alpha_i forces y_i f(x_i) = 1. These points are the support vectors, and w is a combination of them alone. (In degenerate cases a point on an edge can still have alpha_i = 0.)",
+    "explain_wrong": {
+      "The misclassified training points": "A hard-margin SVM has no misclassified training points: every constraint y_i f(x_i) >= 1 holds. The multipliers that are positive belong to the points exactly on the edges.",
+      "The points farthest from the boundary": "Points far from the boundary satisfy their constraints with room to spare, so complementary slackness forces their alpha_i to 0. Moving them a little changes nothing.",
+      "Every training point, with alpha_i growing with its distance from the boundary": "The dual solution is sparse. Points strictly outside the street have alpha_i = 0; only the points on its edges have alpha_i > 0."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "soft-margin",
+    "type": "mcq",
+    "prompt": "A soft-margin SVM is trained with C = 10, and one training point ends with alpha_i = 10. What does that say about the point?",
+    "choices": [
+      "y_i f(x_i) <= 1: it is inside the street or on the wrong side (or, rarely, exactly on an edge)",
+      "It lies exactly on an edge and is one of the points used to compute b",
+      "It lies outside the street and has no influence on w",
+      "It is certainly misclassified"
+    ],
+    "answer": "y_i f(x_i) <= 1: it is inside the street or on the wrong side (or, rarely, exactly on an edge)",
+    "tolerance": null,
+    "explain_correct": "Right. A multiplier at the cap C means the slack constraint may be active: the point falls short of its edge, so y_i f(x_i) <= 1 and xi_i = 1 - y_i f(x_i) >= 0. It may still be on its own side, inside the street.",
+    "explain_wrong": {
+      "It lies exactly on an edge and is one of the points used to compute b": "That describes 0 < alpha_i < C. The points used for b are the free support vectors strictly below the cap.",
+      "It lies outside the street and has no influence on w": "Points outside the street have alpha_i = 0. A point at the cap has the largest possible weight in w = sum alpha_i y_i x_i.",
+      "It is certainly misclassified": "alpha_i = C only says y_i f(x_i) <= 1. A point inside the street on its own side, with 0 < y_i f(x_i) < 1, also has alpha_i = C, yet it is classified correctly."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "hinge",
+    "type": "numeric",
+    "prompt": "An SVM has f(x) = x1 - 2 x2 + 1. What is the hinge loss of the point (2, 0.5) with label y = -1?",
+    "choices": [],
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Right. f(2, 0.5) = 2 - 1 + 1 = 2, so the margin is m = y f(x) = -2 and the hinge loss is max(0, 1 - (-2)) = 3. The point is on the wrong side, well past the boundary.",
+    "explain_wrong": "First compute f(2, 0.5) = 2 - 1 + 1 = 2. The label is -1, so the margin is m = y f(x) = -2. The hinge loss is max(0, 1 - m) = max(0, 3) = 3. A common slip is to forget the label and use m = 2, which gives 0."
+  },
+  {
+    "id": "q5",
+    "after_section": "kernel-trick",
+    "type": "numeric",
+    "prompt": "With the polynomial kernel K(x, z) = (x . z + 1)^2, what is K(x, z) for x = (2, 1) and z = (1, 3)?",
+    "choices": [],
+    "answer": 36,
+    "tolerance": 0,
+    "explain_correct": "Right. x . z = 2 + 3 = 5, so K = (5 + 1)^2 = 36. It equals the dot product of the two six-feature vectors phi(x) and phi(z), computed without building them.",
+    "explain_wrong": "Compute the dot product first: x . z = 2 * 1 + 1 * 3 = 5. Then K = (5 + 1)^2 = 36. The kernel is the dot product of the lifted points, (1, 2.83, 1.41, 4, 1, 2.83) . (1, 1.41, 4.24, 1, 9, 4.24), which also gives 36."
+  },
+  {
+    "id": "q6",
+    "after_section": "rbf",
+    "type": "mcq",
+    "prompt": "An RBF SVM scores 100% on its training rows and 74% on its test rows, and nearly every training row is a support vector. Which change is most likely to help?",
+    "choices": [
+      "Decrease gamma",
+      "Increase gamma",
+      "Increase C",
+      "Stop scaling the features"
+    ],
+    "answer": "Decrease gamma",
+    "tolerance": null,
+    "explain_correct": "Right. These are the signs of overfitting: each support vector's bump is so narrow that the boundary wraps single points. A smaller gamma widens the bumps and smooths the boundary. Lowering C also helps; tune both by cross-validation.",
+    "explain_wrong": {
+      "Increase gamma": "A larger gamma makes each support vector's influence even more local, so the boundary wraps the training points more tightly and the test accuracy falls further.",
+      "Increase C": "A larger C makes slack more expensive, so the model fits the training rows even harder. Against overfitting, C should go down.",
+      "Stop scaling the features": "Scaling keeps one large-valued feature from dominating the distances. Removing it does not cure overfitting and usually makes the model worse."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "grid-search",
+    "type": "tf",
+    "prompt": "True or false: with scikit-learn's default probability=False, passing random_state to SVC is needed to make two fits on the same data give the same model.",
+    "choices": [],
+    "answer": false,
+    "tolerance": null,
+    "explain_correct": "Right, it is false. SVC's solver is deterministic. random_state is used only when probability=True, to shuffle the rows of the internal cross-validation that fits Platt's sigmoid.",
+    "explain_wrong": "It is false. The SMO solver in SVC involves no randomness, so the same data and parameters give the same model. random_state matters only with probability=True, where it shuffles the rows of the internal cross-validation used for Platt scaling."
+  },
+  {
+    "id": "q8",
+    "after_section": "multiclass",
+    "type": "numeric",
+    "prompt": "scikit-learn's SVC is trained on a problem with 6 classes. How many two-class machines does it train?",
+    "choices": [],
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "Right. SVC always uses one-vs-one, one machine per pair of classes: 6 * 5 / 2 = 15.",
+    "explain_wrong": "SVC trains one-vs-one, one machine for every pair of classes, k(k - 1)/2 of them. For k = 6 that is 6 * 5 / 2 = 15. One-vs-rest would train 6, and the default decision_function_shape='ovr' only changes how the 15 machines' votes are reported."
+  }
+]

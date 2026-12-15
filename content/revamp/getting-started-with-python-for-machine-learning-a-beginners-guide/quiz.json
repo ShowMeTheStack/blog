@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "operators",
+    "type": "mcq",
+    "prompt": "What does `print(-7 // 2, -7 % 2, int(-7 / 2))` print?",
+    "choices": [
+      "-4 1 -3",
+      "-3 -1 -3",
+      "-4 -1 -4",
+      "-3.5 1 -3"
+    ],
+    "answer": "-4 1 -3",
+    "explain_correct": "Floor division rounds toward minus infinity, so -7 // 2 is -4. The remainder goes with it so that (-7 // 2) * 2 + (-7 % 2) equals -7, which makes it 1. The true division -7 / 2 is -3.5, and int() truncates toward zero, giving -3.",
+    "explain_wrong": {
+      "-3 -1 -3": "That is what C and Java give for -7 / 2 and -7 % 2, because they truncate toward zero. Python's // rounds down, to -4, and its % then has the sign of the divisor, 1.",
+      "-4 -1 -4": "The quotient -4 is right, but the remainder must satisfy -4 * 2 + r = -7, so r is 1. And int() truncates toward zero, so int(-3.5) is -3.",
+      "-3.5 1 -3": "Only / gives a float. // between two ints gives an int, rounded down: -4."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "slicing",
+    "type": "mcq",
+    "prompt": "With `nums = [10, 20, 30, 40, 50, 60]`, what is `nums[-3::-2]`?",
+    "choices": [
+      "[40, 20]",
+      "[40, 30, 20, 10]",
+      "[30, 10]",
+      "[]"
+    ],
+    "answer": "[40, 20]",
+    "explain_correct": "Index -3 is the third element from the end, 40. A step of -2 walks backwards two at a time, so the next element is 20; the one after would be before the start, so the slice ends there.",
+    "explain_wrong": {
+      "[40, 30, 20, 10]": "That would be a step of -1. A step of -2 skips every other element: 40, then 20.",
+      "[30, 10]": "Index -3 counts from the end: -1 is 60, -2 is 50 and -3 is 40, so the slice starts at 40.",
+      "[]": "A negative step with no stop given runs to the beginning of the list, so the slice is not empty: it holds 40 and 20."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "comprehensions",
+    "type": "mcq",
+    "prompt": "What list does `[n % 3 for n in range(7) if n % 2 == 0]` build?",
+    "choices": [
+      "[0, 2, 1, 0]",
+      "[0, 1, 2, 0, 1, 2, 0]",
+      "[0, 2, 4, 6]",
+      "[1, 0, 2]"
+    ],
+    "answer": "[0, 2, 1, 0]",
+    "explain_correct": "range(7) gives 0 to 6. The if clause keeps the even values 0, 2, 4 and 6, and the expression n % 3 turns them into 0, 2, 1 and 0.",
+    "explain_wrong": {
+      "[0, 1, 2, 0, 1, 2, 0]": "That is n % 3 for every n from 0 to 6. The if clause keeps only the even n: 0, 2, 4 and 6.",
+      "[0, 2, 4, 6]": "Those are the values that pass the filter, but the list holds the expression n % 3 for each of them: 0, 2, 1, 0.",
+      "[1, 0, 2]": "That applies the expression to the odd numbers 1, 3 and 5. The filter n % 2 == 0 keeps the even ones."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "copies",
+    "type": "mcq",
+    "prompt": "After `rows = [[0] * 2] * 3` and `rows[0][0] = 1`, what is `rows`?",
+    "choices": [
+      "[[1, 0], [1, 0], [1, 0]]",
+      "[[1, 0], [0, 0], [0, 0]]",
+      "[[1, 1], [0, 0], [0, 0]]",
+      "a TypeError, because lists cannot be multiplied"
+    ],
+    "answer": "[[1, 0], [1, 0], [1, 0]]",
+    "explain_correct": "Multiplying a list repeats its elements, and the only element of the outer list is a reference to one inner list. The result holds three references to that same inner list, so a change through rows[0] shows in every row. Build independent rows with a comprehension: [[0] * 2 for _ in range(3)].",
+    "explain_wrong": {
+      "[[1, 0], [0, 0], [0, 0]]": "That is what independent rows would give. The outer * 3 repeats the reference to one inner list instead of copying it, so all three rows are the same object.",
+      "[[1, 1], [0, 0], [0, 0]]": "[0] * 2 does make two separate slots in the inner list, holding ints, so only slot 0 changes. The surprise is in the outer list, whose three rows are one list.",
+      "a TypeError, because lists cannot be multiplied": "A list times an int is allowed and repeats the list's elements: [0] * 2 is [0, 0]."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "views",
+    "type": "numeric",
+    "prompt": "After `d = {\"a\": 1, \"b\": 2}`, `k = d.keys()` and `d[\"c\"] = 3`, what is `len(k)`?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "keys() returns a live view of the dictionary instead of a copy of its keys. After the insertion the dictionary has three keys, and the view sees all of them.",
+    "explain_wrong": "keys() does not copy the keys into a list. It returns a view that always reflects the dictionary's current contents, so after d[\"c\"] = 3 it has three keys. To freeze the keys at one moment, use list(d.keys())."
+  },
+  {
+    "id": "q6",
+    "after_section": "mutable-default",
+    "type": "numeric",
+    "prompt": "With `def f(x, acc=[]): acc.append(x); return len(acc)`, the calls `f(1)`, `f(2)` and `f(3, [])` run first. What does `f(4)` then return?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The default list is created once. f(1) and f(2) append to it, f(3, []) appends to a new list passed by the caller and leaves the default alone, and f(4) appends a third element to the default list, so its length is 3.",
+    "explain_wrong": "Track the one default list. f(1) and f(2) add two elements to it. f(3, []) uses the caller's list instead, so the default is untouched. f(4) adds a third element, and len(acc) is 3. The answer 1 assumes a fresh list on every call, and 4 counts the call that passed its own list."
+  },
+  {
+    "id": "q7",
+    "after_section": "fit-predict",
+    "type": "mcq",
+    "prompt": "`model.predict(np.array([6]))` on the fitted LinearRegression raises a ValueError. Why?",
+    "choices": [
+      "predict expects a 2-D array with one row per example, and [6] is 1-D",
+      "the model has to be fitted again before every prediction",
+      "6 lies outside the range of the training inputs",
+      "predict only accepts Python lists"
+    ],
+    "answer": "predict expects a 2-D array with one row per example, and [6] is 1-D",
+    "explain_correct": "scikit-learn models take inputs shaped like X, n rows by d features, even for a single example. One example with one feature is [[6]], shape (1, 1). The message says it expected a 2D array and got a 1D array.",
+    "explain_wrong": {
+      "the model has to be fitted again before every prediction": "fit stores coef_ and intercept_ on the model, and predict uses them as often as you like. The problem is the shape of the input.",
+      "6 lies outside the range of the training inputs": "scikit-learn never checks that. A linear model extrapolates without complaint, which is a risk of its own. The error is about the 1-D shape.",
+      "predict only accepts Python lists": "predict accepts NumPy arrays, lists and DataFrames, as long as they are two-dimensional: [[6]] works."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "by-hand",
+    "type": "numeric",
+    "prompt": "What is the slope of the least-squares line through the points (1, 2), (2, 2) and (3, 5)?",
+    "answer": 1.5,
+    "tolerance": 0.001,
+    "explain_correct": "The means are x̄ = 2 and ȳ = 3. The deviations are −1, 0, 1 for x and −1, −1, 2 for y, so the cross sum is 1 + 0 + 2 = 3 and the x sum of squares is 2. The slope is 3/2 = 1.5, and the intercept is 3 − 1.5 × 2 = 0.",
+    "explain_wrong": "Use w = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² with x̄ = 2 and ȳ = 3. The cross sum is (−1)(−1) + 0 + (1)(2) = 3 and the x sum of squares is 1 + 0 + 1 = 2, so w = 1.5. The slope 3/2 between the first and last points happens to agree here, but in general the least-squares slope uses every point."
+  }
+]

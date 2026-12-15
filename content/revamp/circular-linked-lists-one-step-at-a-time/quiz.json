@@ -1,0 +1,59 @@
+[
+ {"id": "q1", "after_section": "tail-pointer", "type": "mcq",
+  "prompt": "A circular singly linked list is held only by `head`, a pointer to its first node. Why does inserting a new first node, without moving any values between nodes, take Θ(n) time?",
+  "choices": ["The last node's next must be changed to point to the new node, and finding the last node takes a walk round the ring", "The new value must be compared with every value to keep the list in order", "Every node must be shifted one place to make room", "malloc takes longer as the list grows"],
+  "answer": "The last node's next must be changed to point to the new node, and finding the last node takes a walk round the ring",
+  "explain_correct": "In a ring the new first node is also the successor of the last node, so the last node's next has to change. With only head, the last node is reached by following next round all n nodes. With tail, the last node is tail itself and the splice takes two writes.",
+  "explain_wrong": {
+   "The new value must be compared with every value to keep the list in order": "Inserting at the front does not keep any order, so no comparisons are needed. The cost comes from finding the last node, whose next must change.",
+   "Every node must be shifted one place to make room": "Nodes of a linked list never move; only links change. That shifting is the cost of inserting at the front of an array.",
+   "malloc takes longer as the list grows": "Allocating one node does not depend on the length of the list. The walk to the last node is what costs Θ(n)."}},
+
+ {"id": "q2", "after_section": "traversal", "type": "numeric",
+  "prompt": "print_all is rewritten with a plain while loop: `p = tail->next;` and then `while (p != tail->next)`, with the same body. How many values does it print for the ring 10, 20, 30, 40?",
+  "answer": 0, "tolerance": 0,
+  "explain_correct": "p starts at tail->next, so the condition p != tail->next is false at the very first test and the body never runs. A do-while loop runs the body once before testing, which moves p off the start.",
+  "explain_wrong": "Look at the first test: p has just been set to tail->next, so p != tail->next is false before any value is printed."},
+
+ {"id": "q3", "after_section": "deleting", "type": "mcq",
+  "prompt": "The line `if (curr == tail) tail = prev;` is removed from delete_key. Then `tail = delete_key(tail, 40);` runs on the ring 10, 20, 30, 40, held at 40, and the list is printed. What happens?",
+  "choices": ["It prints 10 20 30, because the ring was closed over 40", "tail still points to the freed node, so print_all reads freed memory, which is undefined behaviour", "The list becomes empty", "The function deletes 30 instead of 40"],
+  "answer": "tail still points to the freed node, so print_all reads freed memory, which is undefined behaviour",
+  "explain_correct": "The bypass 30->next = 10 closes the ring, but the function returns the old tail, the node it has just freed. print_all then reads tail->next from freed memory. The program may print 10 20 30 by luck, crash, or print garbage; AddressSanitizer reports a heap-use-after-free.",
+  "explain_wrong": {
+   "It prints 10 20 30, because the ring was closed over 40": "The ring is closed, but tail is not part of it any more: it points to the freed node that held 40, and every later operation starts from it. Printing 10 20 30 would be luck.",
+   "The list becomes empty": "tail becomes NULL only when curr == prev, the case of a ring of one. Here the ring had four nodes.",
+   "The function deletes 30 instead of 40": "The walk compares the key with 10, 20, 30 and 40 and stops at 40; the removed line only decides what happens to tail afterwards."}},
+
+ {"id": "q4", "after_section": "convert-join", "type": "tf",
+  "prompt": "Two circular singly linked lists are held by pointers to their first nodes. By changing only next pointers, they can be joined in O(1) time into one ring that reads every node of the first ring, in order, followed by every node of the second.",
+  "answer": false,
+  "explain_correct": "False. The join must change the next of both last nodes, and from a first node the last node is found only by walking round, Θ(n + m) in all. With tail pointers both last nodes are known and the join takes two writes. Swapping the next fields of the two first nodes does make one ring in O(1), but for rings a1, ..., an and b1, ..., bm it reads a1, b2, ..., bm, b1, a2, ..., an, so the order is lost.",
+  "explain_wrong": "The two writes need the last node of each ring. A pointer to the first node does not give the last node without a walk round the ring, which costs Θ(n + m)."},
+
+ {"id": "q5", "after_section": "doubly", "type": "mcq",
+  "prompt": "A bubble sort on a circular doubly linked list swaps only the data fields of neighbouring nodes. Afterwards it runs `current->prev = current->prev->next;` for every node except the head. What does this loop do?",
+  "choices": ["It points the prev of every node except the head at the node itself, which breaks backward traversal", "It repairs the prev pointers that the sort disturbed", "It reverses the list", "Nothing, because the assignment writes the same value back"],
+  "answer": "It points the prev of every node except the head at the node itself, which breaks backward traversal",
+  "explain_correct": "Swapping data fields leaves every link as it was, so the list needs no repair. Because current->prev->next is current itself, the loop sets current->prev = current for every node after the head, and a backward lap from any of them stays on that node.",
+  "explain_wrong": {
+   "It repairs the prev pointers that the sort disturbed": "The sort only exchanged data; no prev or next pointer changed, so there was nothing to repair. The loop damages correct pointers.",
+   "It reverses the list": "Reversing needs next and prev swapped in every node. This loop writes a single expression into prev.",
+   "Nothing, because the assignment writes the same value back": "The value written is current->prev->next, and that is current itself. Every node except the head ends up as its own predecessor."}},
+
+ {"id": "q6", "after_section": "applications", "type": "numeric",
+  "prompt": "Six people stand in a circle numbered 1 to 6. Counting starts at person 1, and every 2nd person counted leaves. Which position survives?",
+  "answer": 5, "tolerance": 0,
+  "explain_correct": "People leave in the order 2, 4, 6, 3, 1, and person 5 is left. The recurrence J(i) = (J(i - 1) + 2) mod i gives J(1), ..., J(6) = 0, 0, 2, 0, 2, 4, and 4 + 1 = 5.",
+  "explain_wrong": "Simulate the circle: 2 leaves, then 4, then 6; the count goes on with 1, so 3 leaves, then 1. Or use J(i) = (J(i - 1) + k) mod i from J(1) = 0 and add 1 at the end."},
+
+ {"id": "q7", "after_section": "interview", "type": "mcq",
+  "prompt": "is_circular walks from head->next until it reaches NULL (not circular) or head (circular). It is given the list 1, 2, 3, 4 whose last node points back to 2. What happens?",
+  "choices": ["It loops for ever, because the walk meets neither NULL nor head", "It returns true, because the list contains a cycle", "It returns false, because the last node does not point to head", "It crashes on a NULL pointer"],
+  "answer": "It loops for ever, because the walk meets neither NULL nor head",
+  "explain_correct": "The walk goes 2, 3, 4, 2, 3, 4, ... and never reaches NULL or head, the node holding 1. The test is correct only for lists that are either NULL-terminated or circular back to head; a cycle anywhere else needs Floyd's fast and slow pointers.",
+  "explain_wrong": {
+   "It returns true, because the list contains a cycle": "The function returns true only when it reaches head again, and head, which holds 1, is not on the cycle 2, 3, 4.",
+   "It returns false, because the last node does not point to head": "It returns false only when it reaches NULL, and no next pointer in this list is NULL.",
+   "It crashes on a NULL pointer": "Every next pointer in this list holds a node's address, so no NULL is ever followed."}}
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "pattern",
+  "type": "numeric",
+  "prompt": "A root 1 has a right child 2, and 2 has a right child 3 (level order 1, -1, 2, -1, 3). What is the minimum depth of this tree, counted in nodes?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The tree has a single leaf, 3, and the only path from the root to it is 1, 2, 3. The left subtree of the root is empty and contains no leaf, so min_depth ignores it and follows the right side.",
+  "explain_wrong": "Only paths that end at a leaf count. If you answered 1, you took the empty left subtree of the root as the end of a path, which is the mistake of copying height() with the larger value replaced by the smaller one. If you answered 2, you stopped at 2, which still has a child."
+ },
+ {
+  "id": "q2",
+  "after_section": "diameter",
+  "type": "numeric",
+  "prompt": "The tree with level order 1, 2, -1, 3, 4, 5, -1, -1, 6: the root 1 has only a left child 2, 2 has children 3 and 4, 3 has a left child 5, and 4 has a right child 6. What is its diameter, in edges?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The longest path is 5, 3, 2, 4, 6. It bends at 2, whose two subtrees both have height 2, so it has 2 + 2 = 4 edges. At the root the bend gives only 3 + 0 = 3.",
+  "explain_wrong": "Try every node as the bend and add its two subtree heights. If you answered 3, you used only the bend at the root. If you answered 5, you counted the nodes on the longest path instead of its edges."
+ },
+ {
+  "id": "q3",
+  "after_section": "mirror-identical-symmetric",
+  "type": "tf",
+  "prompt": "If the inorder sequence of a binary tree reads the same forwards and backwards, the tree is symmetric.",
+  "answer": false,
+  "explain_correct": "A root 1 with a single left child 1 has the inorder 1, 1, which reads the same both ways, but its left subtree is a node and its right subtree is empty, so the tree is not symmetric. A traversal without markers for the empty places loses the shape.",
+  "explain_wrong": "Symmetry is about shape as well as keys. A root 1 with a single left child 1 has the inorder 1, 1, the same in both directions, yet one side of the root is empty and the other is not. Compare the two subtrees with mirrored() instead."
+ },
+ {
+  "id": "q4",
+  "after_section": "balanced",
+  "type": "mcq",
+  "prompt": "The naive check computes height(left) and height(right) at a node, stops if they differ by more than 1, and otherwise checks both subtrees in the same way. How long does it take on a perfect binary tree with n nodes?",
+  "choices": [
+   "Θ(n)",
+   "Θ(n log n)",
+   "Θ(n²)",
+   "Θ(log n)"
+  ],
+  "answer": "Θ(n log n)",
+  "explain_correct": "A perfect tree passes everywhere, so every node is checked, and a node at depth d is visited by the height calls of its d ancestors. The visits add up to the sum of all depths, about n log₂ n. For 127 nodes the program counts 642 visits.",
+  "explain_wrong": {
+   "Θ(n)": "That is the cost of the one-pass check. The naive check measures every subtree again for each of its ancestors.",
+   "Θ(n²)": "That is an upper bound, reached on a chain only by a version that checks every node without stopping early. A perfect tree has height about log₂ n, so each node is measured about log₂ n times.",
+   "Θ(log n)": "The check must look at every node at least once to know that the whole tree is balanced, so it cannot be faster than n."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "top-down",
+  "type": "mcq",
+  "prompt": "The tree with level order 1, 2, 3, 4, -1, -1, -1, 5: the root 1 has children 2 and 3, 2 has a left child 4, and 4 has a left child 5. What is the right-side view?",
+  "choices": [
+   "1 3",
+   "1 3 4 5",
+   "1 2 4 5",
+   "1 3 5"
+  ],
+  "answer": "1 3 4 5",
+  "explain_correct": "The levels are [1], [2, 3], [4] and [5], and the view takes the last node of each. Below 3 the right side is empty, so on the two lowest levels the nodes of the left subtree are the ones in view.",
+  "explain_wrong": {
+   "1 3": "That is the right edge of the tree, the path that always goes right. The view has one key for every level, and the tree has four levels.",
+   "1 2 4 5": "That is the left-side view, the first node of each level. On the second level 3 is to the right of 2.",
+   "1 3 5": "4 is alone on the third level, so it is visible from the right; the view has one key for every level."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "lca",
+  "type": "mcq",
+  "prompt": "In the tree of Figure 2 (level order 3, 5, 1, 6, 2, 0, 8, -1, -1, 7, 4), what does lca return for x = 2 and y = 4?",
+  "choices": [
+   "3",
+   "5",
+   "2",
+   "4"
+  ],
+  "answer": "2",
+  "explain_correct": "The call at 2 finds x and reports 2 at once, without looking below it. 6 and the whole right side of the root report nothing, so 5 and then 3 pass the report 2 up. That is correct: 4 lies below 2, and a node counts as being in its own subtree.",
+  "explain_wrong": {
+   "3": "The root receives a report only from its left side, so it passes that report up. The two keys are not on different sides of 3.",
+   "5": "5 has both keys below it, but 2 is deeper and also has both in its subtree. 5 receives a report only from its right child, so it passes it up.",
+   "4": "The call at 2 returns before it reaches 4, and the subtree of 4 does not contain 2."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "rebuild",
+  "type": "mcq",
+  "prompt": "A tree has preorder 4, 8, 1, 6, 2 and inorder 8, 4, 6, 1, 2. What is its postorder?",
+  "choices": [
+   "8 6 2 1 4",
+   "8 2 6 1 4",
+   "6 2 1 8 4",
+   "8 6 1 2 4"
+  ],
+  "answer": "8 6 2 1 4",
+  "explain_correct": "The root is 4. In the inorder, 8 is left of it and 6, 1, 2 right of it. The right subtree's preorder 1, 6, 2 makes 1 its root, and the inorder 6, 1, 2 puts 6 on its left and 2 on its right. Postorder lists the left subtree, the right subtree, then the root.",
+  "explain_wrong": {
+   "8 2 6 1 4": "This swaps the children of 1. The inorder 6, 1, 2 puts 6 to the left of 1.",
+   "6 2 1 8 4": "This lists the right subtree before the left one. Postorder is left, right, root.",
+   "8 6 1 2 4": "Here 1 comes before its child 2, but in a postorder every node follows all of its descendants."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "serialize",
+  "type": "numeric",
+  "prompt": "A tree with 10 keys is written in preorder with a -1 for every empty subtree. How many -1 markers does the result contain?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "The 10 nodes have 20 child places. Every node except the root fills one of them, so 9 places hold nodes and 11 are empty. The serialization has 21 values in all.",
+  "explain_wrong": "Count child places: two per node. All nodes but the root sit in one of them, and the rest are empty. If you answered 10, you missed that the number of empty places is one more than the number of keys, whatever the shape. If you answered 21, you counted all the values, keys included."
+ }
+]

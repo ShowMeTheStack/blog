@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "autoencoder",
+    "type": "mcq",
+    "prompt": "A linear autoencoder on the centred digits is trained to convergence with a code of 4 numbers, and then again with a code of 8. What happens to its training reconstruction error?",
+    "choices": [
+      "It falls, because the best 8-dimensional subspace does at least as well as the best 4-dimensional one",
+      "It stays the same, because the extra code numbers only repeat the first four",
+      "It rises, because a wider code overfits the training images",
+      "It falls to zero, because 8 numbers can store any digit exactly"
+    ],
+    "answer": "It falls, because the best 8-dimensional subspace does at least as well as the best 4-dimensional one",
+    "explain_correct": "A linear autoencoder with squared error learns the span of the top principal components. The top 8 directions contain the top 4, so the error can only fall; on the digits it goes from 2.41 to 1.53 per image. The price is a weaker squeeze: the code keeps more detail, including more noise.",
+    "explain_wrong": {
+      "It stays the same, because the extra code numbers only repeat the first four": "Gradient descent puts the extra numbers to use: the decoder's span grows to the top 8 principal directions, which capture variance the top 4 miss, so the error falls from 2.41 to 1.53 per image.",
+      "It rises, because a wider code overfits the training images": "Overfitting can raise the error on new images, but the training error of the best linear map cannot rise when the code gets wider, since the wider code can do everything the narrow one did.",
+      "It falls to zero, because 8 numbers can store any digit exactly": "A digit has 64 pixels. Eight linear combinations of them lose whatever lies outside the 8-dimensional subspace, which leaves an error of 1.53 per image."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "vae",
+    "type": "mcq",
+    "prompt": "In a VAE's loss, reconstruction plus KL(q(z|x) ‖ p(z)), what does the KL term do?",
+    "choices": [
+      "It pulls each image's code distribution towards the prior N(0, I), so that codes drawn from the prior decode to plausible images",
+      "It measures how well the decoder rebuilds the image from its code",
+      "It is the gap between ln p(x) and the ELBO",
+      "It makes the encoder output a single code instead of a distribution"
+    ],
+    "answer": "It pulls each image's code distribution towards the prior N(0, I), so that codes drawn from the prior decode to plausible images",
+    "explain_correct": "The KL term is small when the encoder's Gaussian is close to N(0, I). It packs the codes of all images around the origin with overlapping clouds, which is what lets a fresh draw from the prior decode to a sensible new image.",
+    "explain_wrong": {
+      "It measures how well the decoder rebuilds the image from its code": "That is the reconstruction term, the expected negative log-likelihood of x given a sampled code. The KL term never looks at the decoder.",
+      "It is the gap between ln p(x) and the ELBO": "The gap is KL(q(z|x) ‖ p(z|x)), the divergence from the true posterior, which cannot be computed. The KL in the loss is measured against the prior p(z), which has a closed form.",
+      "It makes the encoder output a single code instead of a distribution": "It does the opposite. A single code would be a distribution of zero width, and the term σ² − 1 − ln σ² grows without bound as σ shrinks to zero."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "kl",
+    "type": "numeric",
+    "prompt": "An encoder outputs μ = 1 and σ = 0.5 for a one-number code. What is KL(N(μ, σ²) ‖ N(0, 1)) in nats? Give three decimals.",
+    "answer": 0.818,
+    "tolerance": 0.001,
+    "explain_correct": "With σ² = 0.25 and ln σ² = −1.386, the formula ½(μ² + σ² − 1 − ln σ²) gives ½(1 + 0.25 − 1 + 1.386) = ½ × 1.636 = 0.818.",
+    "explain_wrong": "Use ½(μ² + σ² − 1 − ln σ²) with the variance σ² = 0.25, not σ = 0.5: ½(1 + 0.25 − 1 + 1.386) = 0.818. Plugging in σ instead of σ² gives ½(1 + 0.5 − 1 + 0.693) = 0.597, and forgetting the ½ gives 1.636."
+  },
+  {
+    "id": "q4",
+    "after_section": "reparam",
+    "type": "mcq",
+    "prompt": "Why does a VAE compute its code as z = μ + σ ⊙ ε with ε drawn from N(0, I), instead of drawing z from N(μ, σ²) directly?",
+    "choices": [
+      "So that z is a differentiable function of μ and σ, and backpropagation can reach the encoder",
+      "Because it gives z a distribution that is easier for the decoder",
+      "Because it removes the randomness from training",
+      "Because the KL term cannot be computed without it"
+    ],
+    "answer": "So that z is a differentiable function of μ and σ, and backpropagation can reach the encoder",
+    "explain_correct": "A raw sample has no derivative with respect to the parameters it was drawn with. Writing it as μ + σ ⊙ ε moves the randomness into an input, and then ∂z/∂μ = 1 and ∂z/∂σ = ε carry the reconstruction gradient into the encoder.",
+    "explain_wrong": {
+      "Because it gives z a distribution that is easier for the decoder": "The distribution is exactly the same, N(μ, σ²) in each coordinate. Only the way it is computed changes.",
+      "Because it removes the randomness from training": "The randomness is still there, in ε, which is drawn fresh for each example. It has only moved off the path from the encoder's weights to z.",
+      "Because the KL term cannot be computed without it": "The Gaussian KL has a closed form in μ and σ and needs no sample at all. The trick is needed for the reconstruction term, which is an average over sampled codes."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "gan",
+    "type": "numeric",
+    "prompt": "At a point x the data density is 0.3 and the generator's density is 0.1. What does the optimal discriminator D*(x) output?",
+    "answer": 0.75,
+    "tolerance": 0.001,
+    "explain_correct": "D*(x) = p_data(x) / (p_data(x) + p_g(x)) = 0.3 / (0.3 + 0.1) = 0.75. The generator puts too little mass here, so the discriminator leans towards calling the point real.",
+    "explain_wrong": "The optimal discriminator is p_data / (p_data + p_g) = 0.3 / 0.4 = 0.75. The ratio 0.3 / 0.1 = 3 is the odds of real against generated, which the sigmoid of its logarithm turns into the same 0.75."
+  },
+  {
+    "id": "q6",
+    "after_section": "mode-collapse",
+    "type": "tf",
+    "prompt": "A GAN whose generator has collapsed onto a few modes of the data can still produce samples that each look realistic.",
+    "answer": true,
+    "explain_correct": "True. Mode collapse is a failure of variety. Each sample can sit right on a real mode; the generator simply ignores the other modes, which is why collapse is easy to miss by looking at a few samples.",
+    "explain_wrong": "Mode collapse means the samples cover only some modes of the data. Each sample can still be very convincing, since it lies on a real mode; what is missing is the variety of the data as a whole."
+  },
+  {
+    "id": "q7",
+    "after_section": "diffusion-forward",
+    "type": "numeric",
+    "prompt": "A diffusion schedule starts with β₁ = 0.1 and β₂ = 0.2. What is ᾱ₂, the product that gives the weight √ᾱ₂ of the data in x₂? Give two decimals.",
+    "answer": 0.72,
+    "tolerance": 0.001,
+    "explain_correct": "ᾱ₂ = (1 − β₁)(1 − β₂) = 0.9 × 0.8 = 0.72, so x₂ = √0.72 x₀ + √0.28 ε = 0.849 x₀ + 0.529 ε.",
+    "explain_wrong": "ᾱ_t multiplies the α's, each α = 1 − β: ᾱ₂ = 0.9 × 0.8 = 0.72. Subtracting the β's from 1 gives 0.7, which is close but wrong, and multiplying the β's gives 0.02."
+  },
+  {
+    "id": "q8",
+    "after_section": "families",
+    "type": "mcq",
+    "prompt": "Diffusion models are stable to train but slow to sample. Which statement explains both?",
+    "choices": [
+      "Training is a regression on a fixed noise target with no adversary, but sampling runs the network once per reverse step",
+      "Training maximises an exact likelihood, but sampling has to invert the decoder numerically",
+      "Training uses a frozen discriminator, but sampling must retrain it for each image",
+      "Training needs no noise, but sampling adds noise at every step, which must be averaged away"
+    ],
+    "answer": "Training is a regression on a fixed noise target with no adversary, but sampling runs the network once per reverse step",
+    "explain_correct": "The loss is a squared error between the true and predicted noise at a random step, computed in one shot from the closed form, so it decreases steadily and covers every mode. Generating one sample walks the whole reverse chain, one network call per step, against a single call for a VAE or a GAN.",
+    "explain_wrong": {
+      "Training maximises an exact likelihood, but sampling has to invert the decoder numerically": "Diffusion training optimises a bound, in practice a reweighted noise regression, and sampling never inverts anything: it runs the learned reverse steps forward from noise.",
+      "Training uses a frozen discriminator, but sampling must retrain it for each image": "There is no discriminator in a diffusion model. The stability comes from the plain regression loss.",
+      "Training needs no noise, but sampling adds noise at every step, which must be averaged away": "Training is all about noise: each example is noised to a random step and the network predicts that noise. The slowness comes from the number of network calls in sampling."
+    }
+  }
+]

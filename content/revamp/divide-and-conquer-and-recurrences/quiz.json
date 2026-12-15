@@ -1,0 +1,57 @@
+[
+ {"id": "q1", "after_section": "writing", "type": "mcq",
+  "prompt": "A function on an array of n values makes three recursive calls, each on one third of the array, and also loops once over all n values. Which recurrence describes its running time?",
+  "choices": ["T(n) = 3T(n/3) + n", "T(n) = T(n/3) + n", "T(n) = 3T(n/3) + 1", "T(n) = 3T(n) + n/3"],
+  "answer": "T(n) = 3T(n/3) + n",
+  "explain_correct": "There are a = 3 recursive calls, each on a subproblem of size n/3, and the loop outside the calls costs n. The master theorem then gives Theta(n log n), since 3 = 3^1.",
+  "explain_wrong": {
+   "T(n) = T(n/3) + n": "This recurrence has one recursive call. The coefficient in front of T counts the calls, and the function makes three of them.",
+   "T(n) = 3T(n/3) + 1": "The work outside the recursive calls includes the loop over all n values, so the last term is n. A constant would fit a function that only combines three answers.",
+   "T(n) = 3T(n) + n/3": "The argument of T is the size of a subproblem, which is n/3. A call on the full size n would never reach the base case."
+  }},
+ {"id": "q2", "after_section": "substitution", "type": "tf",
+  "prompt": "True or false: for T(n) = 2T(n/2) + n, the steps T(n) <= 2c(n/2) + n = cn + n = O(n) prove by induction that T(n) = O(n).",
+  "answer": false,
+  "explain_correct": "False. The induction must prove the same inequality T(n) <= cn with the same constant. The steps end with cn + n, which is larger than cn, so the inductive step fails. In fact T(n) = Theta(n log n).",
+  "explain_wrong": "Every step is true, but it does not prove the claim. The inductive hypothesis was T(m) <= cm, and the step must end with T(n) <= cn for the same c. Ending with (c + 1)n lets the constant grow by 1 at every level of the recursion, and there are log2 n levels."},
+ {"id": "q3", "after_section": "recursion-tree", "type": "numeric",
+  "prompt": "Let T(1) = 1 and T(n) = 3T(n/2) + n. Add up the recursion tree level by level: what is T(8)?",
+  "answer": 65, "tolerance": 0,
+  "explain_correct": "The level sums are 8 at the root, 3 x 4 = 12, 9 x 2 = 18, and 27 leaves of cost 1, so T(8) = 8 + 12 + 18 + 27 = 65. Each level costs 3/2 times the one above, so the leaves dominate.",
+  "explain_wrong": "Level j has 3^j calls of size 8/2^j. The sums are 8, 3 x 4 = 12, 9 x 2 = 18, and the 27 leaves add 27, for 65 in all. A common slip is to forget the leaves (38) or to give every level the root's cost."},
+ {"id": "q4", "after_section": "master", "type": "mcq",
+  "prompt": "Which of these recurrences solves to Theta(n^2)?",
+  "choices": ["T(n) = 4T(n/2) + n", "T(n) = 2T(n/2) + n", "T(n) = 3T(n/2) + n", "T(n) = 8T(n/2) + n^2"],
+  "answer": "T(n) = 4T(n/2) + n",
+  "explain_correct": "Here a = 4, b = 2 and d = 1, so a > b^d and the leaves dominate: Theta(n^(log2 4)) = Theta(n^2).",
+  "explain_wrong": {
+   "T(n) = 2T(n/2) + n": "Here a = 2 = b^d, so every level costs n and T(n) = Theta(n log n). This is merge sort.",
+   "T(n) = 3T(n/2) + n": "Here a = 3 > 2 = b^d, so T(n) = Theta(n^(log2 3)), about n^1.585. This is Karatsuba's recurrence.",
+   "T(n) = 8T(n/2) + n^2": "Here a = 8 > 4 = b^d, so the leaves dominate and T(n) = Theta(n^(log2 8)) = Theta(n^3)."
+  }},
+ {"id": "q5", "after_section": "inversions", "type": "numeric",
+  "prompt": "How many inversions does the array 4 6 1 5 2 3 have? Count them as the merge-based algorithm does.",
+  "answer": 9, "tolerance": 0,
+  "explain_correct": "The left half 4 6 1 has 2 inversions and the right half 5 2 3 has 2. Merging 1 4 6 with 2 3 5: taking 2 jumps over 4 and 6 (2), taking 3 jumps over 4 and 6 (2), taking 5 jumps over 6 (1), so 5 cross. The total is 2 + 2 + 5 = 9.",
+  "explain_wrong": "Split into 4 6 1 and 5 2 3. Inside the halves: 4 > 1 and 6 > 1, then 5 > 2 and 5 > 3, which is 4. Merge the sorted halves 1 4 6 and 2 3 5 and add the number of left values still waiting each time a right value is taken: 2 + 2 + 1 = 5. The total is 9. If you got 4, you counted only the inversions inside the halves."},
+ {"id": "q6", "after_section": "median-of-medians", "type": "mcq",
+  "prompt": "The median-of-medians algorithm is changed to use groups of 3 instead of 5. What is its worst-case running time?",
+  "choices": ["Theta(n log n)", "Theta(n)", "Theta(n^2)", "Theta(n^(log2 3))"],
+  "answer": "Theta(n log n)",
+  "explain_correct": "With groups of 3 the pivot only guarantees about n/3 values on each side, so T(n) = T(n/3) + T(2n/3) + cn. The two fractions add up to 1, every level of the recursion tree costs cn, and there are Theta(log n) levels.",
+  "explain_wrong": {
+   "Theta(n)": "Linear time needs the two subproblem fractions to add up to less than 1, as 1/5 + 7/10 = 9/10 does. With groups of 3 they are 1/3 and 2/3, which add up to exactly 1, so the levels do not shrink.",
+   "Theta(n^2)": "The pivot is still guaranteed to leave at least about n/3 values on each side, so no call shrinks the problem by just one value. Every level of the tree costs cn and there are Theta(log n) levels.",
+   "Theta(n^(log2 3))": "That is the solution of 3T(n/2) + n. The recurrence here is T(n/3) + T(2n/3) + cn, whose level sums all equal cn."
+  }},
+ {"id": "q7", "after_section": "interview", "type": "mcq",
+  "prompt": "Why does the polynomial form of the master theorem not solve T(n) = 2T(n/2) + n log n?",
+  "choices": ["The work term n log n is not a power of n, and it exceeds n only by a log factor, which is smaller than any n^e", "Because a = b, and the master theorem requires a < b", "Because n log n grows too fast for any recursion tree to add up", "Because the recurrence has no base case"],
+  "answer": "The work term n log n is not a power of n, and it exceeds n only by a log factor, which is smaller than any n^e",
+  "explain_correct": "The polynomial form needs f(n) = Theta(n^d). In the general form, case 3 needs f(n) to exceed n^(log2 2) = n by a factor n^e, but log n grows more slowly than every n^e. Case 2 with k = 1, or the recursion tree, gives Theta(n log^2 n).",
+  "explain_wrong": {
+   "Because a = b, and the master theorem requires a < b": "The theorem only needs a >= 1 and b > 1; merge sort has a = b = 2 and is the standard example.",
+   "Because n log n grows too fast for any recursion tree to add up": "The recursion tree adds up fine: level j costs n(log2 n - j), and the total is Theta(n log^2 n).",
+   "Because the recurrence has no base case": "Every recurrence here has a constant base case, and the master theorem does not depend on its value."
+  }}
+]

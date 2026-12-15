@@ -1,0 +1,100 @@
+[
+  {
+    "id": "q1",
+    "after_section": "embeddings",
+    "type": "numeric",
+    "prompt": "A vocabulary of 88 words is coded with one-hot vectors of 88 numbers. What is the Euclidean distance between the vectors of \"cat\" and \"dog\"? Give three decimals.",
+    "answer": 1.414,
+    "tolerance": 0.001,
+    "explain_correct": "Two different one-hot vectors differ in exactly two places, with a 1 in one and a 0 in the other, so the distance is √(1² + 1²) = √2 = 1.414. The size of the vocabulary does not matter, and every pair of words is equally far apart, which is why one-hot vectors carry no similarity.",
+    "explain_wrong": "Count the places where the two vectors differ: \"cat\" has its 1 where \"dog\" has 0, and the other way round, so two places differ by 1 each. The distance is √2 = 1.414. An answer of 2 adds the differences without the square root (that is the Manhattan distance), and an answer that depends on 88 counts all the zeros, which agree."
+  },
+  {
+    "id": "q2",
+    "after_section": "tokenization",
+    "type": "numeric",
+    "prompt": "Byte-pair encoding is trained on the text \"tat tat tat\" (11 characters). Words keep the space before them and pairs are counted inside words only. How many tokens does the text have after the first merge?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The chunks are \"tat\", \" tat\" and \" tat\". The pairs t+a and a+t each occur 3 times and space+t twice. The tie goes to a+t, which sorts first, and merging it removes one token in each chunk: 2 + 3 + 3 = 8 tokens. Merging t+a would also have saved 3.",
+    "explain_wrong": "Split the text into chunks first: \"tat\", \" tat\", \" tat\", 11 symbols in all. The commonest pairs occur 3 times (once per chunk), and here each merge removes one token per occurrence, so the text drops from 11 to 8 tokens. Counting pairs across the spaces, or merging space+t (only 2 occurrences), gives a different answer."
+  },
+  {
+    "id": "q3",
+    "after_section": "perplexity",
+    "type": "numeric",
+    "prompt": "A language model's mean cross-entropy on a validation text is 1.6094 nats per token. What is its perplexity? Give two decimals.",
+    "answer": 5.0,
+    "tolerance": 0.01,
+    "explain_correct": "Perplexity is e to the cross-entropy in nats: e^1.6094 = 5.00, since 1.6094 is ln 5. The model is as unsure as a uniform choice among 5 tokens.",
+    "explain_wrong": "Perplexity is e^H when H is measured in nats: e^1.6094 = 5.00. Using 2^H (3.05) mixes bits and nats; 2^H is right only when H is in bits. The reciprocal 1/H (0.62) has no meaning here."
+  },
+  {
+    "id": "q4",
+    "after_section": "tiny-gpt",
+    "type": "mcq",
+    "prompt": "Why can a decoder-only transformer be trained on every position of a window in one forward pass, while it generates text one token per pass?",
+    "choices": [
+      "The causal mask makes the output at position t depend only on tokens 1 to t, which are all known in training; in generation the next token depends on the one just chosen.",
+      "Training uses a bidirectional mask, which is switched to a causal mask for generation.",
+      "Generation is sequential only because the KV cache must be filled one position at a time.",
+      "In training the loss uses only the last position of each window, so one pass is enough."
+    ],
+    "answer": "The causal mask makes the output at position t depend only on tokens 1 to t, which are all known in training; in generation the next token depends on the one just chosen.",
+    "explain_correct": "With the causal mask, position t sees only x1 to xt, so all T predictions of a window can be computed in one pass and compared with the shifted targets. At generation time the token at position t + 1 does not exist until it has been chosen, so each new token needs its own pass.",
+    "explain_wrong": {
+      "Training uses a bidirectional mask, which is switched to a causal mask for generation.": "The mask is causal in training too. A bidirectional mask would let each position see its own answer, and the model would learn nothing useful for generation.",
+      "Generation is sequential only because the KV cache must be filled one position at a time.": "The KV cache only saves repeated work. Generation is sequential because each token depends on the token chosen before it, with or without a cache.",
+      "In training the loss uses only the last position of each window, so one pass is enough.": "Every position contributes to the loss: a window of T tokens gives T next-token predictions, and the loss is their mean cross-entropy."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "sampling",
+    "type": "numeric",
+    "prompt": "A model gives three tokens the probabilities 0.6, 0.3 and 0.1. What probability does the first token get at temperature 0.5? Give three decimals.",
+    "answer": 0.783,
+    "tolerance": 0.001,
+    "explain_correct": "At temperature T each probability is raised to the power 1/T and renormalised. With T = 0.5 the powers are the squares 0.36, 0.09 and 0.01, which add up to 0.46, so the first token gets 0.36/0.46 = 0.783.",
+    "explain_wrong": "Divide the logits by T, which raises each probability to the power 1/T = 2: 0.36, 0.09, 0.01, total 0.46, so 0.36/0.46 = 0.783. Raising to the power T (square roots) gives 0.473, which is temperature 2 and flattens the distribution; forgetting to renormalise gives 0.36."
+  },
+  {
+    "id": "q6",
+    "after_section": "sampling",
+    "type": "numeric",
+    "prompt": "Six tokens have the probabilities 0.35, 0.25, 0.15, 0.12, 0.08 and 0.05. How many tokens can still be drawn under top-p sampling with p = 0.8?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Top-p keeps the smallest set of most likely tokens whose total reaches 0.8. The running totals are 0.35, 0.60, 0.75 and 0.87, so the fourth token is needed and 4 tokens survive.",
+    "explain_wrong": "Add the probabilities from the largest down and stop as soon as the total reaches p: 0.35, 0.60, 0.75 (not yet 0.8), 0.87. Four tokens survive. Stopping before the total reaches p gives 3, and keeping every token with probability above some cut is a different rule."
+  },
+  {
+    "id": "q7",
+    "after_section": "kv-cache",
+    "type": "numeric",
+    "prompt": "A model has 12 layers of width 768 and stores its KV cache as 16-bit numbers. How many megabytes (millions of bytes) does the cache hold for one sequence of 1,000 tokens? Give one decimal.",
+    "answer": 36.9,
+    "tolerance": 0.05,
+    "explain_correct": "Each token keeps a key and a value of 768 numbers in each of 12 layers: 2 × 12 × 768 = 18,432 numbers, or 36,864 bytes at 2 bytes each. For 1,000 tokens that is 36,864,000 bytes, 36.9 MB.",
+    "explain_wrong": "Multiply four factors: 2 (a key and a value) × 12 layers × 768 numbers × 2 bytes = 36,864 bytes per token, then by 1,000 tokens: 36.9 MB. Leaving out the factor 2 for keys and values gives 18.4, and counting numbers instead of bytes gives 18.4 million numbers."
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "An instruction-tuned and preference-tuned model, asked for a source on a rare topic, gives a fluent citation to a paper that does not exist. Which explanation fits best?",
+    "choices": [
+      "Next-token training rewards likely-sounding text, and nothing in it rewards declining to answer when the model lacks the fact.",
+      "The KV cache kept keys and values from an earlier conversation.",
+      "The temperature was 0, and greedy decoding always invents answers.",
+      "Preference tuning erased the facts the model learned in pretraining."
+    ],
+    "answer": "Next-token training rewards likely-sounding text, and nothing in it rewards declining to answer when the model lacks the fact.",
+    "explain_correct": "A citation is a pattern the model has seen many times, so a plausible one has high probability even when the model never saw the paper. The loss rewards probable continuations, and an invented answer in the right format is probable. Retrieval of real sources and tuning that rewards admitting uncertainty reduce the problem.",
+    "explain_wrong": {
+      "The KV cache kept keys and values from an earlier conversation.": "The cache belongs to one sequence and only saves recomputation; it gives the same output as running without it.",
+      "The temperature was 0, and greedy decoding always invents answers.": "Greedy decoding picks the most likely token. It invents a citation only if an invented one is the most likely text, which is the real cause; sampling at higher temperature makes it no better.",
+      "Preference tuning erased the facts the model learned in pretraining.": "The later stages mostly change how the model answers. The model never had this fact, and pretraining alone also produces such inventions."
+    }
+  }
+]

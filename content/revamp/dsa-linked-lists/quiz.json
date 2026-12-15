@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "reverse",
+    "type": "mcq",
+    "prompt": "In the loop of the iterative `reverse`, which statement must run before `curr->next = prev`?",
+    "choices": [
+      "`next = curr->next`",
+      "`prev = curr`",
+      "`curr = next`",
+      "None; the four statements can run in any order"
+    ],
+    "answer": "`next = curr->next`",
+    "explain_correct": "`curr->next = prev` overwrites the only pointer to the rest of the list. Saving it in `next` first is what lets `curr` step forward afterwards.",
+    "explain_wrong": {
+      "`prev = curr`": "If `prev` moves to `curr` first, `curr->next = prev` makes the node point to itself, and the rest of the list is still lost because nothing saved it.",
+      "`curr = next`": "`next` has not been set yet in this pass, so this moves `curr` to the wrong node, or to an uninitialised pointer in the first pass.",
+      "None; the four statements can run in any order": "The order matters. After `curr->next = prev` nothing points to the node that came after `curr`, so it must be saved in `next` before."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "reverse-recursive",
+    "type": "mcq",
+    "prompt": "What is the auxiliary space of `reverse_rec` on a list of n nodes?",
+    "choices": [
+      "Θ(1)",
+      "Θ(log n)",
+      "Θ(n)",
+      "Θ(n²)"
+    ],
+    "answer": "Θ(n)",
+    "explain_correct": "The calls go one node deeper each time, and all of them are active when the call on the last node runs. That is n stack frames of constant size, so the space is Θ(n), against Θ(1) for the loop.",
+    "explain_wrong": {
+      "Θ(1)": "The function allocates no nodes, but every recursive call keeps a stack frame until the calls below it return. With n nodes, n frames are active at once.",
+      "Θ(log n)": "Θ(log n) stack is what merge sort uses, because it halves the list at each level. `reverse_rec` shortens the list by only one node per call, so the depth is n.",
+      "Θ(n²)": "Each frame holds a constant number of values, and at most n frames exist at the same time, so the space is linear."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "middle",
+    "type": "numeric",
+    "prompt": "`middle` runs on a list of 9 nodes. How many times does `slow` move before the loop stops?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "`fast` moves two nodes per step, from position 0 to 2, 4, 6 and 8. Position 8 is the last node, which has no node after it, so the loop stops after 4 steps, with `slow` at position 4, the middle of 9 nodes. In general `slow` moves ⌊n/2⌋ times.",
+    "explain_wrong": "Follow `fast`: it starts at position 0 and moves two nodes per step. The loop stops when `fast` is NULL or on the last node, position 8, which takes 4 steps. If you answered 5, you let `fast` jump past the last node; if you answered 8, you counted the links `fast` crossed."
+  },
+  {
+    "id": "q4",
+    "after_section": "nth-from-end",
+    "type": "mcq",
+    "prompt": "`head` points to the list 1 2 3 4 5. What does `remove_nth_from_end(&head, 5)` do?",
+    "choices": [
+      "It removes 1, frees it and sets head to the node holding 2",
+      "It returns 0, because n must be smaller than the length",
+      "It removes 5, the last node",
+      "It frees 1 but leaves head pointing at the freed node"
+    ],
+    "answer": "It removes 1, frees it and sets head to the node holding 2",
+    "explain_correct": "The 5th node from the end of a five-node list is the head. `lead` reaches the last node during its head start, `lag` stays on the dummy, and the node after the dummy, 1, is unlinked and freed. `*head = dummy.next` then makes the node holding 2 the new head.",
+    "explain_wrong": {
+      "It returns 0, because n must be smaller than the length": "The function fails only when n is larger than the length. With n equal to the length the target is the head, and the dummy node in front of it makes that an ordinary removal.",
+      "It removes 5, the last node": "The last node is the 1st from the end. The 5th from the end of five nodes is the first node.",
+      "It frees 1 but leaves head pointing at the freed node": "This is what happens without the last assignment. The function ends with `*head = dummy.next`, which is why it takes a pointer to the head."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "cycle-start",
+    "type": "numeric",
+    "prompt": "A list has 3 nodes before a loop of 4 nodes. After how many steps of `slow` do slow and fast first meet?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "They meet after t steps where t is the smallest multiple of the loop length λ = 4 with t ≥ μ = 3, so t = 4. Then slow is one node into the loop and fast, after 8 moves, is 5 nodes into it, which is the same node because 5 − 1 = 4 is one whole lap.",
+    "explain_wrong": "The meeting needs t to be a multiple of λ = 4 and at least μ = 3, because slow must already be in the loop. If you answered 3, slow has just entered the loop, but fast is 3 nodes ahead of it. If you answered 7, you added μ and λ; that is an upper bound on t, and the first multiple of 4 that is at least 3 comes sooner."
+  },
+  {
+    "id": "q6",
+    "after_section": "cycle-start",
+    "type": "tf",
+    "prompt": "True or false: when slow and fast meet, the number of nodes from the head to the loop's start equals the number of steps forward from the meeting point to the loop's start, counted modulo the loop length.",
+    "answer": true,
+    "explain_correct": "True. The meeting step t is a multiple of λ, and slow is at loop position (t − μ) mod λ, so μ more steps take it to position 0, the start. That is the step of the proof that makes the restart work, and the reason both pointers move one node at a time in the second phase.",
+    "explain_wrong": "The statement is true, and it is the key step of the proof. From the meeting point, μ more steps reach loop position (t − μ + μ) mod λ = t mod λ = 0, because t is a multiple of λ. The equality holds modulo λ, so when μ is longer than the loop, the pointer at the meeting point goes round some whole laps first."
+  },
+  {
+    "id": "q7",
+    "after_section": "merge-sort",
+    "type": "mcq",
+    "prompt": "Merge sort on a list splits with `middle`, which returns the second middle, and cuts after the node it returns. What happens on the two-node list 5 1?",
+    "choices": [
+      "The recursion never ends, because the left half is again 5 1",
+      "It sorts correctly but is no longer stable",
+      "It returns 5 1 unsorted",
+      "It sorts correctly; the split only changes the half sizes"
+    ],
+    "answer": "The recursion never ends, because the left half is again 5 1",
+    "explain_correct": "The second middle of 5 1 is 1, the second node. Cutting after it leaves the left half 5 1 and an empty right half, so the call on the left half is the same call again, and the recursion runs until the stack overflows. Splitting after the first middle gives halves of sizes ⌈n/2⌉ and ⌊n/2⌋, both shorter than n.",
+    "explain_wrong": {
+      "It sorts correctly but is no longer stable": "Stability depends on the merge taking the left node on ties. The problem here is worse: the call never returns.",
+      "It returns 5 1 unsorted": "The call on 5 1 never gets to return anything. It calls itself on the same two nodes again and again.",
+      "It sorts correctly; the split only changes the half sizes": "For lengths of 3 or more both halves would still be shorter, but for two nodes one half is the whole list and the other is empty, so the recursion makes no progress."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "intersection",
+    "type": "numeric",
+    "prompt": "List a has 4 nodes of its own, list b has 2 of its own, and then both share the same 3 nodes. With `p` walking a then b and `q` walking b then a, how many moves does each pointer make before they stand on the first shared node?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "p needs x + c = 4 + 3 = 7 moves to fall off the end of a, 1 move to jump to the head of b, and y = 2 moves to reach the first shared node: 7 + 1 + 2 = 10. q makes 2 + 3 + 1 + 4 = 10 moves in the other order, so both arrive on the same move.",
+    "explain_wrong": "Count the moves of p: x + c moves take it through a to NULL, one move takes it to the head of b, and y more reach the junction, so the total is x + c + 1 + y with x = 4, y = 2 and c = 3. If you answered 9, you left out the move from NULL to the head of the other list; if you answered 6, you counted only the private nodes."
+  }
+]

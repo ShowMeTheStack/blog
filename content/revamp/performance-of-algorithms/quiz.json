@@ -1,0 +1,93 @@
+[
+ {
+  "id": "q1",
+  "after_section": "big-theta",
+  "type": "numeric",
+  "prompt": "Take f(n) = n^2 + 5n + 6 and the constant c = 2. What is the smallest n0 such that f(n) <= 2n^2 for every n >= n0?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "f(n) <= 2n^2 is the same as 5n + 6 <= n^2. At n = 5 the left side is 31 and the right side 25, so the bound fails; at n = 6 both sides are 36, so it holds, and for larger n the right side grows faster (it rises by 2n + 1 per step, the left side by only 5). So n0 = 6, and (c, n0) = (2, 6) is a witness for f(n) = O(n^2).",
+  "explain_wrong": "Solve 5n + 6 <= n^2 by trying values: n = 5 gives 31 > 25, n = 6 gives 36 <= 36. If you answered 5, check n = 5 again: 25 + 25 + 6 = 56 is larger than 2 * 25 = 50. If you answered 7, the bound already holds at n = 6 with equality, and the definition only needs less than or equal. A witness may use any larger n0 too, but the question asks for the smallest."
+ },
+ {
+  "id": "q2",
+  "after_section": "linear-search-cases",
+  "type": "tf",
+  "prompt": "Big-O describes the worst case of an algorithm and Big-Omega describes its best case.",
+  "answer": false,
+  "explain_correct": "O, Omega and Theta bound functions; the case is a separate choice of which inputs to look at. Each case gives a function of n, and any of the three notations can describe it: the best case of linear search is Theta(1), its worst case is Theta(n), and it is also true (but weaker) that its worst case is Omega(1) and its best case is O(n).",
+  "explain_wrong": "This is a very common mix-up. First choose the case (best, worst or average), which gives a single function of n; then bound that function above with O, below with Omega, or both with Theta. The worst case of insertion sort, for example, is Omega(n^2) as well as O(n^2), which is why it is Theta(n^2)."
+ },
+ {
+  "id": "q3",
+  "after_section": "insertion-cases",
+  "type": "numeric",
+  "prompt": "Selection sort runs on the 10 values 1 2 3 4 5 6 7 8 9 10, which are already sorted. How many key comparisons does it make?",
+  "answer": 45,
+  "tolerance": 0,
+  "explain_correct": "Selection sort scans the whole unsorted part on every pass whatever the values are: 9 comparisons on the first pass, 8 on the second, and so on down to 1, so 9 + 8 + ... + 1 = n(n-1)/2 = 45 for n = 10. Sorted input does not help it, which is why its best case is Theta(n^2).",
+  "explain_wrong": "Selection sort has no early exit: each pass looks at every remaining element to find the minimum, so the count is n(n-1)/2 = 10 * 9 / 2 = 45 on any input of 10 values. If you answered 9, that is the best case of insertion sort (n - 1 comparisons), which stops each pass after one comparison on sorted input. If you answered 100 or 90, you counted n^2 or n(n-1) instead of the n(n-1)/2 pairs."
+ },
+ {
+  "id": "q4",
+  "after_section": "halving-loops",
+  "type": "numeric",
+  "prompt": "With n = 10, how many times does the body of the inner loop run? The outer loop is for (i = 0; i < n; i++) and the inner loop is for (j = i; j < n; j++).",
+  "answer": 55,
+  "tolerance": 0,
+  "explain_correct": "The inner loop starts at j = i, so it runs n - i times on pass i: 10 + 9 + ... + 1 = n(n+1)/2 = 55. It is a triangular loop, Theta(n^2).",
+  "explain_wrong": "Add the inner counts pass by pass: n - i for i = 0 to 9 gives 10 + 9 + ... + 1 = 55. If you answered 45, you used j < i (0 + 1 + ... + 9) instead of j from i to n - 1. If you answered 100, you multiplied as if the inner loop always ran 10 times, which the rule for nesting allows only when the inner count does not depend on i."
+ },
+ {
+  "id": "q5",
+  "after_section": "halving-loops",
+  "type": "mcq",
+  "prompt": "In the exam function func, suppose j = 0 is moved inside the for loop, so j restarts at 0 on every outer pass. What is the worst-case running time now?",
+  "choices": ["Theta(n)", "Theta(n log n)", "Theta(n sqrt n)", "Theta(n^2)"],
+  "answer": "Theta(n^2)",
+  "explain_correct": "With j restarting, pass i can move j across every earlier element. The while loop stops at j = i at the latest, because arr[i] < arr[i] is false. On a strictly decreasing array such as 8 7 6 5 4 3 2 1 it does exactly that, i steps on pass i, so the total is 0 + 1 + ... + (n - 1) = n(n-1)/2, which is Theta(n^2).",
+  "explain_wrong": {
+   "Theta(n)": "That is the answer for the original function, where j is shared and never reset, so all passes together move it at most n times. Once j restarts, that total argument no longer holds: on a decreasing array pass i moves j i times.",
+   "Theta(n log n)": "Nothing in the function halves or doubles. With j restarting, pass i can make up to i steps, and the sum of 0 + 1 + ... + (n - 1) is quadratic.",
+   "Theta(n sqrt n)": "The square root came from the loop that runs while j * j <= n. Here the inner loop can run up to i times on pass i, which adds up to n(n-1)/2."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "log-bases",
+  "type": "mcq",
+  "prompt": "Which of these statements is false?",
+  "choices": ["log2 n = Theta(log10 n)", "log(n^3) = Theta(log n)", "2^(n+1) = Theta(2^n)", "4^n = Theta(2^n)"],
+  "answer": "4^n = Theta(2^n)",
+  "explain_correct": "4^n / 2^n = 2^n grows without bound, so no constant c gives 4^n <= c * 2^n for all large n: 4^n is not O(2^n), let alone Theta(2^n). A different base in an exponent changes the class, while a different base of a logarithm only changes a constant factor.",
+  "explain_wrong": {
+   "log2 n = Theta(log10 n)": "This is true. By the change-of-base rule log2 n = log2 10 * log10 n, about 3.32 * log10 n, a constant multiple.",
+   "log(n^3) = Theta(log n)": "This is true. log(n^3) = 3 log n, and the factor 3 is a constant.",
+   "2^(n+1) = Theta(2^n)": "This is true. 2^(n+1) = 2 * 2^n, a constant multiple of 2^n; adding a constant to the exponent multiplies by a constant."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "stack-space",
+  "type": "mcq",
+  "prompt": "What is the auxiliary space of binary search on n sorted elements, written recursively and written as a loop (no tail-call optimization)?",
+  "choices": ["Theta(log n) recursive, Theta(1) loop", "Theta(1) for both", "Theta(n) recursive, Theta(1) loop", "Theta(log n) for both"],
+  "answer": "Theta(log n) recursive, Theta(1) loop",
+  "explain_correct": "Each recursive call halves the range and keeps its frame until the calls below it return, so up to floor(log2 n) + 2 frames are on the stack at once: 11 for n = 1000. The loop keeps only lo, hi and mid in one frame.",
+  "explain_wrong": {
+   "Theta(1) for both": "The recursive version keeps one frame per active call. The depth is about log2 n, so its space grows with n, slowly but without bound.",
+   "Theta(n) recursive, Theta(1) loop": "Theta(n) frames would mean the range shrinks by one per call, as in the recursive sum. Binary search halves the range, so the depth is logarithmic.",
+   "Theta(log n) for both": "The loop reuses the same variables lo, hi and mid on every pass and never pushes a frame, so it needs constant space."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "interview",
+  "type": "numeric",
+  "prompt": "How many times does the body of for (i = n; i > 0; i /= 2) run when n = 1000?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "i takes the values 1000, 500, 250, 125, 62, 31, 15, 7, 3 and 1, and then 0 stops the loop: 10 passes, which is floor(log2 1000) + 1 = 9 + 1.",
+  "explain_wrong": "List the values of i with integer division: 1000, 500, 250, 125, 62, 31, 15, 7, 3, 1, then 0. If you answered 9, you used floor(log2 n) and forgot the pass with i = 1. If you answered 11, you counted the final test with i = 0, which ends the loop without running the body."
+ }
+]

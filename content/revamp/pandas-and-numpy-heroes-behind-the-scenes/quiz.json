@@ -1,0 +1,96 @@
+[
+  {
+    "id": "q1",
+    "after_section": "views",
+    "type": "mcq",
+    "prompt": "With `a = np.arange(10)`, which expression returns a view that shares memory with `a`?",
+    "choices": ["`a[2:8:2]`", "`a[[2, 4, 6]]`", "`a[a % 2 == 0]`", "`a[a > 5]`"],
+    "answer": "`a[2:8:2]`",
+    "explain_correct": "A slice with a step is a basic index. NumPy describes it with a new start, a shape of 3 and a stride twice as large, all over the same buffer, so writing into it changes `a`.",
+    "explain_wrong": {
+      "`a[[2, 4, 6]]`": "A list of integers is a fancy index, and fancy indexing always returns a copy, even when the positions happen to be evenly spaced.",
+      "`a[a % 2 == 0]`": "A boolean mask returns a copy of the selected elements. NumPy does not check whether the selection could have been written with strides.",
+      "`a[a > 5]`": "A boolean mask returns a copy, although the selected elements here form one contiguous run at the end of the array."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "broadcasting",
+    "type": "mcq",
+    "prompt": "What is the shape of `np.ones((5, 1, 3)) + np.ones((4, 1))`?",
+    "choices": ["(5, 4, 3)", "(5, 1, 3)", "(4, 5, 3)", "It raises a ValueError"],
+    "answer": "(5, 4, 3)",
+    "explain_correct": "Align the shapes on the right and pad the shorter one: (5, 1, 3) and (1, 4, 1). Each pair is equal or contains a 1, and the result takes the larger length on every axis: (5, 4, 3).",
+    "explain_wrong": {
+      "(5, 1, 3)": "The middle axis pairs 1 with 4, and a length of 1 is stretched to the other length, so the result has 4 there.",
+      "(4, 5, 3)": "Shapes are aligned from the right, so the 4 of the second array lines up with the middle axis of the first, and the padding goes on the left.",
+      "It raises a ValueError": "Every pair is compatible: 3 with 1, 1 with 4, and 5 with the padded 1. An error needs two different lengths that are both larger than 1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "linalg",
+    "type": "tf",
+    "prompt": "For `A = np.array([[1.0, 2.0], [3.0, 4.0]])`, the test `np.linalg.det(A) == -2.0` is True.",
+    "answer": false,
+    "explain_correct": "False. NumPy computes the determinant from an LU factorisation in floating point and gets -2.0000000000000004, one rounding step away from -2. Compare with `np.isclose(np.linalg.det(A), -2.0)` instead.",
+    "explain_wrong": "The exact determinant is 1 · 4 − 2 · 3 = −2, but NumPy's result carries a rounding error in the last bit, so the exact comparison with `==` fails."
+  },
+  {
+    "id": "q4",
+    "after_section": "loc-iloc",
+    "type": "mcq",
+    "prompt": "A DataFrame `df` has the index 10, 20, 30, 40. How many rows do `df.loc[10:30]` and `df.iloc[1:3]` return?",
+    "choices": ["3 and 2", "2 and 2", "3 and 3", "2 and 3"],
+    "answer": "3 and 2",
+    "explain_correct": "`loc` slices by label and includes both ends, so labels 10, 20 and 30 make 3 rows. `iloc` slices by position and excludes the end, so positions 1 and 2 make 2 rows.",
+    "explain_wrong": {
+      "2 and 2": "A label slice with `loc` includes its end label, so 30 is part of the result.",
+      "3 and 3": "`iloc` follows Python's slicing rule: the end position 3 is excluded.",
+      "2 and 3": "The rules are the other way round: label slices include the end and position slices exclude it."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "groupby",
+    "type": "mcq",
+    "prompt": "Iris has 150 rows and 3 species. With `g = df.groupby(\"species\")[\"petal_len\"]`, how long are `g.agg(\"mean\")` and `g.transform(\"mean\")`?",
+    "choices": ["3 and 150", "150 and 3", "3 and 3", "150 and 150"],
+    "answer": "3 and 150",
+    "explain_correct": "`agg` reduces each group to one value, giving one row per species. `transform` returns one value per original row, the mean of that row's species, so it lines up with the frame and can be subtracted from the column.",
+    "explain_wrong": {
+      "150 and 3": "The roles are swapped: `agg` is the one that reduces, `transform` keeps the original length.",
+      "3 and 3": "`transform` broadcasts each group's statistic back to every row of the group, so its result has as many rows as the frame.",
+      "150 and 150": "`agg` returns one row per group, so its result has as many rows as there are species."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "groupby",
+    "type": "numeric",
+    "prompt": "What does `pd.Series([1, 2, 3, 4]).std()` return, rounded to 4 decimal places?",
+    "answer": 1.291,
+    "tolerance": 0.0001,
+    "explain_correct": "The mean is 2.5 and the squared deviations add up to 2.25 + 0.25 + 0.25 + 2.25 = 5. pandas divides by n − 1 = 3, so the standard deviation is √(5/3) ≈ 1.2910.",
+    "explain_wrong": "pandas uses `ddof=1` and divides the sum of squared deviations, 5, by n − 1 = 3, giving √(5/3) ≈ 1.2910. NumPy's `np.std` divides by n = 4 and gives √1.25 ≈ 1.1180."
+  },
+  {
+    "id": "q7",
+    "after_section": "tables",
+    "type": "numeric",
+    "prompt": "`left` has the key a in 2 rows and b in 1 row. `right` has the key a in 3 rows and c in 1 row. How many rows does the inner join `left.merge(right, on=\"key\")` have?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Only the key a occurs on both sides. Each of its 2 left rows pairs with each of its 3 right rows, giving 2 × 3 = 6 rows; b and c have no partner and drop out of an inner join.",
+    "explain_wrong": "An inner join keeps only keys present on both sides, here only a, and pairs every matching left row with every matching right row: 2 × 3 = 6. Passing `validate=\"one_to_many\"` would raise an error here, since the left key is not unique."
+  },
+  {
+    "id": "q8",
+    "after_section": "copy-on-write",
+    "type": "tf",
+    "prompt": "In pandas 3, after `col = df[\"A\"]` and `col.iloc[0] = 0`, `df.loc[df.index[0], \"A\"]` is also 0.",
+    "answer": false,
+    "explain_correct": "False. In pandas 2 without Copy-on-Write this wrote into `df`, because a single column was a view of the frame's data. Under Copy-on-Write, the only mode in pandas 3, the first write gives `col` its own data, and `df` keeps its value. To change `df`, write `df.loc[df.index[0], \"A\"] = 0` in one call.",
+    "explain_wrong": "Under Copy-on-Write, the default in pandas 3, every selection behaves as a copy, even a single column that older pandas returned as a view. Only an assignment through `df.loc[...]` or `df[...]` on `df` itself changes `df`."
+  }
+]

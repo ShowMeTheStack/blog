@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "node",
+    "type": "mcq",
+    "prompt": "Inside `struct node { int data; ... };`, which member declaration compiles in C as written, without any typedef?",
+    "choices": [
+      "`struct node *next;`",
+      "`struct node next;`",
+      "`node *next;`",
+      "`struct node next[1];`"
+    ],
+    "answer": "`struct node *next;`",
+    "explain_correct": "A pointer to `struct node` has a fixed size even while the structure is still being declared, so the compiler can lay it out. This is what makes the structure self-referential.",
+    "explain_wrong": {
+      "`struct node next;`": "A node containing a whole node would contain another node inside that one, and so on, so its size would be infinite. The compiler rejects it because the type is still incomplete at that point.",
+      "`node *next;`": "In C the type is called `struct node`. The bare name `node` exists only after a `typedef`, which C++ makes automatic but C does not.",
+      "`struct node next[1];`": "An array of one node still contains a whole node, so it has the same problem as a plain `struct node` member: the type is incomplete and the size would be infinite."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "traversal",
+    "type": "numeric",
+    "prompt": "A list has 8 nodes. A pointer `p` starts on the head node. How many hops (`p = p->next`) does it make to reach the last node?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The last of 8 nodes is at position 7 (0-based), and reaching position k from the head takes k hops, so 7 hops.",
+    "explain_wrong": "The head is at position 0 and needs no hop, so the last of n nodes, at position n - 1, needs n - 1 hops; one more hop would take p to NULL."
+  },
+  {
+    "id": "q3",
+    "after_section": "insert-front",
+    "type": "mcq",
+    "prompt": "In `main`, `head` is `NULL`, and the program calls `push_copy(head, 10)`, which assigns the new node to its parameter `head`. What is the situation afterwards?",
+    "choices": [
+      "`head` in `main` is still `NULL`, and the new node is leaked",
+      "`head` in `main` points at the node holding 10",
+      "The program crashes, because `n->next = head` reads a null pointer",
+      "The compiler rejects the assignment to a parameter"
+    ],
+    "answer": "`head` in `main` is still `NULL`, and the new node is leaked",
+    "explain_correct": "The parameter is a copy of the caller's pointer, so assigning to it changes only the copy, which disappears when the function returns. Nothing points at the new node any more. The fixes are to return the new head or to pass `&head`.",
+    "explain_wrong": {
+      "`head` in `main` points at the node holding 10": "C passes arguments by value. The function received a copy of the address held by `head`; the variable `head` itself stayed in `main`.",
+      "The program crashes, because `n->next = head` reads a null pointer": "Copying a null pointer into `n->next` is fine; it only stores the value `NULL`. Following a null pointer would crash, and nothing here does that.",
+      "The compiler rejects the assignment to a parameter": "A parameter is an ordinary local variable and may be assigned. That is exactly why the mistake compiles without complaint."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "insert-position",
+    "type": "mcq",
+    "prompt": "`p` points at 20 in 10 → 20 → 30 → 40, and `n` is a new node holding 25. The code runs `p->next = n;` and then `n->next = p->next;`. What happens?",
+    "choices": [
+      "25 points at itself, and 30 and 40 can no longer be reached",
+      "The list becomes 10 → 20 → 25 → 30 → 40",
+      "The list becomes 10 → 20 → 30 → 25 → 40",
+      "The program follows a null pointer and crashes"
+    ],
+    "answer": "25 points at itself, and 30 and 40 can no longer be reached",
+    "explain_correct": "The first write overwrites the only pointer to 30. The second then copies the new value of `p->next`, which is `n`, into `n->next`. Any later walk loops on 25 forever, and 30 and 40 leak.",
+    "explain_wrong": {
+      "The list becomes 10 → 20 → 25 → 30 → 40": "That is the result of the correct order, `n->next = p->next;` first and `p->next = n;` second.",
+      "The list becomes 10 → 20 → 30 → 25 → 40": "Neither write touches the node holding 30, so 25 cannot end up after it.",
+      "The program follows a null pointer and crashes": "No null pointer is followed; both writes use valid nodes. The damage is silent, which makes the bug hard to find."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "delete",
+    "type": "mcq",
+    "prompt": "A singly linked list keeps both `head` and `tail`. Why does deleting the last node still take Θ(n) time?",
+    "choices": [
+      "The second-last node must become the new tail, and only a walk from the head can find it",
+      "`free` takes time proportional to the length of the list",
+      "The last node must first be found by comparing values",
+      "The tail pointer has to be checked against every node to make sure it is valid"
+    ],
+    "answer": "The second-last node must become the new tail, and only a walk from the head can find it",
+    "explain_correct": "The deletion writes `NULL` into the second-last node's `next` and moves `tail` to that node. The last node has no arrow back to it, so the program walks n - 2 hops from the head. A doubly linked list removes this cost.",
+    "explain_wrong": {
+      "`free` takes time proportional to the length of the list": "`free` releases one block and does not depend on how long the list is.",
+      "The last node must first be found by comparing values": "The tail pointer gives the last node at once. The problem is the node before it.",
+      "The tail pointer has to be checked against every node to make sure it is valid": "Nothing checks the tail. If every operation keeps it up to date, it is valid by construction."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "sentinel",
+    "type": "tf",
+    "prompt": "In a list with a dummy head node, deleting the first real node changes the value of `head`.",
+    "answer": false,
+    "explain_correct": "`head` always points at the dummy. Deleting the first real node changes the dummy's `next` field, exactly as deleting any other node changes the `next` of the node before it.",
+    "explain_wrong": "The dummy is never deleted, so `head` never changes. That is why the dummy versions of `insert_sorted` and `delete_key` take `head` by value and return nothing."
+  },
+  {
+    "id": "q7",
+    "after_section": "list-vs-array",
+    "type": "mcq",
+    "prompt": "Which operation takes Θ(1) time on a singly linked list with head and tail pointers but Θ(n) time on a dynamic array of n elements?",
+    "choices": [
+      "Inserting at the front",
+      "Reading the element at position k",
+      "Deleting the last element",
+      "Searching sorted data"
+    ],
+    "answer": "Inserting at the front",
+    "explain_correct": "The list allocates one node and writes two pointers. The array must shift all n elements one place to the right.",
+    "explain_wrong": {
+      "Reading the element at position k": "This is the array's strength: Θ(1) by address arithmetic, against Θ(k) hops on a list.",
+      "Deleting the last element": "The array just decrements its size, Θ(1). The list must walk to the second-last node, Θ(n), even with a tail pointer.",
+      "Searching sorted data": "The array allows binary search, Θ(log n). On a list every probe is a walk, so the search takes Θ(n)."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "interview",
+    "type": "mcq",
+    "prompt": "A function gets only a pointer to a node, no head, and deletes it by copying the next node's value into it and freeing the next node. For which node does this fail?",
+    "choices": [
+      "The last node",
+      "The first node",
+      "Any node whose value also appears elsewhere in the list",
+      "The second node"
+    ],
+    "answer": "The last node",
+    "explain_correct": "The last node has no successor to copy from, and without head the node before it cannot be reached to set its `next` to `NULL`. LeetCode 237 therefore promises that the given node is not the last.",
+    "explain_wrong": {
+      "The first node": "The first node has a successor, so the copy works. Nothing outside the list changes either, since head still points at the same node, which now holds the next value.",
+      "Any node whose value also appears elsewhere in the list": "The trick copies one value and unlinks one node; it never looks at other values, so duplicates do not matter.",
+      "The second node": "The second node has a successor (it is not the last), so its value can be overwritten and the successor removed."
+    }
+  }
+]

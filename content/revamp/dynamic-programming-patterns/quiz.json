@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "knapsack-reconstruct",
+  "type": "numeric",
+  "prompt": "A knapsack holds weight 8. The items are P (weight 2, value 3), Q (weight 3, value 4), R (weight 4, value 5) and S (weight 5, value 6), each usable at most once. What is the largest total value?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "Q and S weigh 3 + 5 = 8 and are worth 4 + 6 = 10. In the table, K[4][8] = 10 differs from K[3][8] = 9, so S is taken and the walk moves to capacity 3, where Q is taken.",
+  "explain_wrong": "Fill the table row by row or check the pairs that fit: P and S give 9, Q and R give 9, P and R give 8, and Q and S give 10; no three items fit. If you answered 7, you followed the value-per-weight rule: P (1.5) and Q (1.33) fill 5 units, after which neither R nor S fits."
+ },
+ {
+  "id": "q2",
+  "after_section": "unbounded",
+  "type": "mcq",
+  "prompt": "In the one-row 0/1 knapsack, the inner loop is changed to run c upwards, from w to the capacity. What does the program compute now?",
+  "choices": [
+   "The best value when every item may be taken any number of times",
+   "The same 0/1 answer as before",
+   "A value that can be smaller than the 0/1 answer",
+   "Nothing useful: the loop reads outside the array"
+  ],
+  "answer": "The best value when every item may be taken any number of times",
+  "explain_correct": "Scanning upwards, dp[c - w] has already been updated for the current item when dp[c] reads it, so the item can be added again. That is exactly the unbounded knapsack's recurrence, K[i][c - w] + v.",
+  "explain_wrong": {
+   "The same 0/1 answer as before": "The direction changes what dp[c - w] holds when it is read. With B alone (weight 3, value 4) and capacity 7, the upward scan gives 8, two copies of B, while the 0/1 answer is 4.",
+   "A value that can be smaller than the 0/1 answer": "Every choice the downward scan can make is still available upwards, since taking one copy of an item is allowed in both. The upward result is at least the 0/1 answer and often larger.",
+   "Nothing useful: the loop reads outside the array": "The loop starts at c = w, so the smallest index it reads is dp[0]. Both directions stay inside the array; only the meaning of the value read changes."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lcs",
+  "type": "numeric",
+  "prompt": "What is the length of a longest common subsequence of ABCBDAB and BDCABA?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The corner of the 8 by 7 table holds 4. There are three different longest common subsequences, BCBA, BCAB and BDAB; which one the walk back reports depends on its tie rule.",
+  "explain_wrong": "Fill the table with the two rules: add 1 to the upper-left value on a match, otherwise copy the larger of the upper and left values. If you answered 3, you probably found one common subsequence such as BCA and stopped; BCBA is longer. If you answered 5 or more, check that the letters appear in the same order in both strings."
+ },
+ {
+  "id": "q4",
+  "after_section": "edit-distance",
+  "type": "numeric",
+  "prompt": "What is the edit distance (insert, delete and replace, each costing 1) from intention to execution?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "One way with 5 operations: delete i (ntention), replace n with e (etention), replace t with x (exention), replace n with c (exection), and insert u (execution). The table shows that 4 operations are not enough.",
+  "explain_wrong": "Both words have 9 letters and end in tion, so the work is turning inten into execu. Replacing those five letters one for one also costs 5, and the table shows that no plan with 4 operations exists. If you answered more than 5, you probably edited part of the shared ending tion as well."
+ },
+ {
+  "id": "q5",
+  "after_section": "matrix-chain",
+  "type": "numeric",
+  "prompt": "A is 5 x 10, B is 10 x 2 and C is 2 x 20. What is the smallest number of scalar multiplications needed to compute ABC?",
+  "answer": 300,
+  "tolerance": 0,
+  "explain_correct": "(AB)C costs 5 x 10 x 2 = 100 for AB, a 5 x 2 matrix, and then 5 x 2 x 20 = 200, for 300 in total. A(BC) costs 10 x 2 x 20 = 400 and then 5 x 10 x 20 = 1000, for 1400.",
+  "explain_wrong": "Compute both orders with pqr for each product. If you answered 1400, you took the order A(BC). If you answered 100 or 200, you counted only one of the two multiplications."
+ },
+ {
+  "id": "q6",
+  "after_section": "tree-dp",
+  "type": "tf",
+  "prompt": "True or false: in house robber on a tree, the best plan always robs every house on the even levels or every house on the odd levels.",
+  "answer": false,
+  "explain_correct": "False. Take a path of four houses from the root down, with 4, 1, 2 and 3. The levels give 4 + 2 = 6 or 1 + 3 = 4, but robbing the first and the last house is allowed, since they are not adjacent, and gives 4 + 3 = 7. The pair recursion finds 7.",
+  "explain_wrong": "Alternate levels always give a valid plan, but not always the best one: two robbed houses only need to be non-adjacent, so a plan may skip two levels in a row. On a path with 4, 1, 2 and 3 from the root down, the levels give at most 6, while robbing 4 and 3 gives 7."
+ },
+ {
+  "id": "q7",
+  "after_section": "space",
+  "type": "mcq",
+  "prompt": "An edit-distance program keeps only one row of the table, as in this chapter. Which of these can it report?",
+  "choices": [
+   "The distance itself",
+   "The list of edits, read back from the corner",
+   "Which characters of the first string are deleted",
+   "Every string passed through on the way"
+  ],
+  "answer": "The distance itself",
+  "explain_correct": "The distance is the last cell, which the final row contains. Everything about which edits achieve it comes from comparisons between neighbouring cells along the walk back, and those cells have been overwritten.",
+  "explain_wrong": {
+   "The list of edits, read back from the corner": "The walk back compares each cell with its upper, left and upper-left neighbours, which lie in rows that the one-row program has overwritten. Keep the full table, store the choice made in each cell, or use a divide-and-conquer method such as Hirschberg's.",
+   "Which characters of the first string are deleted": "The deletions are the up-steps of the walk back, so they need the same overwritten rows as the full list of edits.",
+   "Every string passed through on the way": "The intermediate strings follow from the list of edits, which the one-row program cannot recover."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "recognise",
+  "type": "mcq",
+  "prompt": "The 0/1 knapsack table takes Theta(nW) time. Why is this not called a polynomial-time algorithm?",
+  "choices": [
+   "W is written with about log2 W bits, so nW can grow exponentially in the input length",
+   "The table has two dimensions",
+   "Reading the chosen items back takes exponential time",
+   "The algorithm fails when n is larger than W"
+  ],
+  "answer": "W is written with about log2 W bits, so nW can grow exponentially in the input length",
+  "explain_correct": "Running time is measured against the length of the input. A capacity of 2 to the power 60 takes only about 60 bits to write down, yet the table needs that many columns. Such an algorithm is called pseudo-polynomial: polynomial in the value of W, exponential in its length.",
+  "explain_wrong": {
+   "The table has two dimensions": "LCS also has a two-dimensional table, with Theta(mn) cells, and it is polynomial, because m and n are lengths of the input. The difference is that W is a value.",
+   "Reading the chosen items back takes exponential time": "The walk back makes one step per item, O(n) in total.",
+   "The algorithm fails when n is larger than W": "Nothing fails when n exceeds W; the table just has more rows than columns. The issue is a large W, which makes the table wide."
+  }
+ }
+]
