@@ -1,0 +1,121 @@
+[
+ {
+  "id": "q1",
+  "after_section": "directives",
+  "type": "numeric",
+  "prompt": "A `.data` section starts with `.half 1, 2, 3` at offset 0, followed by `.align 2` and the label `next:`. At what offset within `.data` is `next`?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The three halfwords take 2 bytes each, 6 bytes in all. On RISC-V `.align 2` pads to a multiple of 2^2 = 4 bytes, so 2 bytes of padding follow and `next` is at offset 8.",
+  "explain_wrong": "Count the bytes first: `.half` emits 2 bytes per value, so the data ends at offset 6. Then read `.align 2` as RISC-V does, as a power of two: the next multiple of 4 at or after 6 is 8. Reading it as a byte count would give 6, and reading it as 2 words would not match the assembler."
+ },
+ {
+  "id": "q2",
+  "after_section": "directives",
+  "type": "mcq",
+  "prompt": "A file assembled with `-march=rv64gc` contains `.option norvc` before a block of code. What changes for the instructions after it?",
+  "choices": [
+   "The assembler writes each of them in its 4-byte form, even where a 2-byte compressed form exists",
+   "The processor stops decoding compressed instructions while it runs that code",
+   "The linker may no longer replace a call in that code by a jal",
+   "The code is aligned to a 4-byte boundary, but compressed instructions are still used inside it"
+  ],
+  "answer": "The assembler writes each of them in its 4-byte form, even where a 2-byte compressed form exists",
+  "explain_correct": "`.option norvc` is an assembler setting: it stops the automatic choice of compressed encodings, so every instruction that follows takes 4 bytes. That matters for code whose layout is fixed in advance, such as a table of jumps entered at 4-byte steps.",
+  "explain_wrong": {
+   "The processor stops decoding compressed instructions while it runs that code": "Directives act at assembly time and leave no trace for the processor. The processor decodes whatever bytes it finds.",
+   "The linker may no longer replace a call in that code by a jal": "That is `.option norelax`. `.option norvc` only concerns the assembler's choice of compressed encodings.",
+   "The code is aligned to a 4-byte boundary, but compressed instructions are still used inside it": "Alignment is the job of `.align` and `.balign`. `.option norvc` turns the compressed encodings off."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "relocations",
+  "type": "numeric",
+  "prompt": "An `auipc` at address 0x80000000 and the `addi` after it must reach a symbol 0x2C34 bytes further on. Which signed value does the linker put into the `addi`'s 12-bit immediate? Answer in decimal.",
+  "answer": -972,
+  "tolerance": 0,
+  "explain_correct": "The distance is 0x2C34 = 11316 bytes. hi = floor((11316 + 2048) / 4096) = 3, so the auipc adds 3 × 4096 = 12288, and lo = 11316 − 12288 = −972, which fits in 12 signed bits.",
+  "explain_wrong": "Cutting off the low 12 bits gives hi = 2 and lo = 0xC34 = 3124, which is larger than 2047 and does not fit in a signed 12-bit immediate. Because the low bits 0xC34 are 0x800 or more, hi is rounded up to 3 and lo becomes 11316 − 12288 = −972."
+ },
+ {
+  "id": "q4",
+  "after_section": "relocations",
+  "type": "tf",
+  "prompt": "In an object file, the `R_RISCV_PCREL_LO12_I` record on the `addi` of an `la t0, table` names the symbol `table`.",
+  "answer": false,
+  "explain_correct": "False. It names a local label that the assembler placed on the `auipc`. The low part has to be computed from the same PC-relative distance as the high part, which was measured from the `auipc`, so the linker follows that label to the `auipc` and its `R_RISCV_PCREL_HI20 table` record.",
+  "explain_wrong": "The record names the label on the `auipc` (`.L0` in this chapter's object file). Only the `auipc`'s `R_RISCV_PCREL_HI20` record names `table`; the `addi` at a different address cannot compute a PC-relative low part on its own."
+ },
+ {
+  "id": "q5",
+  "after_section": "medany",
+  "type": "mcq",
+  "prompt": "Why does a C file compiled with `-mcmodel=medlow` fail to link when its variables are placed at 0x80000000 and above?",
+  "choices": [
+   "medlow builds addresses with lui, whose sign-extended result cannot be 0x80000000 or any address just above it",
+   "medlow builds addresses with auipc, which reaches only 2 GiB around the code",
+   "medlow does not allow global variables at all",
+   "medlow uses compressed instructions, which are too short to hold an address"
+  ],
+  "answer": "medlow builds addresses with lui, whose sign-extended result cannot be 0x80000000 or any address just above it",
+  "explain_correct": "medlow uses absolute lui-based addresses, which must lie between −2 GiB − 2048 and 2 GiB − 2049. 0x80000000 is exactly 2 GiB, just outside, so the R_RISCV_HI20 relocation cannot be filled and the linker reports it as truncated. medany uses auipc and reaches it.",
+  "explain_wrong": {
+   "medlow builds addresses with auipc, which reaches only 2 GiB around the code": "That describes medany, and medany is the model that works here, because the variables lie close to the code.",
+   "medlow does not allow global variables at all": "medlow handles globals fine as long as they lie in the lowest or highest 2 GiB of the address space.",
+   "medlow uses compressed instructions, which are too short to hold an address": "Compressed encodings are chosen by -march, independently of the code model. The limit comes from lui's sign-extended 20-bit immediate."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "virt-map",
+  "type": "mcq",
+  "prompt": "A bare-metal program on QEMU's virt board wants QEMU to exit with status 3. Which value does it store to the test device at 0x100000?",
+  "choices": ["0x33333", "0x3333", "0x35555", "0x30003"],
+  "answer": "0x33333",
+  "explain_correct": "The low 16 bits 0x3333 mean fail, and the exit status goes in bits 31:16: (3 << 16) | 0x3333 = 0x33333, the value to store.",
+  "explain_wrong": {
+   "0x3333": "This is fail with status 0 in bits 31:16. The status has to be shifted into the upper half.",
+   "0x35555": "0x5555 means pass, and QEMU then exits with status 0 whatever the upper bits hold.",
+   "0x30003": "The low 16 bits must be the command 0x3333; 0x0003 is not a command the device knows."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "startup",
+  "type": "mcq",
+  "prompt": "You delete the loop that clears .bss from start.S and run hello.elf on QEMU. What happens?",
+  "choices": [
+   "It still prints its line and exits with status 0, because QEMU's RAM starts as zeros",
+   "It crashes in main, because the stack pointer is no longer set",
+   "The link fails, because _bss_start and _bss_end are no longer used",
+   "It exits with status 1, because sent starts at 22"
+  ],
+  "answer": "It still prints its line and exits with status 0, because QEMU's RAM starts as zeros",
+  "explain_correct": "On QEMU the memory of `sent` happens to be zero already, so the bug stays hidden. On a real board after a reset without power loss, `sent` could keep an old value, `main` would return 1, and the program would report failure.",
+  "explain_wrong": {
+   "It crashes in main, because the stack pointer is no longer set": "The stack pointer is set by the la sp line before the loop, which stays.",
+   "The link fails, because _bss_start and _bss_end are no longer used": "A symbol that nothing refers to is allowed; the linker defines it anyway.",
+   "It exits with status 1, because sent starts at 22": "`sent` lives in .sbss, which the file does not store. Only `expected` in .sdata carries the value 22."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "gdb",
+  "type": "mcq",
+  "prompt": "What does -S do when QEMU is started with `-gdb unix:rv.sock,server,nowait -S`?",
+  "choices": [
+   "It freezes the harts before their first instruction until a debugger lets them continue",
+   "It opens a GDB server on TCP port 1234",
+   "It makes QEMU single-step every instruction and print it",
+   "It saves the board's state to a file when QEMU exits"
+  ],
+  "answer": "It freezes the harts before their first instruction until a debugger lets them continue",
+  "explain_correct": "With -S nothing runs until GDB connects and says continue, so breakpoints can be set even on the first instruction at 0x1000; the -gdb option alone would start the board running at once.",
+  "explain_wrong": {
+   "It opens a GDB server on TCP port 1234": "That is the small -s, short for -gdb tcp::1234, which this series never uses because it opens a network port.",
+   "It makes QEMU single-step every instruction and print it": "Stepping happens only when GDB asks for it with stepi.",
+   "It saves the board's state to a file when QEMU exits": "-S only holds the harts at reset; it saves nothing."
+  }
+ }
+]

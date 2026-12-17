@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "compare-and-branch",
+  "type": "mcq",
+  "prompt": "On RV64, a0 holds −1 and a1 holds 1. Which of the two branches blt a0, a1, L and bltu a0, a1, L is taken?",
+  "choices": [
+   "Only blt",
+   "Only bltu",
+   "Both",
+   "Neither"
+  ],
+  "answer": "Only blt",
+  "explain_correct": "blt compares signed values, and −1 < 1. bltu reads the 64 one bits of −1 as 2^64 − 1, the largest unsigned value, which is not less than 1, so it falls through.",
+  "explain_wrong": {
+   "Only bltu": "This has the two readings swapped. Read as unsigned, −1 is the largest 64-bit value, so bltu is the branch that falls through.",
+   "Both": "The two instructions see the same bits but compare them differently. Unsigned, −1 is 2^64 − 1, which is larger than 1.",
+   "Neither": "As signed numbers −1 is less than 1, so blt is taken."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "branch-range",
+  "type": "mcq",
+  "prompt": "A beq at address 0x1000 has a byte offset of −8 (as in beq a0, a1, −8 in assembly). Where does execution continue when the branch is taken?",
+  "choices": [
+   "0xff8",
+   "0xffc",
+   "0xff0",
+   "0x1008"
+  ],
+  "answer": "0xff8",
+  "explain_correct": "RISC-V adds the offset, which is already in bytes, to the address of the branch itself: 0x1000 − 8 = 0xff8, the target.",
+  "explain_wrong": {
+   "0xffc": "That measures from the next instruction, 0x1004, as MIPS does. RISC-V measures from the branch itself.",
+   "0xff0": "That doubles the offset. −8 is already a distance in bytes. The encoding leaves out its bit 0, which is always zero, and that is what \"counting in 2-byte steps\" means: the stored field is −4, and the hardware puts the zero bit back to get −8.",
+   "0x1008": "The offset is negative, so the target lies before the branch."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "branch-range",
+  "type": "mcq",
+  "prompt": "How many bytes forward of its own address can a jal reach at most?",
+  "choices": [
+   "1048574",
+   "524287",
+   "1048576",
+   "4094"
+  ],
+  "answer": "1048574",
+  "explain_correct": "The J format stores a 21-bit signed offset with an implicit bit 0, so the largest forward offset is 2^20 − 2 = 1048574 bytes, the +1 MiB side of ±1 MiB.",
+  "explain_wrong": {
+   "524287": "That would be the reach if the 20 stored bits counted single bytes. Bit 0 is implicit, which doubles the reach.",
+   "1048576": "That is 2^20, the reach backwards. A two's complement offset reaches one step less forwards, and the step here is 2 bytes.",
+   "4094": "That is the reach of a conditional branch, whose B format has 8 offset bits fewer than jal."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "jal-jalr",
+  "type": "mcq",
+  "prompt": "t0 holds 0x2001, an odd value. What does jalr ra, 0(t0) do?",
+  "choices": [
+   "It jumps to 0x2000 and puts the return address in ra.",
+   "It raises an instruction-address-misaligned exception.",
+   "It jumps to 0x2001, and the fetch there faults.",
+   "It jumps to 0x2002, the next even address."
+  ],
+  "answer": "It jumps to 0x2000 and puts the return address in ra.",
+  "explain_correct": "jalr computes t0 + 0 and clears bit 0 of the sum, so the target is 0x2000; no exception is raised for the odd value. The address of the next instruction goes to ra.",
+  "explain_wrong": {
+   "It raises an instruction-address-misaligned exception.": "jalr clears bit 0 instead of checking it. The exception is only possible for a target that is not a multiple of 4 on a machine without the C extension, such as 0x2002 on such a machine.",
+   "It jumps to 0x2001, and the fetch there faults.": "The target never has bit 0 set, because jalr clears it before jumping.",
+   "It jumps to 0x2002, the next even address.": "jalr clears bit 0, which rounds down; it never rounds up."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "calling-convention",
+  "type": "mcq",
+  "prompt": "A leaf function changes a0, t0, s2 and s3. Which of these must it save on entry and restore before it returns?",
+  "choices": [
+   "s2 and s3",
+   "a0 and t0",
+   "All four",
+   "None of them, because it calls nothing"
+  ],
+  "answer": "s2 and s3",
+  "explain_correct": "s registers are callee-saved: the caller expects them unchanged after the call, whatever the callee does inside. a and t registers are caller-saved, so the callee may overwrite them freely.",
+  "explain_wrong": {
+   "a0 and t0": "These are caller-saved. A caller that needs them after the call must protect them itself.",
+   "All four": "Saving a0 and t0 does no harm but is not required; the convention only asks the callee to preserve s0 to s11 and sp.",
+   "None of them, because it calls nothing": "Being a leaf means it need not save ra. Its caller still expects s2 and s3 back unchanged."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "calling-convention",
+  "type": "mcq",
+  "prompt": "A function takes nine long arguments. Where does it find the ninth one when it starts?",
+  "choices": [
+   "At 0(sp)",
+   "In register a8",
+   "In t0",
+   "At 8(sp), above the saved return address"
+  ],
+  "answer": "At 0(sp)",
+  "explain_correct": "The first eight integer arguments use a0 to a7. Further arguments go on the stack in 8-byte slots that the caller fills at the bottom of its frame, so the ninth is at 0(sp) on entry and a tenth would be at 8(sp).",
+  "explain_wrong": {
+   "In register a8": "There is no a8: the argument registers are a0 to a7. a7 is x17 and x18 is s2.",
+   "In t0": "Temporaries carry no arguments. Extra arguments go on the stack.",
+   "At 8(sp), above the saved return address": "The return address arrives in the register ra. If the callee saves it, the slot lies in the callee's own frame, below the incoming arguments."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "prologue-epilogue",
+  "type": "numeric",
+  "prompt": "A non-leaf function saves ra and s0 to s3 in its frame and keeps nothing else on the stack. What is the smallest frame size, in bytes, that the standard ABI allows?",
+  "answer": 48,
+  "tolerance": 0,
+  "explain_correct": "Five registers of 8 bytes need 40 bytes, and sp must stay a multiple of 16, so the frame is rounded up to 48.",
+  "explain_wrong": "Count the registers (ra plus s0, s1, s2 and s3 make five), multiply by 8 bytes, and round up to the next multiple of 16."
+ },
+ {
+  "id": "q8",
+  "after_section": "frame-pointer",
+  "type": "numeric",
+  "prompt": "In Figure 3, sum_to(2) runs with s0 = 992. At which address is the frame pointer of its caller saved?",
+  "answer": 976,
+  "tolerance": 0,
+  "explain_correct": "With the GCC and Clang layout, the return address sits at s0 − 8 and the caller's frame pointer at s0 − 16, so it is at 992 − 16 = 976. The value stored there is 1024.",
+  "explain_wrong": "The frame record sits just below the frame pointer: the return address at s0 − 8 and the caller's s0 at s0 − 16."
+ }
+]

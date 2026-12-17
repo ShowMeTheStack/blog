@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "after_section": "open-isa",
+    "type": "tf",
+    "prompt": "Because RISC-V is an open instruction set, the hardware design of every RISC-V processor must be published as open source.",
+    "answer": false,
+    "explain_correct": "Openness applies to the specification. Anyone may implement it without a licence or a royalty, and the implementation belongs to whoever designed it. Some cores, such as Berkeley's Rocket and BOOM, are published under open licences, and many commercial cores are proprietary.",
+    "explain_wrong": "The open part is the instruction set: the document that says what each instruction does. A company that builds a RISC-V processor owns its own design and may keep it closed, much as a company may sell a proprietary compiler for the publicly standardised C language."
+  },
+  {
+    "id": "q2",
+    "after_section": "xlen",
+    "type": "tf",
+    "prompt": "Every RV32I instruction encoding also exists in RV64I, so an RV32I program runs unchanged on a processor that implements only RV64I.",
+    "answer": false,
+    "explain_correct": "The encodings exist, but in RV64I they work on 64-bit registers. For example addi a0, a1, 1 with a1 = 2147483647 gives -2147483648 on RV32I and 2147483648 on RV64I, so a following branch on the sign goes the other way. The 32-bit calling convention, system calls and executable format differ as well.",
+    "explain_wrong": "Having the same bit patterns is not the same as having the same meaning. RV64I executes each of those instructions at XLEN = 64: additions do not wrap at 32 bits and srli shifts zeros in at bit 63. The specification treats RV32I and RV64I as distinct base instruction sets for this reason."
+  },
+  {
+    "id": "q3",
+    "after_section": "isa-string",
+    "type": "mcq",
+    "prompt": "What is the shortest equivalent name for rv64imafdc_zicsr_zifencei?",
+    "choices": [
+      "rv64gc",
+      "rv64g",
+      "rv64imafdc",
+      "rv64gcv"
+    ],
+    "answer": "rv64gc",
+    "explain_correct": "I, M, A, F and D together with Zicsr and Zifencei are exactly G, and C remains, so the string is rv64gc.",
+    "explain_wrong": {
+      "rv64g": "G covers IMAFD with Zicsr and Zifencei, but the string also has C, the compressed instructions, which G does not include.",
+      "rv64imafdc": "This leaves out Zifencei, which F does not imply. F implies Zicsr, so only Zifencei is missing, but that is enough to make it a different processor. It would be correct only under the old definition in which the base itself contained the CSR instructions and fence.i.",
+      "rv64gcv": "V, the vector extension, is not in the original string. Adding a letter adds instructions."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "isa-string",
+    "type": "mcq",
+    "prompt": "An older textbook says that G means IMAFD. Under today's naming rules, which statement about rv64imafd compared with rv64g is correct?",
+    "choices": [
+      "They are the same, because F implies both Zicsr and Zifencei",
+      "rv64imafd lacks Zifencei; F already implies Zicsr",
+      "rv64imafd lacks both Zicsr and Zifencei",
+      "They are the same, because G was never redefined"
+    ],
+    "answer": "rv64imafd lacks Zifencei; F already implies Zicsr",
+    "explain_correct": "Since 2019, G means IMAFD plus Zicsr and Zifencei. F requires Zicsr for its control and status register, so rv64imafd implies Zicsr, but nothing in it implies Zifencei. rv64g has fence.i and rv64imafd does not.",
+    "explain_wrong": {
+      "They are the same, because F implies both Zicsr and Zifencei": "F needs Zicsr for fcsr, but it has nothing to do with instruction fetch, so it does not imply Zifencei.",
+      "rv64imafd lacks both Zicsr and Zifencei": "Implied extensions may be left out of a string. F implies Zicsr, so rv64imafd includes it.",
+      "They are the same, because G was never redefined": "G was redefined when the CSR instructions and fence.i left the base in 2019, precisely so that rv64g kept describing the same processor."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "two-volumes",
+    "type": "mcq",
+    "prompt": "Which document defines the instruction sret, which returns from a trap handled in supervisor mode?",
+    "choices": [
+      "Volume II, the privileged specification",
+      "Volume I, the unprivileged specification",
+      "The SBI specification",
+      "The psABI"
+    ],
+    "answer": "Volume II, the privileged specification",
+    "explain_correct": "sret exists to manage privilege: it returns from a trap and changes the privilege mode. It is defined with mret among the trap-return instructions of the privileged specification.",
+    "explain_wrong": {
+      "Volume I, the unprivileged specification": "Volume I holds instructions that behave the same in every privilege mode. ecall is there, but the return from a trap is a privileged operation and belongs to Volume II.",
+      "The SBI specification": "The SBI defines calls from an operating system to its firmware, made with ecall. It defines no instructions.",
+      "The psABI": "The psABI fixes the calling convention and the object-file format for compilers and linkers. It defines no instructions."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "reading-addi",
+    "type": "numeric",
+    "prompt": "Register sp holds 1000. An addi sp, sp, imm executes whose 12-bit immediate field holds the bit pattern 1111 1111 1000. What does sp hold afterwards, in decimal?",
+    "answer": 992,
+    "tolerance": 0,
+    "explain_correct": "The field is a 12-bit two's complement number: 4088 - 4096 = -8. It is sign-extended and added, so sp becomes 1000 - 8 = 992.",
+    "explain_wrong": "The immediate is signed. Read as an unsigned number the pattern is 4088, and adding that would give 5088, but the specification sign-extends the field, so it means 4088 - 4096 = -8. If you answered 1008, you took the field as +8."
+  },
+  {
+    "id": "q7",
+    "after_section": "spec-words",
+    "type": "mcq",
+    "prompt": "What does the specification allow a future standard extension to do with an encoding it marks as reserved?",
+    "choices": [
+      "Define a new instruction there, which then becomes a standard encoding",
+      "Nothing: reserved encodings stay undefined forever",
+      "Only a vendor may use it, for its own X extension",
+      "It must always raise an illegal-instruction exception"
+    ],
+    "answer": "Define a new instruction there, which then becomes a standard encoding",
+    "explain_correct": "Reserved encodings are kept for future standard extensions. When an extension uses one, it becomes standard. This is how new instructions are added without colliding with software that followed the rules.",
+    "explain_wrong": {
+      "Nothing: reserved encodings stay undefined forever": "Reserved means not defined yet. The space is kept precisely so that future standard extensions can use it.",
+      "Only a vendor may use it, for its own X extension": "Vendors have the custom encodings, such as the four major opcodes custom-0 to custom-3. A vendor extension that uses reserved space is called non-conforming, because a later standard extension may claim the same bits.",
+      "It must always raise an illegal-instruction exception": "The specification makes no permanent promise about reserved encodings, since their purpose is to be given a meaning later. Software must not rely on them doing anything in particular."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "ratification",
+    "type": "mcq",
+    "prompt": "A chip implements a vector extension from a 0.7 draft, and a compiler emits code for the ratified V version 1.0. What should you expect?",
+    "choices": [
+      "The code may not run, because the draft's encodings and rules changed before ratification",
+      "The code runs, because minor version changes must stay compatible",
+      "The code runs, because frozen and ratified texts are identical",
+      "The code runs, because the letter V names the same extension in every version"
+    ],
+    "answer": "The code may not run, because the draft's encodings and rules changed before ratification",
+    "explain_correct": "A draft is expected to change before ratification, and the vector extension did change between the 0.7 draft and version 1.0. Code for one does not run on the other.",
+    "explain_wrong": {
+      "The code runs, because minor version changes must stay compatible": "The compatibility rule for minor versions applies after ratification. A draft carries no such promise, and 0.7 to 1.0 is also a change of major version.",
+      "The code runs, because frozen and ratified texts are identical": "A 0.7 draft was never frozen as version 1.0. Even a frozen text may still receive small fixes before ratification.",
+      "The code runs, because the letter V names the same extension in every version": "An ISA string may carry a version number for exactly this reason: the same letter at different versions can mean different instructions."
+    }
+  }
+]

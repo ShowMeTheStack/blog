@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "two-programs",
+  "type": "mcq",
+  "prompt": "A C program calls printf and should run as a Linux program on your laptop. Which compiler and which QEMU program do you use?",
+  "choices": [
+   "riscv64-linux-gnu-gcc, then qemu-riscv64",
+   "riscv64-unknown-elf-gcc, then qemu-riscv64",
+   "riscv64-linux-gnu-gcc, then qemu-system-riscv64 with -bios none",
+   "Your normal gcc, then qemu-riscv64"
+  ],
+  "answer": "riscv64-linux-gnu-gcc, then qemu-riscv64",
+  "explain_correct": "printf lives in glibc, which only the Linux toolchain links. qemu-riscv64 runs one Linux program and hands its system calls, such as the write that printf ends in, to your host kernel.",
+  "explain_wrong": {
+   "riscv64-unknown-elf-gcc, then qemu-riscv64": "The bare-metal toolchain has no glibc and no Linux start-up code, so a printf program does not become a Linux program with it.",
+   "riscv64-linux-gnu-gcc, then qemu-system-riscv64 with -bios none": "That starts a bare board with no kernel. Nothing would answer the program's system calls, and the board would jump to 0x80000000, where a Linux program is not placed.",
+   "Your normal gcc, then qemu-riscv64": "Your normal gcc writes x86-64 or ARM instructions. qemu-riscv64 only runs RISC-V programs."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "triples",
+  "type": "mcq",
+  "prompt": "In the prefix riscv64-linux-gnu-, what do the parts linux and gnu tell you?",
+  "choices": [
+   "The programs run on Linux and are linked against the GNU C library, glibc.",
+   "The compiler itself only runs on a Linux host and was written by the GNU project.",
+   "The programs may use the GNU extensions of C but not standard C.",
+   "The compiler generates different RISC-V instructions from riscv64-unknown-elf-gcc."
+  ],
+  "answer": "The programs run on Linux and are linked against the GNU C library, glibc.",
+  "explain_correct": "A target triple describes the target, not the host: architecture, optional vendor, operating system and environment. linux is the operating system and gnu the environment, glibc.",
+  "explain_wrong": {
+   "The compiler itself only runs on a Linux host and was written by the GNU project.": "The triple names the system the output runs on. The same target triple can be built to run on a Mac host.",
+   "The programs may use the GNU extensions of C but not standard C.": "The C dialect is chosen with -std; the triple says nothing about it.",
+   "The compiler generates different RISC-V instructions from riscv64-unknown-elf-gcc.": "Both kinds share the code generator, the assembler and the linker. They differ in the C library and start-up files they link."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "march-mabi",
+  "type": "mcq",
+  "prompt": "Why is gcc -march=rv64imac -mabi=lp64d refused before anything is compiled?",
+  "choices": [
+   "lp64d passes double values in floating-point registers, which exist only with the D extension.",
+   "lp64d makes long 32 bits wide, which RV64 does not allow.",
+   "The C extension cannot be combined with any floating-point ABI.",
+   "-march strings must contain g, so rv64imac is not a valid ISA string."
+  ],
+  "answer": "lp64d passes double values in floating-point registers, which exist only with the D extension.",
+  "explain_correct": "The ABI is a promise about where arguments travel. Without D there are no 64-bit floating-point registers to carry a double, so the ABI requires -march to include D.",
+  "explain_wrong": {
+   "lp64d makes long 32 bits wide, which RV64 does not allow.": "In all three RV64 ABIs, long and pointers are 64 bits wide; that is what LP64 means.",
+   "The C extension cannot be combined with any floating-point ABI.": "rv64gc includes C, and rv64gc with lp64d is the usual pairing; the series uses it for its bare-metal builds.",
+   "-march strings must contain g, so rv64imac is not a valid ISA string.": "rv64imac is a valid ISA string: RV64I with M, A and C. G is only a short name for a common set."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "user-mode",
+  "type": "tf",
+  "prompt": "True or false: when a program under qemu-riscv64 executes ecall with a7 = 64, an emulated RISC-V Linux kernel inside QEMU performs the write.",
+  "answer": false,
+  "explain_correct": "False. User mode emulates no kernel. QEMU reads the system call number and arguments from the emulated registers and makes the same write call on your host's kernel, then puts the result in a0.",
+  "explain_wrong": "There is no RISC-V kernel in user mode. QEMU translates the program's instructions and passes each Linux system call to the host kernel; only qemu-system-riscv64 emulates a whole machine on which a RISC-V kernel could run."
+ },
+ {
+  "id": "q5",
+  "after_section": "system-mode",
+  "type": "mcq",
+  "prompt": "What does -bios none change when qemu-system-riscv64 starts the virt board with -kernel bare.elf?",
+  "choices": [
+   "No firmware is loaded: the boot ROM jumps to 0x80000000, and bare.elf starts there in M-mode.",
+   "QEMU skips the boot ROM and starts bare.elf at its ELF entry point in supervisor mode.",
+   "OpenSBI is loaded but runs silently, and bare.elf starts in supervisor mode.",
+   "The board gets no RAM, so bare.elf must run from the boot ROM."
+  ],
+  "answer": "No firmware is loaded: the boot ROM jumps to 0x80000000, and bare.elf starts there in M-mode.",
+  "explain_correct": "Without firmware nothing runs between reset and your program. The boot ROM at 0x1000 sets a0 and a1 and jumps to the start of RAM, so the program must have its first instruction at 0x80000000 and runs in M-mode.",
+  "explain_wrong": {
+   "QEMU skips the boot ROM and starts bare.elf at its ELF entry point in supervisor mode.": "The hart still starts in the boot ROM, which jumps to 0x80000000, and it is still in M-mode; supervisor mode is where OpenSBI would start a program.",
+   "OpenSBI is loaded but runs silently, and bare.elf starts in supervisor mode.": "That describes the default. -bios none removes OpenSBI entirely.",
+   "The board gets no RAM, so bare.elf must run from the boot ROM.": "-bios none concerns firmware only. RAM still starts at 0x80000000, and -kernel loads bare.elf into it."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "cpu",
+  "type": "numeric",
+  "prompt": "A static program dies under qemu-riscv64 -cpu rv64, and echo $? prints 132. What is the number of the signal that killed it?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "A shell reports death by a signal as 128 plus the signal number: 132 - 128 = 4, which is SIGILL, the illegal-instruction signal. The program used an instruction the rv64 CPU lacks.",
+  "explain_wrong": "Subtract 128 from the exit status: a shell reports a process killed by signal n as 128 + n. Here 132 - 128 = 4, SIGILL."
+ },
+ {
+  "id": "q7",
+  "after_section": "cpu",
+  "type": "mcq",
+  "prompt": "An assembly program built with -march=rv64gcv -nostdlib runs a vector loop. What happens under qemu-riscv64 -cpu rv64,v=false?",
+  "choices": [
+   "The process gets SIGILL at the first vector instruction it executes.",
+   "QEMU runs the vector instructions anyway, because it implements V.",
+   "The vector loop runs one element at a time, as if VLEN were the element width.",
+   "The program is refused when QEMU loads it, before any instruction runs."
+  ],
+  "answer": "The process gets SIGILL at the first vector instruction it executes.",
+  "explain_correct": "With V switched off, a vector instruction is an illegal instruction for that CPU. QEMU raises it when the instruction executes, and Linux semantics turn it into SIGILL for the process.",
+  "explain_wrong": {
+   "QEMU runs the vector instructions anyway, because it implements V.": "-cpu decides which extensions the emulated CPU has. With v=false, QEMU treats vector instructions as illegal.",
+   "The vector loop runs one element at a time, as if VLEN were the element width.": "There is no fallback: a CPU without V has no vector registers at all, and VLEN must be at least 128 bits for the full V extension anyway.",
+   "The program is refused when QEMU loads it, before any instruction runs.": "QEMU does not inspect the instructions in advance. The program runs normally until it reaches the first vector instruction, which may be never if that code path is not taken."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "quitting",
+  "type": "mcq",
+  "prompt": "A bare-metal program loops forever on qemu-system-riscv64 started with -nographic. Which keys stop QEMU?",
+  "choices": [
+   "Ctrl-A, then x",
+   "Ctrl-C",
+   "Ctrl-D",
+   "Ctrl-A, then c"
+  ],
+  "answer": "Ctrl-A, then x",
+  "explain_correct": "-nographic puts a multiplexer between your terminal and the board. Ctrl-A is its escape key, and x after it tells QEMU to exit.",
+  "explain_wrong": {
+   "Ctrl-C": "Under -nographic, Ctrl-C is passed to the guest as an ordinary character. It ends QEMU only when QEMU was started with -serial stdio and no multiplexer.",
+   "Ctrl-D": "Ctrl-D is an ordinary character sent to the board's serial port. A program that ignores its input never notices it.",
+   "Ctrl-A, then c": "That switches the terminal to the QEMU monitor. QEMU keeps running; you could then type quit there."
+  }
+ }
+]

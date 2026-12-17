@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "extension",
+    "type": "mcq",
+    "prompt": "The byte at address 1000 is 0x80 and a1 holds 1000. What does `lb a0, 0(a1)` leave in a0?",
+    "choices": [
+      "-128, that is 0xffffffffffffff80",
+      "128, that is 0x80",
+      "0x80 in the low byte, with the upper 56 bits unchanged",
+      "-128 in the low 32 bits and zeros above them"
+    ],
+    "answer": "-128, that is 0xffffffffffffff80",
+    "explain_correct": "lb sign-extends: the top bit of 0x80 is 1, so all 56 upper bits become 1 and the register holds -128 as a 64-bit number.",
+    "explain_wrong": {
+      "128, that is 0x80": "That is what lbu gives. lb treats the byte as a signed number and copies its top bit, here 1, into the upper bits.",
+      "0x80 in the low byte, with the upper 56 bits unchanged": "A RISC-V load always writes the whole destination register. Narrow loads fill the upper bits by sign or zero extension; nothing is merged with the old value.",
+      "-128 in the low 32 bits and zeros above them": "The extension goes all the way to bit 63 on RV64. Zeros above bit 31 would make the 64-bit value positive, 4294967168."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "endianness",
+    "type": "mcq",
+    "prompt": "`sd` stores the doubleword whose bytes from least to most significant are ef, cd, ab, 89, 67, 45, 23, 01 at address 1000. Which byte does `lbu` read at address 1006?",
+    "choices": [
+      "0x23",
+      "0x45",
+      "0xcd",
+      "0x01"
+    ],
+    "answer": "0x23",
+    "explain_correct": "Little-endian puts the least significant byte, 0xef, at 1000 and each more significant byte one address higher, so 1006 holds 0x23, the second most significant byte.",
+    "explain_wrong": {
+      "0x45": "0x45 is the third most significant byte and sits at 1005. Count from the low end: ef at 1000, cd, ab, 89, 67, 45 at 1005, 23 at 1006.",
+      "0xcd": "That is the big-endian answer: a big-endian store puts 0x01 at 1000 and 0xcd at 1006. RISC-V systems are little-endian.",
+      "0x01": "0x01 is the most significant byte, which sits at the highest address, 1007."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "endianness",
+    "type": "numeric",
+    "prompt": "Address 1000 holds the byte 0x10 and address 1001 holds 0xff; what signed decimal value does `lh` at 1000 load?",
+    "answer": -240,
+    "tolerance": 0,
+    "explain_correct": "Little-endian makes the halfword 0xff10, whose top bit is 1, so lh sign-extends it, and 0xff10 is 65296 - 65536 = -240.",
+    "explain_wrong": "Assemble the halfword with the byte at the lower address as the low byte, which gives 0xff10 with bit 15 set, so as a signed 16-bit number it is 65296 - 65536. With the bytes the other way round you would get 0x10ff, which is the big-endian reading."
+  },
+  {
+    "id": "q4",
+    "after_section": "alignment",
+    "type": "tf",
+    "prompt": "On RISC-V, an `lw` from an address that is not a multiple of 4 always raises an address-misaligned exception.",
+    "answer": false,
+    "explain_correct": "The execution environment decides. It may perform misaligned accesses in hardware, emulate them through an invisible trap into firmware, or raise an address-misaligned or access-fault exception. QEMU's virt machine completes them.",
+    "explain_wrong": "The base ISA only promises that aligned accesses never raise an address-misaligned exception. A misaligned lw may complete, possibly slowly and without atomicity, or may trap; only LR and SC always trap when misaligned."
+  },
+  {
+    "id": "q5",
+    "after_section": "litmus",
+    "type": "mcq",
+    "prompt": "In the store-buffering test each hart stores 1 to its own location and then loads the other's. Which fence, placed between the store and the load on both harts, is the weakest of these that forbids r1 = 0, r2 = 0?",
+    "choices": [
+      "fence w,r",
+      "fence w,w",
+      "fence r,r",
+      "fence.tso"
+    ],
+    "answer": "fence w,r",
+    "explain_correct": "The outcome needs each hart's load to be performed before its own earlier store. fence w,r orders exactly that pair, earlier stores before later loads, so at least one load must see the other hart's store.",
+    "explain_wrong": {
+      "fence w,w": "fence w,w orders earlier stores before later stores. Each hart has only one store before the fence and no store after it, so nothing changes.",
+      "fence r,r": "fence r,r orders loads before loads. Each hart has no load before the fence, so the store and the load stay free to swap.",
+      "fence.tso": "fence.tso orders everything except an earlier store before a later load, which is precisely the pair this test needs. Under it, as under x86's TSO, r1 = 0, r2 = 0 remains possible."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "litmus",
+    "type": "mcq",
+    "prompt": "Hart 0 writes data = 42, runs `fence w,w` and writes flag = 1. Hart 1 loops with `lw` and `beqz` until flag is 1, then loads data with no fence. Can hart 1 read data = 0?",
+    "choices": [
+      "Yes: the branch orders only later stores, so hart 1 needs fence r,r",
+      "No: the loop cannot exit before flag is 1, so the data load comes later",
+      "No: hart 0's fence w,w orders the accesses of both harts",
+      "Yes, but only if data and flag share a cache line"
+    ],
+    "answer": "Yes: the branch orders only later stores, so hart 1 needs fence r,r",
+    "explain_correct": "A control dependency is in preserved program order only for a later store. The load of data may be performed early, before the load of flag that let the loop exit, and return the old 0.",
+    "explain_wrong": {
+      "No: the loop cannot exit before flag is 1, so the data load comes later": "That is true of the instruction stream, but RVWMO lets the core perform the data load before the flag load (for example speculatively) and keep the result. Only a fence or an address dependency keeps load-to-load order.",
+      "No: hart 0's fence w,w orders the accesses of both harts": "A fence orders only the accesses of the hart that runs it. Hart 0's fence fixes its own stores; hart 1's two loads can still be reordered.",
+      "Yes, but only if data and flag share a cache line": "Cache-line placement plays no part in the model. The outcome is allowed for any two different addresses, and forbidden only by ordering on both harts."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "fence-tso",
+    "type": "mcq",
+    "prompt": "Which ordering does `fence.tso` leave out?",
+    "choices": [
+      "an earlier store before a later load",
+      "an earlier load before a later load",
+      "an earlier store before a later store",
+      "an earlier load before a later store"
+    ],
+    "answer": "an earlier store before a later load",
+    "explain_correct": "fence.tso orders earlier loads before all later accesses and earlier stores before later stores. Store then load is left unordered, the one reordering that total store order allows.",
+    "explain_wrong": {
+      "an earlier load before a later load": "Earlier loads are ordered before every later load and store, so load to load is kept.",
+      "an earlier store before a later store": "Store to store is kept; it is what makes fence.tso enough for the producer side of message passing.",
+      "an earlier load before a later store": "Load to store is kept, as part of ordering earlier loads before everything that follows."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "mmio",
+    "type": "mcq",
+    "prompt": "A driver writes a descriptor to main memory and then writes the device's doorbell register, after which the device reads the descriptor by DMA. Which fence between the two stores is the weakest of these that is enough?",
+    "choices": [
+      "fence w,o",
+      "fence w,w",
+      "fence o,o",
+      "fence.i"
+    ],
+    "answer": "fence w,o",
+    "explain_correct": "The descriptor store is a memory write (W) and the doorbell store is device output (O), so the fence must order W before O. fence w,o does exactly that.",
+    "explain_wrong": {
+      "fence w,w": "Stores to an I/O region count as device output, not memory writes, so fence w,w does not order the doorbell store at all.",
+      "fence o,o": "fence o,o orders device outputs among themselves. The descriptor store goes to main memory, so it is not in the predecessor set.",
+      "fence.i": "fence.i synchronizes instruction fetches with earlier stores of the same hart. It says nothing about the order in which a device sees data stores."
+    }
+  }
+]

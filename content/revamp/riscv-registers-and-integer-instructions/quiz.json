@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "abi-names",
+  "type": "mcq",
+  "prompt": "A function uses four registers for its own work and then returns to its caller. Which one must it restore to the value it had on entry?",
+  "choices": [
+   "s2",
+   "a2",
+   "t2",
+   "a0"
+  ],
+  "answer": "s2",
+  "explain_correct": "The s registers are callee-saved: a function that uses s2 saves the old value on entry and puts it back before it returns, so its caller can rely on s2 across the call.",
+  "explain_wrong": {
+   "a2": "The argument registers are caller-saved. A called function may overwrite a2, so a caller that needs the value afterwards saves it itself.",
+   "t2": "The temporaries are caller-saved. Any call may overwrite t2.",
+   "a0": "a0 is caller-saved and carries the result back to the caller, so it usually changes on purpose."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "immediates",
+  "type": "numeric",
+  "prompt": "A B-type instruction stores a 12-bit immediate. What is the largest forward offset, in bytes, that it can encode?",
+  "answer": 4094,
+  "tolerance": 0,
+  "explain_correct": "The 12 stored bits are bits 12 to 1 of a 13-bit two's-complement offset whose bit 0 is always 0. The largest such value is 0111111111110 in binary, which is 4094.",
+  "explain_wrong": "The stored bits do not include bit 0, so the offset has 13 bits: it runs from -4096 to 4094 in steps of 2. 2047 is the limit of an I-type immediate, and 4095 is odd, which a branch offset never is."
+ },
+ {
+  "id": "q3",
+  "after_section": "encoding",
+  "type": "mcq",
+  "prompt": "Which word encodes `addi a0, a0, -1`?",
+  "choices": [
+   "`fff50513`",
+   "`80150513`",
+   "`fff5051b`",
+   "`00150513`"
+  ],
+  "answer": "`fff50513`",
+  "explain_correct": "The immediate -1 is twelve ones, 0xfff, in bits 31 to 20. rs1 = rd = a0 = x10 puts 01010 in bits 19 to 15 and 11 to 7, funct3 is 000, and the opcode is 0010011. The bits group into the word `fff50513`.",
+  "explain_wrong": {
+   "`80150513`": "That writes -1 as a sign and a magnitude, 0x801 in the field. RISC-V immediates are two's complement, so -1 is 0xfff, twelve ones.",
+   "`fff5051b`": "The opcode 0011011 in that word is the one of addiw, the 32-bit form.",
+   "`00150513`": "That is `addi a0, a0, 1`: the immediate field holds +1."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "word-ops",
+  "type": "mcq",
+  "prompt": "With 0x7fffffff in a0, what does `addiw a1, a0, 1` leave in a1?",
+  "choices": [
+   "`0xffffffff80000000`",
+   "`0x0000000080000000`",
+   "`0x0000000000000000`",
+   "`0x000000007fffffff`"
+  ],
+  "answer": "`0xffffffff80000000`",
+  "explain_correct": "addiw adds in 32 bits, getting 0x80000000, and then copies bit 31 of that result, which is 1, into bits 63 to 32. The register holds -2147483648, the wrapped int result.",
+  "explain_wrong": {
+   "`0x0000000080000000`": "That is the 64-bit sum that addi produces. addiw sign-extends the 32-bit sum, and its bit 31 is set.",
+   "`0x0000000000000000`": "Nothing carries out to zero the value: 0x7fffffff + 1 is 0x80000000 in 32 bits.",
+   "`0x000000007fffffff`": "addiw does add its immediate; this is the unchanged input."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "shifts",
+  "type": "tf",
+  "prompt": "a1 holds 1 and a2 holds 64. After `sll a0, a1, a2` on RV64, a0 is 0.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. A register shift uses only the low 6 bits of rs2, and 64 is 1000000 in binary, so the amount is 0 and a0 receives a copy of a1, which is 1.",
+  "explain_wrong": "The hardware does not shift all the bits out. It keeps only the low 6 bits of the amount, which for 64 are all zero, so the shift is by 0 and a0 equals a1. (In C, a shift by 64 is undefined, so C code cannot rely on either answer.)"
+ },
+ {
+  "id": "q6",
+  "after_section": "lui-auipc",
+  "type": "mcq",
+  "prompt": "On RV64, which sequence puts 0x80000000, a positive 64-bit number, into a0?",
+  "choices": [
+   "`addiw a0, zero, 1` then `slli a0, a0, 31`",
+   "`lui a0, 0x80000` alone",
+   "`lui a0, 0x80000` then `addiw a0, a0, 0`",
+   "`addi a0, zero, -2048` then `slli a0, a0, 20`"
+  ],
+  "answer": "`addiw a0, zero, 1` then `slli a0, a0, 31`",
+  "explain_correct": "1 shifted left by 31 sets bit 31 and nothing above it, which is 0x0000000080000000 in a0. This is the sequence the assembler chooses for `li a0, 0x80000000`.",
+  "explain_wrong": {
+   "`lui a0, 0x80000` alone": "On RV64 lui sign-extends its 32-bit result. Bit 31 is 1, so a0 becomes 0xffffffff80000000, a negative number.",
+   "`lui a0, 0x80000` then `addiw a0, a0, 0`": "addiw with 0 is sext.w, which sign-extends again and leaves 0xffffffff80000000 in a0.",
+   "`addi a0, zero, -2048` then `slli a0, a0, 20`": "-2048 is all ones above bit 10, and shifting left by 20 keeps those ones, so the result is 0xffffffff80000000 again."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "set-less-than",
+  "type": "tf",
+  "prompt": "a1 holds 5. After `sltiu a0, a1, -1`, a0 is 1.",
+  "answer": true,
+  "explain_correct": "Correct. The immediate -1 is first sign-extended to 64 ones and then read as an unsigned number, the largest one there is. Five is below that, so a0 is 1.",
+  "explain_wrong": "It is true. sltiu does not zero-extend its immediate: -1 becomes 64 ones, the largest unsigned value, and 5 is below it. Only a1 holding all ones would give 0."
+ },
+ {
+  "id": "q8",
+  "after_section": "pseudo",
+  "type": "mcq",
+  "prompt": "Which real instruction does `snez a0, a1` assemble to?",
+  "choices": [
+   "`sltu a0, zero, a1`",
+   "`sltiu a0, a1, 1`",
+   "`slt a0, zero, a1`",
+   "`xori a0, a1, 0`"
+  ],
+  "answer": "`sltu a0, zero, a1`",
+  "explain_correct": "0 < a1 as unsigned numbers holds for every a1 except 0, so sltu with zero as the first operand gives 1 exactly when a1 is not zero.",
+  "explain_wrong": {
+   "`sltiu a0, a1, 1`": "That is seqz, the opposite test: it gives 1 only when a1 is 0.",
+   "`slt a0, zero, a1`": "That is sgtz. As a signed comparison it gives 0 for negative values of a1, which are not zero.",
+   "`xori a0, a1, 0`": "XOR with 0 copies a1 unchanged, so a0 would hold the value itself instead of 0 or 1."
+  }
+ }
+]
