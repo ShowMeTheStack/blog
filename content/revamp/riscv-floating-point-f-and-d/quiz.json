@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "nan-boxing",
+    "type": "mcq",
+    "prompt": "On RV64 with D, `fmv.d.x ft0, a0` copies a0 = `0x000000003f800000` into ft0. Then `fadd.s ft1, ft0, ft0` runs. Which input value does fadd.s use?",
+    "choices": [
+      "1.0f, taken from the low 32 bits",
+      "The canonical NaN, because the upper 32 bits are not all ones",
+      "The double whose bit pattern is 0x000000003f800000",
+      "None: fadd.s raises an illegal-instruction exception"
+    ],
+    "answer": "The canonical NaN, because the upper 32 bits are not all ones",
+    "explain_correct": "A single-precision instruction checks that its input is NaN-boxed. The upper half here is zero, so the input is treated as the canonical NaN 0x7fc00000 and the sum is that NaN.",
+    "explain_wrong": {
+      "1.0f, taken from the low 32 bits": "The low 32 bits are used only when the upper 32 bits are all ones. fmv.d.x copied 64 bits with a zero upper half, which is not a valid box.",
+      "The double whose bit pattern is 0x000000003f800000": "fadd.s is a single-precision instruction; it never reads its operands as doubles. It looks at the upper half only to check the box.",
+      "None: fadd.s raises an illegal-instruction exception": "A badly boxed input is not an error. The instruction runs and uses the canonical NaN as its input, so the mistake shows up as a NaN result."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "fcsr",
+    "type": "numeric",
+    "prompt": "Software clears fflags, then `fdiv.d` computes 0.0 / 0.0. What integer does `frflags` return?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "0/0 is an invalid operation, so only NV is set. NV is bit 4 of fflags, which is 16.",
+    "explain_wrong": "The five flags are NV DZ OF UF NX from bit 4 down to bit 0. 0/0 is invalid (NV, bit 4) and is not a division of a nonzero number by zero (DZ), and its NaN result is exact, so NX stays clear."
+  },
+  {
+    "id": "q3",
+    "after_section": "fcsr",
+    "type": "tf",
+    "prompt": "On RISC-V, dividing a nonzero double by zero with `fdiv.d` raises an exception that transfers control to a trap handler.",
+    "answer": false,
+    "explain_correct": "False. The F and D extensions never trap on floating-point exceptions. fdiv.d writes infinity, sets the sticky DZ flag in fflags, and the program continues.",
+    "explain_wrong": "RISC-V has no floating-point exception traps. The division writes the default result, infinity, and sets DZ in fflags; software reads the flags if it cares. Even glibc's feenableexcept cannot change this and returns -1."
+  },
+  {
+    "id": "q4",
+    "after_section": "rounding",
+    "type": "mcq",
+    "prompt": "Which 3-bit value, in frm or in an instruction's rm field, selects round toward zero?",
+    "choices": ["000", "001", "010", "111"],
+    "answer": "001",
+    "explain_correct": "RTZ is 001. The order is RNE 000, RTZ 001, RDN 010, RUP 011, RMM 100.",
+    "explain_wrong": {
+      "000": "000 is RNE, round to nearest with ties to even, the default mode.",
+      "010": "010 is RDN, round down toward minus infinity. For negative values it differs from rounding toward zero.",
+      "111": "111 is DYN: in an instruction it means use frm, and in frm itself it is reserved."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "fmin-fmax",
+    "type": "mcq",
+    "prompt": "fa1 holds a quiet NaN and fa2 holds 1.0. What does `fmin.d fa0, fa1, fa2` write to fa0?",
+    "choices": ["1.0", "The canonical NaN", "The NaN from fa1, unchanged", "-0.0"],
+    "answer": "1.0",
+    "explain_correct": "When exactly one operand is a NaN, fmin and fmax return the other operand. The result is 1.0, and no flag is set because the NaN is quiet.",
+    "explain_wrong": {
+      "The canonical NaN": "The canonical NaN is the result only when both operands are NaNs. With one number available, fmin returns the number.",
+      "The NaN from fa1, unchanged": "fmin never passes a NaN through; RISC-V does not propagate NaN payloads, and with one number present the result is that number.",
+      "-0.0": "Signed zeros matter only when both operands are zeros, where fmin treats -0.0 as smaller than +0.0. Here the answer is the number 1.0."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "conversions",
+    "type": "numeric",
+    "prompt": "`fcvt.w.s a0, fa0, rtz` converts a NaN. What integer does a0 hold afterwards?",
+    "answer": 2147483647,
+    "tolerance": 0,
+    "explain_correct": "A NaN converts to the largest value of the destination type, 2^31 - 1 = 2147483647 for a signed 32-bit result, and NV is set.",
+    "explain_wrong": "RISC-V does not return 0 or the most negative value for a NaN. Out-of-range and NaN inputs saturate, and a NaN goes to the largest positive value: 2^31 - 1 = 2147483647 for fcvt.w."
+  },
+  {
+    "id": "q7",
+    "after_section": "fma",
+    "type": "mcq",
+    "prompt": "What does `fnmadd.d rd, a, b, c` compute (with one rounding)?",
+    "choices": ["-(a × b) - c", "-(a × b) + c", "(a × b) - c", "-((a × b) - c)"],
+    "answer": "-(a × b) - c",
+    "explain_correct": "fnmadd is the negation of fmadd: -((a × b) + c) = -(a × b) - c. It subtracts c despite the ADD in its name.",
+    "explain_wrong": {
+      "-(a × b) + c": "That is fnmsub, the negation of fmsub. The two N forms are easy to swap.",
+      "(a × b) - c": "That is fmsub. The N forms negate the product.",
+      "-((a × b) - c)": "This equals -(a × b) + c, which is fnmsub. fnmadd is the negation of fmadd; the negation of fmsub is fnmsub."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "fs",
+    "type": "mcq",
+    "prompt": "A kernel starts a user process with sstatus.FS = Off. The process executes `fld fa0, 0(sp)`. What happens?",
+    "choices": [
+      "The load runs and FS becomes Dirty",
+      "An illegal-instruction exception (cause 2) is raised, so the kernel can turn floating point on and retry",
+      "The load runs, but fa0 reads as zero until FS is turned on",
+      "A load access fault is raised, because memory is checked first"
+    ],
+    "answer": "An illegal-instruction exception (cause 2) is raised, so the kernel can turn floating point on and retry",
+    "explain_correct": "With FS = Off, every instruction that reads or writes floating-point state, loads into f registers included, raises an illegal-instruction exception. A kernel can use that first trap to learn that the process uses floating point, set FS to Initial and return to the same instruction.",
+    "explain_wrong": {
+      "The load runs and FS becomes Dirty": "That is what happens when FS is Initial or Clean. With FS Off the instruction does not run at all.",
+      "The load runs, but fa0 reads as zero until FS is turned on": "FS Off does not hide values behind zeros; it makes every floating-point instruction raise an exception. The registers keep their contents.",
+      "A load access fault is raised, because memory is checked first": "The instruction is refused before any memory access, as an illegal instruction (cause 2); a load access fault (cause 5) would come from the memory system."
+    }
+  }
+]

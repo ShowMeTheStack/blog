@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sc-failure",
+    "type": "mcq",
+    "prompt": "A hart executes lr.w t0, (a1) and then sc.w a0, a2, (a1), and the store happens. What does a0 hold afterwards?",
+    "choices": [
+      "0",
+      "1",
+      "the value of a2",
+      "the old value of the word"
+    ],
+    "answer": "0",
+    "explain_correct": "A store-conditional writes 0 into rd when it stores and a nonzero value when it does not. Loops therefore branch back with bnez on that register.",
+    "explain_wrong": {
+      "1": "1 is the code for a failed SC (an unspecified failure). Success is always 0, so that a single bnez can test it.",
+      "the value of a2": "a2 is the data that SC writes to memory. rd only receives the success or failure code.",
+      "the old value of the word": "That is what an AMO writes into rd. An SC reports only whether it stored; the old value was already returned by the LR."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "constrained",
+    "type": "mcq",
+    "prompt": "A programmer adds a lw of a second word between the lr.w and the sc.w of an otherwise short retry loop. What changes?",
+    "choices": [
+      "The loop is no longer constrained, so nothing guarantees that it ever succeeds",
+      "The SC always fails, because a load breaks the reservation",
+      "Nothing, as long as the loop stays under 16 instructions",
+      "The hart traps with an illegal-instruction exception"
+    ],
+    "answer": "The loop is no longer constrained, so nothing guarantees that it ever succeeds",
+    "explain_correct": "Loads and stores between LR and SC make the sequence unconstrained. It may still succeed on many cores, but the specification allows an implementation to fail every unconstrained SC, so portable code needs a fallback.",
+    "explain_wrong": {
+      "The SC always fails, because a load breaks the reservation": "A load does not have to break the reservation, and on many cores the SC will often succeed. The problem is that success is no longer guaranteed.",
+      "Nothing, as long as the loop stays under 16 instructions": "The length limit is only one of the rules. Between LR and SC only base I instructions without loads, stores, backward jumps, taken backward branches, jalr, fence and system instructions keep the guarantee.",
+      "The hart traps with an illegal-instruction exception": "Unconstrained LR/SC sequences are legal code. They lose the forward-progress guarantee; they do not trap."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "amo",
+    "type": "numeric",
+    "prompt": "The word at address 1000 holds 7, a0 holds 1000 and t0 holds 5. What does a1 hold after amoadd.w a1, t0, (a0)?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Every AMO writes the old value of the word into rd. Memory receives 7 + 5 = 12, and a1 receives 7.",
+    "explain_wrong": "An AMO returns the value the word held before the operation. 12 is what memory holds afterwards, and 5 is the operand from rs2."
+  },
+  {
+    "id": "q4",
+    "after_section": "amo",
+    "type": "tf",
+    "prompt": "True or false: a core may execute an amoadd.w at an address that is 2 more than a multiple of 4 as two aligned halfword accesses.",
+    "answer": false,
+    "explain_correct": "False. AMOs, LR and SC need naturally aligned addresses. A misaligned one raises an address-misaligned or access-fault exception; splitting it would make it non-atomic.",
+    "explain_wrong": "Atomics are never split. Ordinary loads and stores may be emulated or handled in hardware when misaligned, but an AMO at a misaligned address traps (unless an optional misaligned atomicity granule covers all its bytes, in which case it runs as one atomic access)."
+  },
+  {
+    "id": "q5",
+    "after_section": "aq-rl",
+    "type": "mcq",
+    "prompt": "Which instruction takes a spinlock (0 free, 1 held) with the ordering a lock needs?",
+    "choices": [
+      "amoswap.w.aq t0, t1, (a0) with t1 = 1",
+      "amoswap.w.rl t0, t1, (a0) with t1 = 1",
+      "amoswap.w t0, t1, (a0) with t1 = 1",
+      "lr.w.rl t0, (a0)"
+    ],
+    "answer": "amoswap.w.aq t0, t1, (a0) with t1 = 1",
+    "explain_correct": "Taking a lock needs acquire ordering: no access of the critical section may be observed before the swap that took the lock.",
+    "explain_wrong": {
+      "amoswap.w.rl t0, t1, (a0) with t1 = 1": "Release ordering keeps earlier accesses before the swap. That is what freeing a lock needs; when taking it, the critical section after the swap could still move above it.",
+      "amoswap.w t0, t1, (a0) with t1 = 1": "Without aq the swap is atomic but unordered: critical-section loads could be satisfied before the lock is taken. It would need a fence r,rw after it.",
+      "lr.w.rl t0, (a0)": "The specification advises against rl on an LR without aq, and it guarantees no more ordering than a plain lr.w. Acquire goes on the LR as lr.w.aq."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "spinlock",
+    "type": "numeric",
+    "prompt": "Four harts each execute amoadd.w zero, t0, (a0) with t0 = 1 a thousand times on the same word, which starts at 0. What does the word hold when all four have finished?",
+    "answer": 4000,
+    "tolerance": 0,
+    "explain_correct": "Each AMO is indivisible, so no increment is lost whatever the interleaving: 4 × 1000 = 4000.",
+    "explain_wrong": "No update can be lost: each amoadd.w reads, adds and writes as one step, so every one of the 4 × 1000 = 4000 increments counts. Only a plain lw, addi, sw sequence can end lower."
+  },
+  {
+    "id": "q7",
+    "after_section": "c11",
+    "type": "mcq",
+    "prompt": "Under the specification's mapping, which sequence implements a C11 atomic_load with memory_order_acquire on an int?",
+    "choices": [
+      "lw; fence r,rw",
+      "fence r,rw; lw",
+      "lr.w.aq",
+      "fence rw,rw; lw; fence rw,rw"
+    ],
+    "answer": "lw; fence r,rw",
+    "explain_correct": "An acquire load must stay before every later access, so the fence comes after the load and orders earlier reads (the load itself) before later reads and writes.",
+    "explain_wrong": {
+      "fence r,rw; lw": "A fence before the load orders earlier reads before the load. It does nothing to keep later accesses after the load, which is what acquire means.",
+      "lr.w.aq": "An LR with aq would also give acquire ordering, but it takes a reservation that can slow other harts' LR/SC loops on the same word. The mapping uses a plain load and a fence.",
+      "fence rw,rw; lw; fence rw,rw": "That is stronger than needed. The seq_cst load is fence rw,rw; lw; fence r,rw, and acquire needs only the trailing fence r,rw."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "zacas-zabha",
+    "type": "tf",
+    "prompt": "True or false: a lock-free stack whose pop uses a compare-and-swap function built from LR/SC cannot suffer from the ABA problem.",
+    "answer": false,
+    "explain_correct": "False. The pop reads the head and its next pointer with ordinary loads before it calls the compare-and-swap. Between those loads and the LR, other harts can pop A, pop B and push A back; the LR then sees A again and the SC succeeds with a stale next pointer. LR/SC only rules out ABA inside its own window.",
+    "explain_wrong": "Inside one LR/SC window an SC fails on any store, so that window is safe. But a compare-and-swap function compares against a value the caller read earlier with an ordinary load, and the ABA change can happen before the LR. Version counters swapped together with the pointer (amocas.q, for example) are the usual defence."
+  }
+]

@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "after_section": "csr-demo",
+    "type": "mcq",
+    "prompt": "Does `csrr t0, cycle` write the cycle CSR?",
+    "choices": [
+      "No: it is csrrs t0, cycle, x0, and rs1 = x0 means no write",
+      "Yes: it writes back the value it has just read",
+      "Yes: it writes zero, because rs1 is x0",
+      "It cannot execute at all, because cycle is read-only"
+    ],
+    "answer": "No: it is csrrs t0, cycle, x0, and rs1 = x0 means no write",
+    "explain_correct": "csrr is the pseudo-instruction csrrs rd, csr, x0. When rs1 is x0, csrrs does not write the CSR at all, so it causes no write side effect and raises no exception on a read-only CSR such as cycle.",
+    "explain_wrong": {
+      "Yes: it writes back the value it has just read": "csrrs with rs1 = x0 performs no write at all, so nothing is written back. The rule looks only at the register number in the instruction, which here is x0.",
+      "Yes: it writes zero, because rs1 is x0": "That describes csrrw with rs1 = x0, which does write zero. csrr expands to csrrs, and csrrs with rs1 = x0 does not write.",
+      "It cannot execute at all, because cycle is read-only": "Reading a read-only CSR is allowed; only a write traps. Because csrrs with rs1 = x0 does not write, the access is a pure read and succeeds wherever cycle may be read."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "csr-demo",
+    "type": "numeric",
+    "prompt": "fflags holds 18. A program executes `csrrsi t0, fflags, 5` and then `csrrci t1, fflags, 16`. What value does t1 hold?",
+    "answer": 23,
+    "tolerance": 0,
+    "explain_correct": "The first instruction returns 18 in t0 and sets fflags to 18 OR 5 = 23. The second returns the old value, 23, in t1, and only then clears bit 4, leaving fflags at 23 AND NOT 16 = 7.",
+    "explain_wrong": "Every CSR instruction returns the value the CSR held before the instruction. After csrrsi, fflags is 18 OR 5 = 23; csrrci returns that 23 in t1 and leaves 7 in fflags. Answering 7 gives the new CSR value instead of what rd receives, and 18 skips the first instruction's write."
+  },
+  {
+    "id": "q3",
+    "after_section": "csr-address",
+    "type": "mcq",
+    "prompt": "A vendor documents its own CSR at number 0xCC5 and says nothing else about it. What does the number alone tell you?",
+    "choices": [
+      "It is read-only, user mode may read it, and it lies in a custom range",
+      "It is read/write and only machine mode may access it",
+      "It is read-only and only supervisor mode and above may read it",
+      "It is one of the standard hardware performance counters"
+    ],
+    "answer": "It is read-only, user mode may read it, and it lies in a custom range",
+    "explain_correct": "0xCC5 is 1100 1100 0101 in binary. Bits 11:10 are 11, read-only; bits 9:8 are 00, accessible from user mode; bits 7:4 are 1100, inside 0xCC0 to 0xCFF, the range the specification reserves for custom read-only user CSRs.",
+    "explain_wrong": {
+      "It is read/write and only machine mode may access it": "Bits 11:10 of 0xCC5 are 11, which marks a read-only CSR, and bits 9:8 are 00, the user level. A machine-mode read/write CSR would have 11 in bits 9:8, as mstatus at 0x300 has.",
+      "It is read-only and only supervisor mode and above may read it": "Bits 11:10 are indeed 11, read-only, but bits 9:8 are 00, so user mode may read it. A supervisor-level CSR has 01 there, as sstatus at 0x100 has.",
+      "It is one of the standard hardware performance counters": "The standard user counters occupy 0xC00 to 0xC1F, while bits 7:4 of 0xCC5 are 1100, which places it in 0xCC0 to 0xCFF, the custom range."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "field-rules",
+    "type": "mcq",
+    "prompt": "Software writes an unsupported value into a WARL field. What does the specification guarantee?",
+    "choices": [
+      "No exception, and a later read returns some legal value chosen by the implementation",
+      "An illegal-instruction exception is raised",
+      "A later read returns exactly the value that was written",
+      "The field becomes zero"
+    ],
+    "answer": "No exception, and a later read returns some legal value chosen by the implementation",
+    "explain_correct": "WARL means write any value, read a legal value. The write never traps, and the implementation picks which legal value to return; QEMU, for example, keeps the old mtvec when MODE 3 is written. Writing and reading back is how software finds out what is supported. The specification also asks, without requiring it, that the value depend deterministically on the value written and the hart's state.",
+    "explain_wrong": {
+      "An illegal-instruction exception is raised": "WARL fields never raise an exception for an unsupported value. An exception is permitted, but not required, only for WLRL fields.",
+      "A later read returns exactly the value that was written": "That would mean the value is supported. For an unsupported value the read returns some legal value instead, which is what makes write-and-read-back a probe.",
+      "The field becomes zero": "Zero is not guaranteed, and it may not even be legal. The implementation chooses a legal value; keeping the old one, as QEMU does for mtvec and mstatus.MPP, is a common choice."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "counters",
+    "type": "tf",
+    "prompt": "On Linux with its default settings, a user program can always read the cycle count with `rdcycle`.",
+    "answer": false,
+    "explain_correct": "False. Under Linux's default perf_user_access setting, a direct rdcycle or rdinstret in user mode raises an illegal-instruction exception, delivered as SIGILL; cycle counts come through the perf interface instead. rdtime is always allowed.",
+    "explain_wrong": "The counter numbers allow user mode, but the privileged levels can withhold each counter through mcounteren and scounteren, and Linux by default withholds cycle and instret from user programs. Only time is always readable."
+  },
+  {
+    "id": "q6",
+    "after_section": "fence-i-user",
+    "type": "tf",
+    "prompt": "After hart 0 stores new code to memory and executes `fence.i`, hart 1 is guaranteed to fetch the new code.",
+    "answer": false,
+    "explain_correct": "False. fence.i only makes later instruction fetches of the hart that executes it see that hart's earlier stores. Hart 0 must make its stores visible with a data fence, and hart 1 must execute its own fence.i, which an operating system arranges with an inter-processor interrupt or a remote-fence call to the firmware.",
+    "explain_wrong": "The specification states that fence.i does not make other harts' instruction fetches observe the local hart's stores. That is also why Linux user programs call riscv_flush_icache instead of executing fence.i: their thread may move to another hart."
+  },
+  {
+    "id": "q7",
+    "after_section": "isa-strings",
+    "type": "mcq",
+    "prompt": "Which is RV64GC written out in full, in canonical order?",
+    "choices": [
+      "RV64IMAFDC_Zicsr_Zifencei",
+      "RV64IMAFDCZicsrZifencei",
+      "RV64IMACFD_Zicsr_Zifencei",
+      "RV64IMAFD_Zicsr_Zifencei_C"
+    ],
+    "answer": "RV64IMAFDC_Zicsr_Zifencei",
+    "explain_correct": "G stands for IMAFD with Zicsr and Zifencei. The single letters come first in the order I, M, A, F, D, Q, C, B, P, V, H, and the multi-letter names follow, each separated from the next by an underscore.",
+    "explain_wrong": {
+      "RV64IMAFDCZicsrZifencei": "The letters are right, but Zicsr and Zifencei are two multi-letter names, and consecutive multi-letter names must be separated by an underscore.",
+      "RV64IMACFD_Zicsr_Zifencei": "C comes after F and D in the canonical order I, M, A, F, D, Q, C, so RV64IMACFD is out of order.",
+      "RV64IMAFD_Zicsr_Zifencei_C": "Single-letter extensions all come before the multi-letter ones, so C belongs right after D."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "discovery",
+    "type": "mcq",
+    "prompt": "A Linux library wants to use Zba instructions only when every CPU has them. Which check works?",
+    "choices": [
+      "Call riscv_hwprobe for key 4 with no CPU set and test the Zba bit",
+      "Read misa and test its bit for B",
+      "Test the __riscv_zba macro with #ifdef",
+      "Execute sh1add once at start-up; if no SIGILL arrives, every CPU has Zba"
+    ],
+    "answer": "Call riscv_hwprobe for key 4 with no CPU set and test the Zba bit",
+    "explain_correct": "riscv_hwprobe is the Linux interface for this question. Key 4 returns a bit mask of extensions, and with no CPU set a bit is set only if every online CPU has the extension. glibc wraps the call as __riscv_hwprobe.",
+    "explain_wrong": {
+      "Read misa and test its bit for B": "misa is a machine-mode CSR, so a user program cannot read it, and it has bits only for single-letter extensions. It cannot report Zba on its own.",
+      "Test the __riscv_zba macro with #ifdef": "The macro says what the compiler was allowed to use at build time, from -march. It says nothing about the processor the program later runs on.",
+      "Execute sh1add once at start-up; if no SIGILL arrives, every CPU has Zba": "That tests only the hart the thread happened to run on at that moment. On a machine whose harts differ, the thread may later run on one without Zba; the hwprobe answer with no CPU set covers every online CPU."
+    }
+  }
+]

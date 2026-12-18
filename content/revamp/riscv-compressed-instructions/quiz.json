@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "two-lengths",
+    "type": "numeric",
+    "prompt": "The first parcel of an instruction is 0x4501, at the address in the program counter. How many bytes long is the instruction?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The low hex digit is 1, binary 0001, so bits 1:0 are 01. Anything other than 11 marks a complete 16-bit instruction, here c.li a0, 0, and the next instruction starts 2 bytes later.",
+    "explain_wrong": "Only bits 1:0 decide the length. The low hex digit 1 is binary 0001, so bits 1:0 are 01, which is not 11: the parcel is a whole 16-bit instruction of 2 bytes. A 4-byte instruction would need bits 1:0 = 11, as in the parcel 0x0513 of the 32-bit addi."
+  },
+  {
+    "id": "q2",
+    "after_section": "what-fits",
+    "type": "mcq",
+    "prompt": "Which registers can c.lw use for its base address and its destination?",
+    "choices": [
+      "Any of the 32 integer registers",
+      "Only x8 to x15 (s0, s1 and a0 to a5)",
+      "Only x0 to x7",
+      "Only sp as the base, and any register as the destination"
+    ],
+    "answer": "Only x8 to x15 (s0, s1 and a0 to a5)",
+    "explain_correct": "c.lw uses the CL format, whose rd′ and rs1′ fields are 3 bits wide. A 3-bit field names x8 plus its value, so only s0, s1 and a0 to a5 can appear. That is why lw t0, 4(t1) stayed 4 bytes in forms.S.",
+    "explain_wrong": {
+      "Any of the 32 integer registers": "Naming any of 32 registers takes 5 bits per field, and c.lw needs two register fields plus an offset in 14 bits. Its fields are 3 bits wide and name only x8 to x15.",
+      "Only x0 to x7": "The 3-bit fields add 8 to their value, so field 000 names x8 and field 111 names x15. The group x8 to x15 was chosen because the calling convention puts s0, s1 and a0 to a5 there.",
+      "Only sp as the base, and any register as the destination": "That describes c.lwsp, the stack-relative form, which implies sp and spends the bits on a 5-bit destination. c.lw takes its base from a 3-bit field."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "formats",
+    "type": "tf",
+    "prompt": "True or false: an RV64 program can make a 16-bit call to a nearby function with c.jal.",
+    "answer": false,
+    "explain_correct": "c.jal exists only in RV32C. On RV64 its encoding, quadrant 1 with funct3 001, is c.addiw, so a direct call is always the 4-byte jal (c.jalr can still call through a register).",
+    "explain_wrong": "On RV64 the encoding that RV32 uses for c.jal is c.addiw, because adding to a 32-bit value and sign-extending is more common there than short calls. A direct call on RV64 is the 4-byte jal; only c.jalr, through a register, is a 16-bit call."
+  },
+  {
+    "id": "q4",
+    "after_section": "expansion",
+    "type": "mcq",
+    "prompt": "Which of these 16-bit instructions is a HINT rather than an ordinary instruction?",
+    "choices": [
+      "c.addi a0, 0",
+      "c.addi a0, 1",
+      "c.li a0, 0",
+      "c.addiw a0, 0"
+    ],
+    "answer": "c.addi a0, 0",
+    "explain_correct": "c.addi with a nonzero register and immediate 0 would add nothing, so the specification turns those code points into HINTs. A simple core runs one as the harmless addition it looks like; a newer core may treat it as advice. No architectural state changes either way.",
+    "explain_wrong": {
+      "c.addi a0, 1": "This is an ordinary c.addi with a nonzero immediate: it expands to addi a0, a0, 1 and changes a0.",
+      "c.li a0, 0": "c.li with a nonzero destination is an ordinary instruction that sets a0 to 0. Only c.li with destination x0 is a HINT.",
+      "c.addiw a0, 0": "c.addiw allows immediate 0 because the result is useful: it is sext.w a0, which sign-extends the low 32 bits of a0. Only destination x0 is reserved."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "ialign",
+    "type": "tf",
+    "prompt": "True or false: on a hart that implements C, a branch may jump to an address that is a multiple of 2 but not of 4.",
+    "answer": true,
+    "explain_correct": "With C, IALIGN is 16, so every even address is a valid instruction address. A 32-bit instruction often starts at an address of the form 4k + 2, and jump2.S jumped to one without trouble on a CPU with C.",
+    "explain_wrong": "The 4-byte rule belongs to harts without C (IALIGN = 32). With C, IALIGN is 16 and instructions start at any even address, so no branch or jump can be misaligned at all; jump2.S ran to completion on the CPU with C and trapped only with C switched off."
+  },
+  {
+    "id": "q6",
+    "after_section": "ialign",
+    "type": "mcq",
+    "prompt": "A 4-byte instruction starts at 0x1ffe and the page at 0x2000 is not mapped, so fetching it causes an instruction page fault. The hart writes a nonzero stval. What does stval hold?",
+    "choices": [
+      "0x1ffe",
+      "0x2000",
+      "0x2002",
+      "the instruction bits"
+    ],
+    "answer": "0x2000",
+    "explain_correct": "The privileged specification says that for an instruction fault on a hart with variable-length instructions, stval holds 0x2000, the address of the portion that faulted, while sepc points to 0x1ffe, the beginning of the instruction. The kernel maps the page and restarts the instruction at sepc.",
+    "explain_wrong": {
+      "0x1ffe": "sepc holds 0x1ffe, since it always points to the start of the faulting instruction, and the first parcel there was fetched without trouble. stval reports 0x2000, the address of the part that could not be fetched.",
+      "0x2002": "The instruction ends at 0x2001, and the next one starts at 0x2002, which has nothing to do with this fault. The missing parcel is the one at 0x2000, and stval holds that address.",
+      "the instruction bits": "Writing the instruction bits into the trap value register is an option for illegal-instruction exceptions. For a fetch fault the bits were never fetched, and stval holds 0x2000, the address of the missing part."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "density",
+    "type": "numeric",
+    "prompt": "A function has 50 instructions, and 30 of them have 16-bit forms. If the instruction sequence is the same with and without C, how many bytes does C save?",
+    "answer": 60,
+    "tolerance": 0,
+    "explain_correct": "Each compressed instruction saves 2 of its 4 bytes, so 30 of them save 60 bytes: the function shrinks from 200 to 140 bytes, by 30%, which is half of the compressed fraction 30/50 = 60%.",
+    "explain_wrong": "Without C the function takes 50 × 4 = 200 bytes. Each of the 30 compressible instructions shrinks from 4 bytes to 2, saving 2 bytes each, so C saves 30 × 2 = 60 bytes and the function takes 140."
+  },
+  {
+    "id": "q8",
+    "after_section": "zc",
+    "type": "mcq",
+    "prompt": "Why can a core not implement both Zcd and Zcmp?",
+    "choices": [
+      "Zcmp's push and pop instructions use the encodings of the compressed double-precision loads and stores",
+      "Zcmp works only on RV32 and Zcd only on RV64",
+      "Zcd needs the F extension and Zcmp forbids floating point",
+      "Both extensions define a 16-bit multiply"
+    ],
+    "answer": "Zcmp's push and pop instructions use the encodings of the compressed double-precision loads and stores",
+    "explain_correct": "The 16-bit space has no free room for push, pop and table jumps, so Zcmp and Zcmt reuse the encodings of c.fld, c.fsd, c.fldsp and c.fsdsp. A core chooses: double-precision loads and stores (Zcd, as in rv64gc) or the microcontroller instructions.",
+    "explain_wrong": {
+      "Zcmp works only on RV32 and Zcd only on RV64": "Both exist on RV32 and RV64; it is Zcf that is RV32 only. The conflict is in the encodings: Zcmp and Zcmt reuse those of c.fld, c.fsd, c.fldsp and c.fsdsp.",
+      "Zcd needs the F extension and Zcmp forbids floating point": "Zcd depends on D, and Zcmp says nothing about floating point. The two clash because Zcmp reuses the encodings of the compressed double-precision loads and stores.",
+      "Both extensions define a 16-bit multiply": "The 16-bit multiply c.mul is in Zcb. Zcd has only floating-point loads and stores; the clash with Zcmp is over those encodings."
+    }
+  }
+]

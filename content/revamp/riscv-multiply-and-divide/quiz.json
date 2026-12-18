@@ -1,0 +1,121 @@
+[
+  {
+    "id": "q1",
+    "after_section": "why-extension",
+    "type": "mcq",
+    "prompt": "A function that divides two `long` values is compiled with `-march=rv64i_zmmul` and run on a core that implements Zmmul but not M. What happens at the division?",
+    "choices": [
+      "It works: the compiler emitted a call to a library helper that divides with shifts and subtractions",
+      "The core raises an illegal-instruction exception at a `div` instruction",
+      "The `div` instruction returns -1, because the divider is missing",
+      "The program does not compile, because Zmmul has no division"
+    ],
+    "answer": "It works: the compiler emitted a call to a library helper that divides with shifts and subtractions",
+    "explain_correct": "Zmmul contains only the multiplies of M. Told that the target has no divide instruction, the compiler calls `__divdi3`, which runs on any core.",
+    "explain_wrong": {
+      "The core raises an illegal-instruction exception at a `div` instruction": "That happens to a binary built with `-march=rv64im` on a core without a divider. With `rv64i_zmmul` the compiler never emits `div`.",
+      "The `div` instruction returns -1, because the divider is missing": "There is no `div` in the binary at all, and a missing instruction would trap rather than return a value. The value -1 is what `div` returns for a zero divisor.",
+      "The program does not compile, because Zmmul has no division": "C division always compiles. When the instruction is missing, the compiler calls a helper function from its support library."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "mul-mulh",
+    "type": "mcq",
+    "prompt": "`a0` has only bit 63 set (unsigned, the number 2⁶³) and `a1` holds 4. What does `mulhu a2, a0, a1` write to `a2`?",
+    "choices": ["0", "2", "-2", "1"],
+    "answer": "2",
+    "explain_correct": "As unsigned numbers the product is 2⁶³ × 4 = 2⁶⁵ = 2 · 2⁶⁴, so the high 64 bits hold 2 and the low 64 bits are 0.",
+    "explain_wrong": {
+      "0": "0 is the low half, which `mul` returns. `mulhu` returns the high half.",
+      "-2": "-2 is what `mulh` returns, because it reads the same bit pattern as the signed number −2⁶³, and −2⁶⁵ has high half -2.",
+      "1": "The product 2⁶⁵ is two times 2⁶⁴, so the high half is 2. A high half of 1 would mean a product between 2⁶⁴ and 2⁶⁵."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "full-product",
+    "type": "mcq",
+    "prompt": "Which pair computes the unsigned 128-bit product of `a0` and `a1` in the order the specification recommends for fusion?",
+    "choices": [
+      "`mul a2, a0, a1` then `mulhu a3, a0, a1`",
+      "`mulhu a3, a0, a1` then `mul a2, a0, a1`",
+      "`mulhu a1, a0, a1` then `mul a0, a0, a1`",
+      "`mulhu a3, a1, a0` then `mul a2, a0, a1`"
+    ],
+    "answer": "`mulhu a3, a0, a1` then `mul a2, a0, a1`",
+    "explain_correct": "The high-half multiply comes first, the sources are the same registers in the same order, and `a3` is neither source, so the pair can run as one multiplication.",
+    "explain_wrong": {
+      "`mul a2, a0, a1` then `mulhu a3, a0, a1`": "This gives the right values, but in the reverse of the recommended order, so a core that looks for the high-half-then-low pattern does not fuse it.",
+      "`mulhu a1, a0, a1` then `mul a0, a0, a1`": "The `mulhu` overwrites its source `a1`, so the `mul` multiplies `a0` by the high half instead of the original `a1`, and the result is wrong.",
+      "`mulhu a3, a1, a0` then `mul a2, a0, a1`": "The values are right, since multiplication commutes, but the source registers are in a different order, which the recommended sequence does not allow."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "w-forms",
+    "type": "mcq",
+    "prompt": "`a0` holds 7 and `a1` holds 0. What 64-bit value does `divuw a2, a0, a1` leave in `a2`?",
+    "choices": [
+      "0",
+      "4294967295, with the upper 32 bits clear",
+      "-1, with all 64 bits set",
+      "Nothing: the instruction raises an exception"
+    ],
+    "answer": "-1, with all 64 bits set",
+    "explain_correct": "The 32-bit quotient of a division by zero has all 32 bits set. Like every W result it is sign-extended, so all 64 bits are set, even though the division was unsigned.",
+    "explain_wrong": {
+      "0": "Division by zero gives an all-ones quotient on RISC-V. A zero quotient is the rule on 64-bit Arm.",
+      "4294967295, with the upper 32 bits clear": "The 32-bit quotient is 4294967295, but `divuw` sign-extends it to 64 bits like every W instruction, so the upper bits are copies of bit 31.",
+      "Nothing: the instruction raises an exception": "RISC-V division instructions never raise an exception, for a zero divisor or for overflow."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "truncation",
+    "type": "numeric",
+    "prompt": "`a0` holds -7 and `a1` holds 2. What value does `rem a2, a0, a1` write to `a2`?",
+    "answer": -1,
+    "tolerance": 0,
+    "explain_correct": "The quotient -3.5 truncates toward zero to -3, and -7 = 2 × (-3) + r gives r = -1. A nonzero remainder has the sign of the dividend.",
+    "explain_wrong": "Truncate the quotient toward zero first (-3, not -4), then solve -7 = 2 × q + r for r. A remainder of 1 comes from rounding the quotient down, as Python's `%` does."
+  },
+  {
+    "id": "q6",
+    "after_section": "no-traps",
+    "type": "mcq",
+    "prompt": "`a0` holds 42. After `divu a2, a0, zero` and `remu a3, a0, zero`, what do `a2` and `a3` hold?",
+    "choices": [
+      "a2 = 0 and a3 = 42",
+      "a2 = 2⁶⁴ - 1 and a3 = 42",
+      "a2 = 2⁶⁴ - 1 and a3 = 0",
+      "Neither: the first instruction raises an exception"
+    ],
+    "answer": "a2 = 2⁶⁴ - 1 and a3 = 42",
+    "explain_correct": "Division by zero gives a quotient with all bits set, which as an unsigned number is 2⁶⁴ - 1, and a remainder equal to the dividend.",
+    "explain_wrong": {
+      "a2 = 0 and a3 = 42": "The remainder is right, but the quotient of a division by zero has every bit set. A zero quotient is the rule on 64-bit Arm.",
+      "a2 = 2⁶⁴ - 1 and a3 = 0": "The quotient is right, but the remainder of a division by zero equals the dividend, which keeps 0 × q + r = 42 true.",
+      "Neither: the first instruction raises an exception": "RISC-V never traps on integer division. A language that wants an error adds a branch on the divisor."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "no-traps",
+    "type": "tf",
+    "prompt": "On RV64, `div` raises an exception when it divides the most negative 64-bit number, −2⁶³, by -1.",
+    "answer": false,
+    "explain_correct": "False. The true quotient 2⁶³ does not fit, and `div` returns the dividend −2⁶³, which is the wrapped value, with remainder 0. Nothing traps.",
+    "explain_wrong": "x86-64 traps in this case, but RISC-V defines the result: the quotient is the dividend, −2⁶³, and the remainder is 0. In C the same division is undefined behaviour, so a C program must still avoid it."
+  },
+  {
+    "id": "q8",
+    "after_section": "reciprocal",
+    "type": "numeric",
+    "prompt": "The compiler divides an unsigned 32-bit x by 10 as (x × 3435973837) >> 35. What does this give for x = 4294967295, the largest 32-bit value?",
+    "answer": 429496729,
+    "tolerance": 0,
+    "explain_correct": "4294967295 / 10 = 429496729.5, and the multiply-and-shift gives exactly the truncated quotient 429496729, as the error bound of less than 1/40 guarantees.",
+    "explain_wrong": "The result is the integer quotient of 4294967295 by 10, rounded down. The multiplier is 10 × m = 2³⁵ + 2, so x × m / 2³⁵ exceeds x / 10 by less than 1/40, which never reaches the next integer."
+  }
+]
