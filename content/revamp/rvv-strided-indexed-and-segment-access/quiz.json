@@ -1,0 +1,97 @@
+[
+ {
+  "id": "q1",
+  "after_section": "strided",
+  "type": "numeric",
+  "prompt": "A 4 x 8 matrix of 32-bit integers is stored row by row. With `a0` pointing at the first element of column 5, which value must the stride register hold for `vlse32.v v1, (a0), a1` to read column 5?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "A row holds 8 integers of 4 bytes, so consecutive elements of a column lie 8 x 4 = 32 bytes apart. The stride is a byte count, whatever the column number and the element width.",
+  "explain_wrong": "The stride is the number of bytes between consecutive elements of the column, which is the length of one row in bytes: 8 integers x 4 bytes = 32. If you answered 8, you gave the row length in elements; the stride register holds bytes. If you answered 4, you gave the unit-stride step, which reads along a row. If you answered 20, you gave the byte offset of column 5 inside a row, which belongs in the base address."
+ },
+ {
+  "id": "q2",
+  "after_section": "strided",
+  "type": "tf",
+  "prompt": "True or false: with `vl` = 4, `vlse32.v v1, (a0), x0` on the data register of a device FIFO is guaranteed to read the FIFO 4 times.",
+  "answer": false,
+  "explain_correct": "False. When the stride register is x0, an implementation may perform fewer memory accesses than there are active elements, for example a single read whose value fills all four elements. To force one access per element, put 0 in another register and use that as the stride.",
+  "explain_wrong": "The x0 form is special: it lets the hardware perform fewer accesses than there are active elements, and the number may even differ from one execution to the next. Only a stride register other than x0, holding 0, requires one access per active element, which is what a FIFO needs."
+ },
+ {
+  "id": "q3",
+  "after_section": "indexed",
+  "type": "numeric",
+  "prompt": "SEW is 32, `a1` holds 2000 and `v2` holds 8, 0, 40 and 4 as elements 0 to 3. At which address does element 2 of `vluxei32.v v3, (a1), v2` start?",
+  "answer": 2040,
+  "tolerance": 0,
+  "explain_correct": "Element 2 reads from a1 + v2[2] = 2000 + 40 = 2040. The offsets are bytes and are added as they are, without scaling by the element size.",
+  "explain_wrong": "An indexed access adds each offset, in bytes, to the base: element 2 starts at 2000 + 40 = 2040. If you answered 2160, you multiplied the offset by 4 as if it were an element index; the program must do that scaling itself before the gather. If you answered 2008, you used element 0's offset; elements are numbered from 0, so element 2 is the third offset."
+ },
+ {
+  "id": "q4",
+  "after_section": "ordering",
+  "type": "mcq",
+  "prompt": "With `vl` = 4, SEW = 32 and `a0` = 3000, `v1` holds the byte offsets 0, 4, 0, 8 and `v2` the values 1, 2, 3, 4 (elements 0 to 3). Which value does address 3000 hold after the scatter?",
+  "choices": [
+   "3 after vsoxei32.v; 1 or 3 after vsuxei32.v",
+   "3 after either instruction",
+   "1 after either instruction",
+   "1 after vsoxei32.v; 3 after vsuxei32.v"
+  ],
+  "answer": "3 after vsoxei32.v; 1 or 3 after vsuxei32.v",
+  "explain_correct": "Elements 0 and 2 both write address 3000. The ordered store writes the elements in element order, so element 2 writes last and 3 remains. The unordered store may write them in any order, so the specification allows either value.",
+  "explain_wrong": {
+   "3 after either instruction": "The ordered store does leave 3, but the unordered store gives no order among its elements. Element 0 may write after element 2, and then 1 remains.",
+   "1 after either instruction": "The ordered store writes element 2 after element 0, so its value 3 is the one that stays. Only the unordered store could leave 1.",
+   "1 after vsoxei32.v; 3 after vsuxei32.v": "This reverses the roles. The ordered store writes in element order, so the later element 2 wins and 3 remains; the unordered store guarantees nothing, so it may leave 1 or 3."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "segment",
+  "type": "mcq",
+  "prompt": "`vtype` is set to `e16, m2`. Which destination register makes `vlseg4e16.v vd, (a0)` a legal encoding?",
+  "choices": [
+   "v24",
+   "v25",
+   "v26",
+   "v30"
+  ],
+  "answer": "v24",
+  "explain_correct": "EMUL is (16/16) x 2 = 2, so four fields need 4 x 2 = 8 registers, which is the limit. Each field group must start at an even register, and all 8 registers must exist: v24 gives the fields v24-v25, v26-v27, v28-v29 and v30-v31.",
+  "explain_wrong": {
+   "v25": "With EMUL = 2 each field is a group of two registers, and a group must start at an even register. v25 is odd, so the encoding is reserved.",
+   "v26": "Four fields of two registers starting at v26 would need v26 to v33. Registers past v31 do not exist, and an encoding that would run past v31 is reserved.",
+   "v30": "Four fields of two registers starting at v30 would need v30 to v37, far past v31, so the encoding is reserved. The field count times EMUL, 8, is allowed; the problem is where the group starts."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "whole-register",
+  "type": "tf",
+  "prompt": "True or false: on a machine with VLEN = 256, after `vsetivli zero, 2, e32, m1, ta, ma`, the instruction `vl1re32.v v4, (a0)` loads 2 elements.",
+  "answer": false,
+  "explain_correct": "False. Whole-register loads ignore vl and vtype. vl1re32.v loads all of v4, VLEN / 32 = 256 / 32 = 8 elements of 32 bits, 32 bytes in all.",
+  "explain_wrong": "A whole-register load moves the whole register whatever vl says: its effective length is VLEN / EEW = 256 / 32 = 8 elements. That is what makes it usable for spills and context switches, where vl may hold anything."
+ },
+ {
+  "id": "q7",
+  "after_section": "traps",
+  "type": "mcq",
+  "prompt": "A `vlse64.v` with `vl` = 6 takes a page fault on element 4. The handler maps the page and returns to the same instruction. Which elements does the instruction access when it runs again?",
+  "choices": [
+   "Elements 4 and 5",
+   "Elements 0 to 5",
+   "Element 4 only",
+   "None: the handler must finish the load itself"
+  ],
+  "answer": "Elements 4 and 5",
+  "explain_correct": "The trap left 4 in vstart. The instruction starts at element vstart, so elements 0 to 3 are prestart elements and are neither accessed nor updated. It accesses elements 4 and 5, the rest of the body up to vl, and then resets vstart to 0.",
+  "explain_wrong": {
+   "Elements 0 to 5": "Elements below vstart are prestart elements: they raise no exceptions, are not updated and are not accessed again. Restarting from element 0 is exactly what vstart avoids.",
+   "Element 4 only": "vstart gives the element where the instruction starts. It still continues up to vl, so element 5 is accessed too.",
+   "None: the handler must finish the load itself": "The handler only fixes the cause of the fault and returns to the vector instruction, whose sepc it left unchanged. The hardware resumes the instruction from vstart."
+  }
+ }
+]

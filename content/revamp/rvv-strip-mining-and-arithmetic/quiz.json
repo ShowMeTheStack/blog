@@ -1,0 +1,92 @@
+[
+ {
+  "id": "q1",
+  "after_section": "unit-stride",
+  "type": "numeric",
+  "prompt": "With SEW = 32, `a1` = 1000 and `vl` = 3, the instruction `vle32.v v1, (a1)` runs. What is the address of the last byte it reads?",
+  "answer": 1011,
+  "tolerance": 0,
+  "explain_correct": "Element i comes from address 1000 + 4i and is 4 bytes long. The last element, element 2, starts at 1008 and ends at 1011. Nothing at or above 1012 is read, because only elements below vl are accessed.",
+  "explain_wrong": "Element i of a 32-bit load comes from 1000 + 4i, and only elements 0 to vl - 1 = 2 are accessed. If you answered 1015, you read a whole 128-bit register although vl is 3. If you answered 1012, you gave the start of element 3, which is not read. If you answered 1008, you gave the first byte of element 2 instead of its last byte."
+ },
+ {
+  "id": "q2",
+  "after_section": "eew-emul",
+  "type": "mcq",
+  "prompt": "`vtype` holds SEW = 32 and LMUL = 2. What is the EMUL of `vle16.v`?",
+  "choices": ["1/2", "1", "2", "4"],
+  "answer": "1",
+  "explain_correct": "EMUL = (EEW / SEW) x LMUL = (16 / 32) x 2 = 1. The load still reads vl elements, and since each is half as wide as SEW, half as many registers hold them: one register instead of two.",
+  "explain_wrong": {
+   "1/2": "1/2 is the ratio EEW/SEW alone. Multiply it by LMUL = 2 to get EMUL = 1.",
+   "2": "2 is LMUL, the grouping for SEW-wide elements. The load's elements are 16 bits wide, half of SEW, so they need half as many registers: EMUL = (16 / 32) x 2 = 1.",
+   "4": "EMUL grows when EEW is larger than SEW. Here EEW = 16 is smaller than SEW = 32, so EMUL = (16 / 32) x 2 = 1 is smaller than LMUL."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "strip-mining-loop",
+  "type": "tf",
+  "prompt": "True or false: when n is not a multiple of VLMAX, the RVV strip-mining loop needs a separate scalar loop to finish the last elements.",
+  "answer": false,
+  "explain_correct": "False. In the last pass vsetvli returns the number of elements left, for example 2 after strips of 4 and 4 when n = 10, and the same vector instructions process just those elements. Fixed-width SIMD code needs the scalar remainder loop; RVV code does not.",
+  "explain_wrong": "The remainder loop belongs to fixed-width SIMD. In RVV the last vsetvli returns the leftover count as vl (2 for n = 10 at VLMAX 4), so the vector body handles the tail by itself."
+ },
+ {
+  "id": "q4",
+  "after_section": "strip-mining-loop",
+  "type": "numeric",
+  "prompt": "A strip-mined loop over n = 21 32-bit elements uses `e32, m2` on a machine with VLEN = 128. How many strips does it make?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "VLMAX = 2 x 128 / 32 = 8, and the loop makes ceil(21 / 8) = 3 strips. QEMU gives vl = 8, 8, 5. Another implementation may give 8, 7, 6, because with 13 elements left any vl from 7 to 8 is allowed, yet the count stays 3.",
+  "explain_wrong": "First find VLMAX = LMUL x VLEN / SEW = 2 x 128 / 32 = 8, then count ceil(21 / 8) = 3 strips. If you answered 6, you used VLMAX = 4 and forgot that LMUL = 2 doubles it. If you answered 2, you used 16 elements per strip, which would need SEW = 16. If you answered 4, you counted the exit test as a strip."
+ },
+ {
+  "id": "q5",
+  "after_section": "operand-forms",
+  "type": "mcq",
+  "prompt": "Which instruction adds the value in integer register `t0` to every element of `v1`, writing `v4`?",
+  "choices": ["vadd.vv v4, v1, t0", "vadd.vx v4, v1, t0", "vadd.vi v4, v1, t0", "vadd.vf v4, v1, t0"],
+  "answer": "vadd.vx v4, v1, t0",
+  "explain_correct": "The .vx form takes its second source from an x register, here t0, and adds its low SEW bits to every element of the vector source v1.",
+  "explain_wrong": {
+   "vadd.vv v4, v1, t0": "The .vv form takes two vector registers; t0 is an integer register, so the assembler rejects it.",
+   "vadd.vi v4, v1, t0": "The .vi form takes a 5-bit immediate written as a number, from -16 to 15, and cannot name a register.",
+   "vadd.vf v4, v1, t0": "There is no integer add with an f register. The .vf forms belong to floating-point instructions such as vfadd.vf, and their scalar must be an f register such as fa0."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "saxpy",
+  "type": "mcq",
+  "prompt": "A programmer writes `vfmadd.vf v8, fa0, v0` in the SAXPY loop, with x in `v0`, y in `v8` and a in `fa0`. What does `v8` hold afterwards?",
+  "choices": ["a * x + y", "a * y + x", "a * x * y", "x + y"],
+  "answer": "a * y + x",
+  "explain_correct": "vfmadd overwrites a multiplicand: vd[i] = f[rs1] * vd[i] + vs2[i], so v8 = a * y + x. With a = 2, x = 3 and y = 1 that is 5, where vfmacc would give 7. SAXPY needs vfmacc.vf, which overwrites the addend: vd[i] = f[rs1] * vs2[i] + vd[i].",
+  "explain_wrong": {
+   "a * x + y": "That is vfmacc.vf v8, fa0, v0, which overwrites the addend. vfmadd overwrites a multiplicand instead and computes f[rs1] * vd[i] + vs2[i] = a * y + x.",
+   "a * x * y": "Every multiply-add multiplies two operands and adds the third; none multiplies three values. vfmadd.vf computes f[rs1] * vd[i] + vs2[i] = a * y + x.",
+   "x + y": "The scalar a is part of the product in every multiply-add form. vfmadd.vf computes f[rs1] * vd[i] + vs2[i] = a * y + x."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "vla",
+  "type": "numeric",
+  "prompt": "The vector memcpy uses `e8, m8`. How many bytes does one full strip copy on a machine with VLEN = 256?",
+  "answer": 256,
+  "tolerance": 0,
+  "explain_correct": "VLMAX = LMUL x VLEN / SEW = 8 x 256 / 8 = 256 elements, and each element is one byte, so a full strip copies 256 bytes: eight registers of 32 bytes each. With e8 and m8 a strip always copies VLEN bytes.",
+  "explain_wrong": "Compute VLMAX = LMUL x VLEN / SEW = 8 x 256 / 8 = 256 elements of one byte. If you answered 32, you counted one register of 256 bits, VLEN / 8 bytes, and forgot that LMUL = 8 groups eight registers. If you answered 2048, you gave the number of bits."
+ },
+ {
+  "id": "q8",
+  "after_section": "vla",
+  "type": "tf",
+  "prompt": "True or false: two RVV implementations with the same VLMAX can need a different number of strips for the same n, because the specification lets them choose vl differently.",
+  "answer": false,
+  "explain_correct": "False. While at least 2 x VLMAX elements remain, vl must be VLMAX. Below that, a count up to VLMAX finishes in one strip, and a count between VLMAX and 2 x VLMAX finishes in exactly two, because any allowed vl, from ceil(AVL / 2) to VLMAX, leaves at most VLMAX. So every implementation makes ceil(n / VLMAX) strips. Only the lengths of the last two strips may differ, for example 4, 4, 2 or 4, 3, 3 for n = 10 at VLMAX 4.",
+  "explain_wrong": "The freedom in vl only affects how the last two strips share the elements. For n = 10 at VLMAX 4, one implementation may give 4, 4, 2 and another 4, 3, 3, but both make ceil(10 / 4) = 3 strips. The number of strips is always ceil(n / VLMAX)."
+ }
+]

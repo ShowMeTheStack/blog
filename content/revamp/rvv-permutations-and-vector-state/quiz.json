@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "scalar-moves",
+  "type": "mcq",
+  "prompt": "SEW is 16 and element 0 of `v4` holds the bits 1111111111111110, which is 65534 read as unsigned. What does `vmv.x.s a0, v4` put into `a0`?",
+  "choices": [
+   "65534",
+   "-2",
+   "Nothing, because vl = 0 skips the instruction",
+   "The whole of v4, truncated to 64 bits"
+  ],
+  "answer": "-2",
+  "explain_correct": "When SEW is smaller than XLEN, vmv.x.s sign-extends element 0. The top bit of the 16-bit element is 1, so the value is 65534 - 65536 = -2, and a0 holds -2 in all 64 bits.",
+  "explain_wrong": {
+   "65534": "That would be a zero extension. vmv.x.s sign-extends an element narrower than XLEN, so the 16-bit pattern with its top bit set becomes 65534 - 65536 = -2. An andi or a shift pair recovers the unsigned value if the program wants it.",
+   "Nothing, because vl = 0 skips the instruction": "The question says nothing about vl, and in any case vmv.x.s reads element 0 even when vl = 0. It has no destination elements to skip. The value is the sign-extended element, -2.",
+   "The whole of v4, truncated to 64 bits": "vmv.x.s copies one element, element 0, of SEW bits, and sign-extends it to 64 bits. Here that gives 65534 - 65536 = -2."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "slides",
+  "type": "mcq",
+  "prompt": "VLMAX = 8, vl = 8, and `v16` holds 10, 20, ..., 80. After `vslideup.vi v8, v16, 3`, what do elements 0, 1 and 2 of `v8` hold?",
+  "choices": [
+   "Zeros",
+   "Whatever v8 held before",
+   "60, 70 and 80, wrapped around from the top",
+   "All ones, because they are tail elements"
+  ],
+  "answer": "Whatever v8 held before",
+  "explain_correct": "vslideup writes only destination elements from OFFSET = 3 up to vl - 1. Elements 0 to 2 are not written at all, so they keep their old values. They are body elements, below vl, so the tail policy does not apply to them either.",
+  "explain_wrong": {
+   "Zeros": "This is the common mistake. vslideup leaves the elements below OFFSET unchanged; zeros appear only in a slide down, for source indices at or beyond VLMAX. Code that needs zeros writes them first.",
+   "60, 70 and 80, wrapped around from the top": "Slides do not rotate. The elements that would move past vl - 1 (60, 70 and 80 here) are dropped, and elements 0 to 2 are not written. A rotation needs two slides, or a gather.",
+   "All ones, because they are tail elements": "Tail elements are those at or above vl. Elements 0 to 2 are below vl = 8, so they are body elements that the instruction does not write. They keep their old values whatever the tail policy is."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "gather",
+  "type": "numeric",
+  "prompt": "SEW = 16 and VLMAX = 8. `v16` holds 10, 20, ..., 80 in elements 0 to 7, and the index vector `v17` holds 3, 9, 0, 7, 1, 1, 8, 2. After `vrgather.vv v13, v16, v17`, what is the sum of the eight elements of `v13`?",
+  "answer": 200,
+  "tolerance": 0,
+  "explain_correct": "Each element i of the result is v16[v17[i]] when the index is below VLMAX = 8, and 0 otherwise. The indices 9 and 8 are out of range and give 0. The others give 40, 10, 80, 20, 20 and 30, which add up to 200. The index 1 appears twice, which is fine: a gather may read the same source element many times.",
+  "explain_wrong": "Look up each index: 3 gives 40, 9 gives 0 (at least VLMAX), 0 gives 10, 7 gives 80, 1 gives 20 twice, 8 gives 0 (8 is not below VLMAX = 8) and 2 gives 30. The sum is 200. If you got 230, you let the indices 8 and 9 wrap around to elements 0 and 1, which a gather never does."
+ },
+ {
+  "id": "q4",
+  "after_section": "compress",
+  "type": "mcq",
+  "prompt": "vl = 6. `v8` holds 5, -2, 7, 7, -1, 4 in elements 0 to 5 and `v0` holds the mask of `vmsgt.vi v0, v8, 4`. What are the first elements of `v9` after `vcompress.vm v9, v8, v0`, and how many are there?",
+  "choices": [
+   "5, 7, 7 (three elements)",
+   "5, 7, 7, 4 (four elements)",
+   "5, 0, 7, 7, 0, 0 (six elements)",
+   "7, 7, 5 (three elements, largest first)"
+  ],
+  "answer": "5, 7, 7 (three elements)",
+  "explain_correct": "The mask has a 1 where the element is greater than 4: elements 0, 2 and 3, which hold 5, 7 and 7. vcompress packs them in their original order into v9[0], v9[1], v9[2], and vcpop.m of the mask gives 3. Elements 3 and up of v9 are tail elements.",
+  "explain_wrong": {
+   "5, 7, 7, 4 (four elements)": "The test is greater than 4, so the element 4 fails it (4 is not greater than 4). Only 5, 7 and 7 are packed.",
+   "5, 0, 7, 7, 0, 0 (six elements)": "That is what a masked operation that zeroes inactive elements would look like. vcompress removes the holes: the selected elements 5, 7 and 7 go to elements 0, 1 and 2, and the rest of v9 is tail.",
+   "7, 7, 5 (three elements, largest first)": "vcompress keeps the original order of the selected elements; it does not sort. Element 0 (5) comes first, then elements 2 and 3 (7 and 7)."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "whole-register-moves",
+  "type": "tf",
+  "prompt": "True or false: `vmv2r.v v3, v6` copies `v6` and `v7` into `v3` and `v4`.",
+  "answer": false,
+  "explain_correct": "False. The register numbers of a whole-register move must be aligned to the group size, so vmv2r.v needs even numbers for both vd and vs2. With vd = v3 the encoding is reserved. vmv2r.v v2, v6 or vmv2r.v v4, v6 would be valid.",
+  "explain_wrong": "The statement is false. Whole-register moves of NREG registers require both register numbers to be multiples of NREG; v3 is odd, so vmv2r.v v3, v6 is a reserved encoding and not a valid instruction."
+ },
+ {
+  "id": "q6",
+  "after_section": "mstatus-vs",
+  "type": "mcq",
+  "prompt": "A U-mode program executes `vadd.vv v1, v2, v3` while `mstatus.VS` is Off. What happens?",
+  "choices": [
+   "An illegal-instruction exception (cause 2), so the kernel can enable the unit and retry",
+   "The add runs and VS becomes Dirty",
+   "The add is skipped as if vl were 0",
+   "vtype.vill is set and the add writes nothing"
+  ],
+  "answer": "An illegal-instruction exception (cause 2), so the kernel can enable the unit and retry",
+  "explain_correct": "With VS = Off, every vector instruction and every access to a vector CSR raises an illegal-instruction exception, cause 2. The handler sees that the instruction is a vector instruction, sets VS to Initial (allocating a save area if needed) and returns to the same instruction, which then runs.",
+  "explain_wrong": {
+   "The add runs and VS becomes Dirty": "That is what happens when VS is Initial or Clean. With VS = Off the instruction does not run; it raises an illegal-instruction exception.",
+   "The add is skipped as if vl were 0": "VS = Off does not change vl, and nothing is skipped silently. The instruction raises an illegal-instruction exception, which is what lets the kernel enable the unit lazily.",
+   "vtype.vill is set and the add writes nothing": "vill is set by vsetvl and its relatives when a vtype setting is unsupported, and an instruction that depends on vtype then raises illegal instruction. Here the cause is VS = Off, which traps before vtype is looked at."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "state-cost",
+  "type": "numeric",
+  "prompt": "How many bytes do the vector registers `v0` to `v31` hold on a machine with VLEN = 256?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "Each register holds VLEN/8 = 32 bytes, which is the value of vlenb, and there are 32 registers: 32 x 32 = 1024 bytes. The CSRs vl, vtype, vstart and vcsr add a few words on top.",
+  "explain_wrong": "Each register is VLEN bits, VLEN/8 = 32 bytes, and there are 32 of them, so 32 x 32 = 1024 bytes. If you answered 8192, you counted bits instead of bytes; if you answered 256 or 32, you counted only one register."
+ },
+ {
+  "id": "q8",
+  "after_section": "state-cost",
+  "type": "tf",
+  "prompt": "True or false: on Linux, a value in `v5` before an `ecall` is still in `v5` after the system call returns.",
+  "answer": false,
+  "explain_correct": "False. The calling convention makes v0 to v31, vl, vtype and vstart unspecified after a system call, and the Linux documentation says the vector registers are clobbered by system calls. Current kernels fill them with all ones and set vtype.vill, so the old value is gone. Only vxrm and vxsat survive.",
+  "explain_wrong": "The statement is false. Vector registers are caller-saved and become unspecified after a system call; Linux documents them as clobbered. A program must save a live vector value itself before the ecall."
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "reductions",
+  "type": "numeric",
+  "prompt": "`v1[0]` holds 10 and `v2` holds 1, 2, 3, 4 (elements 0 to 3), with `vl` = 4. The mask in `v0` has bits 0 and 2 set. What does `vredsum.vs v3, v2, v1, v0.t` write into `v3[0]`?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "Only the active elements of `vs2` are added: element 0 (value 1) and element 2 (value 3). The seed in `vs1[0]` is always included, whatever the mask says, so the result is 10 + 1 + 3 = 14.",
+  "explain_wrong": "The mask selects elements 0 and 2 of `v2`, which hold 1 and 3, and the seed 10 is added regardless of the mask: 10 + 1 + 3 = 14. If you got 20, you added all four elements; if you got 4, you left out the seed; if you got 16, you took elements 1 and 3."
+ },
+ {
+  "id": "q2",
+  "after_section": "reductions",
+  "type": "mcq",
+  "prompt": "Before the instruction, `v1[0]` holds 5 and `v4[0]` holds 9. Then `vredsum.vs v4, v2, v1` runs with `vl` = 0. What does `v4[0]` hold afterwards?",
+  "choices": [
+   "9",
+   "5",
+   "0",
+   "An unspecified value, because element 0 is now a tail element"
+  ],
+  "answer": "9",
+  "explain_correct": "With `vl` = 0 a reduction performs no operation and does not update its destination at all. The seed is not copied, so `v4[0]` keeps its old value 9. When `vs1` and `vd` are the same register, as in a running total, this is exactly what a loop wants.",
+  "explain_wrong": {
+   "5": "That would be true if an empty reduction copied the seed to the destination. The specification chose the opposite: with `vl` = 0 the destination is not written, so `v4[0]` stays 9.",
+   "0": "An empty sum is not written as 0. With `vl` = 0 the reduction does nothing, and `v4[0]` keeps 9.",
+   "An unspecified value, because element 0 is now a tail element": "With `vl` = 0 no element of the destination is updated, tail elements included, so nothing is made agnostic. `v4[0]` keeps 9."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "fp-reductions",
+  "type": "mcq",
+  "prompt": "On a machine with wide vector registers, why can `vfredusum.vs` be much faster than `vfredosum.vs` for a long vector?",
+  "choices": [
+   "It may add in a tree, so the chain of dependent additions grows with the logarithm of vl instead of with vl",
+   "It skips rounding until the final result",
+   "It ignores masked-off elements while vfredosum must add them as zeros",
+   "It adds the elements in integer arithmetic"
+  ],
+  "answer": "It may add in a tree, so the chain of dependent additions grows with the logarithm of vl instead of with vl",
+  "explain_correct": "The ordered sum must add element by element, each addition waiting for the previous one, so its latency grows with vl. The unordered sum may pair elements in any fixed tree, whose depth is about log2(vl), plus one level for the seed. The price is that the rounding, and so the result, may differ from a scalar loop.",
+  "explain_wrong": {
+   "It skips rounding until the final result": "Every node of the tree rounds its result (possibly to a wider format), and the root is rounded again to SEW. The speed comes from the shape of the computation, a shallow tree instead of a long chain.",
+   "It ignores masked-off elements while vfredosum must add them as zeros": "Both reductions exclude masked-off elements. The difference is the order of the additions: a chain of vl dependent additions for the ordered sum, a tree of depth about log2(vl) for the unordered one.",
+   "It adds the elements in integer arithmetic": "Both are floating-point reductions that round according to frm. The unordered one is faster because it may add in a tree, whose depth grows only with log2(vl)."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "widening",
+  "type": "mcq",
+  "prompt": "What is the largest LMUL at which `vwadd.vv` is a legal instruction?",
+  "choices": [
+   "1",
+   "2",
+   "4",
+   "8"
+  ],
+  "answer": "4",
+  "explain_correct": "The destination of a widening instruction has EMUL = 2 x LMUL, and no register group may have more than 8 registers. LMUL = 4 gives a destination of 8 registers; LMUL = 8 would need 16 and is a reserved encoding.",
+  "explain_wrong": {
+   "1": "Widening works at LMUL = 1, but also above it. The limit is EMUL = 2 x LMUL <= 8, so LMUL can be up to 4.",
+   "2": "At LMUL = 2 the destination group has 4 registers, well within the limit of 8. LMUL = 4 still works, with an 8-register destination.",
+   "8": "At LMUL = 8 the destination would need EMUL = 16 registers, more than a group can have, so the encoding is reserved. QEMU raises an illegal-instruction exception."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "fixed-point",
+  "type": "mcq",
+  "prompt": "At SEW = 8 with `vxsat` cleared, `vnclip.wi v1, v2, 0` narrows a 16-bit element holding 300. What is the 8-bit result, and what is `vxsat` afterwards?",
+  "choices": [
+   "127, and vxsat is 1",
+   "44, and vxsat is 0",
+   "44, and vxsat is 1",
+   "127, and vxsat is still 0"
+  ],
+  "answer": "127, and vxsat is 1",
+  "explain_correct": "vnclip shifts (here by 0), rounds, and then saturates to the signed 8-bit range. 300 is larger than 127, so the result is 127, and because an element saturated, vxsat is set to 1.",
+  "explain_wrong": {
+   "44, and vxsat is 0": "44 is 300 - 256, the low byte, which is what vnsrl or vncvt.x.x.w gives. vnclip saturates instead: 127, and it sets vxsat.",
+   "44, and vxsat is 1": "The low byte, 44, comes from a plain narrowing shift, which never touches vxsat. vnclip saturates to 127 and sets vxsat.",
+   "127, and vxsat is still 0": "The value is right, but every saturating instruction that clips an element sets vxsat to 1."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "fixed-point",
+  "type": "numeric",
+  "prompt": "`vxrm` holds 1 (rne, round to nearest, ties to even). What does `vssra.vi` with a shift of 2 give for the element 14?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "14/4 = 3.5 is a tie between 3 and 4. Round-to-nearest-even picks the even neighbour, 4. In bits, 14 >> 2 = 3, the highest bit shifted out is 1, the rest shifted out are 0, and the result 3 is odd, so the increment is 1 and the result is 3 + 1 = 4.",
+  "explain_wrong": "14/4 = 3.5 lies exactly halfway between 3 and 4, and ties go to the even value, 4. If you answered 3, you truncated (that is rdn, vxrm = 2) or rounded to odd (rod, vxrm = 3, which keeps 3 because it is already odd)."
+ },
+ {
+  "id": "q7",
+  "after_section": "dot-product",
+  "type": "numeric",
+  "prompt": "To save a step, an int8 dot product accumulates with `vwmacc.vv` at SEW = 8 into 16-bit accumulators. One lane receives two products, each (-128) x (-128). What signed 16-bit value does that lane hold afterwards?",
+  "answer": -32768,
+  "tolerance": 0,
+  "explain_correct": "Each product is 16384, so the true sum is 32768, one more than the largest int16, 32767. vwmacc wraps without a flag, so the lane holds 32768 - 65536 = -32768. A single product always fits in 16 bits; a sum of two already may not. That is why the int8 dot product widens to 32 bits before it adds products together.",
+  "explain_wrong": "(-128) x (-128) = 16384 fits in 16 bits, but 16384 + 16384 = 32768 does not: the largest int16 is 32767. Widening integer arithmetic wraps around without a flag, so the lane holds 32768 - 65536 = -32768. If you answered 32767, you assumed saturation, which only the fixed-point instructions such as vsadd perform."
+ },
+ {
+  "id": "q8",
+  "after_section": "dot-product",
+  "type": "tf",
+  "prompt": "True or false: in a strip-mined loop that accumulates partial sums in a vector register, as `fdot` does, the tail-agnostic policy `ta` is safe as long as the final reduction runs with vl = VLMAX.",
+  "answer": false,
+  "explain_correct": "False. In the last strip vl may be smaller than VLMAX, and the accumulator elements from vl upwards still hold partial sums. Under ta the hardware may overwrite them with all ones, a NaN for floats, and the final reduction over all VLMAX lanes then adds that NaN. The loop needs tu. QEMU happens to leave the tail alone by default, which hides the bug; with its option to fill agnostic tails with ones, the ta version prints nan.",
+  "explain_wrong": "It is false. The danger is in the loop, before the reduction: in the last strip, with vl below VLMAX, tail-agnostic execution may set the accumulator's tail lanes to all ones and destroy their partial sums. A final reduction over all VLMAX lanes then reads the damaged values. The accumulating instruction must run with tu."
+ }
+]

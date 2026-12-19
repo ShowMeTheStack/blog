@@ -1,0 +1,97 @@
+[
+ {
+  "id": "q1",
+  "after_section": "configuration",
+  "type": "numeric",
+  "prompt": "A machine has VLEN = 512. What is VLMAX for SEW = 16 and LMUL = 2?",
+  "answer": 64,
+  "tolerance": 0,
+  "explain_correct": "VLMAX = LMUL x VLEN / SEW = 2 x 512 / 16 = 64. Two registers of 512 bits hold 1024 bits, which is 64 elements of 16 bits.",
+  "explain_wrong": "Use VLMAX = LMUL x VLEN / SEW = 2 x 512 / 16 = 64. If you answered 32, you left out LMUL and counted one register. If you answered 128, you divided by 8 instead of 16. If you answered 8, you took VLEN in bytes: 2 x 64 / 16 = 8, but VLEN is counted in bits."
+ },
+ {
+  "id": "q2",
+  "after_section": "register-groups",
+  "type": "mcq",
+  "prompt": "`vtype` holds SEW = 16 and LMUL = 2. Which of these loads is legal?",
+  "choices": ["`vle64.v v4, (a0)`", "`vle32.v v6, (a0)`", "`vle64.v v16, (a0)`", "`vle16.v v3, (a0)`"],
+  "answer": "`vle64.v v16, (a0)`",
+  "explain_correct": "For vle64.v, EMUL = (64 / 16) x 2 = 8, so the group needs a register number that is a multiple of 8. v16 is, and the elements fill v16 to v23.",
+  "explain_wrong": {
+   "`vle64.v v4, (a0)`": "EMUL = (64 / 16) x 2 = 8, so the register number must be a multiple of 8. 4 is not, so the encoding is reserved.",
+   "`vle32.v v6, (a0)`": "EMUL = (32 / 16) x 2 = 4, so the register number must be a multiple of 4. 6 is not, so the encoding is reserved.",
+   "`vle16.v v3, (a0)`": "EEW equals SEW here, so EMUL = LMUL = 2 and the register number must be even. 3 is odd, so the encoding is reserved."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "memory-access",
+  "type": "numeric",
+  "prompt": "A matrix of `double` with 100 columns is stored row by row. What stride, in bytes, does `vlse64.v` need to read one column?",
+  "answer": 800,
+  "tolerance": 0,
+  "explain_correct": "Consecutive elements of a column are one row apart, and a row is 100 doubles of 8 bytes, so the stride is 100 x 8 = 800 bytes.",
+  "explain_wrong": "The stride of a strided load is in bytes. One row is 100 elements of 8 bytes, so the stride is 800. If you answered 100, you gave the stride in elements. If you answered 8, you gave the step along a row, which a unit-stride load already covers."
+ },
+ {
+  "id": "q4",
+  "after_section": "reductions-widening",
+  "type": "mcq",
+  "prompt": "Which vector float sum gives a result bit-identical to the C loop `for (i = 0; i < n; i++) s += x[i];` on every VLEN?",
+  "choices": ["A vfredosum.vs per strip, carrying the running sum in element 0", "A vfadd.vv per strip into a vector accumulator, then one vfredosum.vs at the end", "A vfredusum.vs per strip, carrying the running sum in element 0", "Any of them, since all three add the same numbers"],
+  "answer": "A vfredosum.vs per strip, carrying the running sum in element 0",
+  "explain_correct": "vfredosum adds in element order starting from the scalar in element 0, rounding each addition like a scalar add. Carrying the sum from strip to strip performs exactly the additions of the C loop in the same order, whatever the strip lengths are.",
+  "explain_wrong": {
+   "A vfadd.vv per strip into a vector accumulator, then one vfredosum.vs at the end": "The accumulator adds x[j], x[j + VLMAX] and so on in separate lanes, so the grouping of the additions depends on VLMAX. An ordered reduction at the end does not undo that, and machines with different VLEN can round differently.",
+   "A vfredusum.vs per strip, carrying the running sum in element 0": "The unordered reduction may add the elements of a strip in a tree, and the strip lengths depend on VLEN. The result can differ from the C loop and between machines.",
+   "Any of them, since all three add the same numbers": "Floating-point addition is not associative: adding 1 to 2^24 three times in order gives 2^24, while (2^24 + 1) + (1 + 1) gives 2^24 + 2. The order of the additions decides the result."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "permutations-state",
+  "type": "numeric",
+  "prompt": "How many bytes do the 32 vector registers hold in total on a machine with VLEN = 256?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "Each register holds VLEN / 8 = 32 bytes, and 32 registers hold 32 x 32 = 1024 bytes. That is what a context switch saves when mstatus.VS is Dirty, plus vl, vtype, vstart and vcsr.",
+  "explain_wrong": "Each register is VLEN / 8 = 32 bytes, and there are 32 registers, so the total is 1024 bytes. If you answered 8192, you counted bits instead of bytes. If you answered 32, you gave the size of one register."
+ },
+ {
+  "id": "q6",
+  "after_section": "portability",
+  "type": "tf",
+  "prompt": "True or false: a binary built for RVA23U64 may assume that VLEN is exactly 128 bits.",
+  "answer": false,
+  "explain_correct": "False. RVA23U64 makes the V extension mandatory, and V requires VLEN to be at least 128, but VLEN may be any power of two up to 65536. Code for RVA23 must still be vector-length agnostic and read vl or vlenb at run time.",
+  "explain_wrong": "The profile fixes which instructions exist. For the register width it only inherits the minimum from V, which guarantees VLEN of at least 128, and a machine with VLEN 256 or 512 also meets RVA23U64. Code that assumes 128 breaks there."
+ },
+ {
+  "id": "q7",
+  "after_section": "whiteboard",
+  "type": "mcq",
+  "prompt": "`vl` is 16 and `vle8ff.v v8, (a1)` runs on an implementation that trims `vl` only when an element would fault. Element 9 would raise a page fault and elements 0 to 8 would not. What happens?",
+  "choices": ["No trap is taken and vl becomes 9", "A page-fault trap is taken with vstart = 9", "No trap is taken, vl stays 16 and elements 9 to 15 become 0", "No trap is taken and vl becomes 8"],
+  "answer": "No trap is taken and vl becomes 9",
+  "explain_correct": "A fault-only-first load traps only for element 0. For a later element it takes no trap and reduces vl to that element's index, here 9, so elements 0 to 8 are the valid result. Other implementations may also trim vl earlier without any fault, but never below 1.",
+  "explain_wrong": {
+   "A page-fault trap is taken with vstart = 9": "That is what an ordinary vle8.v does. The fault-only-first form takes a trap only when element 0 faults.",
+   "No trap is taken, vl stays 16 and elements 9 to 15 become 0": "vl must change, because the loop needs to know how many bytes were loaded. Elements past the new vl may hold any value; the specification does not make them zero.",
+   "No trap is taken and vl becomes 8": "vl counts elements, and elements 0 to 8 are nine elements. The new vl is the index of the faulting element, 9."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "whiteboard",
+  "type": "mcq",
+  "prompt": "A loop with `vsetvli t0, a0, e32, m1, ta, ma` runs with n = 13 on a machine with VLEN = 256, so VLMAX is 8. Which values may `vl` take in the first pass?",
+  "choices": ["8 only", "7 or 8", "Any value from 5 to 8", "13"],
+  "answer": "7 or 8",
+  "explain_correct": "AVL = 13 lies between VLMAX = 8 and 2 x VLMAX = 16, so the specification allows any vl from ceil(13 / 2) = 7 up to 8. QEMU picks 8, and an implementation that balances the last two strips picks 7.",
+  "explain_wrong": {
+   "8 only": "8 is QEMU's choice, but it is not the only allowed one. With AVL below 2 x VLMAX the rule allows any vl from ceil(AVL / 2) = 7 to VLMAX = 8.",
+   "Any value from 5 to 8": "The lower bound is ceil(AVL / 2) = 7, so every pass takes at least half of what remains. 5 and 6 are not allowed.",
+   "13": "vl can never exceed VLMAX, which is 8 here."
+  }
+ }
+]

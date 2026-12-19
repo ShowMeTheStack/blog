@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "mask-layout",
+  "type": "numeric",
+  "prompt": "On a machine with VLEN = 256, a loop runs under `e16, m4` with `vl` = VLMAX and stores a mask with `vsm.v`. How many bytes does the store write?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "VLMAX = 4 x 256 / 16 = 64 elements, and a mask has one bit per element, so it needs 64 bits. `vsm.v` stores ceil(vl / 8) = 8 bytes.",
+  "explain_wrong": "A mask has one bit per element whatever SEW and LMUL are, and `vsm.v` stores ceil(vl / 8) bytes. Here vl = VLMAX = 4 x 256 / 16 = 64, so it stores 8 bytes. If you answered 32, you stored a whole 256-bit register. If you answered 64, you gave each element a byte. If you answered 128, you gave each element the 16 bits of its SEW."
+ },
+ {
+  "id": "q2",
+  "after_section": "masked-execution",
+  "type": "tf",
+  "prompt": "True or false: a masked vector instruction can take its mask from `v3` when `v0` holds data the program still needs.",
+  "answer": false,
+  "explain_correct": "False. The encoding has a single bit, `vm`, that says masked or unmasked, and no field that names a mask register. The mask of a masked instruction is always `v0`. Masks can be built in other registers, but one of them must be copied to `v0`, for example with `vmmv.m v0, v3`, before an instruction can use it.",
+  "explain_wrong": "The encoding has only the bit `vm`, so a masked instruction always reads its mask from `v0`. Other registers can hold masks while a program combines them, but the mask has to be moved to `v0` before use, and the data in `v0` must be moved elsewhere first."
+ },
+ {
+  "id": "q3",
+  "after_section": "compares",
+  "type": "mcq",
+  "prompt": "The assembler accepts `vmsgt.vv v0, v1, v2`, although the extension has no greater-than compare between two vectors. Which instruction does it emit?",
+  "choices": [
+   "vmslt.vv v0, v2, v1",
+   "vmslt.vv v0, v1, v2",
+   "vmsle.vv v0, v2, v1",
+   "vmsgt.vx v0, v1, v2"
+  ],
+  "answer": "vmslt.vv v0, v2, v1",
+  "explain_correct": "a > b is the same test as b < a, so the pseudoinstruction swaps the two sources of `vmslt.vv`: bit i of `v0` is set where `v2[i]` < `v1[i]`, that is, where `v1[i]` > `v2[i]`.",
+  "explain_wrong": {
+   "vmslt.vv v0, v1, v2": "This sets bit i where `v1[i]` < `v2[i]`, the opposite test. Swapping the two sources turns less-than into greater-than.",
+   "vmsle.vv v0, v2, v1": "This sets bit i where `v2[i]` <= `v1[i]`, which is greater-or-equal for `v1`. It also sets the bit where the two are equal.",
+   "vmsgt.vx v0, v1, v2": "The `.vx` form takes an integer register as its second source, and `v2` is a vector register, so the assembler rejects this line. A greater-than between two vectors is written as `vmslt.vv` with the sources swapped."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "mask-instructions",
+  "type": "numeric",
+  "prompt": "The lowest 8 bits of `v2` are 10110110, bit 7 on the left, and `vl` = 4. What does `vcpop.m t0, v2` write to `t0`?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Only the body elements count, here bits 0 to 3. Those bits are 0110 (bit 3 on the left), which hold two 1s.",
+  "explain_wrong": "`vcpop.m` counts 1 bits only among the first vl mask bits. With vl = 4 those are bits 3 to 0, 0110, so the count is 2. If you answered 5, you counted all eight bits, including tail bits that the instruction ignores. If you answered 3, you counted the upper four bits, 1011, but element 0 is the lowest bit."
+ },
+ {
+  "id": "q5",
+  "after_section": "vid-viota-vmerge",
+  "type": "mcq",
+  "prompt": "With elements written element 3 first, `v0` = 0 1 1 0, `v1` = 40 30 20 10 and `v2` = 4 3 2 1, and `vl` = 4, what does `vmerge.vvm v3, v1, v2, v0` leave in `v3`?",
+  "choices": [
+   "40 3 2 10",
+   "4 30 20 1",
+   "0 3 2 0",
+   "40 30 20 10"
+  ],
+  "answer": "40 3 2 10",
+  "explain_correct": "`vmerge.vvm vd, vs2, vs1, v0` takes `vs1[i]` where the mask bit is 1 and `vs2[i]` where it is 0. Here `vs2` is `v1` and `vs1` is `v2`, so elements 2 and 1 come from `v2` (3 and 2) and elements 3 and 0 from `v1` (40 and 10).",
+  "explain_wrong": {
+   "4 30 20 1": "This swaps the roles of the sources. The last vector source, `vs1` (here `v2`), is the one chosen where the mask bit is 1.",
+   "0 3 2 0": "`vmerge` is encoded as a masked instruction, but it writes every body element: where the mask bit is 0 it copies `vs2`. Nothing is left undisturbed or zeroed.",
+   "40 30 20 10": "This ignores the mask. Elements 2 and 1 have mask bit 1 and take their values from `v2`."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "fault-only-first",
+  "type": "numeric",
+  "prompt": "Before a `vle8ff.v`, `vl` = 16. Elements 0 to 8 lie on a readable page and elements 9 to 15 on an unmapped one. Assuming the hardware trims only at a fault, what is `vl` after the load?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "Element 9 is the first that would fault. It is not element 0, so no trap is taken and `vl` is set to its index, 9: elements 0 to 8 are loaded.",
+  "explain_wrong": "A fault-only-first load traps only when element 0 faults. When a later element i would fault, it sets vl = i. The first faulting element is 9, so vl = 9 and elements 0 to 8 are valid. If you answered 8, you gave the index of the last loaded element instead of the count. If you answered 16, you assumed the load either traps or ignores the fault. If you answered 0, you assumed nothing is loaded, but element 0 is readable and must be."
+ },
+ {
+  "id": "q7",
+  "after_section": "strlen",
+  "type": "mcq",
+  "prompt": "Why can a vector `strlen` built on an ordinary `vle8.v` crash on a valid string that a scalar `strlen` handles?",
+  "choices": [
+   "Its load reads VLMAX bytes, and those after the zero byte can lie on an unmapped page",
+   "vle8.v requires the address to be a multiple of 8",
+   "vfirst.m raises an exception when the mask has no set bit",
+   "vmseq.vi cannot compare with the immediate 0"
+  ],
+  "answer": "Its load reads VLMAX bytes, and those after the zero byte can lie on an unmapped page",
+  "explain_correct": "The ordinary load accesses every element up to vl, so if the string ends near the end of a mapped page, the load touches the next page and faults there. A scalar loop stops at the zero byte and never reads past it. `vle8ff.v` trims vl at the first faulting element instead of trapping.",
+  "explain_wrong": {
+   "vle8.v requires the address to be a multiple of 8": "Byte elements are always naturally aligned, so `vle8.v` works from any address. The crash comes from reading bytes on a page that is not mapped.",
+   "vfirst.m raises an exception when the mask has no set bit": "`vfirst.m` writes -1 when no bit is set and never traps for that reason; the loop tests the sign of the result.",
+   "vmseq.vi cannot compare with the immediate 0": "The 5-bit immediate covers -16 to 15, so 0 is allowed; the specification's own strlen uses `vmseq.vi v0, v8, 0`."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "strlen",
+  "type": "mcq",
+  "prompt": "A programmer drops `csrr t0, vl` from the strlen loop and advances the pointer by the `t0` that `vsetvli` returned. What goes wrong?",
+  "choices": [
+   "After a trimmed load the pointer skips bytes that were never searched",
+   "Nothing: vsetvli and vl always agree",
+   "The loop never ends, because vl stays at VLMAX",
+   "vmseq.vi compares more elements than were loaded"
+  ],
+  "answer": "After a trimmed load the pointer skips bytes that were never searched",
+  "explain_correct": "`vsetvli` returns the vl it set before the load. A fault-only-first load may then reduce vl, and only the first vl bytes were loaded and searched. Stepping by the old value jumps over the unsearched bytes, which may hold the zero byte, so the result can be wrong.",
+  "explain_wrong": {
+   "Nothing: vsetvli and vl always agree": "They agree only until the fault-only-first load changes vl. The load may trim vl at a fault, or even without one, so the loop must read vl afterwards.",
+   "The loop never ends, because vl stays at VLMAX": "vl is reduced by the load, whether or not the code reads it. The bug is the pointer step, which uses the stale value from `vsetvli`.",
+   "vmseq.vi compares more elements than were loaded": "`vmseq.vi` uses the current vl, which the load has already reduced, so it compares exactly the loaded bytes. The error is in how far the pointer moves."
+  }
+ }
+]

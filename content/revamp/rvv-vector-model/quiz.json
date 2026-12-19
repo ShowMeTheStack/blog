@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "vlen-elen",
+  "type": "numeric",
+  "prompt": "A program running on a V machine reads 64 from the CSR vlenb. What is VLEN, in bits?",
+  "answer": 512,
+  "tolerance": 0,
+  "explain_correct": "vlenb holds VLEN/8, the register length in bytes, so VLEN = 8 × 64 = 512 bits. The machine meets Zvl512b, and with it every shorter Zvl extension.",
+  "explain_wrong": "vlenb counts bytes. If you answered 64, you read vlenb as a bit count; if you answered 8, you divided instead of multiplying. VLEN = 8 × vlenb = 8 × 64 = 512."
+ },
+ {
+  "id": "q2",
+  "after_section": "lmul",
+  "type": "mcq",
+  "prompt": "With LMUL = 4, which of these may name a vector operand?",
+  "choices": [
+   "v2",
+   "v4",
+   "v6",
+   "v30"
+  ],
+  "answer": "v4",
+  "explain_correct": "A group of four registers must start at a register number that is a multiple of 4, so the legal names are v0, v4, v8 and so on up to v28. The operand v4 stands for v4, v5, v6 and v7.",
+  "explain_wrong": {
+   "v2": "2 is not a multiple of 4. A group named v2 is legal only with LMUL = 2 (or 1 or a fraction); with LMUL = 4 the name is reserved.",
+   "v6": "6 is even but not a multiple of 4. With LMUL = 4 the groups are v0-v3, v4-v7, v8-v11 and so on, and v6 lies inside the group named v4.",
+   "v30": "30 is not a multiple of 4, and a group of four starting at v30 would run past v31. The last legal name for LMUL = 4 is v28."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "fractional-lmul",
+  "type": "numeric",
+  "prompt": "What value does the CSR vtype hold, as a decimal number, after the setting e16, m2, tu, mu?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "SEW = 16 is the vsew code 1 in bits 5:3, which contributes 1 × 8 = 8. LMUL = 2 is the vlmul code 1 in bits 2:0, which contributes 1. Undisturbed policies put 0 in vta (bit 6) and vma (bit 7), and vill is 0. So vtype = 8 + 1 = 9.",
+  "explain_wrong": "Place each field at its bits: vlmul in bits 2:0, vsew in bits 5:3, vta in bit 6, vma in bit 7. Here the vlmul code 1 gives 1 and the vsew code 1 gives 1 × 8 = 8, and tu, mu leave both policy bits at 0. An answer of 201 (0xc9) treats tu and mu as 1, but undisturbed is the 0 setting; an answer of 17 puts vsew one bit too high."
+ },
+ {
+  "id": "q4",
+  "after_section": "vlmax",
+  "type": "numeric",
+  "prompt": "What is VLMAX for VLEN = 256, SEW = 16 and LMUL = 4?",
+  "answer": 64,
+  "tolerance": 0,
+  "explain_correct": "VLMAX = LMUL × VLEN / SEW = 4 × 256 / 16 = 64. Each register holds 256 / 16 = 16 elements, and the group of four holds 64.",
+  "explain_wrong": "Use VLMAX = LMUL × VLEN / SEW, with VLEN in bits. 16 is the count for one register (LMUL = 1). 4 comes from dividing by LMUL instead of multiplying. 128 would need SEW = 8."
+ },
+ {
+  "id": "q5",
+  "after_section": "vl-rules",
+  "type": "mcq",
+  "prompt": "A vsetvli asks for AVL = 10 under a setting with VLMAX = 8. Which values of vl does the specification allow?",
+  "choices": [
+   "Only 8",
+   "Any value from 5 to 8",
+   "Any value from 2 to 8",
+   "10"
+  ],
+  "answer": "Any value from 5 to 8",
+  "explain_correct": "AVL = 10 lies between VLMAX = 8 and 2 VLMAX = 16, so vl may be anything from ⌈10/2⌉ = 5 to 8. QEMU returns 8, which is min(AVL, VLMAX); a chip that balances the last strips could return 5 and then 5 again.",
+  "explain_wrong": {
+   "Only 8": "8 is what QEMU and many chips return, but the rule for VLMAX < AVL < 2 VLMAX only requires ⌈AVL/2⌉ ≤ vl ≤ VLMAX. vl = min(AVL, VLMAX) is a common choice, and the specification allows 5, 6 and 7 as well.",
+   "Any value from 2 to 8": "2 is what a 8 + 2 split leaves for the second strip, but the first request may not be that short: the lower bound is ⌈AVL/2⌉ = 5, so that the first strip is never shorter than a later one.",
+   "10": "vl never exceeds VLMAX, because the instructions that follow can only process VLMAX elements of the register group."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "vill",
+  "type": "mcq",
+  "prompt": "A program runs vsetvli t0, a0, e8, m1, ta, ma and then vsetvli zero, zero, e32, m1, ta, ma. What does the specification say about the second instruction?",
+  "choices": [
+   "It keeps vl and is always legal",
+   "It sets vl to VLMAX for e32, m1",
+   "It is reserved because SEW/LMUL changes from 8 to 32, and an implementation may set vill",
+   "It raises an illegal-instruction exception on every implementation"
+  ],
+  "answer": "It is reserved because SEW/LMUL changes from 8 to 32, and an implementation may set vill",
+  "explain_correct": "The form with rd = rs1 = zero keeps the current vl, which only makes sense if VLMAX stays the same. Going from e8, m1 (ratio 8) to e32, m1 (ratio 32) divides VLMAX by 4, so the current vl might no longer fit. The specification reserves that use and allows an implementation to set vill. The legal way to widen here is e32, m4, which keeps the ratio at 8.",
+  "explain_wrong": {
+   "It keeps vl and is always legal": "Keeping vl is legal only when the SEW/LMUL ratio, and hence VLMAX, does not change. Here the ratio goes from 8 to 32.",
+   "It sets vl to VLMAX for e32, m1": "That is the effect of rs1 = zero with a nonzero rd, as in vsetvli t0, zero, e32, m1, ta, ma. With rd = zero as well, the instruction means keep vl.",
+   "It raises an illegal-instruction exception on every implementation": "The specification does not require a trap here. It reserves this use, so portable code must avoid it, and it allows an implementation to set vill. When vill is set, vl becomes 0 and the next vector instruction that depends on vtype raises the illegal-instruction exception, so the failure shows up one instruction later."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "tail-mask",
+  "type": "tf",
+  "prompt": "Under the tail-agnostic policy (ta), the tail elements of a vector destination are set to zero.",
+  "answer": false,
+  "explain_correct": "Tail-agnostic allows each tail element either to keep its old value or to be overwritten with all 1 bits, in any mix. Zero is never the specified overwrite value; the specification chose all ones so that software would not rely on it. QEMU keeps the old values by default and writes ones with its rvv_ta_all_1s option.",
+  "explain_wrong": "Agnostic means keep or all ones, and the choice may differ element by element and run by run. A 32-bit tail element that is overwritten reads as -1. Code that needs the tail to hold a particular value must use tu, or write the value itself."
+ },
+ {
+  "id": "q8",
+  "after_section": "vstart",
+  "type": "mcq",
+  "prompt": "A vector load with vl = 8 takes a page fault on element 5. The handler maps the page and returns to the same instruction. What happens?",
+  "choices": [
+   "vstart holds 5; the load runs again from element 5, leaving elements 0 to 4 as they are, and vstart is 0 afterwards",
+   "vstart holds 5; the load runs again from element 0, and vstart stays 5 until software clears it",
+   "vstart holds 4, the last element completed; the load resumes at element 4",
+   "The load is cancelled and vl is reduced to 5, as with a fault-only-first load"
+  ],
+  "answer": "vstart holds 5; the load runs again from element 5, leaving elements 0 to 4 as they are, and vstart is 0 afterwards",
+  "explain_correct": "On a trap the hardware writes the index of the element on which the trap was taken, here 5, into vstart. The re-executed instruction starts at element vstart, treats elements 0 to 4 as prestart and does not touch them, and resets vstart to 0 when it completes.",
+  "explain_wrong": {
+   "vstart holds 5; the load runs again from element 0, and vstart stays 5 until software clears it": "Every vector instruction begins at element vstart and resets vstart to 0 at the end. Software does not clear it, and the elements below vstart are prestart and stay as they are.",
+   "vstart holds 4, the last element completed; the load resumes at element 4": "vstart holds the index of the element on which the trap was taken, which is the first element not yet done: 5.",
+   "The load is cancelled and vl is reduced to 5, as with a fault-only-first load": "Only fault-only-first loads shorten vl, and only for a fault after element 0. An ordinary load traps precisely and records its progress in vstart."
+  }
+ }
+]
