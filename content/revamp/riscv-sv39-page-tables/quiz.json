@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "va-split",
+  "type": "numeric",
+  "prompt": "What is VPN[1] of the Sv39 virtual address 0x40A0_3000?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "VPN[1] is bits 29 to 21. Shifting 0x40A0_3000 right by 21 gives 0x205, and keeping the low 9 bits (masking with 0x1FF) leaves 0x005, which is 5. For completeness, VPN[2] is 1, VPN[0] is 3 and the offset is 0.",
+  "explain_wrong": "Shift right by 21 to drop VPN[0] and the offset, then keep only the low 9 bits. Forgetting the mask gives 0x205, which is 517 and still contains VPN[2]; shifting by 30 or 12 gives a different field."
+ },
+ {
+  "id": "q2",
+  "after_section": "pte",
+  "type": "mcq",
+  "prompt": "A page-table entry holds 0x2000_1C01. What does it describe?",
+  "choices": [
+   "A pointer to a next-level page table at physical address 0x8000_7000",
+   "A read-only page at physical address 0x8000_7000",
+   "A pointer to a next-level page table at physical address 0x2000_1C00",
+   "An invalid entry, because its R, W and X bits are all 0"
+  ],
+  "answer": "A pointer to a next-level page table at physical address 0x8000_7000",
+  "explain_correct": "The low byte 0x01 has only V set, and R = W = X = 0 marks a pointer. The PPN is the entry shifted right by 10, which is 0x80007, so the next table starts at 0x80007 times 4096, that is 0x8000_7000.",
+  "explain_wrong": {
+   "A read-only page at physical address 0x8000_7000": "A read-only page needs R = 1. Here R, W and X are all 0, so the walk continues into another table instead of ending.",
+   "A pointer to a next-level page table at physical address 0x2000_1C00": "The entry is not an address. Its PPN sits in bits 53 to 10, so the address is the entry shifted right by 10 and then left by 12.",
+   "An invalid entry, because its R, W and X bits are all 0": "Validity is the V bit alone, and V is 1. With V = 1, R = W = X = 0 is the encoding of a pointer."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "rwx",
+  "type": "tf",
+  "prompt": "True or false: on a hart without the shadow-stack extension, a valid leaf with W = 1 and R = 0 maps a write-only page, so stores to it succeed and loads fault.",
+  "answer": false,
+  "explain_correct": "False. W = 1 with R = 0 is a reserved encoding, so every access that reaches the leaf causes a page fault, the store included: a store page fault for a store and a load page fault for a load. Sv39 has no write-only pages.",
+  "explain_wrong": "The encoding is reserved. The walk checks for W = 1 and R = 0 before it looks at the kind of access, so the store faults too, as the program's store to 0x402000 shows (cause 15)."
+ },
+ {
+  "id": "q4",
+  "after_section": "walk",
+  "type": "mcq",
+  "prompt": "Which of these 64-bit addresses causes a page fault in Sv39 whatever the page tables contain?",
+  "choices": [
+   "0x40_0000_0000",
+   "0x3F_FFFF_F000",
+   "0xFFFF_FFC0_0000_0000",
+   "0xFFFF_FFFF_FFFF_F000"
+  ],
+  "answer": "0x40_0000_0000",
+  "explain_correct": "0x40_0000_0000 has bit 38 set and bits 63 to 39 clear, so it is not canonical. Step 1 of the walk rejects it before any table is read, and no mapping can make it valid. It is the first address past the lower 256 GiB half.",
+  "explain_wrong": {
+   "0x3F_FFFF_F000": "Bit 38 and bits 63 to 39 are all 0, so the address is canonical: the last page of the lower half. Whether it faults depends on the tables.",
+   "0xFFFF_FFC0_0000_0000": "Bit 38 and bits 63 to 39 are all 1, so the address is canonical: the first address of the upper half, which uses root entry 256.",
+   "0xFFFF_FFFF_FFFF_F000": "All of bits 63 to 38 are 1, so the address is canonical: the last page of the upper half."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "superpages",
+  "type": "mcq",
+  "prompt": "During a walk, the level-1 entry holds 0x2010_080F. What happens to the access?",
+  "choices": [
+   "A page fault, because the leaf is a misaligned megapage",
+   "The walk continues to a level-0 table at 0x8040_2000",
+   "It maps a 2 MiB page starting at 0x8040_2000",
+   "It maps a 2 MiB page starting at 0x80400000, ignoring the low PPN bits"
+  ],
+  "answer": "A page fault, because the leaf is a misaligned megapage",
+  "explain_correct": "The flags 0x0F have R, W and X set, so the entry is a leaf at level 1, a megapage. Its PPN is 0x80402, whose low 9 bits are 2. A megapage must start on a 2 MiB boundary, which needs those 9 bits to be 0, so the hardware raises a page fault.",
+  "explain_wrong": {
+   "The walk continues to a level-0 table at 0x8040_2000": "The walk continues only through a pointer, an entry with R = W = X = 0. This entry has R, W and X set, so it is a leaf.",
+   "It maps a 2 MiB page starting at 0x8040_2000": "A megapage cannot start at an address that is not a multiple of 2 MiB. The hardware checks PPN[0] and refuses the leaf.",
+   "It maps a 2 MiB page starting at 0x80400000, ignoring the low PPN bits": "The hardware does not round. A leaf at level 1 with nonzero PPN[0] is misaligned, and the access faults."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "a-d-bits",
+  "type": "mcq",
+  "prompt": "A hart runs with menvcfg.ADUE = 0, so it behaves as Svade requires. A store goes to a page whose leaf has V, R, W, U and A set and D clear. What happens?",
+  "choices": [
+   "A store page fault; the kernel can set D in the PTE and let the store run again",
+   "The store completes and the hardware sets D in the PTE",
+   "The store completes and D stays clear",
+   "A load page fault, because A is checked before D"
+  ],
+  "answer": "A store page fault; the kernel can set D in the PTE and let the store run again",
+  "explain_correct": "Under Svade the hardware never writes the PTE. A store to a page whose D is 0 therefore causes a store page fault. The kernel records that the page is dirty by setting D, and the store succeeds when it runs again.",
+  "explain_wrong": {
+   "The store completes and the hardware sets D in the PTE": "That is hardware updating, the behaviour of a Svadu hart with ADUE = 1, as on QEMU at reset.",
+   "The store completes and D stays clear": "Neither scheme allows this. A clear D after a completed store would let the kernel discard a modified page.",
+   "A load page fault, because A is checked before D": "A is already set, and a fault always has the type of the original access, so the fault is a store page fault."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "table-size",
+  "type": "numeric",
+  "prompt": "A process maps three 4 KiB pages, at virtual addresses 0x1000, 0x200000 and 0x40000000, and nothing else. How many page-table pages does its Sv39 tree need, counting the root?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "Split the addresses. 0x1000 has VPN[2] = 0, VPN[1] = 0; 0x200000 has VPN[2] = 0, VPN[1] = 1; 0x40000000 has VPN[2] = 1, VPN[1] = 0. Two root entries are used, so there are two level-1 tables. The first two pages share a level-1 table but need different level-0 tables, and the third needs its own: three level-0 tables. With the root, 1 + 2 + 3 = 6 tables, 24 KiB for 12 KiB of data.",
+  "explain_wrong": "Count one level-0 table per distinct pair (VPN[2], VPN[1]) and one level-1 table per distinct VPN[2], then add the root. Pages only share a level-0 table when they lie in the same 2 MiB, and a level-1 table when they lie in the same 1 GiB."
+ },
+ {
+  "id": "q8",
+  "after_section": "last-exercise",
+  "type": "numeric",
+  "prompt": "In the program of this chapter, the root has entries 0 (a pointer) and 2 (a gigapage). How many new page-table pages must be allocated to map one 4 KiB page at virtual address 0x7FFF_F000?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "0x7FFF_F000 has VPN[2] = 1, VPN[1] = 511 and VPN[0] = 511. Root entry 1 is empty, so the mapping needs a new level-1 table (with entry 511 pointing down) and a new level-0 table (with the leaf in entry 511): two tables, plus the data page itself.",
+  "explain_wrong": "Split the address first. VPN[2] is 1, and only root entries 0 and 2 are in use, so nothing below root entry 1 exists yet: both a level-1 and a level-0 table are new."
+ }
+]

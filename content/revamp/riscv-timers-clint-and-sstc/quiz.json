@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "clint",
+  "type": "mcq",
+  "prompt": "The CLINT of QEMU's virt machine starts at 0x2000000, and hart 3 needs a timer interrupt. At which address is its mtimecmp register?",
+  "choices": ["0x2004018", "0x200400C", "0x2000018", "0x2004003"],
+  "answer": "0x2004018",
+  "explain_correct": "The mtimecmp registers start 0x4000 above the base and are 8 bytes apart, one 64-bit register per hart. Hart 3's is at 0x2004018, which is 0x2000000 + 0x4000 + 8 · 3.",
+  "explain_wrong": {
+   "0x200400C": "That uses a 4-byte stride, which is the stride of the 32-bit msip registers. Each mtimecmp is 64 bits wide, so they are 8 bytes apart.",
+   "0x2000018": "That leaves out the 0x4000 offset. The bottom of the CLINT holds the msip registers, one per hart, starting at offset 0.",
+   "0x2004003": "The hart number counts registers, and each mtimecmp register takes 8 bytes, so hart 3's starts 3 · 8 bytes after hart 0's."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "compare",
+  "type": "mcq",
+  "prompt": "A machine timer interrupt is pending: MTIP is 1. Which action lowers MTIP?",
+  "choices": [
+   "Storing into mtimecmp a value greater than the current mtime",
+   "Clearing bit 7 of mip with csrc",
+   "Clearing MTIE in mie",
+   "Executing mret"
+  ],
+  "answer": "Storing into mtimecmp a value greater than the current mtime",
+  "explain_correct": "MTIP shows the comparison mtime ≥ mtimecmp. It is 1 while the comparison holds, so software lowers it by moving the deadline past the current time.",
+  "explain_wrong": {
+   "Clearing bit 7 of mip with csrc": "MTIP is read-only in mip, because it shows the comparator's output. The csrc changes nothing and MTIP stays 1.",
+   "Clearing MTIE in mie": "MTIE masks the interrupt, so the hart stops taking it, but the comparison still holds and MTIP stays 1.",
+   "Executing mret": "mret restores the privilege mode and the interrupt enable. It does not touch MTIP, so a handler that returns without a new deadline is entered again at once."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "periodic",
+  "type": "numeric",
+  "prompt": "mtime counts at 10 MHz, and a handler adds 250,000 to the old deadline on every timer interrupt. How many timer interrupts arrive per second?",
+  "answer": 40,
+  "tolerance": 0,
+  "explain_correct": "At 10 MHz the clock advances 10,000,000 units per second, and with the add-to-the-deadline rule the deadlines are exactly 250,000 units apart, so 10,000,000 / 250,000 = 40 interrupts arrive per second.",
+  "explain_wrong": "Divide the counter rate by the interval: 10,000,000 / 250,000 = 40. Because the handler adds to the old deadline, its own delay does not stretch the period."
+ },
+ {
+  "id": "q4",
+  "after_section": "bare-metal",
+  "type": "mcq",
+  "prompt": "Why must a machine timer handler store a new mtimecmp before it executes mret?",
+  "choices": [
+   "Otherwise MTIP is still 1, and the hart traps again as soon as mret turns interrupts back on",
+   "mret raises an illegal-instruction exception while MTIP is 1",
+   "mtime stops counting until mtimecmp is written",
+   "Otherwise the next timer interrupt is lost"
+  ],
+  "answer": "Otherwise MTIP is still 1, and the hart traps again as soon as mret turns interrupts back on",
+  "explain_correct": "MTIP is a level. mret copies MPIE back into MIE, the comparison still holds, and the hart re-enters the handler before it runs a single instruction of the interrupted code: an interrupt storm.",
+  "explain_wrong": {
+   "mret raises an illegal-instruction exception while MTIP is 1": "mret is legal in M-mode whatever the pending bits say. It returns normally, and the still-pending interrupt is taken at once.",
+   "mtime stops counting until mtimecmp is written": "mtime counts at a constant rate no matter what software does with mtimecmp; it is shared by all harts.",
+   "Otherwise the next timer interrupt is lost": "Nothing is lost. The opposite happens: the old interrupt stays pending and is taken again and again."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "msip",
+  "type": "tf",
+  "prompt": "True or false: hart 0 stores 1 into msip[1] twice while hart 1 runs with interrupts off. When hart 1 turns interrupts on, it takes two machine software interrupts before its handler clears msip[1].",
+  "answer": false,
+  "explain_correct": "False. msip[1] holds one bit. The second store writes 1 over a 1, so hart 1 takes one software interrupt, and its handler's store of 0 lowers MSIP. A kernel keeps the reasons for IPIs in memory so that none is missed.",
+  "explain_wrong": "MSIP is a single bit that stays 1 until hart 1's handler clears msip[1]. Two stores of 1 before the clear look exactly like one, so hart 1 takes one interrupt; the reasons must be kept elsewhere."
+ },
+ {
+  "id": "q6",
+  "after_section": "relay",
+  "type": "numeric",
+  "prompt": "Under the machine-mode timer relay without Sstc, how many traps into M-mode does one timer tick cost, once the first deadline is set?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "One trap is the machine timer interrupt itself, after which M-mode sets STIP; the other is the kernel's ecall that asks for the next deadline and lets M-mode clear STIP. The relay program counted 7 traps into M-mode for 3 ticks: 2 per tick plus the ecall that set the first deadline.",
+  "explain_wrong": "Count both directions. MTIP brings the hart into M-mode once, and the kernel must come back with an ecall, because it cannot store mtimecmp or clear STIP itself. That makes 2 traps into M-mode per tick, plus 1 into S-mode."
+ },
+ {
+  "id": "q7",
+  "after_section": "sstc",
+  "type": "mcq",
+  "prompt": "Which bit must machine mode set so that supervisor mode may use stimecmp and STIP follows the comparator?",
+  "choices": ["menvcfg.STCE", "mideleg bit 5", "mstatus.TM", "mie.STIE"],
+  "answer": "menvcfg.STCE",
+  "explain_correct": "STCE, bit 63 of menvcfg, turns Sstc on for the modes below M. mcounteren.TM must also be set before S-mode may touch stimecmp, as the program's second refused write showed.",
+  "explain_wrong": {
+   "mideleg bit 5": "Delegating STI sends supervisor timer interrupts to S-mode, but it does not make stimecmp accessible or connect STIP to a comparator.",
+   "mstatus.TM": "mstatus has no TM field. TM is a bit of mcounteren, the second enable bit for stimecmp; the first is STCE in menvcfg.",
+   "mie.STIE": "STIE enables the supervisor timer interrupt. Without STCE, S-mode access to stimecmp is still an illegal instruction and STIP stays a bit that M-mode writes."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "enable-bits",
+  "type": "mcq",
+  "prompt": "A hart has M, S and U modes. Machine mode sets mcounteren.TM, and the kernel leaves scounteren at 0. What happens when a user program executes rdtime?",
+  "choices": [
+   "An illegal-instruction exception",
+   "It reads the time",
+   "It reads 0",
+   "A virtual-instruction exception"
+  ],
+  "answer": "An illegal-instruction exception",
+  "explain_correct": "A U-mode read of time needs TM in both mcounteren and scounteren. With scounteren.TM clear the read traps as an illegal instruction, and the kernel decides what to do, for example emulate the read.",
+  "explain_wrong": {
+   "It reads the time": "mcounteren.TM only opens time to S-mode. U-mode also needs TM in scounteren, which the kernel left at 0.",
+   "It reads 0": "A refused counter read does not return a dummy value; it raises an exception so that the more privileged mode can decide.",
+   "A virtual-instruction exception": "Virtual-instruction exceptions arise only in a guest under the hypervisor extension. Here the hart is in plain U-mode, so the trap is an illegal instruction."
+  }
+ }
+]

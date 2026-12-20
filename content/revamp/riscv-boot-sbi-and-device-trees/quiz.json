@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "boot-rom",
+    "type": "mcq",
+    "prompt": "QEMU's virt machine starts a program with -bios none. At the program's first instruction, at 0x80000000, what does register a1 hold?",
+    "choices": [
+      "The hart id",
+      "The physical address of the device tree blob",
+      "The address 0x80000000, where the program starts",
+      "The address of the fw_dynamic_info record"
+    ],
+    "answer": "The physical address of the device tree blob",
+    "explain_correct": "The fourth instruction of the boot ROM, ld a1, 32(t0), loads the data word at 0x1020, which QEMU set to the address of the device tree it built near the top of RAM. The standard boot protocol keeps this convention all the way to the kernel.",
+    "explain_wrong": {
+      "The hart id": "The hart id is in a0: the ROM's csrr a0, mhartid puts it there.",
+      "The address 0x80000000, where the program starts": "That address is the ROM's jump target. It travels in t0, which the ROM loads from 0x1018 and then jumps to with jr t0.",
+      "The address of the fw_dynamic_info record": "That record's address, 0x1028, is in a2, computed by addi a2, t0, 40. Firmware such as OpenSBI reads it; a program started with -bios none can ignore it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "bios-none",
+    "type": "tf",
+    "prompt": "True or false: when QEMU starts a kernel under its default OpenSBI firmware, the kernel's first instruction runs in M-mode, just as with -bios none.",
+    "answer": false,
+    "explain_correct": "False. OpenSBI runs in M-mode at 0x80000000, does the machine-mode set-up, and ends with an mret into the kernel at 0x80200000 in S-mode. The firmware keeps M-mode for itself for the whole life of the system.",
+    "explain_wrong": "With -bios none the program at 0x80000000 does start in M-mode, because no firmware runs before it. Under OpenSBI the firmware takes that place, and its mret enters the kernel in S-mode with the hart id in a0 and the device tree address in a1."
+  },
+  {
+    "id": "q3",
+    "after_section": "sbi",
+    "type": "mcq",
+    "prompt": "An S-mode kernel makes an SBI call with ecall. After the call returns, what may the kernel rely on?",
+    "choices": [
+      "a0 holds an error code, a1 a value, and every other register is unchanged",
+      "a0 holds the result, and the temporaries t0 to t6 and a1 to a7 may have changed, as after a C function call",
+      "a0 holds the value and a1 the error code",
+      "Every register may have changed, because the firmware ran its own code in M-mode"
+    ],
+    "answer": "a0 holds an error code, a1 a value, and every other register is unchanged",
+    "explain_correct": "The SBI returns the pair (error, value) in a0 and a1 and requires the firmware to preserve every other register. That is why a C wrapper declares only a0 and a1 as outputs of its asm statement.",
+    "explain_wrong": {
+      "a0 holds the result, and the temporaries t0 to t6 and a1 to a7 may have changed, as after a C function call": "That is the ordinary calling convention. An SBI call is stricter: the firmware preserves everything except a0 and a1. A single return value in a0 is the convention of the deprecated legacy extensions.",
+      "a0 holds the value and a1 the error code": "The order is the other way round: the error code comes back in a0 and the value in a1, like the fields of struct sbiret.",
+      "Every register may have changed, because the firmware ran its own code in M-mode": "The firmware does run its own code, but it must save and restore any register it uses other than a0 and a1. The tiny firmware in the chapter saves t0 and t1 in a private area for this reason."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "mini-sbi",
+    "type": "mcq",
+    "prompt": "An S-mode kernel makes an SBI call to an extension that its firmware does not implement. What does the kernel see after the ecall?",
+    "choices": [
+      "a0 = -2, SBI_ERR_NOT_SUPPORTED, and the kernel continues after the ecall",
+      "An illegal-instruction exception in S-mode",
+      "a0 = 0 and a1 = 0, as for a successful call that returned nothing",
+      "Nothing: the hart hangs in M-mode, because the firmware has no handler for that extension"
+    ],
+    "answer": "a0 = -2, SBI_ERR_NOT_SUPPORTED, and the kernel continues after the ecall",
+    "explain_correct": "The firmware's trap handler receives every ecall from S-mode (cause 9). For an extension ID it does not know, it must return -2 in a0, advance mepc past the ecall and execute mret. The tiny firmware in the chapter does exactly this for the made-up extension 0xabcde, and OpenSBI gives the same answer.",
+    "explain_wrong": {
+      "An illegal-instruction exception in S-mode": "The ecall instruction itself is always legal in S-mode. It raises an environment-call exception that goes to M-mode, and the firmware answers with an error code.",
+      "a0 = 0 and a1 = 0, as for a successful call that returned nothing": "Error code 0 means success. The specification requires an unknown extension to be reported as -2, so that the kernel can tell that the service is missing.",
+      "Nothing: the hart hangs in M-mode, because the firmware has no handler for that extension": "The firmware has one trap handler for all ecalls and dispatches on a7 itself; an unknown value falls through to the not-supported answer."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "sbi-extensions",
+    "type": "mcq",
+    "prompt": "A kernel on SBI 2.0 firmware, on a hart without Sstc, wants to program its next timer interrupt. Which extension ID does it put in a7?",
+    "choices": [
+      "`54494D45` in hex, the ASCII letters T, I, M and E",
+      "`0`, the first legacy extension",
+      "`10` in hex, the Base extension",
+      "`735049` in hex, the letters s, P and I"
+    ],
+    "answer": "`54494D45` in hex, the ASCII letters T, I, M and E",
+    "explain_correct": "The timer extension's EID spells TIME in ASCII, and set_timer is its function 0, so a7 gets that EID and a6 gets 0. The argument in a0 is an absolute value of the time counter.",
+    "explain_wrong": {
+      "`0`, the first legacy extension": "EID 0 is the legacy set_timer of SBI 0.1. It is deprecated, takes no function ID and returns only a0; a current kernel uses the TIME extension.",
+      "`10` in hex, the Base extension": "Base answers questions about the firmware (its version, its implementation, which extensions exist). It has no timer function.",
+      "`735049` in hex, the letters s, P and I": "That is the IPI extension, which sends software interrupts to other harts."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "dt-devices",
+    "type": "numeric",
+    "prompt": "A device tree's root node has #address-cells = <2> and #size-cells = <2>. Its memory node has reg = <0x0 0x80000000 0x0 0x10000000>. How many MiB of RAM does this node describe?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "The four cells are read as two pairs. The address pair gives the base address, 0x80000000, and the size pair gives 0x0 times 2^32 plus 0x10000000, which is 2^28 bytes, and 2^28 / 2^20 = 256 MiB.",
+    "explain_wrong": "Read the cells in pairs because both counts are 2: the first pair is the address and the second pair is the size. 0x10000000 is 2^28 bytes, and one MiB is 2^20 bytes, so the size is 2^8 = 256 MiB. Reading the size as one cell after the address, or taking 0x80000000 as the size, gives a wrong answer."
+  },
+  {
+    "id": "q7",
+    "after_section": "hardcode",
+    "type": "mcq",
+    "prompt": "A kernel written for -bios none begins with csrr a1, mhartid. It is relinked at 0x80200000 and started by OpenSBI with no other change. What happens at that instruction?",
+    "choices": [
+      "It raises an illegal-instruction exception, because mhartid is an M-mode CSR and the kernel now runs in S-mode",
+      "It reads the hart id, because OpenSBI delegates every CSR to S-mode",
+      "It reads 0, because S-mode sees M-mode CSRs as zero",
+      "It raises an instruction access fault, because PMP hides the kernel from S-mode"
+    ],
+    "answer": "It raises an illegal-instruction exception, because mhartid is an M-mode CSR and the kernel now runs in S-mode",
+    "explain_correct": "Any access to an M-mode CSR from S-mode raises an illegal-instruction exception. Under OpenSBI the kernel must take its hart id from a0, where the firmware puts it.",
+    "explain_wrong": {
+      "It reads the hart id, because OpenSBI delegates every CSR to S-mode": "Delegation in medeleg and mideleg routes traps and has no effect on CSR accesses. The privilege level needed for a CSR is fixed by its address, and mhartid needs M-mode.",
+      "It reads 0, because S-mode sees M-mode CSRs as zero": "No CSR is silently read as zero for lack of privilege; the access traps. Some optional CSRs read as zero when they are not implemented, which is a different rule.",
+      "It raises an instruction access fault, because PMP hides the kernel from S-mode": "OpenSBI's last PMP region gives S-mode read, write and execute access to all memory outside the firmware, so the kernel at 0x80200000 can be fetched. The CSR read is what fails."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "Why does a kernel such as Linux parse the device tree at boot instead of using constants for its devices and memory?",
+    "choices": [
+      "One kernel image can learn the RAM, the devices and the interrupt wiring of many different boards at boot",
+      "Device access is faster, because the tree caches the device registers in RAM",
+      "The tree protects the machine, because S-mode can reach only the devices listed in it",
+      "The tree lets the kernel call M-mode firmware services without an ecall"
+    ],
+    "answer": "One kernel image can learn the RAM, the devices and the interrupt wiring of many different boards at boot",
+    "explain_correct": "The tree describes the machine at boot: memory ranges, device addresses in reg, driver matches in compatible, and interrupt routes through phandles. A kernel that reads it needs no rebuild for a new board, while hard-coded constants describe exactly one machine.",
+    "explain_wrong": {
+      "Device access is faster, because the tree caches the device registers in RAM": "The tree only says where the registers are. The kernel still reads and writes the device's registers directly.",
+      "The tree protects the machine, because S-mode can reach only the devices listed in it": "The tree is data that the kernel reads, and it enforces nothing. Access control comes from PMP, set up by M-mode, and from the kernel's page tables.",
+      "The tree lets the kernel call M-mode firmware services without an ecall": "Firmware services are reached through SBI calls, which are ecalls. The tree describes hardware, and its chosen node can name the console."
+    }
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "why-pmp",
+    "type": "numeric",
+    "prompt": "A kernel with paging on stores through a virtual address whose PTE has W set, but the physical page lies in a region that a PMP entry makes read-only for S-mode. The exception is taken in S-mode. What value does scause hold?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The page table allows the store and PMP refuses it, so the exception is a store/AMO access fault, cause 7. Both checks must pass, and a refusal by PMP is reported as an access fault.",
+    "explain_wrong": "A refusal by PMP is an access fault and never a page fault. For a store that is cause 7. Cause 15 would mean the page table refused the store, and cause 5 is the load access fault."
+  },
+  {
+    "id": "q2",
+    "after_section": "csrs",
+    "type": "mcq",
+    "prompt": "What does a PMP entry with the configuration byte 0x1f do?",
+    "choices": [
+      "NAPOT matching, R, W and X allowed, not locked",
+      "TOR matching, R, W and X allowed, not locked",
+      "NAPOT matching, R, W and X allowed, locked",
+      "NA4 matching, R, W and X allowed, not locked"
+    ],
+    "answer": "NAPOT matching, R, W and X allowed, not locked",
+    "explain_correct": "0x1f is binary 0001 1111. Bits 2 to 0 (X, W, R) are all 1, bits 4 and 3 give A = 3, which is NAPOT, and bit 7 (L) is 0.",
+    "explain_wrong": {
+      "TOR matching, R, W and X allowed, not locked": "TOR is A = 1, which is the byte 0x0f; in 0x1f both A bits are set, so A = 3, NAPOT.",
+      "NAPOT matching, R, W and X allowed, locked": "The lock bit is bit 7, worth 0x80, and it is clear in 0x1f; the locked version would be 0x9f instead.",
+      "NA4 matching, R, W and X allowed, not locked": "NA4 is A = 2, only bit 4 set, giving 0x17; in 0x1f bits 4 and 3 are both set, so A = 3."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "napot",
+    "type": "mcq",
+    "prompt": "Which pmpaddr value describes the 8 KiB NAPOT region starting at 0x4000?",
+    "choices": [
+      "0x13ff",
+      "0x43ff",
+      "0x17ff",
+      "0x1400"
+    ],
+    "answer": "0x13ff",
+    "explain_correct": "The base shifted right by 2 is 0x1000, and an 8 KiB region is 2^13 bytes and needs 13 - 3 = 10 trailing ones, which is 0x3ff; 0x1000 OR 0x3ff is 0x13ff, and decoding it gives ten ones, 2^13 bytes, at (0x13ff >> 11) << 13 = 0x4000 again.",
+    "explain_wrong": {
+      "0x43ff": "This forgets to shift the base right by 2. pmpaddr holds an address divided by 4, so the base contributes 0x1000 to the value.",
+      "0x17ff": "This has eleven trailing ones, which describes 16 KiB. The mask is size/8 - 1 = 0x3ff; size/4 - 1 gives one 1 too many.",
+      "0x1400": "This forgets the -1: size/8 is 0x400, a single bit. The value ends in a 0, so it describes an 8-byte region."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "check",
+    "type": "mcq",
+    "prompt": "Entry 0 is NAPOT over the 4 KiB at 0x2000 with R only. Entry 1 is NAPOT over the 64 KiB from 0 with R, W and X. Neither is locked. What happens when S-mode stores to 0x2500?",
+    "choices": [
+      "A store access fault, because entry 0 matches first and does not allow writes",
+      "The store succeeds, because entry 1 allows writes and the most permissive entry wins",
+      "The store succeeds, because the larger region takes precedence",
+      "A store page fault, cause 15"
+    ],
+    "answer": "A store access fault, because entry 0 matches first and does not allow writes",
+    "explain_correct": "The lowest-numbered entry that matches the access decides. 0x2500 lies in entry 0's page and entry 0 lacks W, so the store raises a store access fault (cause 7). Entry 1 is never consulted.",
+    "explain_wrong": {
+      "The store succeeds, because entry 1 allows writes and the most permissive entry wins": "PMP does not combine entries. The first match, by entry number, decides alone.",
+      "The store succeeds, because the larger region takes precedence": "Region size plays no part in the priority. Only the entry number does, which is why a specific rule goes in front of a general one.",
+      "A store page fault, cause 15": "Page faults come from the page table. A refusal by PMP is an access fault, cause 7 for a store."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "check",
+    "type": "tf",
+    "prompt": "If M-mode leaves every PMP entry OFF, S-mode can access all of physical memory.",
+    "answer": false,
+    "explain_correct": "False in general. On a hart that implements at least one PMP entry, an S-mode or U-mode access that matches no entry fails, so with every entry OFF S-mode can access nothing at all. Only on a hart with no PMP entries does nothing get checked, and there S-mode does reach all memory. An unmatched M-mode access succeeds in both cases.",
+    "explain_wrong": "This holds only on a hart with no PMP at all. When at least one entry is implemented, the default for S and U mode is to deny: PMP grants them rights, and with every entry OFF it grants none, so even the first S-mode instruction fetch fails."
+  },
+  {
+    "id": "q6",
+    "after_section": "lock",
+    "type": "mcq",
+    "prompt": "Firmware sets a PMP entry over its own code with L = 1, R = 1, X = 1 and W = 0. Which statement is true afterwards?",
+    "choices": [
+      "M-mode and S-mode can both read and execute the code, and no mode can write it",
+      "M-mode can read, write and execute the code, and S-mode can only read and execute it",
+      "Only M-mode can read and execute the code",
+      "M-mode can clear L later to update the code"
+    ],
+    "answer": "M-mode and S-mode can both read and execute the code, and no mode can write it",
+    "explain_correct": "With L = 1 the same R, W and X bits apply to every privilege mode, so all modes may read and fetch and none may write. The entry stays like this until the hart is reset.",
+    "explain_wrong": {
+      "M-mode can read, write and execute the code, and S-mode can only read and execute it": "That would describe L = 0, where M-mode ignores the entry. With L = 1, W = 0 binds M-mode too.",
+      "Only M-mode can read and execute the code": "A locked entry cannot treat modes differently. To hide the code from S-mode while M-mode keeps using it, firmware uses L = 0 with no permission bits.",
+      "M-mode can clear L later to update the code": "Writes to a locked entry's configuration and address are ignored. Only a reset of the hart clears L."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "open-entry",
+    "type": "numeric",
+    "prompt": "M-mode writes pmpaddr0 = 0x3fffffffffffff with pmpcfg0 = 0x0f (TOR, R, W, X). How many bytes at the very top of the 56-bit physical address space does entry 0 leave uncovered?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Entry 0 is TOR, so it covers addresses below pmpaddr0 times 4, which is (2^54 - 1) times 4 = 2^56 - 4. The 4 bytes from 2^56 - 4 to 2^56 - 1 are outside it.",
+    "explain_wrong": "TOR covers [0, pmpaddr0 * 4). With pmpaddr0 = 2^54 - 1 the top is 2^56 - 4, so 4 bytes are left below 2^56. The NAPOT form of the same value (configuration 0x1f) covers them."
+  },
+  {
+    "id": "q8",
+    "after_section": "pitfalls",
+    "type": "mcq",
+    "prompt": "Entry 0 is NAPOT with pmpaddr0 = 0x9ff (the 4 KiB at 0x2000) and no permissions. Entry 1 is TOR with pmpaddr1 = 0x3fffffffffffff and R, W, X. Which S-mode accesses succeed?",
+    "choices": [
+      "Only those from 0x3000 up to the top of entry 1's range; everything below 0x2000 is denied",
+      "Everything except the page at 0x2000",
+      "Nothing, because entry 0 denies everything",
+      "Everything, because entry 1 covers the whole address space"
+    ],
+    "answer": "Only those from 0x3000 up to the top of entry 1's range; everything below 0x2000 is denied",
+    "explain_correct": "TOR takes its bottom from pmpaddr0, so entry 1 starts at 0x9ff times 4 = 0x27fc, inside the page. Entry 0 decides the page from 0x2000 to 0x3000 (deny), entry 1 allows everything from 0x3000 up, and addresses below 0x2000 match no entry, which denies them to S-mode.",
+    "explain_wrong": {
+      "Everything except the page at 0x2000": "That is what entry 1 would do in NAPOT mode with all bits set. In TOR mode its bottom is pmpaddr0 times 4, which here is 0x27fc, inside the denied page.",
+      "Nothing, because entry 0 denies everything": "Entry 0 covers only its 4 KiB page. Above that page entry 1 matches and allows the access.",
+      "Everything, because entry 1 covers the whole address space": "A TOR entry covers from the previous pmpaddr to its own, and the previous pmpaddr here holds entry 0's NAPOT pattern."
+    }
+  }
+]

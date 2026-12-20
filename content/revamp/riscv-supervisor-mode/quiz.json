@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "s-csr-mirror",
+  "type": "mcq",
+  "prompt": "Kernel code running in S-mode executes `csrr t0, mstatus`. What happens?",
+  "choices": [
+   "It raises an illegal-instruction exception.",
+   "It reads `sstatus`, the S-mode view of the same register.",
+   "It reads `mstatus` with the M-mode fields shown as zero.",
+   "It reads all of `mstatus`, because a read changes nothing."
+  ],
+  "answer": "It raises an illegal-instruction exception.",
+  "explain_correct": "`mstatus` is CSR 0x300, and bits 9:8 of that number hold 3, so only M-mode may access it. An access from S-mode is an illegal instruction (cause 2). S-mode has to name `sstatus`, 0x100, to see its part of the register.",
+  "explain_wrong": {
+   "It reads `sstatus`, the S-mode view of the same register.": "The hardware does not redirect the access. The view has its own number, 0x100, and S-mode has to use that number.",
+   "It reads `mstatus` with the M-mode fields shown as zero.": "That describes what a read of `sstatus` returns. Naming `mstatus` from S-mode fails before any bits are read.",
+   "It reads all of `mstatus`, because a read changes nothing.": "The privilege check covers reads as well as writes. Bits 9:8 of the CSR number decide who may access the register at all."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sstatus-view",
+  "type": "numeric",
+  "prompt": "Leave UXL and SXL out of every value. `mstatus` holds 0x1828: MPP = 3, SPIE = 1 and MIE = 1. Kernel code executes `csrsi sstatus, 2`, which sets SIE. What does the kernel then read from `sstatus`? Give the answer in decimal.",
+  "answer": 34,
+  "tolerance": 0,
+  "explain_correct": "The write sets bit 1 of `mstatus`. The view shows SPIE (bit 5, value 32) and SIE (bit 1, value 2) and hides MPP (bits 12:11) and MIE (bit 3), so `sstatus` reads 32 + 2 = 34 (0x22 in hexadecimal).",
+  "explain_wrong": "`sstatus` hides the M-mode fields: MPP (0x1800) and MIE (0x8) do not appear in it. Of the bits set in `mstatus`, only SPIE (32) and the new SIE (2) are visible, so the value is 34. An answer of 42 includes MIE, and 6186 is all of `mstatus` after the write."
+ },
+ {
+  "id": "q3",
+  "after_section": "sie-sip",
+  "type": "mcq",
+  "prompt": "`mideleg` delegates all three S-level interrupts. Kernel code wants a timer interrupt right away and executes `csrs sip, t0` with `t0` = 0x20 (STIP). What happens?",
+  "choices": [
+   "Nothing: STIP is read-only in `sip`, so the write is ignored.",
+   "STIP becomes 1, and the timer interrupt is taken once SIE allows it.",
+   "The write raises an illegal-instruction exception.",
+   "STIP becomes 1 in `sip` but not in `mip`, because `sip` is a separate register."
+  ],
+  "answer": "Nothing: STIP is read-only in `sip`, so the write is ignored.",
+  "explain_correct": "Only SSIP (bit 1) is writable in `sip`. STIP and SEIP are set and cleared by the execution environment: with Sstc by the comparison of `time` with `stimecmp`, otherwise by M-mode through `mip`. A kernel that wants a timer interrupt programs `stimecmp`, or asks the firmware with an SBI call.",
+  "explain_wrong": {
+   "STIP becomes 1, and the timer interrupt is taken once SIE allows it.": "That is how SSIP behaves. STIP is read-only for S-mode, as the program's `sip` write of 0x222 showed: only 0x2 stuck.",
+   "The write raises an illegal-instruction exception.": "`sip` is an S-mode CSR, so the access is legal. A write to a read-only bit of a WARL register is ignored without a trap.",
+   "STIP becomes 1 in `sip` but not in `mip`, because `sip` is a separate register.": "`sip` has no bits of its own. Every implemented bit of it is the bit of `mip` with the same name."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "trap-csrs",
+  "type": "mcq",
+  "prompt": "A user program executes `ecall` at address 0x1000 while `sstatus.SIE` is 1, and the trap goes to S-mode. The handler adds 4 to `sepc` and returns with `sret`. Right after the `sret`, which is true?",
+  "choices": [
+   "The hart is in U-mode at 0x1004 with SIE = 1.",
+   "The hart is in U-mode at 0x1004 with SIE = 0, because the trap cleared SIE.",
+   "The hart is in S-mode at 0x1004, because SPP holds the handler's mode.",
+   "The hart is in U-mode at 0x1000 with SIE = 1, so the ecall runs again."
+  ],
+  "answer": "The hart is in U-mode at 0x1004 with SIE = 1.",
+  "explain_correct": "On entry `sepc` = 0x1000, `scause` = 8, `stval` = 0, SPIE = 1 (the old SIE), SIE = 0 and SPP = 0. `sret` jumps to `sepc`, which the handler made 0x1004, enters the mode in SPP (U) and copies SPIE back into SIE.",
+  "explain_wrong": {
+   "The hart is in U-mode at 0x1004 with SIE = 0, because the trap cleared SIE.": "The trap did clear SIE, but it saved the old value in SPIE first, and `sret` restores SIE from SPIE.",
+   "The hart is in S-mode at 0x1004, because SPP holds the handler's mode.": "SPP holds the mode the trap came from, which was U (0). `sret` returns to that mode.",
+   "The hart is in U-mode at 0x1000 with SIE = 1, so the ecall runs again.": "That would happen if the handler forgot to add 4. Here it added 4, so the program resumes after the `ecall`."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "sscratch",
+  "type": "mcq",
+  "prompt": "An S-mode handler for traps from user code begins with `csrrw sp, sscratch, sp`. Why not simply push the registers on the stack that `sp` already points to?",
+  "choices": [
+   "The user program controls `sp`, so it may point anywhere; the kernel needs a stack it can trust, and the swap gets one without losing a register.",
+   "`sret` reloads `sp` from `sscratch`, so the value must be there before the handler returns.",
+   "The hardware writes the user's `sp` into `sscratch` on every trap, so the swap only reads it back.",
+   "S-mode may not use `sp` until it has written `sscratch`."
+  ],
+  "answer": "The user program controls `sp`, so it may point anywhere; the kernel needs a stack it can trust, and the swap gets one without losing a register.",
+  "explain_correct": "A user program may set `sp` to an unmapped address, to kernel memory or to nothing in particular. The kernel keeps its own stack top in `sscratch` while user code runs, and one `csrrw` exchanges the two, so `sp` points at the kernel stack and the user's `sp` waits in `sscratch` until it is saved.",
+  "explain_wrong": {
+   "`sret` reloads `sp` from `sscratch`, so the value must be there before the handler returns.": "`sret` reads only `sepc` and the SPP, SPIE and SIE fields. The handler's own second swap puts the user's `sp` back.",
+   "The hardware writes the user's `sp` into `sscratch` on every trap, so the swap only reads it back.": "The hardware never reads or writes `sscratch`. Whatever it holds, software put there.",
+   "S-mode may not use `sp` until it has written `sscratch`.": "There is no such rule. `sp` is an ordinary register; the problem is that its value belongs to the user program."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ecall-ladder",
+  "type": "mcq",
+  "prompt": "A kernel runs on QEMU with `-bios none`, and its boot code in M-mode set `medeleg` to delegate every exception it could, bit 9 included. Where does an `ecall` executed by the kernel go?",
+  "choices": [
+   "To the kernel's own handler at `stvec`, with `scause` 9.",
+   "To M-mode at `mtvec`, with `mcause` 9, because an `ecall` from S-mode can never be delegated.",
+   "Nowhere: `ecall` is illegal in S-mode.",
+   "To QEMU, which answers it as an SBI call."
+  ],
+  "answer": "To the kernel's own handler at `stvec`, with `scause` 9.",
+  "explain_correct": "Bit 9 of `medeleg` is writable, and a delegated trap raised in S-mode is taken in S-mode. The views program showed it: after M-mode set bit 9, the second `ecall` never left S-mode and its handler saw `scause` 9.",
+  "explain_wrong": {
+   "To M-mode at `mtvec`, with `mcause` 9, because an `ecall` from S-mode can never be delegated.": "Only bit 11, the `ecall` from M-mode, is read-only zero. Bit 9 can be set, and then the trap stays in S-mode.",
+   "Nowhere: `ecall` is illegal in S-mode.": "`ecall` is legal in every mode. Its cause code, 8, 9 or 11, records which mode executed it.",
+   "To QEMU, which answers it as an SBI call.": "With `-bios none` QEMU loads no firmware, so no SBI implementation exists, and the delegation keeps the trap in S-mode anyway."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "enter-s",
+  "type": "mcq",
+  "prompt": "Firmware sets MPP to S, puts the kernel's entry point in `mepc`, delegates no exceptions and executes `mret`, but it never writes a PMP entry. The hart implements 16 PMP entries. What happens next?",
+  "choices": [
+   "The kernel's first instruction fetch fails with an instruction access fault, cause 1, taken in M-mode.",
+   "The kernel runs normally, because PMP only restricts U-mode.",
+   "`mret` raises an illegal-instruction exception, because the hand-over is incomplete.",
+   "The kernel runs, but its first store fails with a store access fault."
+  ],
+  "answer": "The kernel's first instruction fetch fails with an instruction access fault, cause 1, taken in M-mode.",
+  "explain_correct": "When at least one PMP entry is implemented, an S-mode or U-mode access that matches no entry fails. The very first access after the `mret` is the fetch of the kernel's first instruction, so it raises an instruction access fault (cause 1), which is not delegated and goes to `mtvec`. On QEMU the same fault comes one step earlier, at the `mret` itself.",
+  "explain_wrong": {
+   "The kernel runs normally, because PMP only restricts U-mode.": "PMP checks S-mode and U-mode accesses alike. Only M-mode accesses pass when no entry matches.",
+   "`mret` raises an illegal-instruction exception, because the hand-over is incomplete.": "`mret` does not check whether the hand-over is complete. It goes to MPP and `mepc`, and the failure that follows is an access fault, cause 1, not an illegal instruction: usually at the first fetch in S-mode, and on QEMU already at the `mret`.",
+   "The kernel runs, but its first store fails with a store access fault.": "Instruction fetches are checked too, and a fetch comes first. The kernel never executes a single instruction."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "scounteren",
+  "type": "numeric",
+  "prompt": "`mcounteren` lets S-mode read all three counters. What value must the kernel write to `scounteren` so that user code may read `time` and `instret` but not `cycle`? Give the answer in decimal.",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "`time` is bit 1 (TM, value 2) and `instret` is bit 2 (IR, value 4). Leaving bit 0 (CY) clear and setting the other two gives 2 + 4 = 6.",
+  "explain_wrong": "Each counter has one bit: CY is bit 0 (value 1), TM bit 1 (value 2) and IR bit 2 (value 4). Add the values of the bits you want set: 2 + 4 = 6. A value of 7 would open `cycle` too."
+ }
+]

@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "sources-contexts",
+  "type": "numeric",
+  "prompt": "On QEMU's `virt` machine, every hart has an M-mode context and an S-mode context, M-mode first. Which context number is supervisor mode on hart 2?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "QEMU numbers the contexts hart by hart, M-mode first, so hart $h$ has contexts $2h$ and $2h + 1$. For hart 2 that is 4 (M-mode) and 5 (S-mode).",
+  "explain_wrong": "Count two contexts per hart, M-mode first. Harts 0 and 1 use contexts 0 to 3, so hart 2 has 4 for M-mode and 5 for S-mode. The hart number alone, 2, is the M-mode context of hart 1."
+ },
+ {
+  "id": "q2",
+  "after_section": "priority-threshold",
+  "type": "mcq",
+  "prompt": "Sources 4, 9 and 12 are pending and enabled in one context whose threshold is 5. Their priorities are 5, 6 and 6. Which source does the context receive first?",
+  "choices": ["Source 9", "Source 12", "Source 4", "None of them, because the threshold masks all three"],
+  "answer": "Source 9",
+  "explain_correct": "Source 4 is masked, since its priority 5 is not greater than the threshold 5. Sources 9 and 12 tie at priority 6, and the tie goes to the lower number, 9.",
+  "explain_wrong": {
+   "Source 12": "Sources 9 and 12 have the same priority, 6. A tie is broken by the source number, and the lower number wins, so 9 comes before 12.",
+   "Source 4": "Source 4 has priority 5, and a source needs a priority strictly greater than the threshold. With a threshold of 5 it is masked in this context.",
+   "None of them, because the threshold masks all three": "The threshold masks priorities less than or equal to 5. Sources 9 and 12 have priority 6, which is above it, so they get through."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "register-map",
+  "type": "mcq",
+  "prompt": "On QEMU's `virt` machine, with the PLIC at 0xc000000, where is the claim/complete register of hart 2's S-mode context?",
+  "choices": ["0xc205004", "0xc204004", "0xc202004", "0xc002280"],
+  "answer": "0xc205004",
+  "explain_correct": "Hart 2's S-mode context is $2 \\cdot 2 + 1 = 5$. Its page starts at 0x200000 + 5 × 0x1000 = 0x205000 from the base, and the claim/complete register is at offset 4 in that page.",
+  "explain_wrong": {
+   "0xc204004": "That is context 4, hart 2's M-mode context. The S-mode context is the next one, 5.",
+   "0xc202004": "That uses the hart number as the context number. Each hart has two contexts, so context 2 is hart 1's M-mode context.",
+   "0xc002280": "That is in the enable area: it is context 5's first enable word. The claim/complete registers live in the per-context pages that start at offset 0x200000 from the base."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "claim-complete",
+  "type": "mcq",
+  "prompt": "Why does the PLIC make a claim a single read of a register, instead of letting software read the pending bits and then write to clear the one it chose?",
+  "choices": [
+   "A single read returns the source and clears its pending bit in one transaction, so two harts can never both claim the same interrupt.",
+   "Reads are faster than writes on the bus, so a read keeps the interrupt latency low.",
+   "The pending bits cannot be read by software at all.",
+   "A read lets the PLIC check that the hart is in the right privilege mode."
+  ],
+  "answer": "A single read returns the source and clears its pending bit in one transaction, so two harts can never both claim the same interrupt.",
+  "explain_correct": "With a read followed by a separate write, two harts could both read the same pending bit before either cleared it, and both would run the driver. The claim read is indivisible: the first hart gets the number and the bit is cleared, and the next claim returns another source or 0.",
+  "explain_wrong": {
+   "Reads are faster than writes on the bus, so a read keeps the interrupt latency low.": "Speed is not the reason. The point is that choosing the source and clearing its pending bit happen in one indivisible step, which a read-then-write sequence cannot guarantee.",
+   "The pending bits cannot be read by software at all.": "They can: the pending array at offset 0x1000 is readable, and the first program in this chapter prints it. Reading it does not claim anything.",
+   "A read lets the PLIC check that the hart is in the right privilege mode.": "Privilege is handled by the context: each mode of each hart has its own claim register in its own page, and the page tables or PMP decide who can reach which page. The read itself carries no such check."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "experiment",
+  "type": "tf",
+  "prompt": "A source with priority 0 still interrupts, but only after every source with a higher priority has been served.",
+  "answer": false,
+  "explain_correct": "False. Priority 0 means \"never interrupt\". In the first program, an RTC alarm at priority 0 set its pending bit, but MEIP stayed 0 and a claim returned 0. The lowest priority that can interrupt is 1.",
+  "explain_wrong": "Priority 0 is reserved to mean \"never interrupt\": a threshold is at least 0 and a priority must be strictly greater than it, so a priority-0 source is never delivered. The first program shows its pending bit set with MEIP 0 and a claim of 0."
+ },
+ {
+  "id": "q6",
+  "after_section": "mistakes",
+  "type": "mcq",
+  "prompt": "A UART interrupt handler claims source 10 and completes it, but the driver never reads the received byte, so the UART keeps its level-triggered line high. What happens?",
+  "choices": [
+   "The gateway forwards a new request right after each complete, and the hart takes the interrupt again and again: an interrupt storm.",
+   "The UART stays silent for good, because its source is still in service.",
+   "Nothing goes wrong, because the complete clears the device's interrupt.",
+   "The PLIC lowers the source's priority to 0 automatically."
+  ],
+  "answer": "The gateway forwards a new request right after each complete, and the hart takes the interrupt again and again: an interrupt storm.",
+  "explain_correct": "After the complete, the gateway sees the level line still high and sends a new request at once. The handler claims, does nothing that lowers the line, completes, and the cycle repeats. The driver must make the device lower its line before the complete.",
+  "explain_wrong": {
+   "The UART stays silent for good, because its source is still in service.": "That is what happens when the complete is forgotten. Here the handler does complete, so the source leaves the in-service state, and the line that is still high produces a new request immediately.",
+   "Nothing goes wrong, because the complete clears the device's interrupt.": "The complete talks to the PLIC's gateway only. The device's own interrupt condition is cleared by its driver, for the UART by reading the received byte.",
+   "The PLIC lowers the source's priority to 0 automatically.": "The PLIC never changes priorities by itself. Setting the priority to 0 is something software can do to silence a storming source."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "harts",
+  "type": "numeric",
+  "prompt": "A kernel runs on 4 harts and enables the UART in all four S-mode contexts. One byte arrives while all four harts have interrupts enabled, and no other source is pending. How many of the harts' claims return 10?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "All four harts see SEIP and claim, but the first claim to reach the PLIC clears pending bit 10. The other three claims return 0, and those handlers skip both the driver and the complete.",
+  "explain_wrong": "The PLIC multicasts the notification, so all four harts trap, but a claim clears the pending bit. Only the first claim gets 10; the rest find nothing and return 0."
+ },
+ {
+  "id": "q8",
+  "after_section": "aia",
+  "type": "mcq",
+  "prompt": "In the Advanced Interrupt Architecture, why can a guest operating system take a device's interrupts without a trap into the hypervisor for each one?",
+  "choices": [
+   "The device's MSIs are written into a guest interrupt file of the hart's IMSIC, and the guest claims them through its own stopei CSR.",
+   "The APLIC gives every guest its own context page, which the hypervisor maps into the guest.",
+   "The guest polls the PLIC's pending bits, so no interrupt is ever needed.",
+   "MSIs bypass the privilege modes, so every mode sees every interrupt."
+  ],
+  "answer": "The device's MSIs are written into a guest interrupt file of the hart's IMSIC, and the guest claims them through its own stopei CSR.",
+  "explain_correct": "An IMSIC on a hart with the hypervisor extension can hold guest interrupt files. The hypervisor points the device's MSIs at one of them and selects it with `hstatus.VGEIN`, and the guest claims with a CSR access, exactly as it would on real hardware.",
+  "explain_wrong": {
+   "The APLIC gives every guest its own context page, which the hypervisor maps into the guest.": "The APLIC handles wired interrupts and, with IMSICs present, turns them into MSIs. Direct delivery to guests is the job of the IMSIC's guest interrupt files.",
+   "The guest polls the PLIC's pending bits, so no interrupt is ever needed.": "Polling would waste the guest's time, and the guest's accesses to an emulated PLIC would themselves trap into the hypervisor.",
+   "MSIs bypass the privilege modes, so every mode sees every interrupt.": "Each MSI is aimed at one interrupt file, which belongs to one privilege level of one hart, or to one virtual hart."
+  }
+ }
+]

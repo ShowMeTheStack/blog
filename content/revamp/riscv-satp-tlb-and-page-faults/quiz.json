@@ -1,0 +1,113 @@
+[
+  {
+    "id": "q1",
+    "after_section": "satp",
+    "type": "mcq",
+    "prompt": "A kernel's Sv39 root page table sits in physical page 0x80001, and it uses ASID 0. Which C expression gives the value to write into satp?",
+    "choices": ["`(8UL << 60) | 0x80001`", "`(8UL << 60) | (0x80001UL << 12)`", "`(8UL << 44) | 0x80001`", "`(9UL << 60) | 0x80001`"],
+    "answer": "`(8UL << 60) | 0x80001`",
+    "explain_correct": "Right. MODE 8 (Sv39) goes in bits 63 to 60, the ASID field stays 0, and the PPN field holds the page number of the root table itself, which is its address shifted right by 12.",
+    "explain_wrong": {
+      "`(8UL << 60) | (0x80001UL << 12)`": "That puts the table's address into the PPN field. The field holds the page number, the address divided by 4096, so the extra shift by 12 is wrong.",
+      "`(8UL << 44) | 0x80001`": "Bit 44 is the bottom of the ASID field. MODE lives in bits 63 to 60, so the 8 must be shifted by 60.",
+      "`(9UL << 60) | 0x80001`": "MODE 9 selects Sv48, a four-level walk. Sv39 is MODE 8."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "tlb",
+    "type": "mcq",
+    "prompt": "A kernel builds a new page table with ordinary stores and then runs sfence.vma, csrw satp, sfence.vma. What is the first fence for?",
+    "choices": [
+      "It orders the stores that built the table before the hart's walks of that table",
+      "It flushes the translations cached from the old value of satp",
+      "Without it, the write to satp would raise an illegal-instruction exception",
+      "It makes the other harts flush their TLBs as well"
+    ],
+    "answer": "It orders the stores that built the table before the hart's walks of that table",
+    "explain_correct": "Right. Writing satp orders nothing by itself, so the walker might not yet see the stores that built the table. The fence before the write guarantees it does; the fence after the write drops stale cached translations.",
+    "explain_wrong": {
+      "It flushes the translations cached from the old value of satp": "That is the job of the second fence, after the write. Before the write, the old translations are still the right ones.",
+      "Without it, the write to satp would raise an illegal-instruction exception": "An S-mode write of satp traps only when M-mode has set TVM in mstatus. The fence is about memory ordering.",
+      "It makes the other harts flush their TLBs as well": "sfence.vma acts only on the hart that executes it. Other harts need their own fence, usually after an interprocessor interrupt."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "sfence-forms",
+    "type": "tf",
+    "prompt": "A kernel changes a global mapping (G = 1) and then runs sfence.vma with zero in rs1 and the current process's ASID in rs2. The stale global translation is now gone from this hart's TLB.",
+    "choices": ["True", "False"],
+    "answer": false,
+    "explain_correct": "Right. A fence that names an ASID leaves global translations alone, because they belong to every address space. To flush a changed global mapping the kernel must put zero in rs2.",
+    "explain_wrong": "A fence with an ASID in rs2 does not cover global mappings, so the changed global entry can survive it. The kernel must use a form with zero in rs2."
+  },
+  {
+    "id": "q4",
+    "after_section": "asid",
+    "type": "numeric",
+    "prompt": "A kernel writes ones into every bit of the ASID field of satp and reads back 0x00ff in that field. How many different ASIDs can it use?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "Right. The implemented ASID bits are the low ones, and 0x00ff shows 8 of them, so ASIDs 0 to 255 exist: 2^8 = 256 address spaces.",
+    "explain_wrong": "The bits that read back as ones are the implemented ones. 0x00ff is 8 one bits, so the hart supports 2^8 = 256 ASIDs, numbered 0 to 255."
+  },
+  {
+    "id": "q5",
+    "after_section": "page-faults",
+    "type": "numeric",
+    "prompt": "In S-mode, a kernel stores to a valid page whose PTE has R = 1, W = 0, U = 0. What value does scause hold when the trap handler starts?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "Right. The page is valid and the mode may use it, but a store needs W. The cause depends on the kind of access, so a store gives the store/AMO page fault, 15, with the address in stval.",
+    "explain_wrong": "The kind of access chooses the cause code, and the reason for the failure does not. A failed store is a store/AMO page fault, code 15; 13 would be a load and 12 an instruction fetch."
+  },
+  {
+    "id": "q6",
+    "after_section": "sum-mxr",
+    "type": "mcq",
+    "prompt": "S-mode runs with SUM = 1 and jumps to code on a valid page whose PTE has R = 1, X = 1, U = 1. What happens?",
+    "choices": [
+      "An instruction page fault, cause 12",
+      "The code runs, because SUM = 1 opens user pages to S-mode",
+      "An instruction access fault, cause 1",
+      "An illegal-instruction exception, cause 2"
+    ],
+    "answer": "An instruction page fault, cause 12",
+    "explain_correct": "Right. SUM permits S-mode loads and stores to U pages, never instruction fetches. The translation refuses the fetch, so it is an instruction page fault.",
+    "explain_wrong": {
+      "The code runs, because SUM = 1 opens user pages to S-mode": "SUM covers loads and stores only. S-mode cannot execute code from a page with U = 1 whatever SUM holds, which stops a kernel from being tricked into running user-supplied code.",
+      "An instruction access fault, cause 1": "Access faults come from physical memory protection or the memory itself. Here the page table refuses the fetch, so it is a page fault, cause 12.",
+      "An illegal-instruction exception, cause 2": "The fetch never gets as far as decoding an instruction. The translation refuses it first, which is an instruction page fault, cause 12."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "sv48-sv57",
+    "type": "numeric",
+    "prompt": "Under Sv48, how many GiB of virtual address space does one entry of the root (level-3) table cover?",
+    "answer": 512,
+    "tolerance": 0,
+    "explain_correct": "Right. Below the root are three levels of 9 index bits and a 12-bit offset, 39 bits in all, so one root entry covers 2^39 bytes = 512 GiB, as much as a whole Sv39 address space.",
+    "explain_wrong": "A root entry covers everything the lower bits can address: three 9-bit indexes plus the 12-bit offset make 39 bits, and 2^39 bytes is 512 GiB."
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "A page-fault handler maps a page by turning an invalid PTE into a valid leaf and returns with sret without any sfence.vma. Which statement does the privileged specification support?",
+    "choices": [
+      "The retried access may fault again, and the handler must then fence and return",
+      "The retried access always succeeds, because harts never cache invalid entries",
+      "The sret raises an illegal-instruction exception until the hart has fenced",
+      "The retried access succeeds only if the handler also writes satp"
+    ],
+    "answer": "The retried access may fault again, and the handler must then fence and return",
+    "explain_correct": "Right. An invalid-to-valid change may be fenced lazily: the hart uses either the old or the new entry. If it still uses the old one, the access faults again, and the handler fences then.",
+    "explain_wrong": {
+      "The retried access always succeeds, because harts never cache invalid entries": "The specification allows a hart to cache entries whose V bit is clear. QEMU happens to see the new entry at once, but another hart may not.",
+      "The sret raises an illegal-instruction exception until the hart has fenced": "sret has no such rule. It traps only when TSR is set in mstatus, which has nothing to do with fences.",
+      "The retried access succeeds only if the handler also writes satp": "Writing satp neither flushes cached translations nor orders page-table stores, so it would not help. Only sfence.vma does that."
+    }
+  }
+]

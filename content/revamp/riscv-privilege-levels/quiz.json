@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "three-modes",
+    "type": "tf",
+    "prompt": "A RISC-V hart may implement S-mode and U-mode without implementing M-mode.",
+    "answer": false,
+    "explain_correct": "Right. M-mode is the only mode every hart must have, and every hart starts in it after reset. The allowed combinations are M alone, M and U, and M, S and U.",
+    "explain_wrong": "M-mode is mandatory: it is the mode a hart starts in after reset and the only one with access to the whole machine. S-mode and U-mode are the optional ones, and S-mode also requires U-mode."
+  },
+  {
+    "id": "q2",
+    "after_section": "access",
+    "type": "mcq",
+    "prompt": "A kernel running in S-mode executes csrr a0, mhartid to find out which hart it runs on. What happens?",
+    "choices": [
+      "It raises an illegal-instruction exception",
+      "a0 receives the hart number",
+      "a0 receives 0, because the read is ignored",
+      "a0 receives the hart number, but only if the CSR is read-only"
+    ],
+    "answer": "It raises an illegal-instruction exception",
+    "explain_correct": "mhartid is CSR 0xF14, and bits 9 and 8 of that number are 11, so the lowest mode that may access it is M. The read raises exception 2, and the trap goes to M-mode or, if illegal instructions are delegated, to the kernel's own handler. Kernels get the hart number from the firmware instead.",
+    "explain_wrong": {
+      "a0 receives the hart number": "Reading is an access too. Bits 9 and 8 of the number 0xF14 are 11, so only M-mode may read mhartid.",
+      "a0 receives 0, because the read is ignored": "RISC-V does not silently ignore a forbidden CSR access. The instruction does not execute and raises an illegal-instruction exception.",
+      "a0 receives the hart number, but only if the CSR is read-only": "Being read-only (bits 11 and 10 equal to 11) forbids writes. It does not lower the mode needed to read, which bits 9 and 8 set to M."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "identity",
+    "type": "mcq",
+    "prompt": "M-mode firmware reads misa. Its top hex digit is 8, and its low 26 bits hold 0x141105, so what does the hart implement?",
+    "choices": [
+      "RV64IMAC with S-mode and U-mode",
+      "RV64IMAFDC with S-mode and U-mode",
+      "RV32IMAC with S-mode and U-mode",
+      "RV64IMAC with U-mode only"
+    ],
+    "answer": "RV64IMAC with S-mode and U-mode",
+    "explain_correct": "The top hex digit 8 puts 10 in bits 63 and 62, so MXL is 2 and the hart is 64-bit. The low bits 0x141105 are bits 20, 18, 12, 8, 2 and 0: U, S, M, I, C and A.",
+    "explain_wrong": {
+      "RV64IMAFDC with S-mode and U-mode": "F is bit 5 and D is bit 3. The low byte 0x05 has only bits 2 and 0 set, which are C and A, so there is no floating point.",
+      "RV32IMAC with S-mode and U-mode": "MXL is in the top two bits. The top hex digit 8 makes them 10, which is MXL = 2, a 64-bit hart; MXL = 1 would mean 32 bits.",
+      "RV64IMAC with U-mode only": "0x141105 includes bit 18, the letter S, so supervisor mode is present. 0x40000 is that bit."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "mstatus",
+    "type": "mcq",
+    "prompt": "MPP holds 11 (M) when firmware executes li t0, 1 << 11 and csrs mstatus, t0, then sets mepc and executes mret. In which mode does the code at mepc run?",
+    "choices": [
+      "M-mode",
+      "S-mode",
+      "U-mode",
+      "None: mret raises an illegal-instruction exception"
+    ],
+    "answer": "M-mode",
+    "explain_correct": "csrs only sets bits. Bit 11 was already 1, so MPP stays 11 and mret returns to M-mode. Firmware must clear both MPP bits first, then set 01.",
+    "explain_wrong": {
+      "S-mode": "Setting bit 11 gives 11 | 01 = 11. The code for S is reached only if both bits are cleared first and then 01 is set.",
+      "U-mode": "MPP is reset to U by mret, after mret has read it. The mode mret enters is the value MPP held before, here 11.",
+      "None: mret raises an illegal-instruction exception": "mret is legal in M-mode whatever MPP holds, and 11 is a legal value of MPP."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "delegation",
+    "type": "mcq",
+    "prompt": "Firmware sets bit 2 of medeleg (illegal instruction). Later, code running in M-mode executes an illegal instruction. Where is the trap taken?",
+    "choices": [
+      "In M-mode, at the address in mtvec",
+      "In S-mode, at the address in stvec",
+      "Nowhere: the instruction is skipped",
+      "In S-mode, but only if SIE is 1"
+    ],
+    "answer": "In M-mode, at the address in mtvec",
+    "explain_correct": "Delegation applies only to traps that occur in S-mode or U-mode. A trap never moves the hart to a less privileged mode, so an exception in M-mode is taken in M-mode whatever medeleg says.",
+    "explain_wrong": {
+      "In S-mode, at the address in stvec": "That would move the hart from M-mode down to S-mode, and traps never lower the privilege level. Delegation chooses S-mode only for traps from S-mode or U-mode.",
+      "Nowhere: the instruction is skipped": "An illegal instruction always traps. The only question is which mode takes the trap.",
+      "In S-mode, but only if SIE is 1": "SIE controls interrupts into S-mode, never exceptions, and in any case a trap from M-mode stays in M-mode."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "firmware",
+    "type": "numeric",
+    "prompt": "In the firmware, the S-mode instruction at probe traps into M-mode. What value does the handler read from MPP (as a number from 0 to 3)?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "MPP records the mode the trap came from. The csrr at probe ran in S-mode, whose code is 01, so MPP reads 1. The program prints exactly that.",
+    "explain_wrong": "MPP holds the mode the hart was in when it trapped, not the mode it is in now (M, 3) and not the value the first mret left behind (U, 0). The trap came from S-mode, code 01."
+  },
+  {
+    "id": "q7",
+    "after_section": "wfi",
+    "type": "mcq",
+    "prompt": "A hart really stalls on wfi. With mstatus.TW = 1, S-mode executes wfi, and no interrupt arrives for a long time. What does the privileged specification require?",
+    "choices": [
+      "An illegal-instruction exception, once an implementation-specific bounded time has passed (or at once)",
+      "The hart stalls until an interrupt arrives, as with TW = 0",
+      "Nothing special: TW only restricts U-mode",
+      "A trap into S-mode, because TW belongs to S-mode"
+    ],
+    "answer": "An illegal-instruction exception, once an implementation-specific bounded time has passed (or at once)",
+    "explain_correct": "With TW = 1, a wfi below M-mode that does not complete within a bounded time chosen by the implementation raises an illegal-instruction exception, and an implementation may raise it at once, as QEMU does. The exception goes to M-mode unless illegal instructions are delegated, and a hypervisor or firmware uses it to learn that the guest is idle.",
+    "explain_wrong": {
+      "The hart stalls until an interrupt arrives, as with TW = 0": "That is what TW = 1 prevents. Without it, a lower mode could idle a hart indefinitely without the more privileged software noticing.",
+      "Nothing special: TW only restricts U-mode": "TW applies to every mode below M, S-mode included. U-mode is restricted even with TW = 0 on a hart that has S-mode.",
+      "A trap into S-mode, because TW belongs to S-mode": "TW is an M-mode field of mstatus that S-mode cannot write. The exception is an illegal instruction, taken in M-mode unless medeleg delegates code 2."
+    }
+  }
+]

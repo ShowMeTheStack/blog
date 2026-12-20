@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "entry-stack",
+    "type": "mcq",
+    "prompt": "A hart runs user code in U mode with SIE = 0 when an exception is taken into S mode. What are SPP, SPIE and SIE right after trap entry?",
+    "choices": [
+      "SPP = 0, SPIE = 0, SIE = 0",
+      "SPP = 0, SPIE = 1, SIE = 0",
+      "SPP = 1, SPIE = 0, SIE = 0",
+      "SPP = 0, SPIE = 0, SIE = 1"
+    ],
+    "answer": "SPP = 0, SPIE = 0, SIE = 0",
+    "explain_correct": "Trap entry copies SIE into SPIE, so SPIE gets the old value 0, then clears SIE. SPP records the mode the trap came from, and 0 means U mode.",
+    "explain_wrong": {
+      "SPP = 0, SPIE = 1, SIE = 0": "SPIE is not forced to 1 on entry. It receives whatever SIE held, here 0. It is a return (sret) that sets SPIE to 1.",
+      "SPP = 1, SPIE = 0, SIE = 0": "SPP = 1 would mean the trap came from S mode. The hart was in U mode, which SPP encodes as 0.",
+      "SPP = 0, SPIE = 0, SIE = 1": "Trap entry always clears SIE, so that no interrupt into S mode can overwrite sepc and scause before the handler reads them."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "xtvec",
+    "type": "numeric",
+    "prompt": "mtvec holds 0x1001, and a machine timer interrupt (cause 7) is taken into M mode. How many bytes past 0x1000 is the address the hart jumps to?",
+    "answer": 28,
+    "tolerance": 0,
+    "explain_correct": "The low bit 1 is MODE = 1, vectored, and BASE is 0x1000; an interrupt with cause 7 enters at BASE + 4 × 7 = BASE + 28, the address 0x101c here. The privileged specification uses this very example.",
+    "explain_wrong": "Separate the two fields first: the final 1 is MODE, which is not part of the address, so BASE is 0x1000, and in vectored mode an interrupt with cause n enters at BASE + 4n. Only exceptions enter at BASE itself."
+  },
+  {
+    "id": "q3",
+    "after_section": "xtvec",
+    "type": "tf",
+    "prompt": "With mtvec in vectored mode, an illegal-instruction exception (cause 2) enters at BASE + 8.",
+    "answer": false,
+    "explain_correct": "Vectored mode spreads out interrupts only. Every synchronous exception, whatever its cause, enters at BASE, and the handler reads mcause to tell them apart.",
+    "explain_wrong": "BASE + 4 × cause applies to interrupts only. An illegal instruction is a synchronous exception, so it enters at BASE itself; BASE + 8 is the entry of interrupt cause 2."
+  },
+  {
+    "id": "q4",
+    "after_section": "xret",
+    "type": "mcq",
+    "prompt": "In M mode, mstatus holds MPP = 1, MPIE = 0 and MIE = 0, and every other bit apart from the fixed SXL and UXL is 0, so its low 16 bits read 0x800 in hexadecimal. The hart executes mret. Where does it end up, and what do the low 16 bits of mstatus read?",
+    "choices": [
+      "S mode, with low bits 0x80",
+      "S mode, with low bits 0x800",
+      "M mode, with low bits 0x8",
+      "S mode, with low bits 0x8"
+    ],
+    "answer": "S mode, with low bits 0x80",
+    "explain_correct": "mret switches to the mode in MPP, 1 for S. MIE takes MPIE, which is 0, MPIE becomes 1 (bit 7, 0x80) and MPP is reset to 0 for U. Only MPIE is left set. SXL and UXL keep their fixed value 2 throughout, which is why the question looks only at the low bits.",
+    "explain_wrong": {
+      "S mode, with low bits 0x800": "This keeps MPP at 1. mret resets MPP to the least privileged mode, U, which is 0, and it sets MPIE to 1.",
+      "M mode, with low bits 0x8": "The return goes to the mode in MPP, and MPP = 1 is S mode. MIE also gets MPIE, which was 0.",
+      "S mode, with low bits 0x8": "MIE takes the value of MPIE, which was 0, so MIE stays 0. It is MPIE that ends up as 1."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "round-trip",
+    "type": "mcq",
+    "prompt": "In the round-trip program, the software interrupt (trap 3) arrives right after an mret to U mode, and the handler returns without changing mepc. Which instruction runs next in U mode?",
+    "choices": [
+      "The second ecall, at user + 4",
+      "The instruction after the second ecall, at user + 8",
+      "The first ecall again, at user + 0",
+      "None: U mode cannot be interrupted while MIE is 0"
+    ],
+    "answer": "The second ecall, at user + 4",
+    "explain_correct": "An interrupt is taken before the instruction at mepc runs, so mepc already names the next instruction to execute. Returning with mepc unchanged runs that instruction, the second ecall, which then becomes trap 4.",
+    "explain_wrong": {
+      "The instruction after the second ecall, at user + 8": "Adding 4 is right for an ecall, which has already executed. An interrupt arrives before the instruction at mepc runs, so skipping it would lose that instruction.",
+      "The first ecall again, at user + 0": "The first ecall's handler already added 4, so mepc moved on to user + 4 before the interrupt was taken.",
+      "None: U mode cannot be interrupted while MIE is 0": "MIE only controls M-mode interrupts while the hart runs in M mode. In U mode, M-mode interrupts are always enabled; besides, mret had just set MIE to 1."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "three-traps",
+    "type": "mcq",
+    "prompt": "A kernel's system-call path forgets to add 4 to the saved user program counter before it returns with sret. What happens?",
+    "choices": [
+      "The ecall runs again, so the process keeps making system calls",
+      "Nothing: sret adds 4 to sepc after an ecall",
+      "The hart raises an illegal-instruction exception on the return",
+      "The process resumes one instruction too early, before the ecall"
+    ],
+    "answer": "The ecall runs again, so the process keeps making system calls",
+    "explain_correct": "For an ecall, sepc holds the address of the ecall itself. sret jumps to sepc exactly, so the ecall executes and traps again. a7 still names the same call, while a0 may now hold the previous call's return value, so the process repeats the call, perhaps with a changed first argument, and never moves on.",
+    "explain_wrong": {
+      "Nothing: sret adds 4 to sepc after an ecall": "sret sets the program counter to sepc unchanged. Advancing past the ecall is the kernel's job.",
+      "The hart raises an illegal-instruction exception on the return": "The return itself is legal, and it lands on the ecall again.",
+      "The process resumes one instruction too early, before the ecall": "sepc points at the ecall itself, not at the instruction before it, so the process resumes at the ecall."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "context-save",
+    "type": "mcq",
+    "prompt": "Why does a trap handler for traps from U mode start with csrrw sp, mscratch, sp instead of storing registers below the program's own sp?",
+    "choices": [
+      "The program's sp cannot be trusted, and the handler has no free register to hold another address until it has saved one",
+      "Stores to the user stack are illegal in M mode",
+      "csrrw is the only instruction that may run while MIE is 0",
+      "The swap also saves mepc and mcause into mscratch"
+    ],
+    "answer": "The program's sp cannot be trusted, and the handler has no free register to hold another address until it has saved one",
+    "explain_correct": "User code may have set sp to any value, including an address the kernel must not write or one that faults. Every general register still holds the program's data, so the handler needs a place for its own pointer that the program cannot reach: the scratch CSR. One csrrw exchanges the two without destroying either value.",
+    "explain_wrong": {
+      "Stores to the user stack are illegal in M mode": "M mode may store almost anywhere. The problem is that sp is under the program's control, so the handler cannot rely on it pointing at usable memory.",
+      "csrrw is the only instruction that may run while MIE is 0": "Clearing MIE only blocks M-mode interrupts. Any instruction may run while it is 0.",
+      "The swap also saves mepc and mcause into mscratch": "The swap moves only sp and mscratch. mepc and mcause were written by trap entry and stay where they are until the handler reads them."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "mprv-tsr",
+    "type": "mcq",
+    "prompt": "M-mode code sets MPP = S and MPRV = 1. Which of its accesses now use S mode's address translation and protection?",
+    "choices": [
+      "Its loads and stores, but not its instruction fetches",
+      "Its instruction fetches only",
+      "Loads, stores and instruction fetches alike",
+      "None until it executes mret"
+    ],
+    "answer": "Its loads and stores, but not its instruction fetches",
+    "explain_correct": "MPRV changes the effective privilege of explicit loads and stores to the mode in MPP. Instruction fetches keep M mode's rights, so the firmware code keeps running while it reads and writes memory as S mode would.",
+    "explain_wrong": {
+      "Its instruction fetches only": "It is the other way round: fetches are unaffected, and loads and stores take MPP's translation and protection.",
+      "Loads, stores and instruction fetches alike": "If fetches changed too, the M-mode code doing the access could no longer run from memory that only M mode may execute. The specification exempts them.",
+      "None until it executes mret": "MPRV takes effect at once, for the very next load or store. An mret that leaves M mode actually clears it."
+    }
+  }
+]

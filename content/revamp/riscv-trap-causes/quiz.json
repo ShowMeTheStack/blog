@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "what-is-a-trap",
+    "type": "mcq",
+    "prompt": "Which of these events is an asynchronous trap?",
+    "choices": [
+      "A load from an address whose page is not mapped",
+      "An ecall in a user program",
+      "The disk controller signalling that a transfer has finished",
+      "An instruction whose encoding the hart does not know"
+    ],
+    "answer": "The disk controller signalling that a transfer has finished",
+    "explain_correct": "The disk's signal is an external interrupt. It comes from outside the instruction stream and can arrive between any two instructions, so it is asynchronous.",
+    "explain_wrong": {
+      "A load from an address whose page is not mapped": "A page fault is caused by the load itself and happens at the same instruction every time the program runs on the same data, so it is a synchronous exception.",
+      "An ecall in a user program": "An ecall is an instruction that traps on purpose. It always traps at the same place, so it is a synchronous exception.",
+      "An instruction whose encoding the hart does not know": "An illegal instruction is caused by the instruction being executed, so it is a synchronous exception."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "cause-codes",
+    "type": "mcq",
+    "prompt": "An RV64 kernel takes a supervisor timer interrupt. Which value does scause hold?",
+    "choices": [
+      "2^63 + 5",
+      "5",
+      "2^31 + 5",
+      "2^63 + 7"
+    ],
+    "answer": "2^63 + 5",
+    "explain_correct": "The Interrupt bit is bit 63 on RV64 and the supervisor timer is code 5 (4 times kind 1, plus level 1), so scause is 2^63 + 5, which a debugger shows as an 8 followed by fourteen zeros and a 5.",
+    "explain_wrong": {
+      "5": "Without the Interrupt bit, 5 is the exception code of a load access fault. An interrupt always has bit 63 set on RV64.",
+      "2^31 + 5": "That is the RV32 value, with the Interrupt bit at bit 31. On RV64 the Interrupt bit is bit 63.",
+      "2^63 + 7": "Code 7 is the machine timer interrupt. The supervisor timer is code 5: kind 1 (timer) times 4, plus level 1 (S)."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "mepc",
+    "type": "numeric",
+    "prompt": "A user program executes ecall at address 1000. What value must the kernel place in sepc before sret, so that the program continues after the call?",
+    "answer": 1004,
+    "tolerance": 0,
+    "explain_correct": "sepc holds 1000, the address of the ecall itself. ecall is always 4 bytes long, so the handler adds 4 and the program continues at 1004.",
+    "explain_wrong": "The hart stores the address of the ecall, 1000. Returning there would make the same call again. The handler adds the length of ecall, 4 bytes, which gives 1004."
+  },
+  {
+    "id": "q4",
+    "after_section": "mtval",
+    "type": "mcq",
+    "prompt": "A hart traps on a misaligned 8-byte load from address 1001 and writes a nonzero mtval. What does mtval hold?",
+    "choices": [
+      "1001, the misaligned address",
+      "1000, the address rounded down",
+      "The bits of the load instruction",
+      "The address of the load instruction"
+    ],
+    "answer": "1001, the misaligned address",
+    "explain_correct": "For a misaligned address, an access fault or a page fault, mtval receives the faulting virtual address itself, here 1001. Whether a misaligned load traps at all is the implementation's choice: QEMU completed a misaligned ld but trapped on a misaligned lr.w.",
+    "explain_wrong": {
+      "1000, the address rounded down": "mtval holds the address the program asked for, so the handler can emulate the access byte by byte.",
+      "The bits of the load instruction": "The instruction's bits go into mtval for an illegal-instruction exception. For an address problem it is the address.",
+      "The address of the load instruction": "That address is in mepc. mtval holds the data address the load tried to use."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "priority",
+    "type": "mcq",
+    "prompt": "An lr.w uses an address that is misaligned and has no memory behind it. Which cause does the privileged specification require the hart to report?",
+    "choices": [
+      "Either load address misaligned (4) or load access fault (5): the implementation chooses",
+      "Always load address misaligned (4)",
+      "Always load access fault (5)",
+      "Illegal instruction (2)"
+    ],
+    "answer": "Either load address misaligned (4) or load access fault (5): the implementation chooses",
+    "explain_correct": "Data address-misaligned exceptions may have higher or lower priority than access faults and page faults. A hart that checks alignment first reports 4, as QEMU did; one that checks the address first reports 5.",
+    "explain_wrong": {
+      "Always load address misaligned (4)": "That is what QEMU reported, but the specification lets the misaligned check come before or after the access and page-fault checks.",
+      "Always load access fault (5)": "A hart that never handles misaligned accesses may report the misalignment at once, without looking at the address, as QEMU did.",
+      "Illegal instruction (2)": "lr.w is a valid instruction; its problems lie in the data access, which ranks below decoding."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "delegation",
+    "type": "mcq",
+    "prompt": "medeleg is 0 except for bit 8. A user program executes an illegal instruction. Which mode takes the trap?",
+    "choices": [
+      "U-mode",
+      "S-mode",
+      "M-mode",
+      "None: the instruction is skipped"
+    ],
+    "answer": "M-mode",
+    "explain_correct": "The exception comes from U-mode, so medeleg decides. Bit 2, the illegal-instruction code, is 0, so M-mode takes it, as in the second program. Only ecalls from U-mode (bit 8) go to S-mode.",
+    "explain_wrong": {
+      "U-mode": "U-mode never takes a trap. A user program's exceptions go to S-mode or M-mode.",
+      "S-mode": "S-mode would take it only if bit 2 of medeleg were 1. Here only bit 8 is set.",
+      "None: the instruction is skipped": "An exception cannot be ignored or masked. The hart cannot continue past the instruction, so a trap is always taken."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "delegation",
+    "type": "tf",
+    "prompt": "medeleg has bit 2 set. If M-mode firmware executes an illegal instruction, the trap is delegated to S-mode.",
+    "answer": false,
+    "explain_correct": "False. A trap never moves to a less privileged mode than the one the hart runs in. An illegal instruction in M-mode is taken in M-mode whatever medeleg says, just as the M-mode ecall in the first program stayed in M-mode with bit 11 reading 1.",
+    "explain_wrong": "Delegation only redirects traps raised in S-mode or U-mode. A trap raised in M-mode is always taken in M-mode."
+  },
+  {
+    "id": "q8",
+    "after_section": "pending-and-enabled",
+    "type": "mcq",
+    "prompt": "mideleg delegates interrupts 1, 5 and 9. The hart runs in S-mode with SIE = 1 and MIE = 0, and the machine timer interrupt becomes pending and is enabled in mie. What happens?",
+    "choices": [
+      "M-mode takes the interrupt at once",
+      "S-mode takes it, because SIE is 1",
+      "It waits until M-mode sets MIE",
+      "It waits until S-mode clears SIE"
+    ],
+    "answer": "M-mode takes the interrupt at once",
+    "explain_correct": "Bit 7 of mideleg is clear, so the target is M. The hart runs in S-mode, below M, so the interrupt is taken at once; MIE only matters while the hart runs in M-mode.",
+    "explain_wrong": {
+      "S-mode takes it, because SIE is 1": "SIE governs only interrupts whose target is S. The machine timer is not delegated, so its target is M.",
+      "It waits until M-mode sets MIE": "MIE holds back M-level interrupts only while the hart is in M-mode. From S-mode, an interrupt for M is always taken.",
+      "It waits until S-mode clears SIE": "SIE plays no part for an interrupt whose target is M, and clearing an enable never releases an interrupt."
+    }
+  }
+]
