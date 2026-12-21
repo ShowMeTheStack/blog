@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "which-stage",
+    "type": "mcq",
+    "prompt": "A guest kernel runs with vsatp = Bare and stores to a guest physical address for which the hypervisor's G stage has no valid leaf. Which exception does the hart raise?",
+    "choices": [
+      "Store/AMO page fault, cause 15",
+      "Store/AMO guest-page fault, cause 23",
+      "Virtual instruction, cause 22",
+      "Store/AMO access fault, cause 7"
+    ],
+    "answer": "Store/AMO guest-page fault, cause 23",
+    "explain_correct": "The failure is in the G stage, the hypervisor's translation from guest physical to host physical addresses, so the hart raises a guest-page fault of the access's type: 23 for a store.",
+    "explain_wrong": {
+      "Store/AMO page fault, cause 15": "Cause 15 reports a failure in the guest's own VS-stage tables. With vsatp = Bare there are no guest tables to fail; the missing mapping is in the G stage.",
+      "Virtual instruction, cause 22": "Cause 22 sits between the guest-page-fault codes but has nothing to do with memory: it reports an instruction that HS-mode may execute but the guest may not.",
+      "Store/AMO access fault, cause 7": "An access fault comes from PMP or the physical memory attributes on the final host physical address. Here translation never got that far."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "which-stage",
+    "type": "tf",
+    "prompt": "A hypervisor can set bit 21 of hedeleg so that the guest kernel handles its own load guest-page faults.",
+    "answer": false,
+    "explain_correct": "Right. Bits 20, 21 and 23 of hedeleg are read-only zero. A guest-page fault can be delegated from M-mode to HS-mode with medeleg and to no other mode, because only the hypervisor can change the G stage.",
+    "explain_wrong": "The write has no effect: bits 20, 21 and 23 of hedeleg are read-only zero. The guest has no access to hgatp or the G-stage tables, so it could not repair such a fault even if it received it."
+  },
+  {
+    "id": "q3",
+    "after_section": "trap-values",
+    "type": "mcq",
+    "prompt": "A guest load faults in the G stage on guest physical address 0x403000 in its own access, outside the guest's page-table walk. What does a hart that reports the address write to htval?",
+    "choices": [
+      "0x403000",
+      "0x100c00",
+      "0x403",
+      "0x100c000"
+    ],
+    "answer": "0x100c00",
+    "explain_correct": "htval holds the guest physical address shifted right by 2 bits: 0x403000 >> 2 = 0x100c00, and shifting it back left by 2 and taking bits 1:0 from stval gives the address again.",
+    "explain_wrong": {
+      "0x403000": "That is the GPA itself. htval holds it shifted right by 2 bits, so that an RV32 hypervisor can report a 34-bit guest physical address in a 32-bit register.",
+      "0x403": "That is the guest page number, the GPA shifted right by 12. htval shifts by 2.",
+      "0x100c000": "That is the GPA shifted left by 2 bits. htval shifts it right, dropping the two low bits."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "first-touch",
+    "type": "mcq",
+    "prompt": "A hypervisor has backed the chunk behind a guest's load guest-page fault, installed the G-stage leaf and run hfence.gvma. What should it do with sepc before its sret?",
+    "choices": [
+      "Leave it unchanged, so the load runs again",
+      "Add 4, so the guest continues after the load",
+      "Add 2 or 4, depending on the length of the load instruction",
+      "Set it to the guest's trap vector, so the guest kernel can see the fault"
+    ],
+    "answer": "Leave it unchanged, so the load runs again",
+    "explain_correct": "sepc holds the address of the faulting load. Returning there runs the load again, and this time the translation succeeds. The guest never notices the fault.",
+    "explain_wrong": {
+      "Add 4, so the guest continues after the load": "That is what an ecall handler does. After a fault the load has not happened yet; skipping it would leave its destination register unchanged.",
+      "Add 2 or 4, depending on the length of the load instruction": "Advancing sepc by the instruction length is right when the hypervisor performs the access itself, as for an emulated device. Here the memory now exists, so the guest's own load should run.",
+      "Set it to the guest's trap vector, so the guest kernel can see the fault": "The guest did nothing wrong: its RAM simply had not been backed yet. Injecting a fault would make the guest kernel handle a failure it cannot understand or repair."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "first-touch",
+    "type": "numeric",
+    "prompt": "A guest has 512 MiB of RAM, and its hypervisor backs guest RAM in 2 MiB chunks on first touch. The guest touches every byte of its RAM once. At most how many guest-page faults does backing its RAM cost?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "512 MiB / 2 MiB = 256 chunks, and each chunk faults once, on its first touch. Backing 4 KiB pages instead would cost up to 131072 faults.",
+    "explain_wrong": "Count chunks: each 2 MiB chunk faults only on its first touch, and 512 MiB holds 512 / 2 = 256 of them."
+  },
+  {
+    "id": "q6",
+    "after_section": "split",
+    "type": "mcq",
+    "prompt": "A hypervisor splits a 2 MiB G-stage leaf into 512 leaves of 4 KiB that map the same host frames with the same permissions, and it has not yet run hfence.gvma. What can the guest observe before the fence?",
+    "choices": [
+      "Nothing different: an old 2 MiB entry and the new 4 KiB entries map the same bytes",
+      "Stale data, because its stores still go to the old 2 MiB block",
+      "A guest-page fault on every access to the chunk until the fence",
+      "A misaligned-superpage guest-page fault"
+    ],
+    "answer": "Nothing different: an old 2 MiB entry and the new 4 KiB entries map the same bytes",
+    "explain_correct": "The hart may use either translation until the fence, and both give the same host bytes with the same permissions. The fence becomes essential when a page is taken away or its permissions are reduced, and then on every hart before the frame is reused.",
+    "explain_wrong": {
+      "Stale data, because its stores still go to the old 2 MiB block": "The old block and the 512 frames are the same memory. A split copies nothing, so there is no stale copy to read.",
+      "A guest-page fault on every access to the chunk until the fence": "The new level-0 table is complete and valid. A walk that reads it finds a leaf; a cached old entry also works.",
+      "A misaligned-superpage guest-page fault": "That fault needs a level-1 leaf whose PPN is not 2 MiB aligned. The split replaced the leaf with a pointer, and the old leaf was aligned."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "hlv",
+    "type": "mcq",
+    "prompt": "A hypervisor reads a guest instruction with hlvx.wu instead of hlv.wu. Which permission must the guest's memory grant for hlvx.wu?",
+    "choices": [
+      "Execute permission in both the VS stage and the G stage; read permission is not needed",
+      "Read and execute permission in the VS stage only",
+      "Execute permission in the G stage only",
+      "Read permission in both stages, like hlv.wu"
+    ],
+    "answer": "Execute permission in both the VS stage and the G stage; read permission is not needed",
+    "explain_correct": "HLVX replaces read permission by execute permission in both translation stages, so it can read code on execute-only pages. PMP and the physical memory attributes must still allow reading and execution, and a failure raises a load exception.",
+    "explain_wrong": {
+      "Read and execute permission in the VS stage only": "The G stage is checked too, as for every access made as though V = 1, and read permission is not required.",
+      "Execute permission in the G stage only": "Both stages are checked. The guest's own tables must also mark the page executable.",
+      "Read permission in both stages, like hlv.wu": "That is hlv.wu. HLVX exists for pages that may be executable but not readable."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "spvp-hu",
+    "type": "mcq",
+    "prompt": "A hypervisor's hlv.d faults because the guest physical address it reaches has no G-stage leaf. What do hstatus.SPV and hstatus.GVA hold when the fault arrives in HS-mode?",
+    "choices": [
+      "SPV = 0 and GVA = 1",
+      "SPV = 1 and GVA = 1",
+      "SPV = 0 and GVA = 0",
+      "SPV = 1 and GVA = 0"
+    ],
+    "answer": "SPV = 0 and GVA = 1",
+    "explain_correct": "The hlv.d ran in HS-mode with V = 0, so SPV records 0. stval holds the guest virtual address the hlv.d used, so GVA is 1. Among faults that report an address, this is the only case where the two bits differ; an ecall from VS-mode shows the opposite pair, SPV = 1 and GVA = 0.",
+    "explain_wrong": {
+      "SPV = 1 and GVA = 1": "That is a fault of the guest's own access. The hlv.d was executed by the hypervisor at V = 0, so SPV is 0.",
+      "SPV = 0 and GVA = 0": "GVA says whether stval holds a guest virtual address. For a failing HLV it does, so GVA is 1.",
+      "SPV = 1 and GVA = 0": "Both bits are wrong: the trap came from V = 0, and stval holds the guest virtual address the hlv.d used."
+    }
+  }
+]

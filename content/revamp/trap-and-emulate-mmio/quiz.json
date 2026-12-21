@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "unmapped",
+    "type": "mcq",
+    "prompt": "Why does a hypervisor leave the guest's UART page out of the G stage, even though it could map a page of host memory at that guest physical address?",
+    "choices": [
+      "Device registers have side effects that only code can produce, and the hypervisor's code runs only if the access traps",
+      "The G stage cannot map addresses below 0x80000000",
+      "Mapping it would make every RAM access slower",
+      "Guest-page faults on device addresses are cheaper than mapped accesses"
+    ],
+    "answer": "Device registers have side effects that only code can produce, and the hypervisor's code runs only if the access traps",
+    "explain_correct": "Right. A store to the transmit register must send a character and a read of a claim register must claim an interrupt. A page of memory would only keep the value, so the hypervisor leaves the page unmapped and emulates each access after the trap. The real devices also belong to the host, and the G stage maps whole 4 KiB pages, so it cannot pick out single registers.",
+    "explain_wrong": {
+      "The G stage cannot map addresses below 0x80000000": "The G stage can map any guest physical address its root table covers, including the low gibibyte. Leaving the device windows empty is the hypervisor's choice.",
+      "Mapping it would make every RAM access slower": "Mappings of other pages do not slow down RAM accesses. The reason is that a register is not memory: its effects need code.",
+      "Guest-page faults on device addresses are cheaper than mapped accesses": "They are far more expensive: every access becomes a full exit. The hypervisor pays that cost because it has to see the access."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "htinst",
+    "type": "mcq",
+    "prompt": "In the transformed form of a load that `htinst` can hold, what is in bits 19:15, where the instruction's rs1 field was?",
+    "choices": [
+      "The address offset: the faulting virtual address minus the address the instruction computed",
+      "rs1 unchanged, so the hypervisor can recompute the address",
+      "The low 5 bits of the immediate",
+      "The destination register rd"
+    ],
+    "answer": "The address offset: the faulting virtual address minus the address the instruction computed",
+    "explain_correct": "Right. The base register is not needed, because the trap already gave the address. The field holds the positive difference between the faulting virtual address in stval and the original address, which is nonzero only for a misaligned access that crosses into a second page.",
+    "explain_wrong": {
+      "rs1 unchanged, so the hypervisor can recompute the address": "rs1 is replaced. The address is already in stval and htval, so the base register would add nothing.",
+      "The low 5 bits of the immediate": "The immediate is zeroed in the transformed form of a basic load or store.",
+      "The destination register rd": "rd keeps its own place, bits 11:7. Bits 19:15 hold the address offset."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "htinst",
+    "type": "mcq",
+    "prompt": "A load guest-page fault arrives with a nonzero htval and htinst = 0x3000 on an RV64 guest. What should the hypervisor do?",
+    "choices": [
+      "Back the guest page that holds the faulting page-table entry and return with sepc unchanged",
+      "Emulate an 8-byte load into x0 and advance sepc by 4",
+      "Treat the value like zero and fetch the instruction at sepc with hlvx.hu",
+      "Inject an illegal-instruction exception into the guest"
+    ],
+    "answer": "Back the guest page that holds the faulting page-table entry and return with sepc unchanged",
+    "explain_correct": "Right. 0x3000 is the pseudoinstruction for a 64-bit read made by the guest's own VS-stage page-table walk. htval holds the address of that page-table entry, so the hypervisor makes it present and lets the guest's instruction run again.",
+    "explain_wrong": {
+      "Emulate an 8-byte load into x0 and advance sepc by 4": "The value only resembles ld x0, 0(x0). Its bits 1:0 are 00, so it is not a transformed instruction, and the instruction at sepc is not the access that faulted.",
+      "Treat the value like zero and fetch the instruction at sepc with hlvx.hu": "0x3000 is a defined value with a specific meaning. Decoding the instruction at sepc would emulate the wrong access, because the fault came from the page-table walk.",
+      "Inject an illegal-instruction exception into the guest": "The guest did nothing wrong: its page table lives in guest RAM that the hypervisor has not backed yet."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "fetch",
+    "type": "tf",
+    "prompt": "A hypervisor may rely on htinst holding a transformed instruction for every load or store guest-page fault, because QEMU provides one.",
+    "answer": false,
+    "explain_correct": "Right, the statement is false. The specification allows the hardware to write zero for these traps, so a portable hypervisor must fall back to reading the instruction at sepc with hlvx.hu and decoding it itself.",
+    "explain_wrong": "QEMU is one allowed implementation. Other hardware may write zero for every such trap, and a hypervisor that depends on htinst then cannot emulate anything."
+  },
+  {
+    "id": "q5",
+    "after_section": "decode",
+    "type": "numeric",
+    "prompt": "A store guest-page fault arrives, and htinst holds 0xb02021 for it. By how many bytes must the hypervisor advance sepc after emulating the store?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. Bits 1:0 are binary 01, so the trapping instruction was compressed and 2 bytes long. Here it was c.sw a1, 0(a0).",
+    "explain_wrong": "Look at bits 1:0 of the transformed value. Binary 11 means a 4-byte original; binary 01 means a compressed, 2-byte original."
+  },
+  {
+    "id": "q6",
+    "after_section": "dispatch",
+    "type": "mcq",
+    "prompt": "A guest executes lw zero, 4(a0), where a0 points at the start of its PLIC context (the priority-threshold register), so the load reads the context's claim register, which the hypervisor emulates. What should the hypervisor do?",
+    "choices": [
+      "Call the PLIC model's read function, discard the value, and advance sepc",
+      "Skip the model entirely, since the result goes to x0, and advance sepc",
+      "Leave sepc unchanged so that the load runs again",
+      "Inject a load access fault, because x0 cannot be written"
+    ],
+    "answer": "Call the PLIC model's read function, discard the value, and advance sepc",
+    "explain_correct": "Right. Reading the claim register claims an interrupt. That side effect must happen exactly as on hardware; only the write to x0 is skipped.",
+    "explain_wrong": {
+      "Skip the model entirely, since the result goes to x0, and advance sepc": "The read itself has a side effect. Skipping it would leave the interrupt unclaimed, which real hardware would not do.",
+      "Leave sepc unchanged so that the load runs again": "The hypervisor has performed the access, so running it again would claim a second time. sepc moves past the instruction.",
+      "Inject a load access fault, because x0 cannot be written": "A load into x0 is legal. Its value is simply discarded."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "two-exits",
+    "type": "numeric",
+    "prompt": "A guest prints a 5-character string through the emulated 16550 with a driver that reads the line status register before every character. How many exits does the string cost?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Right. Each character is one LSR load and one THR store, two exits, so 5 characters cost 10.",
+    "explain_wrong": "Count the trapped register accesses per character: one load of the line status register and one store to the transmit register."
+  }
+]

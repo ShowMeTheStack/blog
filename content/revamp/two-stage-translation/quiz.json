@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "three-addresses",
+  "type": "mcq",
+  "prompt": "A guest kernel runs in VS-mode (V = 1) and executes `csrw satp, t0` to install its page table. What does the instruction change?",
+  "choices": [
+   "vsatp, the root of the VS stage",
+   "satp, the host's own page-table root",
+   "hgatp, the root of the G stage",
+   "Nothing: it raises a virtual-instruction exception"
+  ],
+  "answer": "vsatp, the root of the VS stage",
+  "explain_correct": "Right. At V = 1 an instruction that names satp reaches vsatp, so the guest kernel installs the root of its own translation, the VS stage, without knowing about the hypervisor.",
+  "explain_wrong": {
+   "satp, the host's own page-table root": "The host's satp is out of the guest's reach. At V = 1 the name satp is redirected to vsatp, which is how the host's own translation stays intact.",
+   "hgatp, the root of the G stage": "hgatp belongs to HS-mode and M-mode. The guest cannot read or write it, which is what keeps it inside the memory the hypervisor gives it.",
+   "Nothing: it raises a virtual-instruction exception": "That happens only when the hypervisor sets hstatus.VTVM to intercept the guest's satp accesses. By default the write goes to vsatp without a trap."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "hgatp",
+  "type": "tf",
+  "prompt": "A hypervisor writes Sv57x4 (MODE 10) to hgatp on a hart that does not support it. As for satp, the whole write is then ignored, so hgatp keeps its old value.",
+  "answer": false,
+  "explain_correct": "Right, the statement is false. The specification says a write to hgatp with an unsupported MODE is not ignored as it is for satp: the fields are WARL, so hgatp holds some legal value afterwards. Software reads hgatp back to see which mode it actually got.",
+  "explain_wrong": "Ignoring the whole write is the rule for satp. For hgatp the fields are WARL in the normal way, so the hypervisor must read the register back to learn what it holds."
+ },
+ {
+  "id": "q3",
+  "after_section": "x4",
+  "type": "numeric",
+  "prompt": "How many bits does a guest physical address have under Sv48x4?",
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "Right. Sv48 translates 48-bit virtual addresses, and the x4 format widens the incoming address by 2 bits, all of them in the root index, so a guest physical address has 50 bits.",
+  "explain_wrong": "Start from Sv48, whose virtual addresses have 48 bits (4 levels of 9 index bits and a 12-bit offset). Each x4 format adds 2 bits to the root index: 48 + 2 = 50."
+ },
+ {
+  "id": "q4",
+  "after_section": "g-stage-ptes",
+  "type": "mcq",
+  "prompt": "A hypervisor maps a guest page with a G-stage leaf that has V, R, W, A and D set but U clear. The guest kernel, in VS-mode, loads from that page. What happens?",
+  "choices": [
+   "A load guest-page fault, cause 21, taken by the hypervisor",
+   "The load succeeds, because the guest kernel runs at supervisor level",
+   "A load page fault, cause 13, taken by the guest kernel",
+   "The load succeeds only if the guest has set SUM in vsstatus"
+  ],
+  "answer": "A load guest-page fault, cause 21, taken by the hypervisor",
+  "explain_correct": "Right. The G stage treats every access as a user-mode access, so its leaves need U = 1 whatever mode the guest runs in. A G-stage failure is a guest-page fault, and it goes to the hypervisor.",
+  "explain_wrong": {
+   "The load succeeds, because the guest kernel runs at supervisor level": "That reasoning applies to the guest's own VS-stage entries. In the G stage the current mode is always taken to be U-mode, so a leaf without U fails even for the guest kernel.",
+   "A load page fault, cause 13, taken by the guest kernel": "Cause 13 comes from the VS stage, the guest's own tables. This failure is in the G stage, which raises a guest-page fault, and the guest cannot even see it.",
+   "The load succeeds only if the guest has set SUM in vsstatus": "SUM in vsstatus affects only the VS stage. No bit the guest controls changes the G stage's checks."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "walk-cost",
+  "type": "numeric",
+  "prompt": "A guest uses Sv48 and the hypervisor uses Sv48x4 with 4 KiB pages throughout. With nothing cached, at most how many page-table reads does one TLB miss take before the data access?",
+  "answer": 24,
+  "tolerance": 0,
+  "explain_correct": "Right. Each of the 4 guest levels costs a 4-read G-stage walk plus 1 read of the guest's entry, and the final GPA costs 4 more: 4 x 5 + 4 = 24, which is (4 + 1)(4 + 1) - 1.",
+  "explain_wrong": "Adding the levels, 4 + 4 = 8, forgets that every guest table pointer is a GPA with its own G-stage walk. Count 4 x (4 + 1) for the guest levels and 4 for the final GPA: 24."
+ },
+ {
+  "id": "q6",
+  "after_section": "walk-cost",
+  "type": "numeric",
+  "prompt": "The same Sv48 guest runs on an Sv48x4 G stage that maps all guest RAM with 2 MiB leaves, so each G-stage walk ends one level early. At most how many reads does a TLB miss take now?",
+  "answer": 19,
+  "tolerance": 0,
+  "explain_correct": "Right. A 2 MiB leaf sits at level 1, so each G-stage walk takes 3 reads instead of 4: (4 + 1)(3 + 1) - 1 = 19. The guest's tables live in guest RAM too, so every one of the five G-stage walks is shorter.",
+  "explain_wrong": "Use the formula with m = 3, since the G-stage walk now stops at level 1 after 3 reads: (n + 1)(m + 1) - 1 = 5 x 4 - 1 = 19. The guest still walks its 4 levels."
+ },
+ {
+  "id": "q7",
+  "after_section": "hfence",
+  "type": "mcq",
+  "prompt": "A hypervisor changes the G-stage leaf for GPA 0x80200000 of the guest with VMID 3. Which instruction makes the change safe on this hart?",
+  "choices": [
+   "`hfence.gvma` with rs1 = 0x80200000 >> 2 and rs2 = 3",
+   "`hfence.gvma` with rs1 = 0x80200000 and rs2 = 3",
+   "`hfence.vvma` with the guest virtual address in rs1",
+   "`sfence.vma` with rs1 = 0x80200000"
+  ],
+  "answer": "`hfence.gvma` with rs1 = 0x80200000 >> 2 and rs2 = 3",
+  "explain_correct": "Right. G-stage changes need hfence.gvma, whose rs1 holds the guest physical address shifted right by 2 and whose rs2 holds the VMID.",
+  "explain_wrong": {
+   "`hfence.gvma` with rs1 = 0x80200000 and rs2 = 3": "The right instruction with the wrong operand. rs1 holds the GPA shifted right by 2, as htval does, so that a 34-bit RV32 GPA fits a 32-bit register.",
+   "`hfence.vvma` with the guest virtual address in rs1": "hfence.vvma flushes VS-stage translations, the guest's own tables. The change was made in the G stage.",
+   "`sfence.vma` with rs1 = 0x80200000": "In HS-mode sfence.vma applies to the hypervisor's own satp translations. It does not cover the G stage."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "hfence",
+  "type": "mcq",
+  "prompt": "A hypervisor runs 100 guests on harts whose hgatp implements 4 VMID bits. What does it have to do?",
+  "choices": [
+   "Share the 16 VMIDs among the guests and flush a VMID's translations before giving it to another guest",
+   "Run at most 16 guests, one per VMID",
+   "Give every guest VMID 0, which needs no flushing",
+   "Nothing, because the TLB also tags entries with the PPN of hgatp"
+  ],
+  "answer": "Share the 16 VMIDs among the guests and flush a VMID's translations before giving it to another guest",
+  "explain_correct": "Right. 4 bits give 16 VMIDs. VMIDs are only tags for cached translations, so a hypervisor reuses them and runs hfence.gvma for a VMID before it hands that VMID to a different guest.",
+  "explain_wrong": {
+   "Run at most 16 guests, one per VMID": "The VMID limits how many guests can keep translations cached at the same time. Any number of guests can exist, because reusing a VMID after a flush is always allowed.",
+   "Give every guest VMID 0, which needs no flushing": "Sharing one VMID is possible, but then translations of different guests carry the same tag, so the hypervisor must flush on every switch between guests.",
+   "Nothing, because the TLB also tags entries with the PPN of hgatp": "Nothing in the specification tags cached translations with the root address. The VMID is the tag, and a reused VMID needs a fence."
+  }
+ }
+]

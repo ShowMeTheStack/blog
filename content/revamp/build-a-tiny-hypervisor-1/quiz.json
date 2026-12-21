@@ -1,0 +1,121 @@
+[
+  {
+    "id": "q1",
+    "after_section": "boot-to-hs",
+    "type": "mcq",
+    "prompt": "The start code forgets bit 10 of `medeleg` but sets every other bit of the table. The guest executes its first `ecall`. Which mode takes the trap?",
+    "choices": [
+      "HS-mode, because a trap from a guest always goes to the hypervisor",
+      "VS-mode, because the guest called it from VS-mode",
+      "M-mode, because cause 10 was not delegated",
+      "No mode: the `ecall` is ignored and the guest continues"
+    ],
+    "answer": "M-mode, because cause 10 was not delegated",
+    "explain_correct": "An `ecall` in VS-mode is an environment call from VS-mode, cause 10. Every trap goes to M-mode unless its `medeleg` bit sends it to HS-mode, so with bit 10 clear the trap reaches M-mode, where `m_trap` reports `mcause` 10 and stops the machine.",
+    "explain_wrong": {
+      "HS-mode, because a trap from a guest always goes to the hypervisor": "The H extension sends a trap to HS-mode only if M-mode delegated it first. Without delegation every trap goes to M-mode, whichever mode caused it.",
+      "VS-mode, because the guest called it from VS-mode": "A trap reaches VS-mode only if both `medeleg` and `hedeleg` delegate it, and `hedeleg` bit 10 is read-only zero: a guest's SBI call can never go to the guest itself.",
+      "No mode: the `ecall` is ignored and the guest continues": "`ecall` always raises an exception. Delegation only chooses which mode handles it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "g-stage",
+    "type": "numeric",
+    "prompt": "How many KiB does the root page table of an Sv39x4 G stage take?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "A guest physical address has 41 bits under Sv39x4, two more than an Sv39 virtual address, and both extra bits go to VPN[2]. VPN[2] therefore has 11 bits, so the root has 2048 entries of 8 bytes: 16384 bytes, or 16 KiB, aligned to 16 KiB.",
+    "explain_wrong": "Only the root table grows. VPN[2] covers GPA bits 40:30, which is 11 bits, so the root has 2048 entries; each entry is 8 bytes, and 2048 times 8 is 16384 bytes, which is 16 KiB. An answer of 4 is the size of an ordinary Sv39 table or of the lower G-stage tables, which keep 512 entries."
+  },
+  {
+    "id": "q3",
+    "after_section": "vcpu-state",
+    "type": "numeric",
+    "prompt": "In this lab's `struct vcpu`, guest register $x_n$ is stored at byte offset $8n$. At what offset does the world switch store the guest's `a7`?",
+    "answer": 136,
+    "tolerance": 0,
+    "explain_correct": "`a7` is the ABI name of x17, so its slot is gpr[17] at offset 17 times 8, which is 136. The SBI handler reads the extension ID from that slot.",
+    "explain_wrong": "Convert the ABI name to the register number first: `a0` to `a7` are x10 to x17, so `a7` is x17 and its offset is 17 times 8 = 136. An answer of 56 uses 7 as the register number, and 392 adds the 256 bytes of the host area, which belongs to the host's registers."
+  },
+  {
+    "id": "q4",
+    "after_section": "switch",
+    "type": "mcq",
+    "prompt": "The hypervisor executes `sret` in HS-mode. Which settings make the hart enter the guest in VS-mode?",
+    "choices": [
+      "`hstatus.SPV` = 1 and `sstatus.SPP` = 1",
+      "`hstatus.SPVP` = 1 and `sstatus.SPP` = 1",
+      "`mstatus.MPV` = 1 and `mstatus.MPP` = 1",
+      "`vsstatus.SPP` = 1 and `hgatp.MODE` = 8"
+    ],
+    "answer": "`hstatus.SPV` = 1 and `sstatus.SPP` = 1",
+    "explain_correct": "An `sret` executed with V = 0 sets V from `hstatus.SPV` and the privilege from `sstatus.SPP`, so SPV = 1 and SPP = 1 give VS-mode. The `sret` then clears SPV, which is why the run loop sets it again before every entry.",
+    "explain_wrong": {
+      "`hstatus.SPVP` = 1 and `sstatus.SPP` = 1": "SPVP chooses the privilege that the HLV, HLVX and HSV instructions use for their accesses. It has no effect on where `sret` goes.",
+      "`mstatus.MPV` = 1 and `mstatus.MPP` = 1": "These fields control `mret`, which M-mode executes. They describe the same kind of entry one level up, but the hypervisor runs in HS-mode and leaves with `sret`.",
+      "`vsstatus.SPP` = 1 and `hgatp.MODE` = 8": "`vsstatus.SPP` is the guest's own field, used when the guest executes `sret` inside VS-mode. `hgatp.MODE` selects the G-stage format and does not choose a mode."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "exit-dispatch",
+    "type": "mcq",
+    "prompt": "The guest executes `ecall` to make an SBI call. What does `scause` hold when the hypervisor's `guest_exit` runs?",
+    "choices": ["8", "9", "10", "11"],
+    "answer": "10",
+    "explain_correct": "An `ecall` executed in VS-mode raises an environment call from VS-mode, cause 10. The hypervisor recognises an SBI call by exactly this cause.",
+    "explain_wrong": {
+      "8": "Cause 8 is an environment call from U-mode or VU-mode: a system call of one of the guest's processes, which a guest kernel would want delegated to itself.",
+      "9": "Cause 9 is an environment call from HS-mode, which is what the hypervisor itself would raise if it called down to M-mode firmware.",
+      "11": "Cause 11 is an environment call from M-mode."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "exit-dispatch",
+    "type": "mcq",
+    "prompt": "The hypervisor has written the guest's message for a DBCN call and is about to resume the guest. What must it do to `sepc`?",
+    "choices": [
+      "Leave it, because the trap already moved it past the `ecall`",
+      "Add 2 or 4, depending on whether the `ecall` was compressed",
+      "Add 4",
+      "Copy `vsepc` into it"
+    ],
+    "answer": "Add 4",
+    "explain_correct": "The trap leaves `sepc` at the `ecall` itself. `ecall` has no compressed form, so it is always 4 bytes long, and adding 4 resumes the guest at the next instruction.",
+    "explain_wrong": {
+      "Leave it, because the trap already moved it past the `ecall`": "An exception records the address of the instruction that caused it. Resumed at that address, the guest would execute the same `ecall` again and print its message forever.",
+      "Add 2 or 4, depending on whether the `ecall` was compressed": "That is the right rule for an emulated load or store, which may be compressed, but `ecall` exists only as a 4-byte instruction.",
+      "Copy `vsepc` into it": "`vsepc` is the guest's own exception pc, written when the guest itself takes a trap in VS-mode. It says nothing about where this exit happened."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "exit-dispatch",
+    "type": "mcq",
+    "prompt": "A careless version of `dbcn_write` prints the bytes at the guest's address without translating it. The guest passes its message at GPA 0x80100000 as usual. What does the run print?",
+    "choices": [
+      "The greeting, because the guest's RAM begins at the same address in both spaces",
+      "Bytes of the G-stage root table, because HPA 0x80100000 holds it",
+      "Nothing, because HS-mode takes a guest-page fault on the load",
+      "The greeting, because the hart translates HS-mode loads through `hgatp`"
+    ],
+    "answer": "Bytes of the G-stage root table, because HPA 0x80100000 holds it",
+    "explain_correct": "HS-mode runs with `satp` = 0 (`hs_main` writes it), and `hgatp` applies only while V = 1, so a load in the hypervisor uses its address as a host physical address. HPA 0x80100000 is the G-stage root, so the hypervisor would print its own page-table entries. The guest's message lives at HPA 0x80300000, 2 MiB above its GPA.",
+    "explain_wrong": {
+      "The greeting, because the guest's RAM begins at the same address in both spaces": "In this lab the G stage adds 2 MiB: GPA 0x80000000 is HPA 0x80200000 in this lab. The same number names different memory in the two spaces.",
+      "Nothing, because HS-mode takes a guest-page fault on the load": "Guest-page faults come from the G stage, which translates only accesses made with V = 1 (and HLV, HLVX and HSV). An ordinary load in HS-mode is never translated by it.",
+      "The greeting, because the hart translates HS-mode loads through `hgatp`": "The hart uses `hgatp` only for guest accesses. To read guest memory the hypervisor must translate the address itself, as `gstage_walk` does, or use an HLV instruction."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exit-dispatch",
+    "type": "tf",
+    "prompt": "The guest can read `hgatp` to find out where its RAM lives in host memory.",
+    "answer": false,
+    "explain_correct": "`hgatp` is a hypervisor CSR. An access to it from VS-mode raises a virtual-instruction exception, cause 22, which this lab's hypervisor reports before stopping the guest. The guest learns only its guest physical addresses.",
+    "explain_wrong": "The H CSRs belong to HS-mode. When the guest tries `csrr t0, hgatp`, the hart raises a virtual-instruction exception (cause 22) and HS-mode decides what happens; a hypervisor that emulated the read would still never reveal host addresses."
+  }
+]

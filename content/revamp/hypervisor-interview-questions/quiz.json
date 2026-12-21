@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "host-kernel",
+    "type": "numeric",
+    "prompt": "Under classic trap-and-emulate, assume each system call of a guest process costs 10 traps to the hypervisor and each trap costs 1.5 µs. At most how many system calls per second could one hart serve if it did nothing else? Round to the nearest whole number.",
+    "answer": 66667,
+    "tolerance": 1,
+    "explain_correct": "One system call costs 10 × 1.5 µs = 15 µs in traps, and 1 s / 15 µs ≈ 66,667. With the H extension the same system calls cost no exits at all, because the ecall from VU-mode is delegated to the guest kernel.",
+    "explain_wrong": "Multiply first: one system call costs 10 × 1.5 µs = 15 µs in traps. Then divide one second by that cost: 1 s / 15 µs ≈ 66,667 system calls per second."
+  },
+  {
+    "id": "q2",
+    "after_section": "delegation",
+    "type": "mcq",
+    "prompt": "M-mode has delegated the guest causes to HS-mode, and hedeleg has bits 3, 8, 12, 13 and 15 set. A guest process loads from a guest physical page that the G stage does not map. Who takes the trap, and with which cause?",
+    "choices": [
+      "HS-mode, with a load guest-page fault (cause 21)",
+      "VS-mode, with a load page fault (cause 13)",
+      "VS-mode, with a load guest-page fault (cause 21)",
+      "VU-mode, the mode that executed the load"
+    ],
+    "answer": "HS-mode, with a load guest-page fault (cause 21)",
+    "explain_correct": "The guest's own translation succeeded; the G stage failed, so this is a guest-page fault. Bits 20, 21 and 23 of hedeleg are read-only zero, so guest-page faults always go to the hypervisor.",
+    "explain_wrong": {
+      "VS-mode, with a load page fault (cause 13)": "Cause 13 is for a failed VS-stage translation, which the guest kernel handles. Here the guest's own page table worked and the G stage failed, which only the hypervisor can fix.",
+      "VS-mode, with a load guest-page fault (cause 21)": "Cause 21 is right, but it cannot be delegated to VS-mode: its bit in hedeleg is read-only zero. The guest knows nothing about the G stage.",
+      "VU-mode, the mode that executed the load": "No trap is ever taken in U-mode or VU-mode. A trap goes to M, HS or VS, according to the delegation registers."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "guest-fault",
+    "type": "numeric",
+    "prompt": "A guest uses Sv48 (four levels) and the hypervisor's G stage uses Sv39x4 (three levels) with 4 KiB leaves. On a TLB miss with nothing cached, how many page-table entries does the hardware read at most to translate one guest virtual address?",
+    "answer": 19,
+    "tolerance": 0,
+    "explain_correct": "Each of the 4 guest page-table entries needs a G-stage walk of 3 reads plus the read of the entry itself, and the final guest physical address needs one more G-stage walk: 4 × (3 + 1) + 3 = 19.",
+    "explain_wrong": "Use n(m + 1) + m with n = 4 guest levels and m = 3 G-stage levels: every guest entry's address must be translated (m reads) and then read (1 read), and the data's guest physical address needs a final walk of m reads. That gives 4 × 4 + 3 = 19."
+  },
+  {
+    "id": "q4",
+    "after_section": "guest-fault",
+    "type": "mcq",
+    "prompt": "An ordinary load guest-page fault leaves 0x5009 in stval and 0x2402 in htval. Which guest physical address faulted?",
+    "choices": [
+      "0x9009",
+      "0x9008",
+      "0x2402",
+      "0x5009"
+    ],
+    "answer": "0x9009",
+    "explain_correct": "htval holds the guest physical address shifted right by 2 bits, so 0x2402 << 2 = 0x9008, and the two low bits come from stval, which ends in binary 01, so 0x9009 is the faulting address.",
+    "explain_wrong": {
+      "0x9008": "That is htval shifted back, but the shift lost the two low bits. For an ordinary fault they equal the two low bits of stval, 01 here, so 0x9009 is the address.",
+      "0x2402": "htval is not the address itself: it holds the guest physical address shifted right by 2 bits, as page-table entries and PMP registers do.",
+      "0x5009": "stval holds the guest virtual address. The guest physical address comes from htval, shifted left by 2, with the low bits taken from stval."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "probe",
+    "type": "mcq",
+    "prompt": "After a load guest-page fault, htinst holds 0x2501: what does the hypervisor learn from it?",
+    "choices": [
+      "A compressed load of a word into a0 trapped, so sepc must advance by 2",
+      "A 4-byte lw into a0 trapped, so sepc must advance by 4",
+      "A store of a0 trapped",
+      "The fault came from an implicit read during the guest's page-table walk"
+    ],
+    "answer": "A compressed load of a word into a0 trapped, so sepc must advance by 2",
+    "explain_correct": "Setting bit 1 gives 0x2503: opcode LOAD, funct3 2 (LW) and rd 10 (a0). Bits 1:0 = 01 mean the original instruction was compressed, here c.lw, so it is 2 bytes long.",
+    "explain_wrong": {
+      "A 4-byte lw into a0 trapped, so sepc must advance by 4": "The load and the register are right, but bits 1:0 are 01, which marks a compressed original. A 4-byte original would leave 11 there.",
+      "A store of a0 trapped": "With bit 1 set back to 1, the low seven bits are 0000011, the LOAD opcode, and the cause is a load guest-page fault. A transformed store would keep rs2 and the STORE opcode.",
+      "The fault came from an implicit read during the guest's page-table walk": "Implicit accesses are reported with the pseudoinstructions 0x3000 or 0x3020 on RV64, whose bits 1:0 are 00. 0x2501 is a transformed standard instruction."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "wfi",
+    "type": "mcq",
+    "prompt": "mstatus.TW = 0 and hstatus.VTW = 1. A guest kernel in VS-mode executes wfi, and no interrupt arrives within the implementation's time bound. What happens?",
+    "choices": [
+      "A virtual-instruction exception, cause 22, taken in HS-mode",
+      "An illegal-instruction exception, cause 2, taken in M-mode",
+      "The hart waits until any interrupt arrives, as it would in HS-mode",
+      "A virtual-instruction exception taken by the guest kernel's own handler"
+    ],
+    "answer": "A virtual-instruction exception, cause 22, taken in HS-mode",
+    "explain_correct": "VTW makes a VS-mode wfi that does not complete in time raise a virtual-instruction exception, and that cause can never be delegated to VS-mode. The hypervisor can then put the vCPU to sleep and use the hart for other work.",
+    "explain_wrong": {
+      "An illegal-instruction exception, cause 2, taken in M-mode": "That is what mstatus.TW = 1 would cause, since TW applies to every mode below M. With TW = 0, VTW decides, and it raises a virtual-instruction exception.",
+      "The hart waits until any interrupt arrives, as it would in HS-mode": "That is the behaviour with VTW = 0, which lets an idle guest hold the physical hart. VTW exists to stop that.",
+      "A virtual-instruction exception taken by the guest kernel's own handler": "Bit 22 of hedeleg is read-only zero, so a virtual-instruction exception always goes to HS-mode (or M-mode). The guest never sees it unless the hypervisor injects something."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "wfi",
+    "type": "numeric",
+    "prompt": "On the old host, a guest's htimedelta is 0 and time reads 7,000,000 when the guest is paused. On the new host, time reads 3,000,000 when the guest resumes. Which htimedelta keeps the guest's clock continuous?",
+    "answer": 4000000,
+    "tolerance": 0,
+    "explain_correct": "The guest reads time + htimedelta, so 3,000,000 + htimedelta must equal 7,000,000, which gives htimedelta = 4,000,000. The guest's vstimecmp stays meaningful, because the hart compares it with the same sum.",
+    "explain_wrong": "The guest sees time + htimedelta. It saw 7,000,000 at the pause and should see the same at the resume, when the new host's counter reads 3,000,000: htimedelta = 7,000,000 − 3,000,000 = 4,000,000."
+  },
+  {
+    "id": "q8",
+    "after_section": "design",
+    "type": "mcq",
+    "prompt": "A guest runs its own hypervisor (L1) on a host hypervisor (L0) under the H extension. Where does L1 run?",
+    "choices": [
+      "In VS-mode; L0 emulates the H CSRs and instructions for it after virtual-instruction exceptions",
+      "In HS-mode, which L0 shares with it",
+      "In a deeper virtualization mode that the H extension provides for nesting",
+      "In VU-mode, so that its own guest (L2) can use VS-mode"
+    ],
+    "answer": "In VS-mode; L0 emulates the H CSRs and instructions for it after virtual-instruction exceptions",
+    "explain_correct": "The extension has one level of hardware support. L1 runs in VS-mode and believes it is in HS-mode; its H CSR accesses, hfence and hlv instructions and its sret into L2 trap to L0, which keeps virtual copies of the H state and a shadow G stage for L2.",
+    "explain_wrong": {
+      "In HS-mode, which L0 shares with it": "Sharing HS-mode would give L1 the real G stage and the real delegation registers, so it could reach any host memory. L0 keeps HS-mode to itself.",
+      "In a deeper virtualization mode that the H extension provides for nesting": "There is only one V bit and one G stage. Nesting is done in software, by emulating the H extension and combining two G stages into a shadow one.",
+      "In VU-mode, so that its own guest (L2) can use VS-mode": "L1 is a kernel and runs in VS-mode. L0 runs L2 in VS-mode too, at other times, after L1's sret into L2 traps."
+    }
+  }
+]

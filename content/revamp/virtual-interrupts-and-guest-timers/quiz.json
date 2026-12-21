@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "vs-level",
+  "type": "mcq",
+  "prompt": "A hypervisor has set bit 6 of hideleg, and a virtual supervisor timer interrupt (code 6 in hip) becomes pending while its guest runs with interrupts enabled. What does the guest's trap handler find in scause?",
+  "choices": [
+   "Interrupt, code 5",
+   "Interrupt, code 6",
+   "Exception, code 22",
+   "Interrupt, code 12"
+  ],
+  "answer": "Interrupt, code 5",
+  "explain_correct": "A delegated VS-level interrupt is translated on its way into VS-mode: code 6 becomes the supervisor timer interrupt, code 5, both in vscause and at bit 5 of the guest's sip. The guest's ordinary timer handler runs.",
+  "explain_wrong": {
+   "Interrupt, code 6": "Code 6 is what HS-mode would see in scause if the interrupt were not delegated. The guest never sees the VS-level codes.",
+   "Exception, code 22": "Cause 22 is the virtual-instruction exception, a synchronous trap into HS-mode. An interrupt is never reported as an exception.",
+   "Interrupt, code 12": "Code 12 is the supervisor guest external interrupt, the hypervisor's own interrupt for guest interrupt files. It cannot be delegated to a guest."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "hvip",
+  "type": "mcq",
+  "prompt": "A hypervisor's model of a virtual network card wants to raise an external interrupt in its guest. Which bit does it set?",
+  "choices": [
+   "hvip bit 10, VSEIP",
+   "hvip bit 9, SEIP",
+   "hip bit 10, VSEIP",
+   "hvip bit 12, SGEIP"
+  ],
+  "answer": "hvip bit 10, VSEIP",
+  "explain_correct": "Among the bits the H extension defines, hvip has three writable ones, VSSIP (2), VSTIP (6) and VSEIP (10). Setting VSEIP asserts a VS-level external interrupt, which the guest receives as code 9 if hideleg bit 10 is set. The model keeps the bit set until the device's line drops.",
+  "explain_wrong": {
+   "hvip bit 9, SEIP": "Bit 9 of hvip is read-only zero. SEIP is the host's own supervisor external interrupt; the guest's code 9 comes from VSEIP after translation.",
+   "hip bit 10, VSEIP": "hip.VSEIP is read-only: it is the OR of hvip.VSEIP, the selected guest interrupt file and platform signals. Software raises it through hvip.",
+   "hvip bit 12, SGEIP": "Bit 12 is not writable in hvip. SGEI is raised by guest interrupt files through hgeip and hgeie, and it goes to the hypervisor."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "htimedelta",
+  "type": "numeric",
+  "prompt": "A hypervisor writes htimedelta = 2^64 - 1000, which acts as -1000. The host's time CSR reads 5000. What does the guest read from time?",
+  "answer": 4000,
+  "tolerance": 0,
+  "explain_correct": "The guest reads time + htimedelta with overflow ignored: 5000 + 2^64 - 1000 wraps to 4000. Large values of htimedelta act as negative offsets.",
+  "explain_wrong": "Add htimedelta to the host's time and reduce modulo 2^64: 5000 - 1000 = 4000. The guest's clock runs 1000 ticks behind the host's, at the same rate."
+ },
+ {
+  "id": "q4",
+  "after_section": "vstimecmp",
+  "type": "mcq",
+  "prompt": "A guest owns its timer through Sstc (menvcfg.STCE = henvcfg.STCE = 1). Its vstimecmp has passed, and the hypervisor clears hvip.VSTIP, but the guest keeps taking timer interrupts. Why?",
+  "choices": [
+   "hip.VSTIP is the OR of hvip.VSTIP and the comparator, which stays 1 until vstimecmp is written with a later deadline",
+   "Writes to hvip from HS-mode take effect only after the next sfence.vma",
+   "The guest's sip.STIP is a separate latch that only the guest can clear",
+   "hvip.VSTIP is read-only when Sstc is enabled"
+  ],
+  "answer": "hip.VSTIP is the OR of hvip.VSTIP and the comparator, which stays 1 until vstimecmp is written with a later deadline",
+  "explain_correct": "Two sources feed hip.VSTIP. Clearing the software source leaves the hardware one: (time + htimedelta) >= vstimecmp. The guest's handler dismisses the interrupt by writing a later vstimecmp, as a native kernel writes stimecmp.",
+  "explain_wrong": {
+   "Writes to hvip from HS-mode take effect only after the next sfence.vma": "sfence.vma orders address-translation updates and has nothing to do with interrupt-pending bits.",
+   "The guest's sip.STIP is a separate latch that only the guest can clear": "With hideleg bit 6 set, the guest's sip.STIP is an alias of hip.VSTIP, a read-only bit. The guest cannot clear it by writing sip either.",
+   "hvip.VSTIP is read-only when Sstc is enabled": "hvip.VSTIP stays writable. It is simply ORed with the comparator, so setting it can raise a timer interrupt but clearing it cannot remove the comparator's."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "wfi",
+  "type": "tf",
+  "prompt": "With hstatus.VTW = 1 and mstatus.TW = 0, every wfi that a guest executes in VS-mode must trap to HS-mode immediately.",
+  "answer": false,
+  "explain_correct": "False. The rule is that the wfi raises a virtual-instruction exception if it does not complete within an implementation-specific bounded time. Trapping at once, as QEMU does, is one allowed implementation; waiting briefly for an interrupt first is another. With mstatus.TW = 1 the wfi raises an illegal-instruction exception instead.",
+  "explain_wrong": "The specification allows the hart to wait for a bounded, implementation-specific time before raising the virtual-instruction exception, and a wfi that completes in that time does not trap. Immediate trapping is permitted but not required."
+ },
+ {
+  "id": "q6",
+  "after_section": "emulated-plic",
+  "type": "mcq",
+  "prompt": "In the level-triggered PLIC model, the guest claims source 10, reads one of two waiting bytes from the virtual UART, and completes source 10. What happens next?",
+  "choices": [
+   "The source is pending again because its line is still high, so VSEIP is set on the next entry and the second byte gets its own interrupt",
+   "Nothing, until the device raises its line again for a new byte",
+   "The complete is refused because the device still needs service",
+   "The model sets VSSIP so that the guest polls the device"
+  ],
+  "answer": "The source is pending again because its line is still high, so VSEIP is set on the next entry and the second byte gets its own interrupt",
+  "explain_correct": "A complete takes the source out of service, and a source whose line is still high becomes pending again at once. Keeping levels means that a handler that leaves work behind is asked again, and no interrupt is lost.",
+  "explain_wrong": {
+   "Nothing, until the device raises its line again for a new byte": "That is how an edge-triggered model would behave, and it would lose the second byte's interrupt. The UART's line never dropped.",
+   "The complete is refused because the device still needs service": "A complete is always accepted for a source in service. It only ends the claim; whether the source pends again depends on the line.",
+   "The model sets VSSIP so that the guest polls the device": "VSSIP is the software interrupt, used for IPIs. An interrupt controller model drives only VSEIP."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "aia",
+  "type": "mcq",
+  "prompt": "What does the hstatus.VGEIN field select?",
+  "choices": [
+   "Which guest interrupt file of this hart's IMSIC acts as the running guest's supervisor-level interrupt file",
+   "The interrupt identity that the guest will receive next",
+   "Which physical hart receives the guest's external interrupts",
+   "Which guest files may raise the supervisor guest external interrupt in HS-mode"
+  ],
+  "answer": "Which guest interrupt file of this hart's IMSIC acts as the running guest's supervisor-level interrupt file",
+  "explain_correct": "VGEIN names a guest file of the current physical hart, from 1 to GEILEN, or 0 for none. The guest's siselect, sireg and stopei then reach that file directly, and its pending interrupt feeds hip.VSEIP through bit VGEIN of hgeip.",
+  "explain_wrong": {
+   "The interrupt identity that the guest will receive next": "Identities are chosen by the file's pending and enable bits and claimed through stopei. VGEIN picks a file, and the file picks the identity.",
+   "Which physical hart receives the guest's external interrupts": "A guest file is tied to its physical hart. Moving a vCPU to another hart means moving its file's state to a file there.",
+   "Which guest files may raise the supervisor guest external interrupt in HS-mode": "That is hgeie, with one enable bit per guest file. hgeie does not affect the VSEIP that VGEIN selects."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "exercise",
+  "type": "numeric",
+  "prompt": "A guest ticks at 250 Hz and is busy for the whole second, never executing wfi. The host has no Sstc, so the hypervisor keeps the guest's timer in software. How many timer-related exits does the guest cause in one second?",
+  "answer": 500,
+  "tolerance": 0,
+  "explain_correct": "Each busy tick costs two exits: the host timer interrupt that forces the guest out so that hvip.VSTIP can be set, and the guest's set_timer call for its next tick. 250 ticks times 2 exits is 500.",
+  "explain_wrong": "Count two exits per tick while the guest runs, the host timer interrupt and the set_timer call: 250 x 2 = 500. With Sstc the same second would cost none."
+ }
+]

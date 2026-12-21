@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "vs-ecall",
+    "type": "mcq",
+    "prompt": "A guest kernel running in VS-mode executes `ecall` to make an SBI call. Which value does the hypervisor find in `scause`?",
+    "choices": [
+      "8",
+      "9",
+      "10",
+      "11"
+    ],
+    "answer": "10",
+    "explain_correct": "An `ecall` in VS-mode raises \"environment call from VS-mode\", cause 10. It has its own code so that firmware can pass it to HS-mode while keeping the hypervisor's own calls, cause 9, for itself.",
+    "explain_wrong": {
+      "8": "Cause 8 is the `ecall` from U-mode or VU-mode: a system call of a process, which the guest kernel handles when `hedeleg` bit 8 is set.",
+      "9": "Cause 9 is the `ecall` from HS-mode. A guest kernel runs in VS-mode, and its call has a separate code so that the two can be delegated separately.",
+      "11": "Cause 11 is the `ecall` from M-mode, which only firmware can execute."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "hypervisor-as-sbi",
+    "type": "tf",
+    "prompt": "True or false: on a host whose firmware delegates cause 10 to HS-mode, a guest kernel can still make an SBI call that reaches the machine's M-mode firmware directly, without passing through its hypervisor.",
+    "answer": false,
+    "explain_correct": "False. The guest's `ecall` raises cause 10, `medeleg` passes it to HS-mode, and `hedeleg` bit 10 is read-only zero, so every SBI call of the guest is an exit to the hypervisor. The guest's SBI is whatever the hypervisor implements; the hypervisor may in turn call the firmware with its own `ecall`, cause 9.",
+    "explain_wrong": "The guest cannot choose where its `ecall` goes: there is one instruction and one cause code, and delegation sends it to HS-mode. Only the hypervisor can forward a request to the firmware, with an `ecall` of its own."
+  },
+  {
+    "id": "q3",
+    "after_section": "sbi-program",
+    "type": "mcq",
+    "prompt": "A guest calls DBCN `console_write` to print 20 bytes from a buffer. Which register setting is right, and what kind of address does the hypervisor receive?",
+    "choices": [
+      "a0 = 20, a1 and a2 = the buffer's address (low and high bits), a guest physical address",
+      "a0 = the buffer's guest virtual address, a1 = 20",
+      "a0 = 20, a1 = the buffer's host physical address, a2 = 0",
+      "a6 = 20, a7 = the buffer's guest physical address"
+    ],
+    "answer": "a0 = 20, a1 and a2 = the buffer's address (low and high bits), a guest physical address",
+    "explain_correct": "`console_write(num_bytes, base_addr_lo, base_addr_hi)` takes the count in `a0` and a physical address split over `a1` and `a2`. In a guest, \"physical\" means guest physical: the hypervisor checks the range against guest RAM and translates it through its G stage before reading.",
+    "explain_wrong": {
+      "a0 = the buffer's guest virtual address, a1 = 20": "SBI functions take physical addresses, and the count comes first, in `a0`.",
+      "a0 = 20, a1 = the buffer's host physical address, a2 = 0": "A guest never knows host physical addresses; the address it passes is guest physical, and the hypervisor translates it.",
+      "a6 = 20, a7 = the buffer's guest physical address": "`a7` and `a6` hold the extension and function IDs; arguments go in `a0` to `a5`."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "virtual-instruction",
+    "type": "mcq",
+    "prompt": "A guest kernel in VS-mode executes `csrr a0, mstatus`. Which exception does it raise?",
+    "choices": [
+      "illegal instruction, cause 2",
+      "virtual instruction, cause 22",
+      "none: it reads vsstatus",
+      "environment call, cause 10"
+    ],
+    "answer": "illegal instruction, cause 2",
+    "explain_correct": "`mstatus` is a machine CSR, which HS-mode cannot access either. The instruction is not HS-qualified, so it raises an ordinary illegal-instruction exception, cause 2.",
+    "explain_wrong": {
+      "virtual instruction, cause 22": "Cause 22 is only for instructions that would be valid in HS-mode, such as a read of `hstatus`. A machine CSR fails in HS-mode too.",
+      "none: it reads vsstatus": "Only supervisor CSR names are redirected to their VS copies. `mstatus` is a machine CSR and has no VS copy.",
+      "environment call, cause 10": "Cause 10 comes only from an `ecall` in VS-mode."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "vtw-vtsr-vtvm",
+    "type": "mcq",
+    "prompt": "`hstatus.VTSR` is 1 and the guest kernel's trap handler executes `sret` in VS-mode. Who handles it?",
+    "choices": [
+      "the hypervisor in HS-mode, after a virtual-instruction exception",
+      "the hardware: the sret returns within the guest as usual",
+      "the guest kernel itself, after an illegal-instruction exception",
+      "the firmware in M-mode, after an illegal-instruction exception"
+    ],
+    "answer": "the hypervisor in HS-mode, after a virtual-instruction exception",
+    "explain_correct": "With VTSR = 1 an `sret` in VS-mode raises a virtual-instruction exception. `hedeleg` bit 22 is read-only zero and firmware delegates cause 22, so the hypervisor takes it and either performs the return in software or reflects an exception.",
+    "explain_wrong": {
+      "the hardware: the sret returns within the guest as usual": "That is what happens with VTSR = 0. VTSR exists to make this instruction trap.",
+      "the guest kernel itself, after an illegal-instruction exception": "The exception is cause 22, and cause 22 can never be delegated to VS-mode.",
+      "the firmware in M-mode, after an illegal-instruction exception": "That would be `mstatus.TSR` acting on HS-mode. TSR does not affect VS-mode, and VTSR raises cause 22, which firmware passes to HS-mode."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "hcounteren",
+    "type": "numeric",
+    "prompt": "`mcounteren` = 5 (CY and IR), `hcounteren` = 3 (CY and TM) and the guest's `scounteren` = 7. A guest process in VU-mode reads `instret`. What is the exception code? (Answer 0 if the read succeeds.)",
+    "answer": 22,
+    "tolerance": 0,
+    "explain_correct": "IR is bit 2. It is 1 in `mcounteren`, so HS-mode could read `instret` and the read is HS-qualified; it is 0 in `hcounteren`, so the read raises a virtual-instruction exception, 22, whatever `scounteren` says.",
+    "explain_wrong": "Check the switches in order. `mcounteren` = 5 has bit 2 set, so the read is not an illegal instruction. `hcounteren` = 3 has bit 2 clear, so the read stops there with cause 22. A read of `time` would instead give cause 2, because `mcounteren` bit 1 is 0."
+  },
+  {
+    "id": "q7",
+    "after_section": "csr-emulation",
+    "type": "mcq",
+    "prompt": "On a virtual-instruction exception, what may the hypervisor find in `stval`, and what must it be prepared for?",
+    "choices": [
+      "the trapping instruction's bits, or 0, in which case it reads the instruction at sepc with HLVX",
+      "always the trapping instruction's bits, so no fetch is ever needed",
+      "the guest physical address of the instruction, shifted right by 2",
+      "a transformed instruction, as for a guest-page fault"
+    ],
+    "answer": "the trapping instruction's bits, or 0, in which case it reads the instruction at sepc with HLVX",
+    "explain_correct": "`stval` is written as for an illegal-instruction trap: the instruction bits, right-justified, or 0. QEMU provides the bits, but a portable hypervisor handles 0 by reading the instruction from guest memory at `sepc` with HLVX.",
+    "explain_wrong": {
+      "always the trapping instruction's bits, so no fetch is ever needed": "Providing the bits is optional. An implementation may write 0.",
+      "the guest physical address of the instruction, shifted right by 2": "That describes `htval` on a guest-page fault.",
+      "a transformed instruction, as for a guest-page fault": "Transformed instructions appear in `htinst`, and only for traps caused by explicit memory accesses. For a virtual-instruction trap `htinst` holds 0 or a custom value."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "csr-emulation",
+    "type": "mcq",
+    "prompt": "A guest kernel reads `hgatp`, which the hypervisor does not intend to emulate. The access raised cause 22. What should the hypervisor do?",
+    "choices": [
+      "reflect an illegal-instruction exception, cause 2, into the guest",
+      "reflect a virtual-instruction exception, cause 22, into the guest",
+      "return the real hgatp in the guest's register",
+      "add 4 to sepc and return without changing anything"
+    ],
+    "answer": "reflect an illegal-instruction exception, cause 2, into the guest",
+    "explain_correct": "On a machine without the H extension, reading `hgatp` is an illegal instruction, and that is what the guest should see. The specification advises converting a virtual-instruction trap that is not emulated into an illegal-instruction exception for the guest: write `vsepc`, `vscause` = 2, `vstval` and `vsstatus`, and enter the guest at `vstvec`.",
+    "explain_wrong": {
+      "reflect a virtual-instruction exception, cause 22, into the guest": "Cause 22 means something only to a hypervisor. A guest kernel written for real hardware expects cause 2 for an instruction it may not execute.",
+      "return the real hgatp in the guest's register": "That leaks the location of the hypervisor's G-stage page table into the guest.",
+      "add 4 to sepc and return without changing anything": "The guest would then continue with whatever happened to be in the destination register, as if the read had succeeded."
+    }
+  }
+]

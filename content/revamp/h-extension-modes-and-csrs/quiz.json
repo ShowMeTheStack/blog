@@ -1,0 +1,144 @@
+[
+  {
+    "id": "q1",
+    "after_section": "v-bit",
+    "type": "mcq",
+    "prompt": "A hart with the H extension is running the kernel of a guest virtual machine. Which pair describes its state?",
+    "choices": [
+      "V = 1, supervisor privilege",
+      "V = 0, supervisor privilege",
+      "V = 1, machine privilege",
+      "V = 0, user privilege"
+    ],
+    "answer": "V = 1, supervisor privilege",
+    "explain_correct": "The guest kernel runs in VS-mode: nominal privilege S with the virtualization mode V set to 1.",
+    "explain_wrong": {
+      "V = 0, supervisor privilege": "That is HS-mode, where the host kernel or hypervisor runs.",
+      "V = 1, machine privilege": "There is no machine mode with V = 1. Whatever a guest believes is its firmware is supplied by the hypervisor.",
+      "V = 0, user privilege": "That is plain U-mode, where the host's processes run."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "detection",
+    "type": "mcq",
+    "prompt": "A kernel running in HS-mode wants to know whether the hart has the H extension. What does it do?",
+    "choices": [
+      "Look for h in the ISA string or extension list that the firmware passed in the device tree",
+      "Read misa and test bit 7",
+      "Write 1 to hstatus.SPV and read it back",
+      "Execute sret with SPV = 1 and see whether it traps"
+    ],
+    "answer": "Look for h in the ISA string or extension list that the firmware passed in the device tree",
+    "explain_correct": "misa is a machine-level CSR, so a supervisor kernel learns about extensions from its firmware, usually through the device tree's ISA string or extension list. Linux then shows the result in the isa line of /proc/cpuinfo.",
+    "explain_wrong": {
+      "Read misa and test bit 7": "Bit 7 is the H bit, but misa can be read only in M-mode. In HS-mode the read is an illegal instruction.",
+      "Write 1 to hstatus.SPV and read it back": "On a hart without H, hstatus does not exist and the access is an illegal instruction. Probing by trapping is possible only if the kernel catches its own illegal-instruction exception, and the firmware's description is the intended source.",
+      "Execute sret with SPV = 1 and see whether it traps": "On a hart with H this enters VS-mode or VU-mode at whatever address sepc holds, so it is not a safe probe. On a hart without H there is no SPV to set: the write to hstatus is already an illegal instruction."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "vs-csrs",
+    "type": "mcq",
+    "prompt": "While V = 1, the guest kernel executes csrr t0, sstatus. What does t0 receive?",
+    "choices": [
+      "The contents of vsstatus",
+      "The contents of the hypervisor's sstatus",
+      "Nothing: the read raises a virtual-instruction exception",
+      "Nothing: the read raises an illegal-instruction exception"
+    ],
+    "answer": "The contents of vsstatus",
+    "explain_correct": "With V = 1, an instruction that names a supervisor CSR that has a VS copy reaches the copy. The guest reads vsstatus at full speed and never sees the hypervisor's sstatus.",
+    "explain_wrong": {
+      "The contents of the hypervisor's sstatus": "The HS-level sstatus keeps its value while V = 1 but is hidden from the guest. Showing it would leak the host's state.",
+      "Nothing: the read raises a virtual-instruction exception": "That happens when the guest names a hypervisor CSR, or a VS CSR such as vsstatus by its own number. sstatus itself is aliased.",
+      "Nothing: the read raises an illegal-instruction exception": "That happens for machine-level CSRs such as mstatus, which are illegal in HS-mode as well."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "h-csrs",
+    "type": "mcq",
+    "prompt": "A trap handler in HS-mode finds hstatus.SPV = 1. What does that tell it?",
+    "choices": [
+      "The trap came from a guest (V was 1), and an sret will go back into the guest",
+      "The guest was running in VS-mode rather than VU-mode",
+      "stval holds a guest virtual address",
+      "The guest's sret instructions trap to the hypervisor"
+    ],
+    "answer": "The trap came from a guest (V was 1), and an sret will go back into the guest",
+    "explain_correct": "SPV is the value of V at the last trap into HS-mode. An sret executed in HS-mode takes its new V from SPV, so with SPV = 1 it re-enters the guest.",
+    "explain_wrong": {
+      "The guest was running in VS-mode rather than VU-mode": "That is SPVP (and sstatus.SPP): 1 for VS, 0 for VU. SPV only says whether V was 1.",
+      "stval holds a guest virtual address": "That is GVA, bit 6. SPV is bit 7.",
+      "The guest's sret instructions trap to the hypervisor": "That is VTSR, bit 22."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "trap-routing",
+    "type": "mcq",
+    "prompt": "medeleg bit 8 and hedeleg bit 8 are both set. A process in a guest (VU-mode) executes ecall. Which mode handles it?",
+    "choices": [
+      "VS-mode, the guest kernel",
+      "HS-mode, the hypervisor",
+      "M-mode",
+      "U-mode"
+    ],
+    "answer": "VS-mode, the guest kernel",
+    "explain_correct": "The ecall from VU has cause 8. medeleg passes it to HS level, and because V = 1 and hedeleg bit 8 is set, it goes on to VS-mode with V still 1. The guest kernel handles its process's system call without an exit.",
+    "explain_wrong": {
+      "HS-mode, the hypervisor": "That is where it would go with hedeleg bit 8 clear, or where an ecall from a host process (V = 0) goes.",
+      "M-mode": "Only if medeleg bit 8 were clear.",
+      "U-mode": "A trap never goes to a less privileged mode than the one it came from, and U-mode handles no traps."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "trap-routing",
+    "type": "tf",
+    "prompt": "True or false: a hypervisor can set hedeleg bits 20, 21 and 23 so that the guest kernel handles its own guest-page faults.",
+    "answer": false,
+    "explain_correct": "False. Bits 20 to 23 of hedeleg are read-only zero. A guest-page fault means the hypervisor's second-stage page table does not allow the access (no valid mapping, or a permission it withholds), which only the hypervisor can change, so these faults always reach HS-mode (or M-mode).",
+    "explain_wrong": "Those bits are read-only zero: writing 1 has no effect. The guest's own page faults, causes 12, 13 and 15, are the ones that can be delegated."
+  },
+  {
+    "id": "q7",
+    "after_section": "enter-guest",
+    "type": "mcq",
+    "prompt": "The hypervisor in HS-mode executes sret with hstatus.SPV = 1 and sstatus.SPP = 0. Where does the hart go?",
+    "choices": [
+      "VU-mode",
+      "VS-mode",
+      "U-mode",
+      "HS-mode"
+    ],
+    "answer": "VU-mode",
+    "explain_correct": "sret in HS-mode takes V from SPV (1) and the privilege from SPP (0, user), so the hart enters VU-mode at sepc and clears SPV.",
+    "explain_wrong": {
+      "VS-mode": "That needs SPP = 1. With SPP = 0 the new privilege is user.",
+      "U-mode": "That needs SPV = 0. With SPV = 1 the new V is 1.",
+      "HS-mode": "sret lowers the privilege to the one in SPP. It cannot return to HS-mode itself."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "tour",
+    "type": "mcq",
+    "prompt": "An M-mode trap handler reads mcause = 3, mstatus.MPV = 1 and MPP = 0, and returns with mret without changing them. What happened, and where does mret go?",
+    "choices": [
+      "A process in a guest (VU-mode) executed ebreak, and mret returns to VU-mode",
+      "The guest kernel executed ebreak, and mret returns to VS-mode",
+      "A host process executed ebreak, and mret returns to U-mode",
+      "The hypervisor executed ebreak, and mret returns to HS-mode"
+    ],
+    "answer": "A process in a guest (VU-mode) executed ebreak, and mret returns to VU-mode",
+    "explain_correct": "Cause 3 is a breakpoint. MPV = 1 says V was 1, and MPP = 0 gives the nominal privilege user, so the trap came from VU-mode. mret sets V from MPV and the privilege from MPP, which returns to VU-mode.",
+    "explain_wrong": {
+      "The guest kernel executed ebreak, and mret returns to VS-mode": "That would leave MPP = 1, as in the program's own ebreak line.",
+      "A host process executed ebreak, and mret returns to U-mode": "A trap from U-mode leaves MPV = 0.",
+      "The hypervisor executed ebreak, and mret returns to HS-mode": "A trap from HS-mode leaves MPV = 0 and MPP = 1, like the program's ecall from HS."
+    }
+  }
+]

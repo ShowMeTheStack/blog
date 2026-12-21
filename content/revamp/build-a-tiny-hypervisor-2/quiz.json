@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "mmio-uart",
+    "type": "numeric",
+    "prompt": "A guest prints a 5-character string with this lab's `puts`, through the emulated UART. How many exits does the printing cost?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Each character is one `lbu` from LSR, which the model always answers with THRE set, and one `sb` to THR. Both touch the unmapped UART page, so each is a guest-page fault: 2 exits per character, 10 for 5 characters.",
+    "explain_wrong": "Count the UART accesses per character. The loop reads LSR once (the model always reports room) and stores the byte in THR once, and each access to the unmapped page is an exit. That gives 2 per character and 10 in all. An answer of 5 forgets the LSR poll, and 1 is what an SBI DBCN call would cost for the whole string."
+  },
+  {
+    "id": "q2",
+    "after_section": "mmio-uart",
+    "type": "mcq",
+    "prompt": "After a load guest-page fault on the UART, `htinst` holds a transformed load whose bits 1:0 are 01. By how much must the hypervisor advance `sepc` after emulating the load?",
+    "choices": [
+      "By 2",
+      "By 4",
+      "Not at all",
+      "By the address offset in bits 19:15"
+    ],
+    "answer": "By 2",
+    "explain_correct": "Bits 1:0 = 01 mark a transformation of a compressed instruction: the hart expanded it, transformed the 32-bit form and cleared bit 1. The original was 2 bytes long, so `sepc` moves by 2.",
+    "explain_wrong": {
+      "By 4": "That is right when bits 1:0 are 11. With 01 the trapping instruction was compressed, and the guest's next instruction starts 2 bytes later.",
+      "Not at all": "That is the rule after backing a RAM page, where the access must run again. An emulated access has been done, so running it again would repeat it.",
+      "By the address offset in bits 19:15": "The address offset replaces `rs1` and is nonzero only for a misaligned access. It says nothing about the instruction's length."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "timer",
+    "type": "mcq",
+    "prompt": "With `hideleg` bit 6 set, the hypervisor sets `hvip.VSTIP` and enters the guest, which has its timer interrupt enabled. What does the guest's handler read in `scause`?",
+    "choices": [
+      "Interrupt 5, a supervisor timer interrupt",
+      "Interrupt 6, a VS-level timer interrupt",
+      "Interrupt 7, a machine timer interrupt",
+      "Exception 10, an environment call from VS-mode"
+    ],
+    "answer": "Interrupt 5, a supervisor timer interrupt",
+    "explain_correct": "A VS-level timer interrupt (code 6) delegated to VS-mode is translated by the hart into the supervisor timer interrupt, code 5, so an unmodified kernel sees the cause it expects. The guest reads `scause`, which in VS-mode is `vscause`.",
+    "explain_wrong": {
+      "Interrupt 6, a VS-level timer interrupt": "Code 6 is what HS-mode sees in `hip`. When the interrupt is delegated to the guest, the hart translates 6 into 5.",
+      "Interrupt 7, a machine timer interrupt": "The machine timer belongs to M-mode. `hvip` raises only VS-level interrupts.",
+      "Exception 10, an environment call from VS-mode": "That is the cause of the guest's `set_timer` call, which HS-mode receives. The injected tick is an interrupt."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "timer",
+    "type": "numeric",
+    "prompt": "In this lab the guest uses SBI `set_timer` and the hypervisor multiplexes `stimecmp`. Apart from printing, how many exits does each tick cost?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "One exit is the supervisor timer interrupt when the host comparator fires, after which the hypervisor sets `hvip.VSTIP`. The other is the guest's `set_timer` call from its handler, which clears the pending tick and asks for the next one.",
+    "explain_wrong": "Follow one tick: the host comparator fires while the guest runs (an interrupt exit), the hypervisor injects VSTIP, the guest handles it and calls `set_timer` (an `ecall` exit). That is 2. With the guest writing `vstimecmp` itself, the answer would be 0."
+  },
+  {
+    "id": "q5",
+    "after_section": "lazy-memory",
+    "type": "mcq",
+    "prompt": "`back_page` has installed a G-stage leaf for a load guest-page fault on guest RAM. What must happen to `sepc` before the guest resumes?",
+    "choices": [
+      "It stays the same, so the load runs again",
+      "It advances by 4, past the load",
+      "It advances by the load's width in bytes",
+      "It is set to the guest's `stvec`"
+    ],
+    "answer": "It stays the same, so the load runs again",
+    "explain_correct": "The load never happened: the fault stopped it before it read memory. Now that the page is mapped, the guest must execute the same instruction again, and this time the walk finds the leaf.",
+    "explain_wrong": {
+      "It advances by 4, past the load": "That would skip the load and leave its destination register with a stale value. Advancing is right after an `ecall` or an emulated access, which have been completed.",
+      "It advances by the load's width in bytes": "`sepc` counts instruction bytes, never data bytes, and here it must not move at all.",
+      "It is set to the guest's `stvec`": "That would inject a trap into the guest. A guest-page fault belongs to the hypervisor, and the guest must never notice it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "lazy-memory",
+    "type": "numeric",
+    "prompt": "A fresh guest under this lab's hypervisor starts at GPA 0x80000000, runs straight through 6 KiB of code, reads a 100-byte message at GPA 0x80100000 and writes one 8-byte counter at GPA 0x80300000 before it stops. How many 4 KiB pages has the hypervisor backed?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "6 KiB of code from a page boundary spans 2 pages. The message lies inside one page and the counter inside another, so 2 + 1 + 1 = 4 pages, each backed on its first touch.",
+    "explain_wrong": "Count distinct 4 KiB pages. The code covers bytes 0 to 6143 above GPA 0x80000000, which is 2 pages; the 100-byte message starts on a page boundary and stays in 1 page; the counter needs 1 more. That makes 4. An answer of 3 counts the code as one page."
+  },
+  {
+    "id": "q7",
+    "after_section": "guest-paging",
+    "type": "mcq",
+    "prompt": "An exit has cause 20 and `htinst` = 0x3000 at the same time. What happened?",
+    "choices": [
+      "The guest's VS-stage walk read a page-table entry in a page the G stage does not map",
+      "The guest executed `ld x0, 0(x0)`",
+      "The guest fetched an instruction from a GPA the G stage does not map",
+      "The hart tried to set an A or D bit in the guest's page table"
+    ],
+    "answer": "The guest's VS-stage walk read a page-table entry in a page the G stage does not map",
+    "explain_correct": "0x3000 is the pseudoinstruction for a 64-bit read done for VS-stage address translation. The walk for an instruction fetch (hence cause 20) needed a PTE whose page has no G-stage leaf; `htval` holds that PTE's GPA shifted right by 2.",
+    "explain_wrong": {
+      "The guest executed `ld x0, 0(x0)`": "That load encodes as 0x3003, with bits 1:0 = 11. Pseudoinstructions have bits 1:0 = 00, so 0x3000 can never be a transformed instruction.",
+      "The guest fetched an instruction from a GPA the G stage does not map": "Then `htinst` would be 0, as on the lab's very first exit: a fault that prevents the fetch can report only zero or a pseudoinstruction, and the pseudoinstruction is reserved for page-table accesses.",
+      "The hart tried to set an A or D bit in the guest's page table": "That is a write for VS-stage translation, pseudoinstruction 0x3020, while 0x3000 is a read."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "guest-paging",
+    "type": "mcq",
+    "prompt": "After the guest turns on paging, its stores to the UART trap with `stval` holding GVA 0x50000000 as the address. Why does the hypervisor find the device from `htval` instead?",
+    "choices": [
+      "`stval` holds the guest virtual address; only `htval` gives the guest physical address that the device map is keyed by",
+      "`stval` is always zero on guest-page faults",
+      "`stval` holds the bits of the trapping instruction",
+      "`htval` is the only one of the two that HS-mode may read"
+    ],
+    "answer": "`stval` holds the guest virtual address; only `htval` gives the guest physical address that the device map is keyed by",
+    "explain_correct": "The guest chose to map its UART at GVA 0x50000000, and only the guest's page table knows that. The hypervisor's devices live at guest physical addresses, and on a guest-page fault `htval` holds the GPA shifted right by 2: here 0x10000000, the UART.",
+    "explain_wrong": {
+      "`stval` is always zero on guest-page faults": "On a guest-page fault `stval` holds the faulting guest virtual address, as it does for any page fault.",
+      "`stval` holds the bits of the trapping instruction": "That is how `stval` may be used on illegal-instruction and virtual-instruction traps. For guest-page faults it holds an address.",
+      "`htval` is the only one of the two that HS-mode may read": "HS-mode reads both; the hypervisor's trace prints `stval` next to `htval` to show that they differ."
+    }
+  }
+]
