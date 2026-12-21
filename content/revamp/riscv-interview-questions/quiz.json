@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "word-ops",
+    "type": "mcq",
+    "prompt": "On RV64, a1 points at a 32-bit word that holds 0x80000000 in memory. What do `lw a0, 0(a1)` and `lwu a0, 0(a1)` leave in a0?",
+    "choices": [
+      "lw gives 0xffffffff80000000 and lwu gives 0x80000000",
+      "lw gives 0x80000000 and lwu gives 0xffffffff80000000",
+      "Both give 0x80000000",
+      "Both give 0xffffffff80000000"
+    ],
+    "answer": "lw gives 0xffffffff80000000 and lwu gives 0x80000000",
+    "explain_correct": "lw sign-extends the word it loads, and bit 31 of 0x80000000 is 1, so the upper 32 bits become ones. lwu zero-extends, so the upper 32 bits stay 0. The sign-extended form is the one the calling convention uses for every 32-bit value in a register.",
+    "explain_wrong": {
+      "lw gives 0x80000000 and lwu gives 0xffffffff80000000": "The two are swapped. The u in lwu stands for unsigned, and an unsigned load fills the upper bits with zeros.",
+      "Both give 0x80000000": "That is what lwu does. lw copies bit 31 into all upper bits, and bit 31 of 0x80000000 is 1.",
+      "Both give 0xffffffff80000000": "That is what lw does. lwu exists to zero-extend, so its upper 32 bits are 0."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "immediates",
+    "type": "numeric",
+    "prompt": "The assembler expands `li a0, 0x5800` into `lui` followed by `addiw`. Which 12-bit immediate does the `addiw` carry? Give it as a signed decimal number.",
+    "answer": -2048,
+    "tolerance": 0,
+    "explain_correct": "The low 12 bits of 0x5800 are 0x800, which as a signed 12-bit number is -2048, so the upper part is rounded up from 0x5 to 0x6: lui a0, 0x6 gives 0x6000, and 0x6000 - 2048 = 0x5800 as required.",
+    "explain_wrong": "Take the low 12 bits, 0x800, and read them as a signed 12-bit number: bit 11 is set, so the value is 0x800 - 4096 = -2048. The lui immediate is then one larger than the upper bits of the constant, 0x6 instead of 0x5, to make up for it."
+  },
+  {
+    "id": "q3",
+    "after_section": "lr-sc",
+    "type": "mcq",
+    "prompt": "Which of these instructions may sit between the `lr.d` and the `sc.d` of a constrained LR/SC loop, so that the specification still guarantees eventual success?",
+    "choices": [
+      "`addi t2, t0, 1`",
+      "`ld t2, 8(a0)`",
+      "`mul t2, t0, t1`",
+      "`fence rw, rw`"
+    ],
+    "answer": "`addi t2, t0, 1`",
+    "explain_correct": "Between the LR and the SC a constrained loop may contain only base-ISA instructions other than loads, stores, backward jumps, taken backward branches, jalr, fences and system instructions. An addi is a plain base-ISA instruction, so it is allowed.",
+    "explain_wrong": {
+      "`ld t2, 8(a0)`": "Loads and stores are excluded: another access between LR and SC could evict the reserved line in a simple cache and make the SC fail every time.",
+      "`mul t2, t0, t1`": "mul belongs to the M extension, and only base-ISA instructions are allowed. The specification excludes multiply and divide to keep the sequence short and simple.",
+      "`fence rw, rw`": "Fences are excluded from the code between LR and SC. Ordering is requested with the aq and rl bits on the LR and SC themselves."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "rvwmo",
+    "type": "mcq",
+    "prompt": "x = y = 0. Hart 0 stores 1 to x and then loads y into r1; hart 1 stores 1 to y and then loads x into r2. Under which memory models may both loads return 0?",
+    "choices": [
+      "RVWMO and TSO",
+      "RVWMO only",
+      "TSO only",
+      "Neither"
+    ],
+    "answer": "RVWMO and TSO",
+    "explain_correct": "This is the store-buffering test. TSO lets a load pass an earlier store to a different address, since the store can wait in the store buffer, and RVWMO allows that and more. Forbidding the outcome takes a store-to-load fence: fence w, r (or fence rw, rw) on RISC-V, mfence on x86.",
+    "explain_wrong": {
+      "RVWMO only": "TSO keeps stores in order and loads in order, but it lets a later load pass an earlier store. That one reordering is enough for both loads to return 0.",
+      "TSO only": "RVWMO is weaker than TSO: every outcome that TSO allows, RVWMO allows as well.",
+      "Neither": "Only sequential consistency forbids this outcome. Both TSO and RVWMO let each store sit in a store buffer while the following load reads memory."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "routing",
+    "type": "mcq",
+    "prompt": "medeleg bit 2 (illegal instruction) is set. S-mode code executes an illegal instruction, and later M-mode code does too. Which modes take the two traps?",
+    "choices": [
+      "S-mode, then M-mode",
+      "S-mode, then S-mode",
+      "M-mode, then M-mode",
+      "M-mode, then S-mode"
+    ],
+    "answer": "S-mode, then M-mode",
+    "explain_correct": "A delegated exception from S-mode or U-mode is taken in S-mode, so the first trap is a horizontal trap into S-mode. A trap never goes to a less privileged mode, so the exception in M-mode is taken in M-mode whatever medeleg says.",
+    "explain_wrong": {
+      "S-mode, then S-mode": "Delegation never sends a trap from M-mode down to S-mode. Traps only stay at the same privilege or go up.",
+      "M-mode, then M-mode": "Bit 2 is set, so an illegal instruction in S-mode is delegated, and S-mode takes it.",
+      "M-mode, then S-mode": "Both halves are reversed: the S-mode trap is delegated to S-mode, and the M-mode trap cannot leave M-mode."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "vectored",
+    "type": "numeric",
+    "prompt": "mtvec holds 0x4001, and a supervisor timer interrupt (cause 5) that is not delegated is taken in M-mode. How many bytes past BASE is the address the hart jumps to?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "The low bits 01 make the mode vectored, and BASE is 0x4000, so an interrupt with cause c enters at BASE + 4c, so cause 5 enters 4 x 5 = 20 bytes past BASE, at address 0x4014 here.",
+    "explain_wrong": "Separate MODE from BASE first: the low two bits are MODE = 1 and BASE is 0x4000, and in vectored mode an interrupt with cause c enters at BASE + 4c; only exceptions enter at BASE itself."
+  },
+  {
+    "id": "q7",
+    "after_section": "pmp",
+    "type": "numeric",
+    "prompt": "A pmpaddr register in NAPOT mode ends in exactly 9 one bits. How many bytes does the region cover?",
+    "answer": 4096,
+    "tolerance": 0,
+    "explain_correct": "k trailing ones encode a region of 2^(k+3) bytes. With k = 9 that is 2^12 = 4096 bytes, one 4 KiB page.",
+    "explain_wrong": "pmpaddr holds the address shifted right by 2, and the run of trailing ones adds one more power of two per bit: zero ones mean 8 bytes, one means 16, and k ones mean 2^(k+3). With k = 9 the region is 2^12 = 4096 bytes."
+  },
+  {
+    "id": "q8",
+    "after_section": "plic",
+    "type": "mcq",
+    "prompt": "An S-mode UART handler reads the PLIC claim register, services the UART and returns without writing the ID back. What happens next?",
+    "choices": [
+      "The UART never interrupts again, while other sources still do",
+      "The PLIC raises the same interrupt again at once",
+      "No PLIC source can interrupt that hart any more",
+      "The next claim completes the UART interrupt automatically"
+    ],
+    "answer": "The UART never interrupts again, while other sources still do",
+    "explain_correct": "The PLIC's gateway for a source forwards no new request until the handler completes the previous one by writing the source ID to the claim/complete register. Only the forgotten source is blocked.",
+    "explain_wrong": {
+      "The PLIC raises the same interrupt again at once": "The claim already cleared the pending bit, and the gateway holds back new requests from that source until the completion arrives.",
+      "No PLIC source can interrupt that hart any more": "Completion is tracked per source. The other sources keep their own gateways and still interrupt.",
+      "The next claim completes the UART interrupt automatically": "Claim and complete are separate operations. A later claim returns some other pending source (or 0) and completes nothing."
+    }
+  }
+]

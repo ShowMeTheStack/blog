@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lab1",
+  "type": "mcq",
+  "prompt": "A student's fib keeps its loop counter in s1 and never saves or restores it. Built with -O2, which test of the harness is most likely to fail?",
+  "choices": [
+   "fib(10), because the counter in s1 starts with a wrong value",
+   "The sum of fib(0) to fib(10), because the caller keeps its loop counter or sum in s registers",
+   "my_strlen(\"\"), because my_strlen shares s1 with fib",
+   "None: s registers are caller-saved, so the caller expects them to change"
+  ],
+  "answer": "The sum of fib(0) to fib(10), because the caller keeps its loop counter or sum in s registers",
+  "explain_correct": "s0 to s11 are callee-saved: the caller may keep values in them across a call, and the compiler does so for the loop at -O2. fib still returns the right value in a0, so every single call looks fine; only the caller's loop is damaged when fib returns with s1 changed.",
+  "explain_wrong": {
+   "fib(10), because the counter in s1 starts with a wrong value": "fib sets its counter itself before using it, so its own result is right. The damage is to the caller, which expected s1 to survive the call.",
+   "my_strlen(\"\"), because my_strlen shares s1 with fib": "Registers are not owned by functions. my_strlen does not use s1, and its test runs before the loop anyway.",
+   "None: s registers are caller-saved, so the caller expects them to change": "It is the other way round: the t and a registers are caller-saved, and s0 to s11 are callee-saved. A function that changes an s register must restore it before returning."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lab1",
+  "type": "numeric",
+  "prompt": "With F(0) = 0 and F(1) = 1, what is the largest n for which the Fibonacci number F(n) fits in an unsigned 64-bit register?",
+  "answer": 93,
+  "tolerance": 0,
+  "explain_correct": "F(93) = 12200160415121876738 is below 2^64 = 18446744073709551616, and F(94) = 19740274219868223167 is above it. fib(94) in the lab's code therefore returns F(94) minus 2^64, silently, since RISC-V addition never traps on overflow.",
+  "explain_wrong": "Count with F(0) = 0. If you answered 92, you found the limit for a signed 64-bit integer: F(92) = 7540113804746346429 is the last value below 2^63. If you answered 94, note that F(94) = 19740274219868223167 already exceeds 2^64."
+ },
+ {
+  "id": "q3",
+  "after_section": "lab2",
+  "type": "mcq",
+  "prompt": "A linker script puts only *(.bss .bss.*) between __bss_start and __bss_end and does not mention .sbss. What happens to int zeroed; from hello.c?",
+  "choices": [
+   "The link fails because .sbss has no place in the script",
+   "zeroed ends up outside the cleared range, so on a board it starts with whatever the RAM held",
+   "GCC moves zeroed into .data with the value 0, so it is zero anyway",
+   "Nothing changes, because start.S clears all of RAM"
+  ],
+  "answer": "zeroed ends up outside the cleared range, so on a board it starts with whatever the RAM held",
+  "explain_correct": "GCC puts small variables such as a 4-byte int into .sbss. The linker places a section that the script does not mention (an orphan section) on its own, without an error, usually after .bss, so it lies outside the range that start.S clears. On QEMU, whose RAM starts at zero, the bug stays hidden.",
+  "explain_wrong": {
+   "The link fails because .sbss has no place in the script": "GNU ld places orphan sections itself and by default does not even warn, which is what makes this bug easy to miss.",
+   "GCC moves zeroed into .data with the value 0, so it is zero anyway": "A global without an initializer goes to .bss or .sbss, which take no space in the file. Only the startup code makes them zero.",
+   "Nothing changes, because start.S clears all of RAM": "start.S clears only the range from __bss_start to __bss_end, which the linker script defines."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lost-updates",
+  "type": "numeric",
+  "prompt": "Two harts, A and B, each run the plain increment (ld, addi, sd) 3 times on a counter that starts at 0. What is the smallest final value that some interleaving can produce?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Hart A loads 0 and waits. Hart B completes two increments (counter 2). Hart A stores 1. Hart B loads 1 for its third increment and waits. Hart A completes its last two increments (counter 3). Hart B stores 2. The final value is 2. It cannot be 1: the last store writes 1 more than a value its hart loaded, and that load came after the same hart's own earlier store of at least 1.",
+  "explain_wrong": "The answer is not 6 minus the number of collisions you can count: one delayed store can wipe out several increments at once. Try to make one hart's stale store undo the other's work twice, as in the explanation. The final value cannot be 1, because the last store comes from a hart that has already stored at least 1 itself and loaded again afterwards."
+ },
+ {
+  "id": "q5",
+  "after_section": "lost-updates",
+  "type": "tf",
+  "prompt": "An sc.d can fail even when no other hart has written to the reserved address.",
+  "answer": true,
+  "explain_correct": "The architecture allows an SC to fail without a conflicting store, for example after an interrupt or a context switch, or when the implementation drops the reservation for its own reasons. Even for constrained LR/SC loops the architecture only guarantees that some hart eventually succeeds, never that a given SC does, which is why an SC always sits in a retry loop.",
+  "explain_wrong": "A conflicting store is the common reason, but the specification permits other failures, such as a trap between the LR and the SC. Code that treats a failed SC as proof of contention, or does not retry, is wrong."
+ },
+ {
+  "id": "q6",
+  "after_section": "lab4",
+  "type": "mcq",
+  "prompt": "A handler returns mepc + 4 for every ecall and ebreak. The program is built with -march=rv64gc. What happens after the ebreak?",
+  "choices": [
+   "main continues normally, since ebreak is 4 bytes like ecall",
+   "Execution resumes 2 bytes past the start of the instruction after the ebreak: in the middle of it if it is 4 bytes, or skipping it if it is 2 bytes",
+   "The hart executes the ebreak again and traps forever",
+   "mret refuses to return to an address that is not a multiple of 4"
+  ],
+  "answer": "Execution resumes 2 bytes past the start of the instruction after the ebreak: in the middle of it if it is 4 bytes, or skipping it if it is 2 bytes",
+  "explain_correct": "With the C extension the assembler emits the 2-byte c.ebreak. The next instruction starts at mepc + 2, so mepc + 4 lands 2 bytes past that point. If the next instruction is 4 bytes (as in lab 4, where it is a 4-byte li), the hart decodes its upper half as a new instruction; if it is 2 bytes, the hart skips it. Either way it may trap as illegal or silently do something wrong.",
+  "explain_wrong": {
+   "main continues normally, since ebreak is 4 bytes like ecall": "ecall has no compressed form, but ebreak does. Lab 4's output shows mepc + 2 for the breakpoint.",
+   "The hart executes the ebreak again and traps forever": "That is what returning mepc unchanged would do. Adding 4 overshoots instead.",
+   "mret refuses to return to an address that is not a multiple of 4": "With the C extension instructions need only 2-byte alignment, and mepc + 4 is even anyway. mret jumps there without complaint."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "lab4",
+  "type": "mcq",
+  "prompt": "Why may trap_vector save only ra, t0 to t6 and a0 to a7 before it calls handle_trap?",
+  "choices": [
+   "handle_trap is a C function, and the calling convention makes it restore s0 to s11 itself",
+   "The hardware saves s0 to s11 in mscratch on every trap",
+   "s registers cannot be stored to memory in M-mode",
+   "main never uses s registers, so they need no protection"
+  ],
+  "answer": "handle_trap is a C function, and the calling convention makes it restore s0 to s11 itself",
+  "explain_correct": "Any s register that handle_trap uses is saved and restored by the code GCC generates for it, so the vector need only protect the integer registers a C function may destroy: ra, the t registers and the a registers (the handler uses no floating point, so the caller-saved FP registers stay untouched). That holds as long as the handler returns to the code that trapped; switching to another program needs all 31.",
+  "explain_wrong": {
+   "The hardware saves s0 to s11 in mscratch on every trap": "The hardware saves no general-purpose register at all, only the pc in mepc and a few mstatus bits. mscratch is one 64-bit register that software may use.",
+   "s registers cannot be stored to memory in M-mode": "Every register can be stored with sd in any mode.",
+   "main never uses s registers, so they need no protection": "Compiled code may use s registers anywhere, and an interrupt can arrive in the middle of any function, so the reason must hold for all code."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab4-timer",
+  "type": "mcq",
+  "prompt": "A timer-interrupt handler prints a message and returns mepc unchanged, but does not move mtimecmp forward. What does the program do?",
+  "choices": [
+   "It takes the interrupt again as soon as mret turns MIE back on, so main makes no progress",
+   "It skips the instruction at mepc, because the timer already advanced it",
+   "It runs normally, because the interrupt is cleared when mcause is read",
+   "It stops, because mret is illegal inside an interrupt handler"
+  ],
+  "answer": "It takes the interrupt again as soon as mret turns MIE back on, so main makes no progress",
+  "explain_correct": "The machine timer interrupt is pending for as long as mtime is at least mtimecmp. Nothing in the handler changed that, so the moment mret restores MIE the interrupt is taken again, before the instruction at mepc runs. The handler prints its message over and over.",
+  "explain_wrong": {
+   "It skips the instruction at mepc, because the timer already advanced it": "For an interrupt mepc holds the address of the next instruction to run, and returning to it is right. The fault is elsewhere.",
+   "It runs normally, because the interrupt is cleared when mcause is read": "Reading mcause changes nothing. The timer interrupt is cleared only by writing a later time into mtimecmp.",
+   "It stops, because mret is illegal inside an interrupt handler": "mret is how every M-mode handler returns, interrupt or exception."
+  }
+ }
+]

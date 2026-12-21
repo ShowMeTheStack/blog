@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "timer-sstc",
+  "type": "numeric",
+  "prompt": "On QEMU's virt machine the time counter advances at 10 MHz. A kernel wants a timer interrupt every 250 ms. How many counter ticks does it add to time when it writes stimecmp?",
+  "answer": 2500000,
+  "tolerance": 0,
+  "explain_correct": "At 10 MHz the counter advances 10,000,000 times a second, so 250 ms is 0.25 × 10,000,000 = 2,500,000 ticks. The lab's 100 ms interval is 1,000,000 ticks.",
+  "explain_wrong": "Multiply the interval in seconds by the counter frequency: 0.25 s × 10,000,000 ticks per second. The time counter counts at the platform's timebase frequency, which on QEMU's virt machine is 10 MHz; it is unrelated to how fast QEMU executes instructions."
+ },
+ {
+  "id": "q2",
+  "after_section": "timer-relay",
+  "type": "mcq",
+  "prompt": "In the relay program the hart is running in S-mode, mstatus.MIE is 0, MTIE is set in mie, and mtime reaches mtimecmp. What happens?",
+  "choices": [
+   "Nothing happens until some code sets mstatus.MIE to 1.",
+   "The hart traps to M-mode at once, because machine-level interrupts are always enabled while the hart runs in a less privileged mode.",
+   "The hart traps to S-mode with code 7, because S-mode is the mode that is running.",
+   "The interrupt is lost, because mstatus.MIE was 0 at the moment MTIP rose."
+  ],
+  "answer": "The hart traps to M-mode at once, because machine-level interrupts are always enabled while the hart runs in a less privileged mode.",
+  "explain_correct": "A mode's global enable bit only counts while the hart runs in that mode. In S-mode or U-mode, a pending machine-level interrupt that is enabled in mie is always taken. This is why the relay works without ever setting mstatus.MIE.",
+  "explain_wrong": {
+   "Nothing happens until some code sets mstatus.MIE to 1.": "mstatus.MIE only enables or disables machine-level interrupts while the hart runs in M-mode. In S-mode they are taken whenever they are pending and enabled in mie.",
+   "The hart traps to S-mode with code 7, because S-mode is the mode that is running.": "The machine timer interrupt is not delegated (QEMU does not even allow it), so it traps to M-mode, which is why the relay needs an M-mode handler.",
+   "The interrupt is lost, because mstatus.MIE was 0 at the moment MTIP rose.": "Interrupts are levels: MTIP stays 1 as long as mtime is at or past mtimecmp. Nothing is lost while an interrupt waits, and here it does not wait at all."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pmp-entries",
+  "type": "numeric",
+  "prompt": "How many trailing ones does a NAPOT pmpaddr value have when it describes a naturally aligned 2 MiB region?",
+  "answer": 18,
+  "tolerance": 0,
+  "explain_correct": "k trailing ones describe 2^(k+3) bytes. A 2 MiB region is 2^21 bytes, so k + 3 = 21 and k = 18. The smallest NAPOT region, with no trailing ones, is 8 bytes, and each trailing one doubles it.",
+  "explain_wrong": "Use size = 2^(k+3) bytes. Write 2 MiB as a power of two, 2^21, and subtract 3 from the exponent. A 4 KiB region, 2^12 bytes, gives the 9 ones of the lab."
+ },
+ {
+  "id": "q4",
+  "after_section": "pmp-lock",
+  "type": "tf",
+  "prompt": "A PMP entry with L = 1 and R = W = X = 0 denies the addresses it matches to M-mode as well as to S-mode and U-mode.",
+  "answer": true,
+  "explain_correct": "True. Setting L makes the entry's permissions apply to M-mode too, and the entry can no longer be changed until the hart is reset. The lab's store to the locked page raised a store access fault in M-mode. An M-mode-only region is an entry with L clear and no permissions.",
+  "explain_wrong": "The statement is true. Without L, M-mode ignores the entry. With L, the entry binds every mode, so with no permissions it denies M-mode as well; that is the store access fault, code 7, in the lab's first output line."
+ },
+ {
+  "id": "q5",
+  "after_section": "pmp-catch-all",
+  "type": "mcq",
+  "prompt": "Entry 0 is NAPOT for 4 KiB at 0x80400000 with no permissions. Entry 1 is TOR with pmpaddr1 = 0x3fffffffffffff and R, W and X. With the code at 0x80000000, what does S-mode's first instruction fetch after mret do?",
+  "choices": [
+   "It succeeds, because entry 1 covers all of memory.",
+   "It raises an instruction access fault, because entry 1 starts at pmpaddr0 × 4, above the code, so no entry matches.",
+   "It raises an instruction page fault, because no page table is set up.",
+   "It succeeds, because PMP checks only loads and stores, and instruction fetches are exempt."
+  ],
+  "answer": "It raises an instruction access fault, because entry 1 starts at pmpaddr0 × 4, above the code, so no entry matches.",
+  "explain_correct": "A TOR entry's lower bound is the previous entry's pmpaddr times 4. Here that is the NAPOT word of the secret page times 4, a little above 0x80400000, so the code at 0x80000000 matches neither entry and S-mode is denied. Making the catch-all NAPOT, or putting a TOR catch-all at index 0 as the timer programs do, avoids this.",
+  "explain_wrong": {
+   "It succeeds, because entry 1 covers all of memory.": "Entry 1 would cover everything only if its lower bound were 0. As a TOR entry at index 1 it inherits pmpaddr0, the encoded secret page, as its lower bound.",
+   "It raises an instruction page fault, because no page table is set up.": "satp is 0 (Bare), so there is no translation and no page fault. The failure comes from PMP, and PMP failures are access faults.",
+   "It succeeds, because PMP checks only loads and stores, and instruction fetches are exempt.": "PMP checks instruction fetches too; X controls them. A fetch from S-mode that matches no entry raises an instruction access fault, code 1."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "pt-satp",
+  "type": "mcq",
+  "prompt": "M-mode writes satp with MODE = 8 and the root's PPN, executes sfence.vma, and then, still in M-mode with MPRV = 0, loads from 0x40000000, which the tables do not map. What happens?",
+  "choices": [
+   "A load page fault, code 13, because the root's entry 1 is invalid.",
+   "The load goes to physical address 0x40000000, because M-mode does not translate addresses.",
+   "Translation starts after sfence.vma, so the load faults, but only after the next mret.",
+   "An instruction page fault on the next fetch, because M-mode's code is not mapped."
+  ],
+  "answer": "The load goes to physical address 0x40000000, because M-mode does not translate addresses.",
+  "explain_correct": "satp only affects S-mode and U-mode, and M-mode loads and stores when MPRV asks for translation. This is why the lab's M-mode code keeps running after it writes satp, and why its M-mode trap handler can use the UART by its physical address.",
+  "explain_wrong": {
+   "A load page fault, code 13, because the root's entry 1 is invalid.": "That is what the same load raises from S-mode, at the end of the lab. In M-mode with MPRV = 0 the page tables are not consulted at all.",
+   "Translation starts after sfence.vma, so the load faults, but only after the next mret.": "sfence.vma orders page-table stores and flushes cached translations; it does not change which modes translate. The M-mode load itself is never translated.",
+   "An instruction page fault on the next fetch, because M-mode's code is not mapped.": "M-mode fetches are never translated, even with MPRV set. Only after mret to S-mode does the fetch go through the tables, and there the gigapage maps the code."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "pt-run",
+  "type": "numeric",
+  "prompt": "An interviewer asks: S-mode stores to an address whose leaf PTE has V, R, A and D set but W clear, and M-mode has delegated the fault to S-mode. What exception code appears in scause?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "A store that the page tables do not allow raises a store/AMO page fault, exception code 15. The three page-fault codes are 12 for an instruction fetch, 13 for a load and 15 for a store or atomic. The address goes into stval.",
+  "explain_wrong": "The access is a store, and translation refuses it, so it is a page fault of the store kind. Code 13 is a load page fault, as in the lab's last line. Code 7 is a store access fault, which PMP or the memory system raises; the page tables raise page faults. The store page fault is 15."
+ },
+ {
+  "id": "q8",
+  "after_section": "tasks-run",
+  "type": "mcq",
+  "prompt": "A trap handler that always returns to the interrupted code may leave s0 to s11 to the C functions it calls, which preserve them. Why must the closing exercise's handler save and restore those registers too?",
+  "choices": [
+   "Because a context switch resumes a different task, so the registers the C code preserved belong to the wrong task.",
+   "Because sret clears the s registers unless the handler saved them first.",
+   "Because the calling convention does not apply to code that runs in S-mode.",
+   "Because U-mode code may only use the s registers after the kernel has saved them once."
+  ],
+  "answer": "Because a context switch resumes a different task, so the registers the C code preserved belong to the wrong task.",
+  "explain_correct": "The C code hands back the s registers of the task that was interrupted. When the handler then resumes the other task, that task would run with them, and the frame would never record the interrupted task's values. A switch must save and restore every register, which is what the shortened handler of Problem 5 gets wrong.",
+  "explain_wrong": {
+   "Because sret clears the s registers unless the handler saved them first.": "sret changes only the pc, the privilege mode and a few mstatus bits. It never touches the integer registers.",
+   "Because the calling convention does not apply to code that runs in S-mode.": "The calling convention applies in every mode; schedule really does preserve s0 to s11. The trouble is that it preserves them for the task that was interrupted, while the handler goes on to resume the other task.",
+   "Because U-mode code may only use the s registers after the kernel has saved them once.": "U-mode code may use any register at any time. The task loop keeps its count in s1 from its first instruction."
+  }
+ }
+]
