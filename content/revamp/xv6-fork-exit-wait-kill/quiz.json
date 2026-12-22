@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q1",
+    "after_section": "user-view",
+    "type": "mcq",
+    "prompt": "In forkwait, the child sets x to 101 and exits, yet the parent then prints x = 100. Why?",
+    "choices": [
+      "uvmcopy() gave the child its own physical copies of the parent's pages, so the child's write changed only its copy",
+      "The kernel undoes the child's writes when the child exits",
+      "x lives only in a register, and the child's registers are discarded at exit",
+      "The parent reads x before fork() and prints that saved value"
+    ],
+    "answer": "uvmcopy() gave the child its own physical copies of the parent's pages, so the child's write changed only its copy",
+    "explain_correct": "kfork() calls uvmcopy(), which allocates a new page for every page the parent has, copies it and maps it at the same virtual address in the child's page table. After fork() the two processes use the same addresses for different physical memory, so a write in one is invisible to the other.",
+    "explain_wrong": {
+      "The kernel undoes the child's writes when the child exits": "Nothing is undone. The child's write went to the child's own page, which freeproc() later frees. The parent's page was never touched.",
+      "x lives only in a register, and the child's registers are discarded at exit": "Even if x were kept in a register, the child's registers are a copy in its own trapframe. The real reason the parent is unaffected is the same either way: after fork() every register and every page of the child is a separate copy.",
+      "The parent reads x before fork() and prints that saved value": "The parent prints x after wait() returns, long after the child changed its own x. It sees 100 because its memory is separate from the child's."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "kfork",
+    "type": "mcq",
+    "prompt": "Where does the 0 that fork() returns in the child come from?",
+    "choices": [
+      "kfork() writes 0 into the a0 field of the child's trapframe, and the child's first return to user mode loads it",
+      "syscall() stores kfork()'s return value into the child's a0",
+      "forkret() clears a0 before the child's first return",
+      "The child's copy of the user library notices that it is the child and returns 0"
+    ],
+    "answer": "kfork() writes 0 into the a0 field of the child's trapframe, and the child's first return to user mode loads it",
+    "explain_correct": "The child's trapframe is a copy of the parent's, made with one structure assignment, and kfork() then sets np->trapframe->a0 = 0. The child never executes syscall(): its first run starts in forkret(), which returns to user mode with the registers from that trapframe.",
+    "explain_wrong": {
+      "syscall() stores kfork()'s return value into the child's a0": "syscall() runs only in the parent, and it stores the return value, the child's PID, into the parent's trapframe. The child never passes through syscall() for this fork().",
+      "forkret() clears a0 before the child's first return": "For a forked child, forkret() changes no user register (it writes a0 only on its very first call, for init's kexec()). It returns to user mode with the trapframe as kfork() left it, and kfork() had already set a0 to 0.",
+      "The child's copy of the user library notices that it is the child and returns 0": "The user stub for fork() is three instructions: load the number into a7, ecall, return. It returns whatever is in a0, and the kernel decided that value."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "kexit",
+    "type": "mcq",
+    "prompt": "A process has just become a ZOMBIE in kexit() and called sched(). Which of these has it already given back?",
+    "choices": [
+      "Its open files and its current directory",
+      "Its user memory and its page table",
+      "Its trapframe page",
+      "Its kernel stack"
+    ],
+    "answer": "Its open files and its current directory",
+    "explain_correct": "kexit() closes every open file with fileclose() and releases the current directory with iput(), because other processes can see those objects. Everything else waits for freeproc(), which the parent's kwait() calls.",
+    "explain_wrong": {
+      "Its user memory and its page table": "Both stay allocated until the parent's kwait() calls freeproc(). An xv6 zombie still holds all of its memory.",
+      "Its trapframe page": "freeproc() frees the trapframe page, so it stays allocated as long as the zombie exists.",
+      "Its kernel stack": "No process ever frees its kernel stack. proc_mapstacks() allocated each slot's kernel stack at boot, it belongs to the slot, and the dying process is still running on it when it calls sched(). The danger is only that a new process might start on it too early, which the lock held across sched() prevents."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "kwait",
+    "type": "mcq",
+    "prompt": "Why does kwait() acquire the child's p->lock before it reads the child's state?",
+    "choices": [
+      "An exiting child holds its own lock from setting ZOMBIE until the scheduler has switched away from it, so the lock guarantees the child is off its kernel stack before freeproc()",
+      "The parent field of the child is protected by p->lock",
+      "copyout() requires the child's lock to read xstate from user memory",
+      "To stop another process from killing the child during the scan"
+    ],
+    "answer": "An exiting child holds its own lock from setting ZOMBIE until the scheduler has switched away from it, so the lock guarantees the child is off its kernel stack before freeproc()",
+    "explain_correct": "kexit() sets ZOMBIE with p->lock held and calls sched() still holding it; the scheduler releases it only after swtch() has saved the child's registers. If the parent could see ZOMBIE without the lock, it could free the slot, and a new process could start on the slot's kernel stack, while the child was still running on it. The lock also protects state and xstate in general.",
+    "explain_wrong": {
+      "The parent field of the child is protected by p->lock": "parent is the one field protected by wait_lock, which kwait() already holds for the whole scan.",
+      "copyout() requires the child's lock to read xstate from user memory": "xstate is a field in the kernel's struct proc, and copyout() writes it to the parent's user memory. The lock protects xstate and state, but copyout() itself needs no lock of the child.",
+      "To stop another process from killing the child during the scan": "Killing a zombie only sets its flag, which does no harm. The lock matters because of the exiting child's switch away from its kernel stack."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "wait-lock",
+    "type": "mcq",
+    "prompt": "Interview question: in kexit(), why must wakeup(p->parent) come before acquire(&p->lock)?",
+    "choices": [
+      "wakeup() takes the lock of every process in the table, including the caller's own, and acquire() panics when the hart already holds that lock",
+      "The parent must see ZOMBIE before it is woken",
+      "sched() requires p->lock to be released before the switch",
+      "wakeup() must run without wait_lock held"
+    ],
+    "answer": "wakeup() takes the lock of every process in the table, including the caller's own, and acquire() panics when the hart already holds that lock",
+    "explain_correct": "wakeup() scans all slots and acquires each p->lock to test chan. If kexit() held its own lock, wakeup() would try to acquire it a second time on the same hart, and acquire() stops the kernel with a panic. The early wakeup is safe, because the parent cannot look at its children until kexit() releases wait_lock, after the state change.",
+    "explain_wrong": {
+      "The parent must see ZOMBIE before it is woken": "The wakeup actually comes before the state change. That is safe because the parent needs wait_lock to scan, and kexit() keeps it until ZOMBIE is set.",
+      "sched() requires p->lock to be released before the switch": "It is the other way round: sched() requires exactly p->lock to be held, and kexit() keeps it held into sched().",
+      "wakeup() must run without wait_lock held": "kexit() calls wakeup() with wait_lock held, on purpose. Holding wait_lock is what keeps the parent from missing the wakeup."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "zombies",
+    "type": "numeric",
+    "prompt": "On an unmodified xv6 kernel, init, the shell and six other processes (some running, some zombies) hold slots in the table. You then run forkfill. How many children does it report before fork() fails?",
+    "answer": 55,
+    "tolerance": 0,
+    "explain_correct": "The table has 64 slots. init, the shell and the six other processes hold 8, and forkfill itself takes one more, so 64 - 9 = 55 slots are left for its children.",
+    "explain_wrong": "Count every slot in use when forkfill starts forking, including forkfill's own: 2 for init and the shell, 6 for the others and 1 for forkfill, 9 in all. Zombies count, because a zombie keeps its slot until it is waited for."
+  },
+  {
+    "id": "q7",
+    "after_section": "kkill",
+    "type": "mcq",
+    "prompt": "A parent is sleeping in wait() for a child that will run for an hour. Another process kills the parent. What happens?",
+    "choices": [
+      "kkill() sets the parent's flag and makes it RUNNABLE; kwait() sees killed(p), returns -1, usertrap() calls kexit(-1), and the child goes to init",
+      "The parent stays asleep until the child exits, because kill() only sets a flag",
+      "kkill() frees the parent's slot at once",
+      "The child is killed as well, because its parent was killed"
+    ],
+    "answer": "kkill() sets the parent's flag and makes it RUNNABLE; kwait() sees killed(p), returns -1, usertrap() calls kexit(-1), and the child goes to init",
+    "explain_correct": "kkill() moves a SLEEPING victim to RUNNABLE. When the parent runs, kwait() goes round its loop, finds no zombie, tests killed(p) and returns -1. On the way out of the system call usertrap() sees the flag and calls kexit(-1), whose reparent() hands the running child to init.",
+    "explain_wrong": {
+      "The parent stays asleep until the child exits, because kill() only sets a flag": "kill() does set only a flag, but it also makes a sleeping victim RUNNABLE, and kwait() tests the flag every time round its loop.",
+      "kkill() frees the parent's slot at once": "kkill() frees nothing. The victim ends itself in kexit(), and its own parent frees the slot later with kwait().",
+      "The child is killed as well, because its parent was killed": "xv6 never kills children with their parent. reparent() gives the child to init, and the child runs on."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "kill-zero",
+    "type": "mcq",
+    "prompt": "Interview question: on a kernel whose kkill() lacks the test for PID 0, a program calls kill(0) and then fork(). What happens to the child?",
+    "choices": [
+      "It starts with killed already set, because allocproc() takes the free slot that kill(0) marked and does not clear the flag, so it exits with status -1 at its first trap",
+      "Nothing happens to it: kill(0) finds no process and returns -1",
+      "The calling program is killed instead, because PID 0 stands for the caller",
+      "The kernel panics, because kkill() may not write to an UNUSED slot"
+    ],
+    "answer": "It starts with killed already set, because allocproc() takes the free slot that kill(0) marked and does not clear the flag, so it exits with status -1 at its first trap",
+    "explain_correct": "Every free slot has PID 0, so the loop in kkill() matches the first UNUSED slot, sets its killed flag and returns 0. Only freeproc() clears killed. allocproc() picks the first UNUSED slot, the same one, so the new child begins with the flag set, and usertrap() calls kexit(-1) at its first trap. The killzero test in usertests checks exactly this.",
+    "explain_wrong": {
+      "Nothing happens to it: kill(0) finds no process and returns -1": "That is what the kernel with the test does. Without it, a free slot matches, because free slots have PID 0, and kkill() sets that slot's flag and reports success.",
+      "The calling program is killed instead, because PID 0 stands for the caller": "In xv6 PID 0 stands for nothing; the caller's own PID is never 0. In Linux, kill(0, sig) addresses the caller's process group, but xv6 has no process groups.",
+      "The kernel panics, because kkill() may not write to an UNUSED slot": "Nothing checks for that. kkill() takes the slot's lock, sets killed and returns 0 without any complaint, which is why the bug went unnoticed until a test looked at the next child's exit status."
+    }
+  }
+]

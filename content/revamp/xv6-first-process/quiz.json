@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "userinit",
+    "type": "mcq",
+    "prompt": "userinit() has just returned. What does the user page table of process 1 map?",
+    "choices": [
+      "Only the trampoline page and the trapframe page at the top of the address space",
+      "The code and data of /init from address 0, a guard page and one stack page",
+      "Nothing at all, because the process has no user memory yet",
+      "The whole kernel, so that the first process can run kernel code in user mode"
+    ],
+    "answer": "Only the trampoline page and the trapframe page at the top of the address space",
+    "explain_correct": "allocproc() builds the page table with proc_pagetable(), which maps exactly the trampoline and the trapframe. No user memory exists yet and p->sz is 0; the program is loaded later, by kexec() in forkret().",
+    "explain_wrong": {
+      "The code and data of /init from address 0, a guard page and one stack page": "That is the layout after kexec(\"/init\"), which runs only when a scheduler first switches to the process and forkret() takes its first-run branch.",
+      "Nothing at all, because the process has no user memory yet": "There is no user memory, but the page table is not empty: the trampoline and trapframe pages are mapped in every user page table so that traps and returns can switch page tables.",
+      "The whole kernel, so that the first process can run kernel code in user mode": "User page tables never map kernel text or data. The only kernel code they map is the trampoline page, and it is mapped without the user bit."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "fsinit",
+    "type": "mcq",
+    "prompt": "Why does xv6 call fsinit() from forkret() instead of from main()?",
+    "choices": [
+      "The file system must be initialized on the hart that runs init",
+      "fsinit() reads the disk, and a disk read sleeps; sleeping needs a current process and a scheduler to switch to, and main() has neither",
+      "fsinit() needs the user page table of process 1",
+      "main() runs with paging off, so it cannot reach the disk"
+    ],
+    "answer": "fsinit() reads the disk, and a disk read sleeps; sleeping needs a current process and a scheduler to switch to, and main() has neither",
+    "explain_correct": "Reading the superblock and recovering the log read the disk, and xv6 sleeps until the disk's completion interrupt arrives. sleep() acts on myproc(), and in main() myproc() == 0, because only scheduler() sets a hart's current process. The hart also needs a scheduler loop to return to, and the scheduler enables interrupts so the completion interrupt can be taken. In forkret() the code runs as process 1 with a scheduler under it.",
+    "explain_wrong": {
+      "The file system must be initialized on the hart that runs init": "Nothing in the file system is tied to a hart. Process 1 can even sleep in fsinit() on one hart and wake up on another; the reason is that a disk read sleeps, and only a process can sleep.",
+      "fsinit() needs the user page table of process 1": "fsinit() works entirely in kernel memory with the kernel page table. When forkret() calls it, process 1 has no user memory at all; its page table maps only the trampoline and the trapframe.",
+      "main() runs with paging off, so it cannot reach the disk": "Paging is already on: hart 0 calls kvminithart() early in main(), long before userinit(). The disk is also reachable without paging. The problem is that a disk read sleeps, and main() has no process to put to sleep."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "first-flag",
+    "type": "tf",
+    "prompt": "True or false: forkret() must read and clear first with atomic instructions, because two harts can run forkret() at the same moment while first is still 1.",
+    "answer": false,
+    "explain_correct": "False. While first is 1, process 1 is the only process; every other process is forked from it later, from user mode, after the branch has finished. A later forkret() on another hart reads first = 0 because the child became runnable under its p->lock, and the scheduler acquired that lock before running it.",
+    "explain_wrong": "Two harts can run forkret() at the same time for two different new processes, but not while first is 1: no second process exists until process 1 has finished the branch and reached user mode, and the lock hand-off orders the write before every later read."
+  },
+  {
+    "id": "q3",
+    "after_section": "kexec-init",
+    "type": "numeric",
+    "prompt": "After forkret() stores the result of kexec(\"/init\", {\"/init\", 0}) in the trapframe, what value does trapframe->a0 hold?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "kexec() returns argc, the number of non-null entries in the argument array, which is 1 here (just \"/init\"). forkret() stores it in the saved a0, so init's main() receives argc = 1, while kexec() put the address of argv in the saved a1.",
+    "explain_wrong": "kexec() returns the number of arguments it copied onto the new stack. The array {\"/init\", 0} holds one string and the terminating 0, so argc is 1; on failure the value would be -1 and forkret() would panic."
+  },
+  {
+    "id": "q4",
+    "after_section": "first-return",
+    "type": "mcq",
+    "prompt": "Which entries into user mode happen with no trap into the kernel before them?",
+    "choices": [
+      "The first return of every new process, the first process and every child of fork() alike",
+      "Only the first return of process 1",
+      "Only the return from the fork() system call in the parent",
+      "None: every entry into user mode ends a trap"
+    ],
+    "answer": "The first return of every new process, the first process and every child of fork() alike",
+    "explain_correct": "Every new process starts in forkret(), because allocproc() puts forkret in its saved ra, and forkret() reaches user mode through prepare_return() and userret without any trap before it. The fork() child returns with a copy of the parent's trapframe and a0 = 0.",
+    "explain_wrong": {
+      "Only the first return of process 1": "Process 1 is special only because it takes the first-run branch. A child of fork() also starts in forkret() and returns to user mode without ever having trapped in.",
+      "Only the return from the fork() system call in the parent": "The parent trapped in with ecall, so its return ends a trap like any other system call. The child is the one that never trapped.",
+      "None: every entry into user mode ends a trap": "A new process has never trapped, so its first trip to user mode cannot be the end of a trap. forkret() imitates the end of usertrap() instead."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "first-return",
+    "type": "mcq",
+    "prompt": "Why does forkret() call userret at TRAMPOLINE + (userret - trampoline) instead of at the plain symbol userret?",
+    "choices": [
+      "After userret writes the user satp, the next instruction is fetched through the user page table, which maps only the trampoline copy of that code",
+      "The plain symbol userret points into user memory, which the kernel may not execute",
+      "The two addresses are the same, and the expression only documents the intent",
+      "Calling the plain symbol would skip the fence.i at the top of userret"
+    ],
+    "answer": "After userret writes the user satp, the next instruction is fetched through the user page table, which maps only the trampoline copy of that code",
+    "explain_correct": "The plain symbol is an address in kernel text, which the user page table does not map. The trampoline page sits at the same virtual address in both page tables, so the instruction after csrw satp is still mapped after the switch.",
+    "explain_wrong": {
+      "The plain symbol userret points into user memory, which the kernel may not execute": "The plain symbol is in kernel text, in the kernel's direct map. The problem arises only after satp switches to the user page table.",
+      "The two addresses are the same, and the expression only documents the intent": "They differ: the trampoline code is linked inside kernel text and also mapped at TRAMPOLINE, the highest page of every address space.",
+      "Calling the plain symbol would skip the fence.i at the top of userret": "Both addresses reach the same instructions in the same order; what differs is whether the code is still mapped after the satp write."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "orphans",
+    "type": "mcq",
+    "prompt": "Why does init call wait() in a loop for ever instead of waiting once for its shell?",
+    "choices": [
+      "Orphans are reparented to init, and only their parent's wait() frees a zombie's slot, so init must keep reaping them and must restart the shell when it exits",
+      "wait() returns after every timer tick, so a single call would return too early",
+      "init must stay runnable so that the scheduler always has a process to run",
+      "Without the loop, init would exit, and the kernel then picks a new process 1"
+    ],
+    "answer": "Orphans are reparented to init, and only their parent's wait() frees a zombie's slot, so init must keep reaping them and must restart the shell when it exits",
+    "explain_correct": "kexit() hands a dying process's children to init with reparent(). When such an orphan exits, it stays a zombie until its parent, now init, calls wait(). The loop also notices the shell's own exit and forks a new shell.",
+    "explain_wrong": {
+      "wait() returns after every timer tick, so a single call would return too early": "kwait() sleeps until a child exits; it returns early only if the caller has no children or has been killed.",
+      "init must stay runnable so that the scheduler always has a process to run": "init spends almost all its time asleep in wait(). A hart with nothing to run waits in its scheduler loop with wfi.",
+      "Without the loop, init would exit, and the kernel then picks a new process 1": "kexit() panics with \"init exiting\" if process 1 tries to exit; there is no replacement for it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "lifecycle",
+    "type": "numeric",
+    "prompt": "Right after boot you type kill 2 at the prompt, as in the respawn run, and then echo hi. What PID does the echo process get?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "init is PID 1, because nextpid starts at 1 and userinit() makes the first allocproc() call, and the first shell is PID 2. kill runs as PID 3, the new shell that init forks is PID 4, and echo is forked by that shell as PID 5. PIDs are never reused, even though slots are.",
+    "explain_wrong": "Count the processes created since boot: init (1), the first shell (2), kill (3), the new shell (4), then echo. nextpid only grows, so freed PIDs are not handed out again."
+  }
+]

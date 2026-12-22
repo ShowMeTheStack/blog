@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "fields",
+    "type": "mcq",
+    "prompt": "A process has trapped into the kernel for a system call. Where are its user registers kept?",
+    "choices": [
+      "In the context field of its struct proc",
+      "In the trapframe page that p->trapframe points to",
+      "On its kernel stack, pushed by the hardware",
+      "In the struct cpu of the hart it runs on"
+    ],
+    "answer": "In the trapframe page that p->trapframe points to",
+    "explain_correct": "uservec saves the user registers into the trapframe, a page of its own that is mapped in the user page table at TRAPFRAME. struct proc holds only a pointer to it.",
+    "explain_wrong": {
+      "In the context field of its struct proc": "context holds kernel registers (ra, sp, s0 to s11) that swtch saves when the process is switched out inside the kernel. The user registers are elsewhere.",
+      "On its kernel stack, pushed by the hardware": "A RISC-V trap pushes nothing. uservec saves the registers itself, into the trapframe page, because the kernel stack is not mapped in the user page table.",
+      "In the struct cpu of the hart it runs on": "struct cpu holds the current process pointer, the scheduler's context and the push_off counters. A process can move between harts, so its registers cannot live there."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "states",
+    "type": "tf",
+    "prompt": "True or false: a process whose state is RUNNABLE can still be executing instructions on a hart.",
+    "answer": true,
+    "explain_correct": "yield() sets RUNNABLE first and then calls sched(), so until swtch completes the process is RUNNABLE and still running. It holds p->lock during that time, so no other hart's scheduler can take it.",
+    "explain_wrong": "The state records what the kernel has decided, and it runs a few instructions ahead of the hart. Between setting RUNNABLE in yield() and the end of swtch, the process is RUNNABLE and still executing; p->lock keeps other schedulers away."
+  },
+  {
+    "id": "q3",
+    "after_section": "table",
+    "type": "numeric",
+    "prompt": "How many pages below the trampoline is KSTACK(5), the lowest address of slot 5's kernel stack page?",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "KSTACK(i) is 2(i + 1) pages below the trampoline, so slot 5 gives 2 times 6, which is 12 pages. The page under it, 13 pages below, is its guard page.",
+    "explain_wrong": "Use KSTACK(i) = TRAMPOLINE - (i + 1) * 2 * PGSIZE. Each slot takes two pages of address space, one stack and one unmapped guard, and slot 0 already starts 2 pages down. For slot 5 that is 2 times 6, or 12."
+  },
+  {
+    "id": "q4",
+    "after_section": "allocproc",
+    "type": "mcq",
+    "prompt": "Why does allocproc() set p->context.ra to forkret?",
+    "choices": [
+      "swtch() returns to the address in ra, and a new process has no sched() call to return into",
+      "forkret is the entry point of the user program",
+      "userret loads ra from the context before it executes sret",
+      "kfork() calls the function in ra to copy the parent's memory"
+    ],
+    "answer": "swtch() returns to the address in ra, and a new process has no sched() call to return into",
+    "explain_correct": "The scheduler starts a process with swtch, which loads ra and sp from the context and returns. A process that ran before returns into its sched(); a new one needs a made-up return address, and forkret takes it to user space.",
+    "explain_wrong": {
+      "forkret is the entry point of the user program": "forkret is kernel code. The user program starts later, at the address in the trapframe's epc, when userret executes sret.",
+      "userret loads ra from the context before it executes sret": "userret restores the user registers from the trapframe. The context is used only by swtch, inside the kernel.",
+      "kfork() calls the function in ra to copy the parent's memory": "kfork() copies memory with uvmcopy() itself. The context is not used until the scheduler first switches to the new process."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "freeproc",
+    "type": "numeric",
+    "prompt": "Suppose kkill() lacked its test for PID 0. Only init (slot 0) and the shell (slot 1) are running when you type kill 0 at the prompt. Which slot would get its killed flag set?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The kill program itself runs in slot 2, the first free slot. kkill(0) would then match the first slot whose pid is 0, which is the first UNUSED slot, slot 3. The next process placed there would die at its first trap, because allocproc() never clears killed.",
+    "explain_wrong": "kkill() compares pids in every slot, including UNUSED ones, and every free slot has pid 0. The shell forked the kill process into slot 2, so the first slot with pid 0 is slot 3. This is why kkill() refuses pid 0."
+  },
+  {
+    "id": "q6",
+    "after_section": "locking",
+    "type": "mcq",
+    "prompt": "Why is p->parent protected by the global wait_lock instead of p->lock?",
+    "choices": [
+      "kwait() and kexit() read or rewrite the parent fields of many processes at once, and wait_lock is also the condition lock of the parent's sleep",
+      "parent never changes after fork, so a per-process lock would be wasted",
+      "p->lock is held across swtch, so it cannot protect any other field",
+      "wait_lock is a sleep-lock, and changing parent may take a long time"
+    ],
+    "answer": "kwait() and kexit() read or rewrite the parent fields of many processes at once, and wait_lock is also the condition lock of the parent's sleep",
+    "explain_correct": "A parent scans all 64 parent fields to find its children, an exiting process hands all its children to init, and the condition 'a child is a zombie' spans several processes. One global lock covers all of that without holding many locks at once.",
+    "explain_wrong": {
+      "parent never changes after fork, so a per-process lock would be wasted": "parent does change: when a process exits, reparent() points each of its children at init.",
+      "p->lock is held across swtch, so it cannot protect any other field": "p->lock protects state, chan, killed, xstate and pid, and it is also held across swtch. Holding it across the switch is a second job that it does as well.",
+      "wait_lock is a sleep-lock, and changing parent may take a long time": "wait_lock is an ordinary spinlock, and setting a pointer is quick. The reason is which code reads and writes the field."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "mycpu",
+    "type": "mcq",
+    "prompt": "Kernel code is running with interrupts enabled. Which of these gives a result that stays correct afterwards?",
+    "choices": [
+      "myproc()",
+      "mycpu()->proc",
+      "cpuid()",
+      "&cpus[r_tp()]"
+    ],
+    "answer": "myproc()",
+    "explain_correct": "myproc() turns interrupts off while it reads tp and c->proc, so both refer to one hart. Its result names the process, which stays the same on whichever hart the code continues.",
+    "explain_wrong": {
+      "mycpu()->proc": "With interrupts on, a timer interrupt can move the process to another hart between reading tp and reading proc, so it may read another hart's current process.",
+      "cpuid()": "The hart number is only meaningful while the code cannot be moved. After an interrupt and a yield the code may continue on another hart, and the number is stale.",
+      "&cpus[r_tp()]": "This is what mycpu() computes, with the same problem: the pointer names the hart the code ran on when it read tp, which may not be the hart it runs on afterwards."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "numeric",
+    "prompt": "What is the smallest NPROC for which echo hi | cat works on one hart, with only init and the shell running before it?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "init and the shell take two slots, and the pipeline needs three more: the shell's child that creates the pipe, the process for echo and the process for cat. That is 5.",
+    "explain_wrong": "Count the processes alive at once when the last fork happens: init, the shell, the shell's child that runs the pipeline, and its two children for echo and cat. That is 5 slots."
+  }
+]

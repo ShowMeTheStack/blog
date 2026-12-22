@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "transition-map",
+  "type": "mcq",
+  "prompt": "A program has called `sbrklazy()` to grow its heap by one page, and the call has returned. It now stores a byte into the new page. Which transitions does the hart make from the moment the store executes until it has completed?",
+  "choices": [
+   "T2, then T5, and the store instruction runs a second time in user mode.",
+   "T1, then T5, and the program continues after the store.",
+   "T2 only: `usertrap()` kills the process because the page was not mapped.",
+   "T7, then T5, because the page fault happens inside the kernel."
+  ],
+  "answer": "T2, then T5, and the store instruction runs a second time in user mode.",
+  "explain_correct": "The store faults with a store page fault (`scause` 15), which is an exception from user mode: T2. `usertrap()` passes it to `vmfault()`, which maps the page because it lies below the process size. The saved program counter is left alone, so after T5 the same store runs again and succeeds. The call to `sbrklazy()` itself was an earlier T1 and T5, already finished.",
+  "explain_wrong": {
+   "T1, then T5, and the program continues after the store.": "T1 is a system call, entered by `ecall`. The store is an ordinary instruction that faults, which is an exception, and the saved program counter is not advanced, so the store itself is repeated.",
+   "T2 only: `usertrap()` kills the process because the page was not mapped.": "Only exceptions that `vmfault()` cannot resolve kill the process. A page of heap that was grown lazily is exactly what `vmfault()` maps.",
+   "T7, then T5, because the page fault happens inside the kernel.": "The faulting store is a user instruction, so the trap comes from user mode and enters through `uservec`. T7 is for traps taken while the hart is already in S-mode."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "three-stacks",
+  "type": "numeric",
+  "prompt": "`_entry` gives hart `h` the initial stack pointer `stack0 + (h + 1) * 4096`. How many bytes above `stack0` does hart 3's stack pointer start?",
+  "answer": 16384,
+  "tolerance": 0,
+  "explain_correct": "Hart 3 owns the fourth 4096-byte slice, from `stack0 + 12288` up to `stack0 + 16384`. A RISC-V stack grows down, so its stack pointer starts at the top of the slice, $4 \\times 4096 = 16384$ bytes above `stack0`. The same slice later serves as hart 3's scheduler stack.",
+  "explain_wrong": "The `+ 1` is easy to drop. Hart 3's slice starts 12288 bytes above `stack0`, but the stack pointer starts at the slice's top because the stack grows toward lower addresses: $(3 + 1) \\times 4096 = 16384$."
+ },
+ {
+  "id": "q3",
+  "after_section": "syscall-steps",
+  "type": "numeric",
+  "prompt": "Process A is running in user mode when a timer interrupt arrives. The kernel preempts A, and the hart next returns to user mode in process B, which had been preempted earlier in the same way. How many times is `satp` written between the interrupt and B's first user instruction?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "`uservec` writes the kernel page table once on A's way in. The two calls to `swtch()`, from A to the scheduler and from the scheduler to B, run entirely under the kernel page table and do not touch `satp`. `userret` writes B's user page table once on B's way out. That makes 2.",
+  "explain_wrong": "A context switch does not write `satp`: `swtch()` saves and loads only `ra`, `sp` and `s0` to `s11`, and all kernel threads share the kernel page table. The only writes are in the trampoline, one on entry for A and one on exit for B, so the count is 2 whatever happens in between."
+ },
+ {
+  "id": "q4",
+  "after_section": "mixed-states",
+  "type": "mcq",
+  "prompt": "Why does `uservec` read `kernel_sp`, `kernel_trap` and `kernel_satp` from the trapframe before it executes `csrw satp, t1`, rather than after?",
+  "choices": [
+   "TRAPFRAME is mapped only in the user page table, so after the switch that address no longer translates.",
+   "Loads are faster under the user page table because its TLB entries are still cached.",
+   "`csrw satp` turns interrupts back on, and the loads must happen with interrupts off.",
+   "The kernel page table maps the trapframe read-only, so the loads would fault."
+  ],
+  "answer": "TRAPFRAME is mapped only in the user page table, so after the switch that address no longer translates.",
+  "explain_correct": "Each user page table maps its process's trapframe at the fixed address TRAPFRAME. The kernel page table has no mapping there; the kernel reaches the trapframe through its physical address instead. So `uservec` must finish every access through TRAPFRAME first. `userret` has the opposite order for the same reason: it switches to the user table and then restores registers from TRAPFRAME.",
+  "explain_wrong": {
+   "Loads are faster under the user page table because its TLB entries are still cached.": "The order is about correctness. After `csrw satp, t1` the TRAPFRAME address would not translate at all, and the load would fault.",
+   "`csrw satp` turns interrupts back on, and the loads must happen with interrupts off.": "Writing `satp` has no effect on the interrupt-enable bit. Interrupts stay off during the whole of `uservec` because the hardware cleared SIE when it took the trap.",
+   "The kernel page table maps the trapframe read-only, so the loads would fault.": "A read-only mapping would still allow loads. The kernel page table has no mapping at the TRAPFRAME address at all."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "timer",
+  "type": "mcq",
+  "prompt": "Process A runs in user mode on a hart with Sstc when `time` reaches `stimecmp`. Which privilege levels does the hart pass through, in order, until `usertrap()` calls `yield()`?",
+  "choices": [
+   "U, then S.",
+   "U, then M, then U, then S.",
+   "U, then M, then S.",
+   "U, then S, then M to re-arm the timer, then S."
+  ],
+  "answer": "U, then S.",
+  "explain_correct": "With Sstc the supervisor timer interrupt is raised by S-mode's own compare register and is delegated to S-mode, so the trap goes straight from U to S through `uservec`. `clockintr()` re-arms the timer from S-mode by writing `stimecmp`, and `usertrap()` then calls `yield()`. M-mode is not involved after boot.",
+  "explain_wrong": {
+   "U, then M, then U, then S.": "That is the relay of older kernels without Sstc: a machine timer interrupt into M-mode, `mret` back to U with a supervisor software interrupt pending, then a trap into S. xv6 at this commit uses `stimecmp` and has no M-mode timer handler.",
+   "U, then M, then S.": "No trap goes from U to M and then on to S. Under Sstc the interrupt is a supervisor timer interrupt, delivered to S-mode directly.",
+   "U, then S, then M to re-arm the timer, then S.": "S-mode re-arms the timer itself: `clockintr()` writes `stimecmp`, which `start()` made accessible to S-mode by setting `menvcfg.STCE` and bit 1 of `mcounteren`."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "outside-moves",
+  "type": "mcq",
+  "prompt": "A timer interrupt arrives between `intr_on()` and `intr_off()` at the top of the scheduler loop. Which stack holds the frame that `kernelvec` pushes, and does `kerneltrap()` call `yield()`?",
+  "choices": [
+   "The hart's slice of `stack0`; no, because `myproc()` returns 0 there.",
+   "The kernel stack of the process that ran last; yes, because the interrupt is a timer interrupt.",
+   "The hart's slice of `stack0`; yes, and `yield()` switches to the next runnable process.",
+   "The trapframe of the process that ran last; no, because the scheduler holds its lock."
+  ],
+  "answer": "The hart's slice of `stack0`; no, because `myproc()` returns 0 there.",
+  "explain_correct": "`kernelvec` pushes its frame on whatever stack `sp` points into, which in the scheduler is the hart's slice of `stack0`. Between processes the scheduler has set `c->proc` to 0, so `myproc()` is 0 and `kerneltrap()` skips the `yield()`. There is no process to put back on the run queue, and `yield()` would dereference a null process pointer.",
+  "explain_wrong": {
+   "The kernel stack of the process that ran last; yes, because the interrupt is a timer interrupt.": "After `swtch()` returned to the scheduler, `sp` points into the scheduler's own stack. The previous process's kernel stack is frozen and no longer in use.",
+   "The hart's slice of `stack0`; yes, and `yield()` switches to the next runnable process.": "`kerneltrap()` yields only when `myproc()` is not 0. In the scheduler no process is running, and the loop itself is about to pick the next one.",
+   "The trapframe of the process that ran last; no, because the scheduler holds its lock.": "`kernelvec` saves registers on the current stack. Trapframes are used only by `uservec` and `userret`, for traps from user mode."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "combinations",
+  "type": "mcq",
+  "prompt": "Which of these combinations never occurs in xv6?",
+  "choices": [
+   "U-mode under the kernel page table.",
+   "S-mode under a user page table.",
+   "S-mode with `satp` equal to 0.",
+   "S-mode on the scheduler stack while handling a trap."
+  ],
+  "answer": "U-mode under the kernel page table.",
+  "explain_correct": "User code always runs under its own page table: the only way into U-mode is `sret` at the end of `userret`, which installs the user table first. The other three do occur: S-mode under a user table in the first and last instructions of the trampoline, `satp` 0 in `main()` before `kvminithart()`, and a trap on the scheduler stack in the scheduler's interrupt window.",
+  "explain_wrong": {
+   "S-mode under a user page table.": "It occurs for a few instructions at the start of `uservec`, before `csrw satp, t1`, and at the end of `userret`, after `csrw satp, a0`.",
+   "S-mode with `satp` equal to 0.": "`start()` writes 0 to `satp`, and `main()` runs with it until `kvminithart()` installs the kernel page table.",
+   "S-mode on the scheduler stack while handling a trap.": "An interrupt that is pending when the scheduler calls `intr_on()` is taken right there, and `kernelvec` pushes its frame on the scheduler's stack."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "combinations",
+  "type": "mcq",
+  "prompt": "A study guide lists the states of an xv6 hart in five rows: U, user stack, user table; S, process kernel stack, kernel table; S, scheduler stack, kernel table; S, user `sp`, user table; M, boot stack, no paging. Which of these states occurs in xv6 but is missing from the guide?",
+  "choices": [
+   "S-mode, user page table, `sp` holding a kernel stack address.",
+   "U-mode, kernel page table, user stack.",
+   "S-mode, kernel page table, `sp` still holding the user's value.",
+   "M-mode, kernel page table, a process kernel stack."
+  ],
+  "answer": "S-mode, user page table, `sp` holding a kernel stack address.",
+  "explain_correct": "`uservec` loads the kernel `sp` with `ld sp, 8(a0)` before it writes `satp`, and `userret` writes `satp` before `ld sp, 48(a0)` restores the user `sp`. Between those instructions the hart is in S-mode under the user table with a kernel stack address in `sp`, which that table does not map. The guide also misses `main()` on the boot stack in S-mode and a kernel trap in the scheduler's window, but neither is offered here.",
+  "explain_wrong": {
+   "U-mode, kernel page table, user stack.": "User mode is entered only by the `sret` at the end of `userret`, after the user page table is installed, so U-mode never runs under the kernel table.",
+   "S-mode, kernel page table, `sp` still holding the user's value.": "`uservec` loads the kernel `sp` before it installs the kernel table, and `userret` installs the user table before it restores the user `sp`. The user `sp` is therefore never in `sp` while the kernel table is in force.",
+   "M-mode, kernel page table, a process kernel stack.": "M-mode runs only during boot, in `_entry` and `start()`, on the `stack0` slice and before any page table exists. After `mret` a hart does not return to M-mode."
+  }
+ }
+]

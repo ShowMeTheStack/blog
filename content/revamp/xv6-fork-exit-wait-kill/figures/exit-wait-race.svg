@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 820" role="img" aria-labelledby="t d">
+<title id="t">The lost wakeup between exit and wait, and how wait_lock prevents it</title>
+<desc id="d">Two panels, each with a lane for the parent on hart 0 and a lane for the child on hart 1; time runs down. Without wait_lock: the parent scans and sees its child RUNNING; the child calls wakeup on the parent while nobody is registered; the child becomes a ZOMBIE; the parent registers and sleeps forever. With wait_lock: the parent holds wait_lock from the scan until sleep_prepare; the child's acquire of wait_lock waits; the child then wakes the parent, which clears the parent's chan, and becomes a ZOMBIE; the parent's sleep returns at once, and it takes wait_lock, scans again and collects the zombie. A purple bar marks the time the parent holds wait_lock.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect id="background" x="0" y="0" width="480" height="820" fill="#ffffff"/>
+<polyline points="230,115 280,115 280,148" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)" stroke-dasharray="5 4"/>
+<polyline points="357,200 357,208" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="280,260 280,295 232,295" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)" stroke-dasharray="5 4"/>
+<polyline points="122,320 122,328" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="232,595 357,595 357,618" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)" stroke-dasharray="5 4"/>
+<polyline points="357,530 357,560" fill="none" stroke="#555" stroke-width="1.8" stroke-dasharray="5 4"/>
+<polyline points="357,670 357,678" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="250,645 122,645 122,678" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)" stroke-dasharray="5 4"/>
+<polyline points="122,730 122,738" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="15" y="40" width="215" height="34" rx="7" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="250" y="40" width="215" height="34" rx="7" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="15" y="90" width="215" height="50" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="250" y="150" width="215" height="50" rx="7" fill="#fdf0e2" stroke="#b86e1f" stroke-width="1.6"/>
+<rect x="250" y="210" width="215" height="50" rx="7" fill="#fdf0e2" stroke="#b86e1f" stroke-width="1.6"/>
+<rect x="15" y="270" width="215" height="50" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="15" y="330" width="215" height="42" rx="7" fill="#fde8e8" stroke="#b8322a" stroke-width="1.6"/>
+<rect x="15" y="430" width="215" height="34" rx="7" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="250" y="430" width="215" height="34" rx="7" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="15" y="476" width="8" height="136" rx="2" fill="#f1ebfa" stroke="#6a4a9c" stroke-width="1.6"/>
+<rect x="29" y="480" width="201" height="50" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="29" y="540" width="201" height="30" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="29" y="580" width="201" height="30" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="250" y="480" width="215" height="50" rx="7" fill="#f1ebfa" stroke="#6a4a9c" stroke-width="1.6"/>
+<rect x="250" y="620" width="215" height="50" rx="7" fill="#fdf0e2" stroke="#b86e1f" stroke-width="1.6"/>
+<rect x="250" y="680" width="215" height="30" rx="7" fill="#fdf0e2" stroke="#b86e1f" stroke-width="1.6"/>
+<rect x="15" y="680" width="215" height="50" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="15" y="740" width="215" height="42" rx="7" fill="#e6f4ea" stroke="#2f7d46" stroke-width="1.6"/>
+<rect x="15" y="799" width="8" height="14" rx="2" fill="#f1ebfa" stroke="#6a4a9c" stroke-width="1.6"/>
+<text x="15" y="28" font-size="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="start" fill="#1a1a1a">Without wait_lock</text>
+<text x="122.5" y="62" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">parent, hart 0</text>
+<text x="357.5" y="62" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">child, hart 1</text>
+<text x="122.5" y="109.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">scan: child is</text>
+<text x="122.5" y="130.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">RUNNING, no zombie</text>
+<text x="357.5" y="169.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">wakeup(parent):</text>
+<text x="357.5" y="190.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">nobody registered</text>
+<text x="357.5" y="229.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">ZOMBIE, sched()</text>
+<text x="357.5" y="250.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">never runs again</text>
+<text x="122.5" y="289.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">sleep_prepare(p),</text>
+<text x="122.5" y="310.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">sleep()</text>
+<text x="122.5" y="356" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">sleeps forever</text>
+<text x="15" y="418" font-size="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="start" fill="#1a1a1a">With wait_lock</text>
+<text x="122.5" y="452" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">parent, hart 0</text>
+<text x="357.5" y="452" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">child, hart 1</text>
+<text x="129.5" y="499.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">acquire wait_lock;</text>
+<text x="129.5" y="520.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">scan: RUNNING</text>
+<text x="129.5" y="560" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">sleep_prepare(p)</text>
+<text x="129.5" y="600" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">release wait_lock</text>
+<text x="357.5" y="499.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">acquire wait_lock:</text>
+<text x="357.5" y="520.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">waits</text>
+<text x="357.5" y="639.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">wakeup(parent):</text>
+<text x="357.5" y="660.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">clears its chan</text>
+<text x="357.5" y="700" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">ZOMBIE, release</text>
+<text x="122.5" y="699.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">sleep() returns</text>
+<text x="122.5" y="720.5" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">at once</text>
+<text x="122.5" y="766" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">rescan: collects it</text>
+<text x="31" y="811" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="start" fill="#6a4a9c">the parent holds wait_lock</text>
+</svg>

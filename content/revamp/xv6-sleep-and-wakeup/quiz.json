@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "sleep-prepare",
+  "type": "mcq",
+  "prompt": "A process calls `sleep_prepare(chan)`, releases its condition lock and calls `sleep()`. When `sleep()` takes `p->lock`, it finds `p->chan` already 0. What does `sleep()` do?",
+  "choices": [
+   "It releases `p->lock` and returns at once without calling `sched()`.",
+   "It marks the process `SLEEPING` and calls `sched()`, since 0 means the process has no channel.",
+   "It panics, because a channel of 0 is not allowed.",
+   "It registers the channel again and then sleeps."
+  ],
+  "answer": "It releases `p->lock` and returns at once without calling `sched()`.",
+  "explain_correct": "A `p->chan` of 0 after `sleep_prepare()` means a `wakeup()` on the channel arrived in between and cleared it. The event the process was going to wait for has already happened, so `sleep()` skips the `if` body and releases `p->lock`. The caller then takes its condition lock again and tests the condition.",
+  "explain_wrong": {
+   "It marks the process `SLEEPING` and calls `sched()`, since 0 means the process has no channel.": "That is the behaviour that would lose the wakeup: the process would sleep with no channel, and no later `wakeup()` could ever match it. `sleep()` sleeps only when `p->chan` is still set.",
+   "It panics, because a channel of 0 is not allowed.": "The panic for a zero channel is in `sleep_prepare()`, which refuses 0 as an argument. Inside `sleep()`, a 0 in `p->chan` is the normal sign that a wakeup has been recorded.",
+   "It registers the channel again and then sleeps.": "`sleep()` has no channel argument and never registers anything. Registering again would throw away the recorded wakeup and could leave the process asleep after its event."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "wakeup",
+  "type": "mcq",
+  "prompt": "Why does `wakeup()` acquire each process's `p->lock` before it looks at `p->chan` and `p->state`?",
+  "choices": [
+   "So that its test cannot fall between `sleep()` seeing a set channel and `sleep()` writing `SLEEPING`.",
+   "Because `sched()` panics unless the caller of `wakeup()` holds `p->lock`.",
+   "So that the memory `p->chan` points to cannot be freed while `wakeup()` reads it.",
+   "Because the condition lock is already released when `wakeup()` is called."
+  ],
+  "answer": "So that its test cannot fall between `sleep()` seeing a set channel and `sleep()` writing `SLEEPING`.",
+  "explain_correct": "`sleep()` tests `p->chan` and sets `SLEEPING` under `p->lock`. If `wakeup()` did not take the lock, it could clear `p->chan` and see a state that is not yet `SLEEPING` in the middle of that step. The process would then go to sleep with `p->chan` equal to 0, and no wakeup on any channel could match it again.",
+  "explain_wrong": {
+   "Because `sched()` panics unless the caller of `wakeup()` holds `p->lock`.": "`sched()` checks the locks of the process that is switching away, which is the sleeper. The caller of `wakeup()` keeps running and never calls `sched()` there.",
+   "So that the memory `p->chan` points to cannot be freed while `wakeup()` reads it.": "The kernel never dereferences a channel. It only compares the address in `p->chan` with the argument of `wakeup()`.",
+   "Because the condition lock is already released when `wakeup()` is called.": "xv6 calls `wakeup()` with the condition lock still held. That lock protects the condition itself; the fields `chan` and `state` of each process belong to its `p->lock`."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "watch-order-2",
+  "type": "tf",
+  "prompt": "A wakeup that arrives after `sleep_prepare()` but before `sleep()` is lost, because the process is not yet `SLEEPING` when `wakeup()` runs.",
+  "answer": false,
+  "explain_correct": "`wakeup()` matches on `p->chan`, which `sleep_prepare()` has already set, and clears it whatever the state is. The later `sleep()` finds 0 and returns at once. The patched kernel shows exactly this: each tick's wakeup arrived in the gap, and every `sleep()` returned without sleeping.",
+  "explain_wrong": "It is not lost. `wakeup()` records the event in the process by setting `p->chan` to 0 even when the state is `RUNNING` or `RUNNABLE`, and `sleep()` checks `p->chan` under `p->lock` before it sleeps. The lost wakeup happens only when the channel is registered after the condition lock is released."
+ },
+ {
+  "id": "q4",
+  "after_section": "piperead",
+  "type": "mcq",
+  "prompt": "Why does `piperead()` test for an empty pipe in a `while` loop instead of an `if`?",
+  "choices": [
+   "A reader can return from `sleep()` while the pipe is still empty, for example when another reader took the bytes first or `kkill()` made it runnable.",
+   "Because `sleep()` returns without `pi->lock`, and the loop is the only way to get the lock back.",
+   "Because `wakeup()` also wakes processes that wait on other channels.",
+   "Because a loop makes the reader wake up sooner when data arrives."
+  ],
+  "answer": "A reader can return from `sleep()` while the pipe is still empty, for example when another reader took the bytes first or `kkill()` made it runnable.",
+  "explain_correct": "A return from `sleep()` says only that something happened. All readers on the channel are woken together, `kkill()` makes a sleeper runnable without any wakeup, and the pipe can be drained again before the woken reader runs. The loop tests the condition again under `pi->lock` each time.",
+  "explain_wrong": {
+   "Because `sleep()` returns without `pi->lock`, and the loop is the only way to get the lock back.": "`piperead()` does take `pi->lock` again after `sleep()`, but it would do that with an `if` as well. The loop exists because the condition may still be false after the lock is retaken.",
+   "Because `wakeup()` also wakes processes that wait on other channels.": "`wakeup()` changes only processes whose `p->chan` equals its argument. Readers on `&pi->nread` are not woken by a `wakeup(&pi->nwrite)`.",
+   "Because a loop makes the reader wake up sooner when data arrives.": "The loop does not change when the reader wakes. It only decides whether to sleep again after it has woken."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "kernel-channels",
+  "type": "mcq",
+  "prompt": "A parent calls `wait` and has no zombie child yet. On which channel does `kwait()` put it to sleep?",
+  "choices": [
+   "Its own `struct proc`, the pointer `p`",
+   "The `struct proc` of its first child",
+   "The address of `wait_lock`",
+   "The address of the child's exit status `xstate`"
+  ],
+  "answer": "Its own `struct proc`, the pointer `p`",
+  "explain_correct": "`kwait()` calls `sleep_prepare(p)` with the parent's own process pointer, because the parent waits for any of its children. An exiting child calls `wakeup(p->parent)`, which is that same address, while holding `wait_lock`, the condition lock of this wait.",
+  "explain_wrong": {
+   "The `struct proc` of its first child": "The parent does not know which child will exit first, so it cannot sleep on one child's address. Every child knows its parent, so the parent's address is the one both sides share.",
+   "The address of `wait_lock`": "`wait_lock` is the condition lock the parent holds while it scans for zombies. It is released before `sleep()`, and the channel is the parent's `struct proc`.",
+   "The address of the child's exit status `xstate`": "`xstate` is copied out only after a zombie child is found. The sleep happens when no child has exited yet, on the parent's own `struct proc`."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "pause",
+  "type": "numeric",
+  "prompt": "A process calls `pause(3)` when `ticks` is 200. The machine is otherwise idle, so the process runs as soon as it is woken, and nothing kills it. How many times does it call `sleep_prepare()`?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "At 200 the difference is 0, below 3, so it registers and sleeps. The ticks to 201 and 202 wake it with differences 1 and 2, and it registers again each time. At 203 the difference is 3 and the loop ends. That is 3 calls, one per tick waited for.",
+  "explain_wrong": "Count the loop tests: the difference is 0, 1, 2 and then 3, and `sleep_prepare()` runs after each test that finds less than 3, which is 3 times. 4 counts the final test as well, which ends the loop without registering. 1 assumes a single wakeup at the deadline, but every tick wakes every process in `pause`. On a busy machine the count can be smaller, because a woken process may first run after the counter has moved by two."
+ },
+ {
+  "id": "q7",
+  "after_section": "lab",
+  "type": "mcq",
+  "prompt": "After the change, `stuck` prints `writer exit -1, reader read 512 bytes`. Which statement describes what happened?",
+  "choices": [
+   "The writer slept on `&pi->nwrite` after filling the pipe, and no code woke it, so it was still asleep when the parent killed it.",
+   "The reader slept on `&pi->nread` because the writer's `wakeup(&pi->nread)` was deleted.",
+   "The `wakeup(&pi->nwrite)` still ran, but before the writer registered, so it was lost.",
+   "`pi->lock` was never released, so both children spun until the parent killed them."
+  ],
+  "answer": "The writer slept on `&pi->nwrite` after filling the pipe, and no code woke it, so it was still asleep when the parent killed it.",
+  "explain_correct": "The deleted line was the reader's wakeup of the writers. The writer filled the 512-byte pipe and slept on `&pi->nwrite`; the reader drained it but never woke the writer, then slept on `&pi->nread`. The `kill` made the writer runnable, it exited with -1, and closing its end let the reader see end of file after one pipeful. This is a missing wakeup: the condition changed and nobody signalled it.",
+  "explain_wrong": {
+   "The reader slept on `&pi->nread` because the writer's `wakeup(&pi->nread)` was deleted.": "The reader does end up asleep on `&pi->nread`, but the deleted call was the one in `piperead()` that wakes writers. The writer's own `wakeup(&pi->nread)` is still there; it is never reached again because the writer is asleep.",
+   "The `wakeup(&pi->nwrite)` still ran, but before the writer registered, so it was lost.": "The call was deleted, so it never runs at all. A lost wakeup is a call that runs at the wrong moment; here the code that changes the condition never signals it.",
+   "`pi->lock` was never released, so both children spun until the parent killed them.": "`piperead()` still releases `pi->lock`, and so does every sleeper before `sleep()`. Both children were `SLEEPING` and used no CPU time; the exit status -1 comes from the `kill`."
+  }
+ }
+]

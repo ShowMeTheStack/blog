@@ -1,0 +1,130 @@
+[
+  {
+    "id": "q1",
+    "after_section": "slot-order",
+    "type": "mcq",
+    "prompt": "One hart. Slot 0 holds W, which is asleep; slots 1, 2 and 3 hold X, Y and Z, which never sleep. W is woken while Z is running. Which process runs right after Z's turn?",
+    "choices": ["W", "X", "Y", "Z again"],
+    "answer": "W",
+    "explain_correct": "Z is in slot 3, the last used slot, so after its turn the scan finds nothing more and a new pass starts at slot 0, where W is now RUNNABLE. W runs before X.",
+    "explain_wrong": {
+      "X": "X is in slot 1. Every pass starts at slot 0, and W in slot 0 became RUNNABLE before the new pass began, so the scan reaches W first.",
+      "Y": "Y comes after X in slot order, and both come after slot 0. The new pass meets W in slot 0 first.",
+      "Z again": "The scan carries on from the slot after Z. It does not restart at Z, so Z gets no second turn before the others."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "interrupt-window",
+    "type": "mcq",
+    "prompt": "Why does scheduler() execute intr_on() and then intr_off() at the top of every pass?",
+    "choices": [
+      "So that a hart with nothing to run can take the pending interrupt that would wake a process, while the scan itself runs with interrupts off and cannot miss a wakeup before wfi",
+      "So that a timer interrupt can preempt the scheduler and switch to a process",
+      "Because acquire() panics if interrupts are on when the scan takes p->lock",
+      "To reset the timer at the start of every scheduling pass"
+    ],
+    "answer": "So that a hart with nothing to run can take the pending interrupt that would wake a process, while the scan itself runs with interrupts off and cannot miss a wakeup before wfi",
+    "explain_correct": "With interrupts always off, a pending device interrupt would never be taken: wfi falls through at once and the scan loops forever. The window lets it in. Turning interrupts off again means that an interrupt arriving during the scan stays pending, so wfi falls through and the next window takes it.",
+    "explain_wrong": {
+      "So that a timer interrupt can preempt the scheduler and switch to a process": "kerneltrap() yields only when myproc() is not zero, and c->proc is zero in the window, so an interrupt there never causes a switch.",
+      "Because acquire() panics if interrupts are on when the scan takes p->lock": "acquire() turns interrupts off itself through push_off(); it does not panic when they are on.",
+      "To reset the timer at the start of every scheduling pass": "The two lines change only the SIE bit of sstatus. The timer is re-armed by clockintr(), and the scheduler never touches it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "swtch",
+    "type": "numeric",
+    "prompt": "At which byte offset inside struct context does swtch store s5?",
+    "answer": 56,
+    "tolerance": 0,
+    "explain_correct": "ra is at 0 and sp at 8, so s0 is at 16, and each later register is 8 bytes further: 16 + 5 × 8 = 56.",
+    "explain_wrong": "The fields are ra, sp, then s0 to s11, each 8 bytes. s0 is at offset 16, and s5 comes five fields after it."
+  },
+  {
+    "id": "q4",
+    "after_section": "callee-saved",
+    "type": "mcq",
+    "prompt": "A process stops on hart 0 and is later resumed by the scheduler of hart 2. Why must swtch leave tp alone?",
+    "choices": [
+      "tp holds the hart number that mycpu() uses; restoring the process's old tp would make it use hart 0's struct cpu while running on hart 2",
+      "tp is caller-saved, so the compiler has already saved it on the stack",
+      "tp holds the user's thread pointer, which belongs in the trapframe",
+      "Saving tp would make struct context larger than one cache line"
+    ],
+    "answer": "tp holds the hart number that mycpu() uses; restoring the process's old tp would make it use hart 0's struct cpu while running on hart 2",
+    "explain_correct": "In the kernel, tp is the hart's own number, set in start() and read by cpuid(). It describes the hart, so it must stay with the hart when a thread moves.",
+    "explain_wrong": {
+      "tp is caller-saved, so the compiler has already saved it on the stack": "The calling convention does not let the compiler use tp at all; it is neither caller-saved nor callee-saved. It is left out because its value belongs to the hart.",
+      "tp holds the user's thread pointer, which belongs in the trapframe": "uservec does save the user's tp in the trapframe, but inside the kernel tp holds the hart number. That is the value at stake in swtch.",
+      "Saving tp would make struct context larger than one cache line": "Size has nothing to do with it. Saving tp would be wrong because the thread would carry another hart's number."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "sched",
+    "type": "mcq",
+    "prompt": "A kernel function acquires the console's spinlock, calls sleep_prepare(chan) and then sleep() without releasing the spinlock in between, and no wakeup arrives first. What happens?",
+    "choices": [
+      "sched() panics with \"sched locks\"",
+      "sched() panics with \"sched p->lock\"",
+      "sched() panics with \"sched interruptible\"",
+      "The process sleeps, and other processes wait for the console lock"
+    ],
+    "answer": "sched() panics with \"sched locks\"",
+    "explain_correct": "p->chan is still set, so sleep() acquires p->lock and calls sched(); this hart now holds two spinlocks and noff is 2. sched() requires noff == 1 and panics with \"sched locks\".",
+    "explain_wrong": {
+      "sched() panics with \"sched p->lock\"": "sleep() did acquire p->lock, so holding(&p->lock) is true and that check passes. The next check, on noff, fails.",
+      "sched() panics with \"sched interruptible\"": "Holding spinlocks keeps interrupts off, so that check would pass. The noff check comes first anyway.",
+      "The process sleeps, and other processes wait for the console lock": "That is exactly what the noff check prevents. Before any switch happens, sched() panics."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "yield",
+    "type": "tf",
+    "prompt": "True or false: the release() of A's lock by hart 0's scheduler, after A's yield() acquired it on hart 0, panics because a different kernel thread releases the lock.",
+    "answer": false,
+    "explain_correct": "False. holding() checks only that the lock is locked and that lk->cpu is this hart. Both the acquire in yield() and the release in the scheduler happen on hart 0, so the release is accepted.",
+    "explain_wrong": "A spinlock in xv6 records the hart that holds it; it knows nothing about threads. The acquire and the release both run on hart 0, so holding() is true and release() does not panic."
+  },
+  {
+    "id": "q7",
+    "after_section": "why-scheduler",
+    "type": "mcq",
+    "prompt": "Which is a reason xv6 does not let a process switch straight to the next process with one swtch?",
+    "choices": [
+      "An idle hart needs a stack of its own to wait on, because a sleeping process's kernel stack may be resumed by another hart",
+      "swtch can only load the context stored in a struct cpu",
+      "A direct switch would have to save the caller-saved registers too",
+      "The scheduler stack is the only stack mapped in the kernel page table"
+    ],
+    "answer": "An idle hart needs a stack of its own to wait on, because a sleeping process's kernel stack may be resumed by another hart",
+    "explain_correct": "The scheduler stack belongs to the hart and to no process, so the hart can wait there in wfi. The detour also gives a place to release the old process's lock after the switch, and it keeps each hart holding at most one process lock.",
+    "explain_wrong": {
+      "swtch can only load the context stored in a struct cpu": "swtch takes any two struct context pointers. It loads process contexts all the time, in scheduler().",
+      "A direct switch would have to save the caller-saved registers too": "Which registers swtch must save depends only on the calling convention. A direct switch would save the same 14.",
+      "The scheduler stack is the only stack mapped in the kernel page table": "Every process's kernel stack is mapped in the kernel page table; the scheduler runs on a slice of stack0, which is mapped too."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "intena-reset",
+    "type": "mcq",
+    "prompt": "Suppose the line mycpu()->intena = 0 were removed from scheduler(). After which kind of process gives up the hart would the scheduler's release() turn interrupts on?",
+    "choices": [
+      "One that went to sleep inside a system call, with interrupts on before it took p->lock",
+      "One preempted by a timer interrupt while running user code",
+      "One preempted by a timer interrupt while running in the kernel",
+      "Any process, because the scheduler always acquires p->lock with interrupts on"
+    ],
+    "answer": "One that went to sleep inside a system call, with interrupts on before it took p->lock",
+    "explain_correct": "usertrap() turns interrupts on for a system call, so sleep()'s acquire records intena = 1. Without the reset the hart's field still holds 1 when the scheduler releases, and pop_off() turns interrupts on in the middle of the scan.",
+    "explain_wrong": {
+      "One preempted by a timer interrupt while running user code": "yield() runs inside usertrap() with interrupts off, so it records intena = 0, and the release leaves interrupts off.",
+      "One preempted by a timer interrupt while running in the kernel": "kerneltrap() also runs with interrupts off, so yield() records 0 there too.",
+      "Any process, because the scheduler always acquires p->lock with interrupts on": "The scheduler acquires with interrupts off; that is why 0 is the right value for it."
+    }
+  }
+]

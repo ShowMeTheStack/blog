@@ -1,0 +1,146 @@
+[
+ {
+  "id": "q1",
+  "after_section": "timer-trap",
+  "type": "mcq",
+  "prompt": "The timer interrupt has just been taken, and the hart is about to execute the first instruction of uservec. Which page table does satp hold?",
+  "choices": [
+   "A's user page table",
+   "The kernel page table",
+   "B's user page table",
+   "None, because a trap turns paging off"
+  ],
+  "answer": "A's user page table",
+  "explain_correct": "A trap changes the privilege level, the pc and a few trap CSRs, and leaves satp alone. uservec starts under A's user page table, which is why the trampoline must be mapped there, and installs the kernel page table itself.",
+  "explain_wrong": {
+   "The kernel page table": "The hardware does not switch page tables on a trap. uservec installs the kernel page table later, with csrw satp, after it has saved the user registers.",
+   "B's user page table": "B is not running. satp still holds the page table of the process that was interrupted, which is A.",
+   "None, because a trap turns paging off": "Paging stays on in supervisor mode. The first instructions of uservec are fetched through A's user page table, where the trampoline is mapped."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "t6",
+  "type": "mcq",
+  "prompt": "yield() in A acquired A's p->lock and called sched(). Which code releases that lock?",
+  "choices": [
+   "The scheduler, after its swtch() returns",
+   "yield() in A, right after sched() returns",
+   "B, when it returns from sched()",
+   "swtch(), before it loads the scheduler's registers"
+  ],
+  "answer": "The scheduler, after its swtch() returns",
+  "explain_correct": "The lock crosses the switch. The scheduler resumes right after its own swtch() call, and the release(&p->lock) at the end of its loop body releases the lock A took. Until then no other hart can pick A, whose registers are being saved.",
+  "explain_wrong": {
+   "yield() in A, right after sched() returns": "That release runs only when A is chosen again, and it releases the lock the scheduler acquired when it picked A. The lock A took in yield() was released long before.",
+   "B, when it returns from sched()": "B releases B's own lock, the one the scheduler took when it chose B. Nothing in B touches A's lock.",
+   "swtch(), before it loads the scheduler's registers": "swtch() only saves and loads registers. It knows nothing about locks."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "b-blocks",
+  "type": "mcq",
+  "prompt": "Order these steps of B's way back to user mode: (a) yield() releases B's lock, (b) sret, (c) prepare_return() writes stvec, (d) userret writes satp, (e) sched() restores intena.",
+  "choices": [
+   "e, a, c, d, b",
+   "a, e, c, d, b",
+   "e, a, d, c, b",
+   "c, e, a, d, b"
+  ],
+  "answer": "e, a, c, d, b",
+  "explain_correct": "swtch returns into sched(), which restores intena; sched() returns to yield(), which releases the lock; usertrap() calls prepare_return(), which sets stvec; usertrap() returns into userret, which installs the user page table; sret comes last.",
+  "explain_wrong": {
+   "a, e, c, d, b": "sched() is the function swtch returns into, and it restores intena before it returns to yield(). yield() can release the lock only after sched() has returned.",
+   "e, a, d, c, b": "prepare_return() runs in C, inside usertrap(), under the kernel page table. The page-table switch in userret comes after usertrap() has returned.",
+   "c, e, a, d, b": "prepare_return() is called by usertrap() after yield() has returned, so it comes after sched() and yield() have finished."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "t7",
+  "type": "mcq",
+  "prompt": "A timer interrupt is pending when the scheduler executes intr_on() at the top of a pass. Where does kernelvec push its frame, and what does kerneltrap() do after clockintr()?",
+  "choices": [
+   "On the scheduler's stack; it returns without calling yield(), because myproc() is 0",
+   "On the scheduler's stack; it calls yield() so that the next process runs sooner",
+   "On the kernel stack of the process that ran last; it calls yield() for that process",
+   "On the trapframe page; it returns through userret"
+  ],
+  "answer": "On the scheduler's stack; it returns without calling yield(), because myproc() is 0",
+  "explain_correct": "A kernel trap pushes its frame on whatever stack is in use, here the hart's slice of stack0. The scheduler has set c->proc to zero, so the myproc() != 0 test in kerneltrap() fails and there is no yield; the scheduler simply continues its pass.",
+  "explain_wrong": {
+   "On the scheduler's stack; it calls yield() so that the next process runs sooner": "yield() needs a current process: it takes myproc()->lock and switches away from that process. In the scheduler there is none, and kerneltrap() checks myproc() != 0 before it yields.",
+   "On the kernel stack of the process that ran last; it calls yield() for that process": "The process that ran last has already switched away, and its stack is not in use. kernelvec uses the current sp, which points into the scheduler's stack.",
+   "On the trapframe page; it returns through userret": "The trapframe is used only by uservec and userret, for traps from user mode. A trap in supervisor mode goes through kernelvec, which saves registers on the current kernel stack and returns with sret in supervisor mode."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "t8",
+  "type": "mcq",
+  "prompt": "Which path takes the very first process from the scheduler to its first user instruction?",
+  "choices": [
+   "swtch lands in forkret(), which calls prepare_return() and then userret, whose sret enters user mode",
+   "swtch lands in sched(), which returns through yield() and usertrap() into userret",
+   "start() executes mret with MPP set to user mode",
+   "The scheduler executes sret directly after choosing the process"
+  ],
+  "answer": "swtch lands in forkret(), which calls prepare_return() and then userret, whose sret enters user mode",
+  "explain_correct": "allocproc() set the new process's context.ra to forkret and its sp to the top of an empty kernel stack. forkret() releases p->lock, loads /init on the first call, and then does what usertrap() does at its end, with no trap to return from.",
+  "explain_wrong": {
+   "swtch lands in sched(), which returns through yield() and usertrap() into userret": "A process that has never run has no frames of sched(), yield() or usertrap() on its kernel stack. Its saved ra is forkret.",
+   "start() executes mret with MPP set to user mode": "start() sets MPP to supervisor mode, and mret takes the hart to main(). User mode is entered much later, by the first process.",
+   "The scheduler executes sret directly after choosing the process": "The scheduler only calls swtch. It never touches sstatus, sepc or satp; prepare_return() and userret do that for the chosen process."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "where-state-lives",
+  "type": "mcq",
+  "prompt": "A was preempted by the timer and B is running. Where is the user pc at which A will resume?",
+  "choices": [
+   "In A's trapframe, in the epc field",
+   "In sepc",
+   "In A->context.ra",
+   "On A's kernel stack, in the frame of usertrap()"
+  ],
+  "answer": "In A's trapframe, in the epc field",
+  "explain_correct": "usertrap() copied sepc into p->trapframe->epc right after the trap. prepare_return() copies it back into sepc just before userret executes sret.",
+  "explain_wrong": {
+   "In sepc": "There is one sepc per hart, and B's traps have overwritten it since. That is why usertrap() saves it in the trapframe at once.",
+   "In A->context.ra": "The context holds A's kernel registers; its ra points into sched(), where A will resume in the kernel. The user pc is a different thing.",
+   "On A's kernel stack, in the frame of usertrap()": "usertrap()'s frame holds its return address, userret, and its local variables. The user pc is kept in the trapframe, which belongs to the process."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "invariants",
+  "type": "mcq",
+  "prompt": "sched() is changed to turn interrupts on just before swtch(), and a timer interrupt arrives there on a hart other than hart 0. What happens?",
+  "choices": [
+   "kerneltrap() calls yield(), and acquire() panics because this hart already holds p->lock",
+   "The handler runs with half-saved registers and the kernel crashes at a random place",
+   "Nothing goes wrong: the interrupt is handled and swtch() continues",
+   "sched() panics with sched interruptible"
+  ],
+  "answer": "kerneltrap() calls yield(), and acquire() panics because this hart already holds p->lock",
+  "explain_correct": "On such a hart clockintr() only sets the next deadline, and kerneltrap() goes on to yield(). yield() calls acquire(&p->lock), the hart already holds that lock, and acquire() panics.",
+  "explain_wrong": {
+   "The handler runs with half-saved registers and the kernel crashes at a random place": "kernelvec needs only a valid sp to push its frame, and sp is valid before, during and after swtch. The failure is a lock taken twice, and it is a clean panic.",
+   "Nothing goes wrong: the interrupt is handled and swtch() continues": "The timer handler yields when there is a current process, and yielding needs p->lock, which the interrupted code holds.",
+   "sched() panics with sched interruptible": "The change turns interrupts on after the check has passed, so the check does not fire. The panic comes from acquire()."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "misconceptions",
+  "type": "numeric",
+  "prompt": "Suppose A is the only RUNNABLE process when the timer fires in user mode. From the timer interrupt until A is back in user mode, how many times does swtch run?",
+  "choices": [],
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "usertrap() still calls yield() and sched(), so the hart switches from A to the scheduler, the scheduler finds A RUNNABLE and switches back: two calls, and A runs again.",
+  "explain_wrong": "A timer interrupt in user mode always leads to yield() in xv6, whether or not another process is waiting. The scheduler cannot be skipped: A switches to it, and it switches back to A."
+ }
+]

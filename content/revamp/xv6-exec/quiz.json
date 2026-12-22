@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "elf-header",
+    "type": "mcq",
+    "prompt": "Which fields of the ELF header does `kexec()` use?",
+    "choices": [
+      "`magic`, `phoff`, `phnum` and `entry`",
+      "`magic`, `type`, `machine` and `entry`",
+      "`shoff` and `shnum`, to find the `.text` and `.data` sections",
+      "Only `entry`; the program headers always follow the header"
+    ],
+    "answer": "`magic`, `phoff`, `phnum` and `entry`",
+    "explain_correct": "`magic` recognises the file, `phoff` and `phnum` locate the program header table, and `entry` becomes the first program counter of the new image. Nothing else in the header is read.",
+    "explain_wrong": {
+      "`magic`, `type`, `machine` and `entry`": "xv6 never checks `type` or `machine`. A 64-bit file built for another processor passes the magic test, is loaded as written, and then faults on its first foreign instruction.",
+      "`shoff` and `shnum`, to find the `.text` and `.data` sections": "Sections are the linker's view of a file. A loader works from the program headers, which group the sections into segments, and `kexec()` never reads a section header.",
+      "Only `entry`; the program headers always follow the header": "They often do, at offset 64, but the format lets them sit anywhere. `kexec()` starts its loop at `elf.phoff` and runs it `elf.phnum` times."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "segments",
+    "type": "numeric",
+    "prompt": "After the code segment, `sz` is 0x1800, and the next LOAD header has `vaddr` 0x2000, `filesz` 0x300 and `memsz` 0x2100 bytes. How many pages does `uvmalloc()` map for this segment?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "`uvmalloc()` rounds 0x1800 up to 0x2000 and maps pages until it reaches 0x2000 + 0x2100 = 0x4100: the pages at 0x2000, 0x3000 and 0x4000, three in all. The `memsz` is what counts, since the bss needs memory although it has no bytes in the file.",
+    "explain_wrong": "Count from the rounded old size, 0x2000, up to `vaddr + memsz`, which is 0x4100 here. The page that holds the end is needed too, so the answer is three pages; `filesz` only decides how much `loadseg()` copies."
+  },
+  {
+    "id": "q3",
+    "after_section": "flags2perm",
+    "type": "mcq",
+    "prompt": "A LOAD segment has flags 7, which is R, W and X together. How does xv6 map its pages?",
+    "choices": [
+      "Readable, writable, executable and user (R W X U)",
+      "It does not: `kexec()` refuses the file",
+      "R X U: the write permission is dropped for code",
+      "W X U without R, because `flags2perm()` ignores the R flag"
+    ],
+    "answer": "Readable, writable, executable and user (R W X U)",
+    "explain_correct": "`flags2perm()` sets `PTE_X` and `PTE_W`, and `uvmalloc()` adds `PTE_R` and `PTE_U`. xv6 has no rule against writable code, so the program could write instructions and run them.",
+    "explain_wrong": {
+      "It does not: `kexec()` refuses the file": "`kexec()` checks the sizes, the wrap-around and the alignment, but never the combination of flags. Refusing W together with X is a policy some other kernels add.",
+      "R X U: the write permission is dropped for code": "`flags2perm()` treats every segment the same way and keeps the W flag whenever it is set.",
+      "W X U without R, because `flags2perm()` ignores the R flag": "It ignores the flag because the bit is added anyway: `uvmalloc()` always ORs in `PTE_R | PTE_U`."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "loadseg",
+    "type": "tf",
+    "prompt": "`loadseg()` writes zeros into the part of a segment between `filesz` and `memsz`, the bss.",
+    "answer": false,
+    "explain_correct": "Right, it does not. `loadseg()` copies only `filesz` bytes. The bss reads as zero because `uvmalloc()` cleared every page before the copy.",
+    "explain_wrong": "No function in `exec.c` zeroes anything. The zeros come from the `memset()` in `uvmalloc()`, which runs before `loadseg()` copies the file bytes over the start of the pages."
+  },
+  {
+    "id": "q5",
+    "after_section": "stack",
+    "type": "numeric",
+    "prompt": "The example program, with its stack top at 0x5000, is started as `cat README`. How many bytes below the top does `sp` end after `kexec()` has pushed the strings and the argv array?",
+    "answer": 64,
+    "tolerance": 0,
+    "explain_correct": "`cat` with its zero is 4 bytes and lands at 0x4ff0, the first 16-byte boundary below the top. `README` is 7 bytes: 0x4ff0 - 7 = 0x4fe9, rounded down to 0x4fe0 for the string. The array has 3 pointers, 24 bytes: 0x4fe0 - 24 = 0x4fc8, rounded down to 0x4fc0, which is 64 bytes below the top.",
+    "explain_wrong": "Push the strings first, rounding down to a multiple of 16 after each, then the array of argc + 1 = 3 pointers, and round once more. The array ends at 0x4fc8 before the rounding and at 0x4fc0 after it."
+  },
+  {
+    "id": "q6",
+    "after_section": "main",
+    "type": "mcq",
+    "prompt": "Why does `kexec()` round `sp` down to a multiple of 16?",
+    "choices": [
+      "The calling convention requires a 16-byte aligned `sp` at every call, and `start()` is entered with the `sp` that `kexec()` leaves",
+      "`copyout()` can copy only to 16-byte aligned addresses",
+      "So that `argv[i]` can be found by multiplying `i` by 16",
+      "The page table maps the stack in 16-byte units"
+    ],
+    "answer": "The calling convention requires a 16-byte aligned `sp` at every call, and `start()` is entered with the `sp` that `kexec()` leaves",
+    "explain_correct": "`start()` is compiled like any function and assumes the alignment that the RISC-V calling convention promises at a call. Only the final `sp` must be aligned; rounding after each string as well keeps the code simple.",
+    "explain_wrong": {
+      "`copyout()` can copy only to 16-byte aligned addresses": "`copyout()` copies any number of bytes to any address; it splits the copy at page boundaries only.",
+      "So that `argv[i]` can be found by multiplying `i` by 16": "The strings are reached through the pointers in the argv array, and a long string takes several 16-byte slots, so their positions follow no fixed stride.",
+      "The page table maps the stack in 16-byte units": "Pages are 4096 bytes; the page table knows nothing about the layout inside the stack page."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "commit",
+    "type": "mcq",
+    "prompt": "`kexec()` fails at the `copyout()` of the argv array. What does the program that called `exec` see?",
+    "choices": [
+      "`exec` returns -1, and its memory, pid and open files are as before",
+      "Nothing: the process is killed, since its old image has been freed",
+      "`exec` returns -1, but its stack now holds the copied argument strings",
+      "The kernel panics in `loadseg()`"
+    ],
+    "answer": "`exec` returns -1, and its memory, pid and open files are as before",
+    "explain_correct": "The strings went into the new page table, which `bad` frees whole. The old table is still in `p->pagetable`, because the swap comes after the last point of failure.",
+    "explain_wrong": {
+      "Nothing: the process is killed, since its old image has been freed": "The old image is freed only in the commit, after every step that can fail. A failure before it leaves the old image untouched.",
+      "`exec` returns -1, but its stack now holds the copied argument strings": "`copyout()` wrote into the new page table, which the old program never sees and which `bad` frees.",
+      "The kernel panics in `loadseg()`": "The segments were loaded long before, and the failure is a plain error return. `loadseg()` panics only on a missing page, which the checks of the load loop rule out."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "commit",
+    "type": "numeric",
+    "prompt": "What is the largest `argc` that `main()` of an xv6 program can receive through `exec`? Think about which function enforces the limit.",
+    "answer": 31,
+    "tolerance": 0,
+    "explain_correct": "`sys_exec()` collects the pointers in an array of `MAXARG` = 32 slots, and one slot must hold the null pointer that ends the list. A 32nd argument makes it fail before `kexec()` runs, so `argc` is at most 31, the program name included. `kexec()` has no check of its own and trusts its two callers.",
+    "explain_wrong": "The limit is `MAXARG` minus one, because `argv[argc]` must be a null pointer with a slot of its own in the kernel's array. The check is in `sys_exec()`; `kexec()` has none. With short strings the stack page has plenty of room, so the array is the limit that applies."
+  }
+]

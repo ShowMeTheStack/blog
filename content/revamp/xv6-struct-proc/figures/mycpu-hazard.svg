@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 470" role="img" aria-labelledby="t d">
+<title id="t">Why mycpu() needs interrupts off</title>
+<desc id="d">Top: hart 0 has tp = 0 and hart 1 has tp = 1; cpus[0].proc points at process A and cpus[1].proc at process B. Bottom, a timeline: A on hart 0 reads tp and gets 0; a timer interrupt makes A yield; later hart 1 resumes A; A now uses its saved pointer to cpus[0], whose proc field names process C, which hart 0 is running. With interrupts off between reading tp and using the pointer, the switch cannot happen in between.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect id="background" x="0" y="0" width="480" height="470" fill="#ffffff"/>
+<polyline points="115,40 158,40" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="115,95 158,95" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="295,40 343,40" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="295,95 343,95" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="240,210 240,230" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="240,272 240,292" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="240,334 240,354" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="15" y="20" width="100" height="40" rx="7" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="15" y="75" width="100" height="40" rx="7" fill="#f3f3f3" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="160" y="20" width="135" height="40" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="160" y="75" width="135" height="40" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="345" y="20" width="120" height="40" rx="7" fill="#e6f4ea" stroke="#2f7d46" stroke-width="1.6"/>
+<rect x="345" y="75" width="120" height="40" rx="7" fill="#e6f4ea" stroke="#2f7d46" stroke-width="1.6"/>
+<rect x="40" y="170" width="400" height="40" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="40" y="232" width="400" height="40" rx="7" fill="#fdf0e2" stroke="#b86e1f" stroke-width="1.6"/>
+<rect x="40" y="294" width="400" height="40" rx="7" fill="#fdf0e2" stroke="#b86e1f" stroke-width="1.6"/>
+<rect x="40" y="356" width="400" height="40" rx="7" fill="#fde8e8" stroke="#b8322a" stroke-width="1.6"/>
+<text x="65" y="46" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">hart 0: tp = 0</text>
+<text x="65" y="101" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">hart 1: tp = 1</text>
+<text x="227" y="46" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">cpus[0].proc</text>
+<text x="227" y="101" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">cpus[1].proc</text>
+<text x="405" y="46" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">process A</text>
+<text x="405" y="101" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">process B</text>
+<text x="240" y="150" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">If an interrupt fell between the two steps:</text>
+<text x="240" y="196" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">A on hart 0: id = r_tp()  gives 0</text>
+<text x="240" y="258" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">timer interrupt: A calls yield()</text>
+<text x="240" y="320" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">hart 1 resumes A; hart 0 now runs C</text>
+<text x="240" y="382" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">A: c = &amp;cpus[0]; c-&gt;proc is C</text>
+<text x="240" y="438" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#444">push_off() before reading tp keeps both steps</text>
+<text x="240" y="458" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#444">on the same hart.</text>
+</svg>
