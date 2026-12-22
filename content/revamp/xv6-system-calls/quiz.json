@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "numbers",
+    "type": "numeric",
+    "prompt": "A user program calls getpid(). Which number does the stub load into register a7 before its ecall?",
+    "answer": 11,
+    "tolerance": 0,
+    "explain_correct": "kernel/syscall.h defines SYS_getpid as 11. The getpid stub that usys.pl generates is li a7, SYS_getpid, followed by ecall and ret, and the preprocessor turns SYS_getpid into 11.",
+    "explain_wrong": "Look up SYS_getpid in kernel/syscall.h. The stub loads that constant into a7; the numbers follow no grouping by subject, so neighbouring names in user.h tell you nothing."
+  },
+  {
+    "id": "q2",
+    "after_section": "dispatch",
+    "type": "mcq",
+    "prompt": "On the unmodified kernel, a program loads 23 into a7 and executes ecall. What happens?",
+    "choices": [
+      "The kernel prints an unknown sys call message, stores -1 in the trapframe's a0, and the program continues",
+      "The kernel kills the process, because the number is invalid",
+      "The kernel panics, because syscalls[23] is outside the array",
+      "Nothing is printed and the call returns 0"
+    ],
+    "answer": "The kernel prints an unknown sys call message, stores -1 in the trapframe's a0, and the program continues",
+    "explain_correct": "The table's largest index is 22, so it has 23 elements and indexes 0 to 22. The test num < NELEM(syscalls) is 23 < 23, which fails, so syscall() takes the else branch: printk with the pid, the name and the number, then a0 = -1. The program sees -1, like any failed call.",
+    "explain_wrong": {
+      "The kernel kills the process, because the number is invalid": "syscall() does not call setkilled() or kexit(). An unknown number is treated as a failed call, and the process sees -1.",
+      "The kernel panics, because syscalls[23] is outside the array": "The bounds check runs before the array is indexed, so syscalls[23] is never read. That check is exactly what keeps the kernel from loading a pointer from beyond the array.",
+      "Nothing is printed and the call returns 0": "The else branch prints a message with printk and stores -1, the error value, in the trapframe's a0."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "dispatch",
+    "type": "tf",
+    "prompt": "After write(1, buf, 6) has returned 6, the a0 slot of the process's trapframe still holds 1, the file descriptor.",
+    "answer": false,
+    "explain_correct": "False. uservec saved the user's a0, the descriptor 1, in the trapframe, but syscall() then stored the handler's result in the same slot, p->trapframe->a0 = 6. userret loads a0 from that slot, which is how the program gets 6.",
+    "explain_wrong": "The argument and the result share one slot. syscall() overwrites p->trapframe->a0 with the result, 6, so the saved descriptor is gone by the time userret restores the registers."
+  },
+  {
+    "id": "q4",
+    "after_section": "handlers",
+    "type": "mcq",
+    "prompt": "sys_write() fetches the buffer address with argaddr(1, &p) and never checks it. A program passes an address above the end of its memory (at or above p->sz). Where is the bad address caught?",
+    "choices": [
+      "In argaddr(), which refuses an address outside the process",
+      "In argfd(), which checks all three arguments",
+      "When the bytes are copied from it, in copyin(), which finds no mapping and gets nothing from vmfault()",
+      "Nowhere: the kernel reads whatever memory sits at that address"
+    ],
+    "answer": "When the bytes are copied from it, in copyin(), which finds no mapping and gets nothing from vmfault()",
+    "explain_correct": "argaddr() only stores the raw register value. For the console, consolewrite() calls either_copyin(), which calls copyin(). copyin() finds no user mapping for the page and asks vmfault(), which maps a page only below the process size p->sz. For this address it returns 0, so copyin() returns -1 and consolewrite() stops, and write reports 0 bytes.",
+    "explain_wrong": {
+      "In argaddr(), which refuses an address outside the process": "argaddr() is one line, *ip = argraw(n), and cannot fail. Its comment says the check is left to copyin() and copyout().",
+      "In argfd(), which checks all three arguments": "argfd() checks only the descriptor: it must be from 0 to NOFILE - 1 and open in this process.",
+      "Nowhere: the kernel reads whatever memory sits at that address": "The kernel does not dereference user addresses. It translates them through the process's page table in copyin(), which refuses addresses at or above p->sz and pages without user access."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "write-chain",
+    "type": "mcq",
+    "prompt": "Why does consolewrite() copy the string with either_copyin() instead of reading the bytes at user address 0x1000 directly?",
+    "choices": [
+      "The kernel page table is installed while the kernel runs, and in it 0x1000 does not map the process's memory",
+      "User memory is encrypted while the process is in the kernel",
+      "Reading user memory directly would be correct but slower than copying",
+      "The UART can only send bytes from a kernel buffer of exactly 32 bytes"
+    ],
+    "answer": "The kernel page table is installed while the kernel runs, and in it 0x1000 does not map the process's memory",
+    "explain_correct": "uservec switched satp to the kernel page table. A user virtual address means something only in the process's page table, so copyin() walks that table in software to find the physical page and copies from there.",
+    "explain_wrong": {
+      "User memory is encrypted while the process is in the kernel": "Nothing is encrypted. The problem is translation: the kernel runs on its own page table, where 0x1000 does not lead to the process's page.",
+      "Reading user memory directly would be correct but slower than copying": "Reading 0x1000 through the kernel page table would not reach the process's page at all, so it would not be correct.",
+      "The UART can only send bytes from a kernel buffer of exactly 32 bytes": "The 32-byte buffer is just the batch size of consolewrite(); uartwrite() takes any count. The copy is needed because of the page tables."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "trace",
+    "type": "numeric",
+    "prompt": "With the tracing patch installed, you run echo a b c. What result does the trace print for the exec call (number 7)?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "kexec() returns argc, and syscall() stores it in the trapframe's a0, where the new program's main() finds its first argument. The argument vector is echo, a, b, c, so argc is 4.",
+    "explain_wrong": "exec does not return to the old program, but kexec() still returns a value: argc, the number of strings in argv, counting the program name. Count echo, a, b and c."
+  },
+  {
+    "id": "q7",
+    "after_section": "reference",
+    "type": "numeric",
+    "prompt": "How many bytes does fstat() copy to the caller's struct stat?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "dev and ino take 4 bytes each, type and nlink 2 each, which brings the offset to 12. size is a uint64 and must start at a multiple of 8, so 4 bytes of padding come first and size occupies bytes 16 to 23: 24 bytes in all.",
+    "explain_wrong": "Adding the field sizes gives 4 + 4 + 2 + 2 + 8 = 20, but the 8-byte size must start at an offset that is a multiple of 8. Count the padding before it."
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "You add getppid with all five edits except the line [SYS_getppid] = sys_getppid in the syscalls[] table. What happens?",
+    "choices": [
+      "The kernel does not compile, because sys_getppid is declared but not used",
+      "Everything builds; each getppid call prints unknown sys call 23 and returns -1",
+      "Everything builds and getppid works, because the extern declaration registers the handler",
+      "The test program does not link"
+    ],
+    "answer": "Everything builds; each getppid call prints unknown sys call 23 and returns -1",
+    "explain_correct": "Without the table line the largest index is still 22, so the array still has 23 elements. The number 23 fails num < NELEM(syscalls), and syscall() prints its message and stores -1. This is the one missing edit that gets past the build.",
+    "explain_wrong": {
+      "The kernel does not compile, because sys_getppid is declared but not used": "An unused extern declaration draws no warning, and the function is defined in sysproc.c, so the kernel compiles and links.",
+      "Everything builds and getppid works, because the extern declaration registers the handler": "An extern declaration only tells the compiler the function's type. Only the table line puts its address where syscall() looks.",
+      "The test program does not link": "The stub comes from usys.pl, which was edited, so the program links. The failure shows up only when the kernel dispatches the number."
+    }
+  }
+]

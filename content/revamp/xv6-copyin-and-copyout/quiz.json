@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q1",
+    "after_section": "two-page-tables",
+    "type": "mcq",
+    "prompt": "Suppose xv6 set the SUM bit of `sstatus` for the whole time the kernel runs, and `sys_read()` then stored the file's bytes directly through the user pointer `0x3000`. What happens?",
+    "choices": [
+      "The bytes land in the user's buffer, because SUM lets supervisor code use user pages",
+      "The store causes a page fault, because the kernel page table has no mapping at 0x3000, and `kerneltrap()` panics",
+      "The store succeeds, because the kernel page table maps every address below KERNBASE",
+      "The MMU translates the address with the user's page table, because the trap came from user mode"
+    ],
+    "answer": "The store causes a page fault, because the kernel page table has no mapping at 0x3000, and `kerneltrap()` panics",
+    "explain_correct": "SUM only decides whether supervisor code may use pages marked `PTE_U` in the page table that `satp` names. While the kernel runs, `satp` names the kernel page table, which has no user pages at all, so there is nothing for SUM to allow. The store faults, and `kerneltrap()` panics on any exception.",
+    "explain_wrong": {
+      "The bytes land in the user's buffer, because SUM lets supervisor code use user pages": "SUM works on the page table that is loaded. The trap code switched `satp` to the kernel page table, which does not map the user's pages, so SUM has nothing to act on.",
+      "The store succeeds, because the kernel page table maps every address below KERNBASE": "Below KERNBASE the kernel page table maps only device registers (the PLIC, the UART and the virtio disk). A small user address such as this one has no mapping.",
+      "The MMU translates the address with the user's page table, because the trap came from user mode": "The MMU uses only the page table in `satp`, and the trap code switched it to the kernel page table before any C code ran."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "walkaddr",
+    "type": "mcq",
+    "prompt": "A program passes the address TRAPFRAME to `write()`. Which test in `walkaddr()` refuses it?",
+    "choices": [
+      "`va >= MAXVA`",
+      "`walk()` returns 0",
+      "`PTE_V` is clear",
+      "`PTE_U` is clear"
+    ],
+    "answer": "`PTE_U` is clear",
+    "explain_correct": "The trapframe page is mapped in every user page table, so the walk finds a valid PTE, but it is mapped without `PTE_U` because only the kernel and the trampoline may use it.",
+    "explain_wrong": {
+      "`va >= MAXVA`": "TRAPFRAME lies just below the trampoline, the highest page under MAXVA, so it passes this test.",
+      "`walk()` returns 0": "The page-table pages for the trapframe exist; `proc_pagetable()` maps it in every process.",
+      "`PTE_V` is clear": "The trapframe is really mapped, with `PTE_R` and `PTE_W`, so `PTE_V` is set."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "copyout",
+    "type": "numeric",
+    "prompt": "`copyout()` copies 5000 bytes to a user address that lies 4000 bytes into its page. Every page is mapped and writable. How many times does it call `walkaddr()`?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The copy touches three pages: 96 bytes to the end of the first, a full 4096 bytes, then the last 808 bytes. Each pass of the loop calls `walkaddr()` once.",
+    "explain_wrong": "Count the passes of the loop: the first copies to the end of the starting page (4096 − 4000 = 96 bytes), each later one starts at offset zero, and each pass makes one call. 96 + 4096 leaves 808 bytes for a third page."
+  },
+  {
+    "id": "q4",
+    "after_section": "copyout",
+    "type": "mcq",
+    "prompt": "What does `copyout()` return when the destination lies in a page of program text, mapped with `PTE_R`, `PTE_X` and `PTE_U`?",
+    "choices": [
+      "0, after copying the bytes",
+      "-1, because the `PTE_W` test fails",
+      "-1, because `walkaddr()` refuses the page",
+      "It allocates a writable copy of the page with `vmfault()` and returns 0"
+    ],
+    "answer": "-1, because the `PTE_W` test fails",
+    "explain_correct": "The page passes `walkaddr()`, since it is valid and user-accessible, but `copyout()` then reads the PTE again and refuses a page without `PTE_W`, as the hardware would refuse a user store to it.",
+    "explain_wrong": {
+      "0, after copying the bytes": "The kernel writes through the direct map, where the user's permissions do not apply, so `copyout()` checks `PTE_W` itself and refuses.",
+      "-1, because `walkaddr()` refuses the page": "`walkaddr()` checks only `PTE_V` and `PTE_U`, and a text page has both. The refusal comes from the `PTE_W` test after it.",
+      "It allocates a writable copy of the page with `vmfault()` and returns 0": "`vmfault()` runs only when `walkaddr()` fails, and it refuses an address that is already mapped. Upstream xv6 has no copy-on-write."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "copyin",
+    "type": "mcq",
+    "prompt": "`sys_open()` copies its path with `argstr(0, path, MAXPATH)` into a 128-byte array on its kernel stack. Suppose `copyinstr()` had no `max` argument and copied until it found a zero byte. What could a program do?",
+    "choices": [
+      "Pass a long run of nonzero bytes and make the kernel write past the end of `path` on its kernel stack",
+      "Nothing, because `walkaddr()` checks every page the string touches",
+      "Read the trapframe, because the string could run on into it",
+      "Nothing, because `copyinstr()` would return -1 for every path"
+    ],
+    "answer": "Pass a long run of nonzero bytes and make the kernel write past the end of `path` on its kernel stack",
+    "explain_correct": "The limit protects the kernel's buffer. With `max` equal to 128 the longest accepted path has 127 characters plus its zero byte; without a limit, a string of thousands of valid, readable bytes would overflow `path` and overwrite whatever lies above it on the kernel stack.",
+    "explain_wrong": {
+      "Nothing, because `walkaddr()` checks every page the string touches": "`walkaddr()` checks that the program may read the source pages. It knows nothing about the size of the kernel's destination buffer.",
+      "Read the trapframe, because the string could run on into it": "`walkaddr()` refuses the trapframe page however long the string is, because it lacks `PTE_U`. The danger is on the destination side.",
+      "Nothing, because `copyinstr()` would return -1 for every path": "It would still stop at the first zero byte and succeed for ordinary paths. Only strings with no zero byte nearby would cause trouble, and that is the attack."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "arguments",
+    "type": "mcq",
+    "prompt": "A process has `p->sz` equal to 8192. For which `addr` does `fetchaddr()` succeed, assuming the page is mapped?",
+    "choices": [
+      "8184",
+      "8188",
+      "8192",
+      "2^64 − 4"
+    ],
+    "answer": "8184",
+    "explain_correct": "The word occupies bytes 8184 to 8191, all below 8192, so both tests pass: 8184 < 8192 and 8184 + 8 = 8192 is not greater than 8192.",
+    "explain_wrong": {
+      "8188": "The first test passes, but 8188 + 8 = 8196 is greater than 8192: the last four bytes of the word lie beyond the process.",
+      "8192": "The first test fails, because the address itself is not below `p->sz`.",
+      "2^64 − 4": "The sum wraps around to 4, so the second test alone would pass. The first test exists for exactly this case and refuses the address."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "security",
+    "type": "mcq",
+    "prompt": "A kernel with threads handles a call whose user argument is a structure holding a length and a buffer pointer. It copies the length in, checks it against a limit, and later copies the length in again to decide how many bytes to copy. What is wrong?",
+    "choices": [
+      "Nothing, because both reads go through `copyin()`",
+      "Another thread can change the length between the check and the second read, so the kernel uses a value it never checked",
+      "`copyin()` cannot read the same user address twice in one system call",
+      "The length should be passed in a register, because the kernel cannot read user structures"
+    ],
+    "answer": "Another thread can change the length between the check and the second read, so the kernel uses a value it never checked",
+    "explain_correct": "This is a double fetch, a time-of-check-to-time-of-use race on user memory. The kernel must copy the structure once and use only its own copy for both the check and the work.",
+    "explain_wrong": {
+      "Nothing, because both reads go through `copyin()`": "`copyin()` makes each read safe, but it cannot make two reads agree. The user memory may change between them.",
+      "`copyin()` cannot read the same user address twice in one system call": "It can, and that is the problem: the second read may see a different value.",
+      "The length should be passed in a register, because the kernel cannot read user structures": "Kernels read user structures all the time with `copyin()`. The fix is to read the structure once and work only with that copy."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "With the `PTE_U` test removed, `read(fd, TRAPFRAME, 8)` overwrites `kernel_satp`, yet the program keeps running and making system calls. Why?",
+    "choices": [
+      "`uservec` does not use `kernel_satp`",
+      "`prepare_return()` writes the kernel's `satp` into the trapframe again before the program returns to user space",
+      "`copyout()` skipped the trapframe because it lacks `PTE_W`",
+      "The kernel keeps a second copy of every trapframe and restores it on each trap"
+    ],
+    "answer": "`prepare_return()` writes the kernel's `satp` into the trapframe again before the program returns to user space",
+    "explain_correct": "Every return to user space refills the four kernel fields (`satp`, the kernel stack pointer, the address of `usertrap()` and the hart number), so the bad value is gone before `uservec` reads it on the next trap.",
+    "explain_wrong": {
+      "`uservec` does not use `kernel_satp`": "It does: `uservec` loads it and writes it into `satp` to switch to the kernel page table.",
+      "`copyout()` skipped the trapframe because it lacks `PTE_W`": "The trapframe is mapped writable, and the call returned 8, so the bytes were copied.",
+      "The kernel keeps a second copy of every trapframe and restores it on each trap": "There is one trapframe per process. Only the four kernel fields are refreshed, and only on the way back to user space."
+    }
+  }
+]

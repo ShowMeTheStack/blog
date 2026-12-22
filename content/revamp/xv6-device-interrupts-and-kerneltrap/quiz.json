@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "devintr",
+  "type": "mcq",
+  "prompt": "A trap arrives with `scause` equal to $2^{63} + 5$. What does `devintr()` do with it?",
+  "choices": [
+   "It returns 0, because code 5 is a load access fault.",
+   "It calls `uartintr()` and returns 1.",
+   "It calls `clockintr()` and returns 2.",
+   "It calls `plic_claim()`, dispatches the device and returns 1."
+  ],
+  "answer": "It calls `clockintr()` and returns 2.",
+  "explain_correct": "Bit 63 marks an interrupt and the low bits give code 5, the supervisor timer interrupt. `devintr()` compares `scause` with `0x8000000000000005L`, calls `clockintr()` and returns 2, and the caller then yields if there is a process.",
+  "explain_wrong": {
+   "It calls `plic_claim()`, dispatches the device and returns 1.": "That is the branch for $2^{63} + 9$, the supervisor external interrupt. Code 5 with the interrupt bit set is the supervisor timer interrupt, which does not go through the PLIC.",
+   "It returns 0, because code 5 is a load access fault.": "Code 5 is a load access fault only when bit 63 is clear. Here bit 63 is set, so the trap is an interrupt, and the whole value matches the timer branch.",
+   "It calls `uartintr()` and returns 1.": "The UART's interrupt comes through the PLIC as an external interrupt, $2^{63} + 9$, and only then is source 10 identified by the claim."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "plic",
+  "type": "mcq",
+  "prompt": "The disk (source 1) and the UART (source 10) are both pending, both with priority 1, when hart 0 reads its claim register. What does the read return?",
+  "choices": [
+   "1026, the enable word with both bits set.",
+   "1, the disk; the UART stays pending, and a later claim returns 10.",
+   "10, the UART, because its source number is larger.",
+   "0, because two sources are pending at the same time."
+  ],
+  "answer": "1, the disk; the UART stays pending, and a later claim returns 10.",
+  "explain_correct": "The claim returns the highest-priority pending source enabled for this context, and ties go to the lowest source number. Source 1 is now in service until `plic_complete(1)`; source 10 is still pending, so it interrupts again as soon as interrupts are on, and the next claim returns 10.",
+  "explain_wrong": {
+   "10, the UART, because its source number is larger.": "Among sources of equal priority the PLIC presents the one with the lowest number, so the disk wins the tie.",
+   "0, because two sources are pending at the same time.": "A claim returns 0 only when no enabled source is pending above the threshold, for example when another hart has already claimed the only one.",
+   "1026, the enable word with both bits set.": "1026 is the value `plicinithart()` writes to the enable register. The claim register returns a single source number."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "clockintr",
+  "type": "numeric",
+  "prompt": "xv6 runs on 3 harts. QEMU's `time` counts at 10 MHz and `clockintr()` asks for the next interrupt 1000000 units later. Ignoring the small delay before each handler runs, by how much does `ticks` grow in 2 seconds?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "One interval is $1\\,000\\,000 / 10\\,000\\,000 = 0.1$ s, so each hart takes 10 timer interrupts per second. Only hart 0 increments `ticks`, so it grows by $10 \\cdot 2 = 20$ in 2 seconds, whatever the number of harts.",
+  "explain_wrong": "Each hart takes 10 timer interrupts per second, 30 per second in all, but only hart 0 runs `ticks++`. If you counted every hart you would get 60; the number of harts does not change `ticks`."
+ },
+ {
+  "id": "q4",
+  "after_section": "kernelvec",
+  "type": "mcq",
+  "prompt": "Why does `kernelvec` store `ra`, the `t` registers and the `a` registers, but not `s0` to `s11`?",
+  "choices": [
+   "The kernel's C code never uses the `s` registers.",
+   "The hardware copies them into `sscratch` when the trap is taken.",
+   "`uservec` has already saved them in the trapframe.",
+   "The calling convention already makes `kerneltrap()` return them unchanged."
+  ],
+  "answer": "The calling convention already makes `kerneltrap()` return them unchanged.",
+  "explain_correct": "The interrupted kernel code can have live values in any register. The `t` and `a` registers and `ra` may be overwritten by any C call, so `kernelvec` saves them. The callee-saved `s` registers come back unchanged from `kerneltrap()` by the calling convention, and when `kerneltrap()` yields, `swtch()` keeps them in the process's context.",
+  "explain_wrong": {
+   "The kernel's C code never uses the `s` registers.": "The compiler uses `s0`–`s11` freely, `s0` as the frame pointer among them. They are safe because every function that uses one saves and restores it.",
+   "The hardware copies them into `sscratch` when the trap is taken.": "A trap changes only a few CSRs (`sepc`, `scause`, `stval`, `sstatus`); it saves no general-purpose register anywhere.",
+   "`uservec` has already saved them in the trapframe.": "`uservec` runs only for traps from user mode. A trap taken in the kernel never passes through it, and the trapframe holds user registers."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "kerneltrap",
+  "type": "mcq",
+  "prompt": "`kerneltrap()` copies `sepc` and `sstatus` into local variables at the start and writes them back at the end. What makes this necessary?",
+  "choices": [
+   "Interrupts are on inside `kerneltrap()`, so a nested interrupt could overwrite them at any moment.",
+   "`kernelvec`'s `sret` reads them from its stack frame.",
+   "A timer interrupt makes it call `yield()`, and while the process is switched out, other traps overwrite the hart's `sepc` and `sstatus`.",
+   "Device handlers such as `uartintr()` write to `sepc`."
+  ],
+  "answer": "A timer interrupt makes it call `yield()`, and while the process is switched out, other traps overwrite the hart's `sepc` and `sstatus`.",
+  "explain_correct": "After `yield()` another process may return to user mode and trap from there, leaving its user pc in `sepc` and 0 in `SPP`; the process may even resume on another hart. Writing the saved values back makes `sret` return to the interrupted kernel instruction in supervisor mode, with `SIE` restored from `SPIE`.",
+  "explain_wrong": {
+   "Device handlers such as `uartintr()` write to `sepc`.": "No driver touches `sepc`. The CSRs change because the hardware writes them on every trap, and other traps happen while this process is switched out.",
+   "Interrupts are on inside `kerneltrap()`, so a nested interrupt could overwrite them at any moment.": "Interrupts are off for the whole of `kerneltrap()`: the hardware cleared `SIE` on entry, and the function checks it. The danger comes only from `yield()`.",
+   "`kernelvec`'s `sret` reads them from its stack frame.": "`sret` reads the CSRs `sepc` and `sstatus` themselves. Nothing restores them from memory unless `kerneltrap()` writes them back."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "scheduler-window",
+  "type": "mcq",
+  "prompt": "A bug makes the kernel read address 0 inside a system call. What does xv6 do?",
+  "choices": [
+   "It yields, and the scheduler runs another process.",
+   "`kerneltrap()` gets 0 from `devintr()`, prints `scause`, `sepc` and `stval`, and panics.",
+   "It calls `vmfault()` to allocate a page at address 0 and retries the load.",
+   "It kills the process and keeps running."
+  ],
+  "answer": "`kerneltrap()` gets 0 from `devintr()`, prints `scause`, `sepc` and `stval`, and panics.",
+  "explain_correct": "The load page fault has `scause` 13 with bit 63 clear, so `devintr()` returns 0. `kerneltrap()` prints the three registers, with the faulting address in `stval`, and calls `panic(\"kerneltrap\")`. The patched kernel in this section stops the same way.",
+  "explain_wrong": {
+   "It calls `vmfault()` to allocate a page at address 0 and retries the load.": "Only `usertrap()` sends page faults to `vmfault()`, and only for user addresses. A fault in kernel code goes to `kerneltrap()`, which treats every exception as a bug.",
+   "It kills the process and keeps running.": "Killing the process is what `usertrap()` does for an unexpected exception in user code. In kernel code xv6 cannot know what state it left behind, so it panics.",
+   "It yields, and the scheduler runs another process.": "Only a timer interrupt (`devintr()` returning 2) leads to `yield()`. A page fault makes `devintr()` return 0."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "timer-path",
+  "type": "mcq",
+  "prompt": "xv6 runs on one hart. Process A runs an endless loop in user mode that makes no system calls, and process B is RUNNABLE. How does B get the CPU?",
+  "choices": [
+   "A timer interrupt enters `usertrap()`, which calls `yield()`.",
+   "A timer interrupt enters through `kernelvec`, and `kerneltrap()` calls `yield()`.",
+   "The scheduler notices that A has run for too long and switches to B on its own.",
+   "B never runs, because A keeps the CPU until it makes a system call."
+  ],
+  "answer": "A timer interrupt enters `usertrap()`, which calls `yield()`.",
+  "explain_correct": "While A runs in user mode, `stvec` points at `uservec`, and in user mode a pending supervisor interrupt is taken whatever `SIE` says. `clockintr()` re-arms the timer, `devintr()` returns 2, and `usertrap()` yields. The scheduler then finds B runnable.",
+  "explain_wrong": {
+   "A timer interrupt enters through `kernelvec`, and `kerneltrap()` calls `yield()`.": "`kernelvec` is the entry only while the hart runs kernel code. A was in user mode, where `stvec` holds `uservec`, so the trap goes to `usertrap()`.",
+   "The scheduler notices that A has run for too long and switches to B on its own.": "The scheduler is not running while A runs; nothing in the kernel runs at all until a trap arrives. The timer interrupt is what brings the hart back into the kernel.",
+   "B never runs, because A keeps the CPU until it makes a system call.": "That would be true without timer interrupts. `start()` enables the supervisor timer interrupt and `clockintr()` re-arms it, so A is interrupted about every tenth of a second."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "numeric",
+  "prompt": "On one hart, pressing Ctrl-P in the lab's kernel shows ticks 40, a kernel count of 12 and a scheduler count of 25. How many timer interrupts were taken in user mode?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "With one hart, `ticks` counts every timer interrupt since boot. Those that entered `kerneltrap()` were counted by the patch, so the rest came through `usertrap()`: $40 - 12 - 25 = 3$.",
+  "explain_wrong": "Every timer interrupt goes either through `usertrap()` (user mode) or through `kerneltrap()` (kernel code or the scheduler window). Subtract both kernel counters from `ticks`: $40 - 12 - 25 = 3$."
+ }
+]

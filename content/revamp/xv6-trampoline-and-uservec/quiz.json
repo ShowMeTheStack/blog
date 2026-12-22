@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "three-kinds",
+    "type": "mcq",
+    "prompt": "A hart is running `kalloc()` in supervisor mode when its timer interrupt fires. Which code runs first?",
+    "choices": [
+      "uservec, at the address TRAMPOLINE",
+      "kernelvec",
+      "usertrap()",
+      "A machine-mode timer handler, which passes the interrupt down to supervisor mode"
+    ],
+    "answer": "kernelvec",
+    "explain_correct": "The hart jumps to the address in `stvec`. While kernel code runs, `stvec` holds `kernelvec`: `trapinithart()` set it at boot and `usertrap()` sets it again on every entry from user mode. Only `prepare_return()` points it at `uservec`, just before a return to user mode.",
+    "explain_wrong": {
+      "uservec, at the address TRAMPOLINE": "`stvec` names `uservec` only from `prepare_return()` until the next trap from user mode reaches `usertrap()`, and the kernel keeps interrupts off in the kernel part of that stretch. While `kalloc()` runs, `stvec` holds `kernelvec`, so no page-table switch is needed.",
+      "usertrap()": "`usertrap()` handles traps from user mode, and it is C code that runs only after `uservec`. A trap taken in the kernel goes through `kernelvec` to `kerneltrap()`.",
+      "A machine-mode timer handler, which passes the interrupt down to supervisor mode": "xv6 uses the Sstc extension: the supervisor timer interrupt is raised directly in supervisor mode by comparing `time` with `stimecmp`, and no machine-mode code runs on a tick."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "trampoline-page",
+    "type": "mcq",
+    "prompt": "A student changes `proc_pagetable()` to map the trampoline with `PTE_R | PTE_X | PTE_U`. What happens when xv6 boots?",
+    "choices": [
+      "Nothing changes, because sstatus.SUM is clear",
+      "User programs can jump into uservec and gain supervisor privilege",
+      "The hart loops in instruction page faults as soon as it fetches trampoline code through a user page table",
+      "Traps still work, and user programs can now also read the trampoline's code"
+    ],
+    "answer": "The hart loops in instruction page faults as soon as it fetches trampoline code through a user page table",
+    "explain_correct": "Supervisor mode may never execute from a page with U set. The first fetch of trampoline code through a user page table is in `userret`, right after `csrw satp, a0` on the first return to user mode. It faults, the fault traps to `stvec`, which points into the same page, and that fetch faults again, forever.",
+    "explain_wrong": {
+      "Nothing changes, because sstatus.SUM is clear": "SUM only allows supervisor loads and stores on user pages. Instruction fetches from a page with U set are refused to supervisor mode whatever SUM says.",
+      "User programs can jump into uservec and gain supervisor privilege": "A jump does not change the privilege level. The code would run in user mode, and its first instruction, `csrw sscratch, a0`, would be an illegal instruction there. The real problem is on the kernel's side.",
+      "Traps still work, and user programs can now also read the trampoline's code": "Traps stop working altogether: supervisor mode cannot execute from a page with U set, and the trampoline is executed in supervisor mode."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "trapframe",
+    "type": "numeric",
+    "prompt": "At which byte offset of `struct trapframe` does `uservec` store the user's `a7`, which is register x17?",
+    "answer": 168,
+    "tolerance": 0,
+    "explain_correct": "Register xN sits at 32 + 8N, so a7 is at 32 + 8 × 17 = 168. That matches `sd a7, 168(a0)` in the trampoline and the comment in the struct.",
+    "explain_wrong": "Use offset(xN) = 32 + 8N. The five kernel fields take offsets 0 to 32, and the registers start at 40 with ra, which is x1. For x17 that gives 32 + 136 = 168. A result of 136 forgets the kernel fields."
+  },
+  {
+    "id": "q4",
+    "after_section": "sscratch",
+    "type": "mcq",
+    "prompt": "Why does `uservec` begin with `csrw sscratch, a0`?",
+    "choices": [
+      "The hardware requires sscratch to hold the user's a0 during a trap",
+      "It needs a free register for the trapframe address, and sscratch can hold a user value without any memory access",
+      "sscratch already holds the trapframe address, and the instruction swaps it into a0",
+      "It hides the user's a0 from usertrap(), which must not see it"
+    ],
+    "answer": "It needs a free register for the trapframe address, and sscratch can hold a user value without any memory access",
+    "explain_correct": "Every general-purpose register holds a user value, and a store needs an address in a register. Copying a0 into sscratch frees a0 for `li a0, TRAPFRAME`; the user value comes back later through t0 and is stored at offset 112. The constant works because every process sees its own trapframe at the same virtual address.",
+    "explain_wrong": {
+      "The hardware requires sscratch to hold the user's a0 during a trap": "The hardware never reads or writes sscratch on a trap. Its use is entirely a software convention.",
+      "sscratch already holds the trapframe address, and the instruction swaps it into a0": "That describes an older xv6, which used `csrrw a0, sscratch, a0`. Here `csrw` only writes sscratch, and the address comes from the constant TRAPFRAME.",
+      "It hides the user's a0 from usertrap(), which must not see it": "usertrap() and the system-call code need the user's a0, the first argument. uservec saves it in the trapframe at offset 112."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "kernel-values",
+    "type": "mcq",
+    "prompt": "Why does `uservec` load sp, tp, t0 and t1 from the trapframe before `csrw satp, t1` rather than after it?",
+    "choices": [
+      "Loads are faster while the user page table is active",
+      "Interrupts come back on after the switch and could disturb the loads",
+      "The kernel page table maps the trapframe read-only",
+      "The loads use the address TRAPFRAME, which reaches the trapframe only through the user page table"
+    ],
+    "answer": "The loads use the address TRAPFRAME, which reaches the trapframe only through the user page table",
+    "explain_correct": "In the kernel page table the virtual address TRAPFRAME is the unmapped guard page just above kernel stack 0. After the switch a load from 8(a0) would fault. The kernel's own C code reaches the trapframe through `p->trapframe` instead.",
+    "explain_wrong": {
+      "Loads are faster while the user page table is active": "Speed has nothing to do with it. After the switch, the same address is not mapped at all.",
+      "Interrupts come back on after the switch and could disturb the loads": "Interrupts stay off: the trap cleared SIE, and nothing in uservec sets it.",
+      "The kernel page table maps the trapframe read-only": "The kernel maps the trapframe's physical page read-write through the direct map, at a different address. At TRAPFRAME itself it maps nothing."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "satp-switch",
+    "type": "mcq",
+    "prompt": "Which instruction of `uservec` makes the kernel page table the one that translates addresses?",
+    "choices": [
+      "ld t1, 0(a0)",
+      "sfence.vma zero, zero",
+      "csrw satp, t1",
+      "jalr t0"
+    ],
+    "answer": "csrw satp, t1",
+    "explain_correct": "Writing satp selects the page table. From the next instruction on, fetches, loads and stores go through the kernel page table; the next fetch succeeds because the trampoline is mapped at the same address there.",
+    "explain_wrong": {
+      "ld t1, 0(a0)": "This loads the kernel's satp value into t1, but a value in a general-purpose register changes nothing until it is written to satp.",
+      "sfence.vma zero, zero": "The fences deal with cached translations. They do not choose a page table.",
+      "jalr t0": "By the time of the jump the kernel page table is already in force. That is why the jump to usertrap()'s kernel address works."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "call",
+    "type": "mcq",
+    "prompt": "Why does `uservec` enter usertrap() with `jalr t0`, on an address taken from the trapframe, instead of `call usertrap`?",
+    "choices": [
+      "call can only reach targets within 4 KiB",
+      "call is PC-relative, its offset is computed for where the trampoline was linked, and the code runs at TRAMPOLINE",
+      "call would overwrite ra, which still holds the user's return address",
+      "usertrap() is in user memory, which call cannot reach from supervisor mode"
+    ],
+    "answer": "call is PC-relative, its offset is computed for where the trampoline was linked, and the code runs at TRAMPOLINE",
+    "explain_correct": "The trampoline's bytes are linked inside kernel text but executed at TRAMPOLINE. A PC-relative offset from the run-time address would miss usertrap(), so the absolute address is loaded from kernel_trap. As a bonus, jalr puts userret's address in ra.",
+    "explain_wrong": {
+      "call can only reach targets within 4 KiB": "call expands to auipc and jalr, which reach about 2 GiB in either direction. Distance is not the issue.",
+      "call would overwrite ra, which still holds the user's return address": "The user's ra was saved at offset 40 long before. jalr t0 writes ra as well, and that is useful: ra becomes the address of userret.",
+      "usertrap() is in user memory, which call cannot reach from supervisor mode": "usertrap() is in kernel text, reached through the kernel page table that is already in force at that point."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "numeric",
+    "prompt": "Boot the patched kernel a second time on the same disk image, so that the console device already exists. Which number does the lab print as a7 for init's second system call?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The first open now succeeds, so init skips mknod and the second open and goes straight to dup(0). SYS_dup is 10.",
+    "explain_wrong": "17 (mknod) and the second open (15) only happen when the first open fails. On a disk that already has the console device, init's next call is dup(0), and SYS_dup is 10."
+  }
+]

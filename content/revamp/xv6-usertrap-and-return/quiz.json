@@ -1,0 +1,144 @@
+[
+  {
+    "id": "q1",
+    "after_section": "dispatch",
+    "type": "mcq",
+    "prompt": "A program calls sbrklazy() to grow its heap and then loads a word from the new memory, which xv6 has not mapped yet. What does usertrap() do with the resulting load page fault?",
+    "choices": [
+      "It adds 4 to the saved pc so that the load is skipped",
+      "vmfault() maps a zeroed page, and the process returns to the same load, which now succeeds",
+      "It prints the trap registers and marks the process killed",
+      "devintr() handles it, because a page fault is an interrupt"
+    ],
+    "answer": "vmfault() maps a zeroed page, and the process returns to the same load, which now succeeds",
+    "explain_correct": "The address is below p->sz and has no mapping, which is exactly the case vmfault() repairs. The branch body is empty, and the saved pc still points at the load, so the load runs again on the new page.",
+    "explain_wrong": {
+      "It adds 4 to the saved pc so that the load is skipped": "Only the system-call branch adds 4. A repaired fault must run the faulting instruction again, so the saved pc is left alone.",
+      "It prints the trap registers and marks the process killed": "That is the catch-all branch, reached only when vmfault() refuses. Here the address is below p->sz and unmapped, so vmfault() succeeds.",
+      "devintr() handles it, because a page fault is an interrupt": "A page fault is an exception: the interrupt bit of scause is clear. devintr() returns 0 for it and the chain moves on to the page-fault test."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "syscall-branch",
+    "type": "mcq",
+    "prompt": "Suppose usertrap() did the increment of the saved pc after syscall() instead of before it. What goes wrong when a program calls fork()?",
+    "choices": [
+      "The parent executes its ecall again",
+      "The child starts at the ecall and forks again, and so does every child after it",
+      "Nothing, because the order of the two statements does not matter",
+      "The kernel panics in usertrap()"
+    ],
+    "answer": "The child starts at the ecall and forks again, and so does every child after it",
+    "explain_correct": "kfork() copies the parent's trapframe while syscall() runs. If the copy still holds the address of the ecall, the child resumes there with a7 still naming fork, and the child forks too. The parent is fine, because its own copy is incremented afterwards.",
+    "explain_wrong": {
+      "The parent executes its ecall again": "The parent's saved pc still gets its increment, only later, so the parent resumes after the ecall.",
+      "Nothing, because the order of the two statements does not matter": "fork() and exec() both read or replace the saved pc inside syscall(), so the order matters for both.",
+      "The kernel panics in usertrap()": "No check in usertrap() looks at the saved pc. The error shows up only in user mode, as repeated forks."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "killed",
+    "type": "tf",
+    "prompt": "If process A calls kill() on process B while B runs in user mode on another hart, the kernel stops B at once and frees its memory.",
+    "answer": false,
+    "explain_correct": "kkill() only sets B's killed flag, and wakes B if it is asleep. B keeps running until its next trap, where a check in usertrap() calls kexit(), and its memory is freed later, when its parent waits for it.",
+    "explain_wrong": "Nothing in xv6 can stop a process that is running on another hart. kill only sets a flag that the victim tests itself on its way through usertrap(), where it holds no locks."
+  },
+  {
+    "id": "q4",
+    "after_section": "yield",
+    "type": "mcq",
+    "prompt": "Process P spins in user mode. A timer interrupt preempts it, and while P waits inside yield(), another process kills it. What happens when the scheduler runs P again?",
+    "choices": [
+      "P exits as soon as yield() returns",
+      "P returns to user mode and exits at its next trap",
+      "prepare_return() notices the flag and calls kexit()",
+      "P can never be killed, because it makes no system calls"
+    ],
+    "answer": "P returns to user mode and exits at its next trap",
+    "explain_correct": "The yield() call comes after the killed check in usertrap(), and nothing after it tests the flag. P goes back to user mode, spins until the next timer interrupt, and the check after the chain ends it.",
+    "explain_wrong": {
+      "P exits as soon as yield() returns": "There is no killed check between yield() and prepare_return() in usertrap().",
+      "prepare_return() notices the flag and calls kexit()": "prepare_return() only sets up registers and the trapframe; it never looks at p->killed.",
+      "P can never be killed, because it makes no system calls": "Timer interrupts bring P into usertrap() at every tick, and the check after the chain runs for interrupts too."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "prepare-return",
+    "type": "mcq",
+    "prompt": "Why does prepare_return() turn interrupts off before it writes stvec?",
+    "choices": [
+      "An interrupt after the write would enter uservec in supervisor mode, where its store to TRAPFRAME faults and the fault enters uservec again",
+      "Writing stvec with interrupts enabled is an illegal instruction",
+      "To keep timer interrupts away from the user program after sret",
+      "Because sret works only when SIE is 0"
+    ],
+    "answer": "An interrupt after the write would enter uservec in supervisor mode, where its store to TRAPFRAME faults and the fault enters uservec again",
+    "explain_correct": "Under the kernel page table, the address TRAPFRAME is an unmapped guard page. uservec would fault on its first store, and the fault would go to the same stvec, again and again. Interrupts stay off until sret enables them in the same step that enters user mode.",
+    "explain_wrong": {
+      "Writing stvec with interrupts enabled is an illegal instruction": "Supervisor mode may write stvec at any time. The danger is a trap that uses the new value too early.",
+      "To keep timer interrupts away from the user program after sret": "sret sets SIE from SPIE, which prepare_return() sets, and in user mode supervisor interrupts are taken anyway. The user program is interrupted as usual.",
+      "Because sret works only when SIE is 0": "sret works with either value of SIE; it sets SIE from SPIE."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "userret",
+    "type": "mcq",
+    "prompt": "Why does userret execute fence.i on every return to user mode, although the code of most processes has not changed since their last trap?",
+    "choices": [
+      "fence.i acts only on the hart that executes it, and the process may now run on a hart that has never fetched its code, or that holds stale instructions for the same physical page",
+      "fence.i flushes the TLB entries of the kernel page table",
+      "Without fence.i, sret would return to supervisor mode",
+      "fence.i saves the instruction cache in the trapframe"
+    ],
+    "answer": "fence.i acts only on the hart that executes it, and the process may now run on a hart that has never fetched its code, or that holds stale instructions for the same physical page",
+    "explain_correct": "Code written by kexec() or kfork() with ordinary stores, possibly on another hart, becomes visible to this hart's instruction fetch only after a fence.i on this hart. The trampoline cannot cheaply tell when that is needed, so it fences every time, on exactly the hart about to run user code.",
+    "explain_wrong": {
+      "fence.i flushes the TLB entries of the kernel page table": "Translations are the job of sfence.vma, which userret executes around the satp write. fence.i orders stores before instruction fetches.",
+      "Without fence.i, sret would return to supervisor mode": "The mode after sret comes from SPP, which prepare_return() clears. fence.i has nothing to do with it.",
+      "fence.i saves the instruction cache in the trapframe": "fence.i saves nothing. It makes later instruction fetches on this hart see earlier stores."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "round-trip",
+    "type": "mcq",
+    "prompt": "The sret at the end of userret jumps to the address in sepc. Which code wrote that value?",
+    "choices": [
+      "The hardware, when the trap was taken",
+      "usertrap(), when it added 4 to the saved pc",
+      "prepare_return(), from p->trapframe->epc",
+      "userret, which loads it from the trapframe"
+    ],
+    "answer": "prepare_return(), from p->trapframe->epc",
+    "explain_correct": "w_sepc(p->trapframe->epc) is the last line of prepare_return(). The register may have been overwritten many times since the trap, so the saved copy is the one that counts.",
+    "explain_wrong": {
+      "The hardware, when the trap was taken": "The hardware wrote the address of the ecall, and later traps on this hart may have overwritten it. prepare_return() writes it again.",
+      "usertrap(), when it added 4 to the saved pc": "The increment changes only the copy in the trapframe; the register is untouched.",
+      "userret, which loads it from the trapframe": "userret restores general-purpose registers only. It writes satp, and no other CSR."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "A program jumps to an address in heap memory that sbrklazy() granted but that has never been touched. Suppose you add cause 12 (instruction page fault) to the page-fault test in usertrap(). What happens now?",
+    "choices": [
+      "The jump works: vmfault() maps a page and the instruction runs",
+      "vmfault() maps a page without execute permission, the fetch faults again, vmfault() finds the page mapped and refuses, and the process is killed",
+      "The kernel panics, because instruction page faults cannot be handled in usertrap()",
+      "The process loops for ever between the fault and vmfault()"
+    ],
+    "answer": "vmfault() maps a page without execute permission, the fetch faults again, vmfault() finds the page mapped and refuses, and the process is killed",
+    "explain_correct": "vmfault() maps every page readable and writable but never executable. The first fault maps the page, the retried fetch faults again, and this time the page is mapped, so vmfault() returns 0 and the catch-all branch marks the process killed.",
+    "explain_wrong": {
+      "The jump works: vmfault() maps a page and the instruction runs": "The new page has no execute permission, so the retried fetch faults again.",
+      "The kernel panics, because instruction page faults cannot be handled in usertrap()": "usertrap() can handle any exception from user mode. The change only routes cause 12 into vmfault(); nothing panics.",
+      "The process loops for ever between the fault and vmfault()": "The loop stops at the second fault: vmfault() refuses an address that is already mapped, so the chain falls through to the catch-all."
+    }
+  }
+]

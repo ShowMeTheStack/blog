@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "walk",
+  "type": "numeric",
+  "prompt": "`kvmmake()` maps the UART's registers at virtual address `0x10000000`, which is $2^{28}$. Which index does `PX(1, va)` give for this address, that is, which entry of the level-1 page does `walk()` use?",
+  "answer": 128,
+  "tolerance": 0,
+  "explain_correct": "`PX(1, va)` shifts right by $12 + 9 = 21$ and keeps 9 bits. Shifting $2^{28}$ right by 21 leaves $2^{7} = 128$, which is below 512, so the mask leaves it unchanged. The level-2 index is 0 and the level-0 index is 0.",
+  "explain_wrong": "Shift by $12 + 9 \\cdot \\text{level}$, which is 21 for level 1, not 12 or 30, and then keep the low 9 bits. A shift of 30 gives the level-2 index, 0; a shift of 12 gives $2^{16}$, whose low 9 bits are 0."
+ },
+ {
+  "id": "q2",
+  "after_section": "walk",
+  "type": "tf",
+  "prompt": "True or false: if `walk(pt, va, 0)` returns a non-zero pointer, then `va` is mapped in `pt`.",
+  "answer": false,
+  "explain_correct": "False. `walk()` only checks the entries at levels 2 and 1. A non-zero result means that the level-0 page for `va` exists, and the result points at the entry for `va` in it. That entry may still have `PTE_V` clear, for example for a guard page next to a kernel stack. Callers such as `walkaddr()` test `PTE_V` themselves.",
+  "explain_wrong": "`walk()` returns the address of the leaf entry without looking at it. The level-0 page can exist because a neighbouring page is mapped, while the entry for `va` itself is 0."
+ },
+ {
+  "id": "q3",
+  "after_section": "mappages",
+  "type": "mcq",
+  "prompt": "`mappages()` is asked to map 3 pages. While mapping the third page, `walk()` returns 0 because `kalloc()` has no free page. What does `mappages()` leave behind?",
+  "choices": [
+   "The entries for the first two pages stay valid, and it returns -1.",
+   "It removes the two entries it wrote, then returns -1.",
+   "It panics with `mappages: remap`.",
+   "It frees the physical pages of the first two pages and returns -1."
+  ],
+  "answer": "The entries for the first two pages stay valid, and it returns -1.",
+  "explain_correct": "`mappages()` returns -1 as soon as `walk()` fails and does not undo anything. Cleaning up is the caller's job: `uvmalloc()` frees its page and calls `uvmdealloc()`, and `kvmmap()` panics, because the kernel cannot run without its page table.",
+  "explain_wrong": {
+   "It removes the two entries it wrote, then returns -1.": "There is no undo loop in `mappages()`. Its only exit on failure is `return -1` right after the failed `walk()`.",
+   "It panics with `mappages: remap`.": "That panic is for an entry that is already valid when `mappages()` reaches it, a mapping made twice. Running out of memory returns -1.",
+   "It frees the physical pages of the first two pages and returns -1.": "`mappages()` never allocates or frees the pages it maps. They belong to the caller, which passed their physical address in `pa`."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "kvmmake",
+  "type": "mcq",
+  "prompt": "Which permission flags does `kvmmake()` give the pages from `KERNBASE` to `etext`, the kernel's code?",
+  "choices": [
+   "`PTE_R | PTE_X`",
+   "`PTE_R | PTE_W | PTE_X`",
+   "`PTE_R | PTE_W`",
+   "`PTE_R | PTE_X | PTE_U`"
+  ],
+  "answer": "`PTE_R | PTE_X`",
+  "explain_correct": "Kernel code is readable and executable and cannot be written, so a stray store into it faults. `mappages()` adds `PTE_V`. The data and free RAM above `etext` get `PTE_R | PTE_W` instead, with no X, so no page is both writable and executable.",
+  "explain_wrong": {
+   "`PTE_R | PTE_W | PTE_X`": "A writable code page would let a bug or an attacker change the kernel's instructions. xv6 splits the kernel image at `etext` precisely to avoid that.",
+   "`PTE_R | PTE_W`": "Those are the flags of the data and RAM above `etext`. Without X the hart could not fetch instructions from the text, and the kernel would fault right after paging came on.",
+   "`PTE_R | PTE_X | PTE_U`": "No page in the kernel page table has `PTE_U`. Supervisor mode is never allowed to execute from a page with `PTE_U` set, so this mapping would stop the kernel at once."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "kstacks",
+  "type": "numeric",
+  "prompt": "With `TRAMPOLINE` defined as `MAXVA - PGSIZE` and `KSTACK(p)` as `TRAMPOLINE - ((p) + 1) * 2 * PGSIZE`, how many bytes below `MAXVA` does the kernel stack of slot 0 begin?",
+  "answer": 12288,
+  "tolerance": 0,
+  "explain_correct": "`TRAMPOLINE` is one page, 4096 bytes, below `MAXVA`. `KSTACK(0)` is $2 \\cdot 4096 = 8192$ bytes below `TRAMPOLINE`. Together that is $4096 + 8192 = 12288$ bytes, three pages. The page in between, two pages below `MAXVA`, is not mapped in the kernel page table.",
+  "explain_wrong": "Add both distances: one page from `MAXVA` down to `TRAMPOLINE`, then $(0 + 1) \\cdot 2$ pages from `TRAMPOLINE` down to `KSTACK(0)`. Answers of 8192 or 4096 leave out one of the two."
+ },
+ {
+  "id": "q6",
+  "after_section": "trampoline",
+  "type": "mcq",
+  "prompt": "The trampoline page is mapped in every user page table with `PTE_R | PTE_X` but without `PTE_U`. Why is `PTE_U` left out?",
+  "choices": [
+   "Only supervisor mode runs the trampoline, and RISC-V never lets supervisor mode execute from a page with `PTE_U` set.",
+   "Setting `PTE_U` would also make the page writable.",
+   "The trampoline is not in the user page table at all; only the kernel table maps it.",
+   "Leaving out `PTE_U` lets the trampoline's translation stay in the TLB across the switch of `satp`."
+  ],
+  "answer": "Only supervisor mode runs the trampoline, and RISC-V never lets supervisor mode execute from a page with `PTE_U` set.",
+  "explain_correct": "The hart runs the trampoline in supervisor mode, right after a trap and just before returning to user mode. With `PTE_U` set, supervisor mode could not fetch instructions from the page, whatever `sstatus.SUM` says. Without it, a user program also cannot read or jump into the code that switches page tables.",
+  "explain_wrong": {
+   "Setting `PTE_U` would also make the page writable.": "Write permission comes only from `PTE_W`. `PTE_U` decides which privilege mode may use the page; the other bits decide what that mode may do with it.",
+   "The trampoline is not in the user page table at all; only the kernel table maps it.": "`proc_pagetable()` maps it at `TRAMPOLINE` in every process's page table. It has to be there, because a trap arrives while the user's page table is still in `satp`.",
+   "Leaving out `PTE_U` lets the trampoline's translation stay in the TLB across the switch of `satp`.": "The trampoline code flushes the TLB with `sfence.vma` when it switches page tables, so no cached translation survives the switch. The code keeps running because the same virtual address is mapped in both tables."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "paging-on",
+  "type": "mcq",
+  "prompt": "Why must the kernel text be direct-mapped for `kvminithart()` to work as written?",
+  "choices": [
+   "The instruction after the write to `satp` is fetched through the new page table, at the same address the program counter already holds.",
+   "`sfence.vma` only flushes translations of direct-mapped pages.",
+   "`satp` holds the virtual address of the root page, which must equal its physical address.",
+   "`kalloc()` can only hand out pages that are direct-mapped."
+  ],
+  "answer": "The instruction after the write to `satp` is fetched through the new page table, at the same address the program counter already holds.",
+  "explain_correct": "The program counter does not change when `satp` is written. Before the write it held a physical address; after it, the same number is a virtual address. The direct map translates that number to itself, so the next fetch finds the next instruction of `kvminithart()`. With the text mapped elsewhere, the hart would take an instruction page fault there.",
+  "explain_wrong": {
+   "`sfence.vma` only flushes translations of direct-mapped pages.": "With operands `zero, zero`, `sfence.vma` flushes every translation for every address space. It knows nothing about how a mapping was chosen.",
+   "`satp` holds the virtual address of the root page, which must equal its physical address.": "`satp` holds the physical page number of the root, the root's physical address shifted right by 12. The hardware walker uses physical addresses only.",
+   "`kalloc()` can only hand out pages that are direct-mapped.": "`kalloc()` works on physical addresses and runs before paging is on. The direct map of RAM is what lets the kernel keep using its results as pointers afterwards, but that is a different question from the fetch after the `satp` write."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "mcq",
+  "prompt": "In the lab, `KSTACK(p)` loses its factor 2, so the kernel stacks lie one page apart with no guard pages. A process in slot 2 then overflows its kernel stack by 2 KiB. What happens?",
+  "choices": [
+   "The stores land in the top 2 KiB of the kernel stack of slot 3, and nothing reports it.",
+   "The first store below the stack faults, and `kerneltrap()` panics as before.",
+   "The stores land in the kernel stack of slot 1.",
+   "The stores land in the trapframe page of the process."
+  ],
+  "answer": "The stores land in the top 2 KiB of the kernel stack of slot 3, and nothing reports it.",
+  "explain_correct": "Without the factor 2, `KSTACK(3)` is the page directly below `KSTACK(2)`, and it is mapped R W. The overflowing stores are ordinary writes to a valid page, so the hart raises no fault. If slot 3 holds a process asleep in the kernel, its saved frames are destroyed, and it crashes later, when it resumes.",
+  "explain_wrong": {
+   "The first store below the stack faults, and `kerneltrap()` panics as before.": "A fault needs an invalid entry. The page below slot 2's stack is now slot 3's stack, which is mapped, so the store succeeds. Catching the overflow was the guard page's job.",
+   "The stores land in the kernel stack of slot 1.": "Stacks grow down, and `KSTACK(p)` decreases as `p` grows: slot 1's stack lies above slot 2's. An overflow runs into the page below, which belongs to slot 3.",
+   "The stores land in the trapframe page of the process.": "The trapframe is mapped at `TRAPFRAME` only in the process's own page table. The kernel runs on the kernel page table, where the page below slot 2's stack is slot 3's stack."
+  }
+ }
+]

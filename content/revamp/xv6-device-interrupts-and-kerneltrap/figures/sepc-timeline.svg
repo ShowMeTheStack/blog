@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 588" role="img" aria-labelledby="t d">
+<title id="t">Why kerneltrap() saves sepc and sstatus</title>
+<desc id="d">Rows down the page are moments in time; columns give the code running, the value in sepc and the value of SPP. Process A runs copyout at 5000; a timer interrupt sets sepc to 5000 and SPP to 1, and kerneltrap saves both in locals before calling yield. Process B runs in user mode at 1200; its timer interrupt sets sepc to 1200 and SPP to 0. A resumes in kerneltrap after yield: the CSRs still hold 1200 and 0. With w_sepc and w_sstatus, sret returns to 5000 in supervisor mode; without them, sret would jump to 1200 in user mode on the kernel page table and fault.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b8322a"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect id="background" x="0" y="0" width="480" height="588" fill="#ffffff"/>
+<polyline points="151,94 151,106" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="151,162 151,174" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="151,230 151,242" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="151,298 151,310" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="151,366 151,378" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<polyline points="151,434 151,446" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="10" y="40" width="282" height="54" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="10" y="108" width="282" height="54" rx="7" fill="#e8f1fb" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="312" y="118" width="84" height="34" rx="7" fill="#ffffff" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="412" y="118" width="50" height="34" rx="7" fill="#ffffff" stroke="#3b6ea8" stroke-width="1.6"/>
+<rect x="10" y="176" width="282" height="54" rx="7" fill="#f2f2f2" stroke="#777777" stroke-width="1.6"/>
+<rect x="312" y="186" width="84" height="34" rx="7" fill="#ffffff" stroke="#777777" stroke-width="1.6"/>
+<rect x="412" y="186" width="50" height="34" rx="7" fill="#ffffff" stroke="#777777" stroke-width="1.6"/>
+<rect x="10" y="244" width="282" height="54" rx="7" fill="#f2f2f2" stroke="#777777" stroke-width="1.6"/>
+<rect x="312" y="254" width="84" height="34" rx="7" fill="#ffffff" stroke="#777777" stroke-width="1.6"/>
+<rect x="412" y="254" width="50" height="34" rx="7" fill="#ffffff" stroke="#777777" stroke-width="1.6"/>
+<rect x="10" y="312" width="282" height="54" rx="7" fill="#fbeaea" stroke="#b8322a" stroke-width="1.6"/>
+<rect x="312" y="322" width="84" height="34" rx="7" fill="#ffffff" stroke="#b8322a" stroke-width="1.6"/>
+<rect x="412" y="322" width="50" height="34" rx="7" fill="#ffffff" stroke="#b8322a" stroke-width="1.6"/>
+<rect x="10" y="380" width="282" height="54" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<rect x="312" y="390" width="84" height="34" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.6"/>
+<rect x="412" y="390" width="50" height="34" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.6"/>
+<rect x="10" y="448" width="282" height="54" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<rect x="10" y="520" width="460" height="54" rx="7" fill="#ffffff" stroke="#b8322a" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="150" y="26" font-size="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">what runs</text>
+<text x="354" y="26" font-size="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">sepc</text>
+<text x="436" y="26" font-size="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#1a1a1a">SPP</text>
+<text x="151" y="63" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">A: copyout() at 5000,</text>
+<text x="151" y="83" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">interrupts on</text>
+<text x="151" y="131" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">timer interrupt; kerneltrap()</text>
+<text x="151" y="151" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">keeps 5000 and SPP 1 in locals</text>
+<text x="354" y="141" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">5000</text>
+<text x="437" y="141" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">1</text>
+<text x="151" y="199" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">yield(): B returns to user</text>
+<text x="151" y="219" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">mode and runs at 1200</text>
+<text x="354" y="209" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">1200</text>
+<text x="437" y="209" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">0</text>
+<text x="151" y="267" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">B’s timer interrupt;</text>
+<text x="151" y="287" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">B yields as well</text>
+<text x="354" y="277" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">1200</text>
+<text x="437" y="277" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">0</text>
+<text x="151" y="335" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">A resumes in kerneltrap()</text>
+<text x="151" y="355" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">after yield()</text>
+<text x="354" y="345" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">1200</text>
+<text x="437" y="345" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">0</text>
+<text x="151" y="403" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">w_sepc(sepc);</text>
+<text x="151" y="423" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" text-anchor="middle" fill="#1a1a1a">w_sstatus(sstatus);</text>
+<text x="354" y="413" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">5000</text>
+<text x="437" y="413" font-size="15" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle" fill="#1a1a1a">1</text>
+<text x="151" y="471" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">sret: back to copyout() at</text>
+<text x="151" y="491" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1a1a1a">5000 in supervisor mode</text>
+<text x="240" y="543" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#b8322a">Without the two writes: sret jumps to 1200 in</text>
+<text x="240" y="563" font-size="15" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#b8322a">user mode on the kernel page table and faults.</text>
+</svg>

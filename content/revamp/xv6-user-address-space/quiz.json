@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "layout",
+  "type": "mcq",
+  "prompt": "MAXVA is $2^{38}$ and a page is 4096 bytes. At which user virtual address does every xv6 process see its trapframe?",
+  "choices": [
+   "$2^{38} - 8192$",
+   "$2^{38} - 4096$",
+   "$2^{38}$",
+   "Just above p->sz"
+  ],
+  "answer": "$2^{38} - 8192$",
+  "explain_correct": "TRAMPOLINE is MAXVA minus one page, $2^{38} - 4096$, and TRAPFRAME is one page below it, $2^{38} - 8192$. Every process maps its own trapframe page there, so the trampoline code finds it at a fixed address.",
+  "explain_wrong": {
+   "$2^{38} - 4096$": "That is TRAMPOLINE, the highest page. The trapframe is defined as TRAMPOLINE - PGSIZE, one page lower.",
+   "$2^{38}$": "That is MAXVA itself, the first address that is not mapped at all. Both kernel pages lie below it.",
+   "Just above p->sz": "The trapframe has a fixed address at the top of the address space. If it sat above p->sz, every sbrk would have to move it."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "follow",
+  "type": "numeric",
+  "prompt": "A process has p->sz = 0x402000, and every page below that is mapped. How many page-table pages does its page table use in all, counting the root and the tables for the trampoline and trapframe?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The root is 1 page, and the trampoline and trapframe need a middle and a leaf table under root entry 255: 3 pages so far. The user pages need one middle table under root entry 0 and one leaf table per 2 MiB piece. Addresses up to 0x401fff reach middle index 2, so leaf tables 0, 1 and 2 exist: 3 + 1 + 3 = 7.",
+  "explain_wrong": "Count the levels separately. The top side always costs 3 pages (root, middle, leaf). The user side costs one middle table plus one leaf table for each 2 MiB that the mapped pages touch, and 0x402000 bytes touch three such pieces."
+ },
+ {
+  "id": "q3",
+  "after_section": "uvmalloc",
+  "type": "mcq",
+  "prompt": "exec loads a program with 3 pages of text at address 0 and 2 pages of data right above it. What is p->sz when exec returns?",
+  "choices": [
+   "0x5000",
+   "0x6000",
+   "0x7000",
+   "0x8000"
+  ],
+  "answer": "0x7000",
+  "explain_correct": "The segments end at 3 + 2 = 5 pages, 0x5000 bytes. exec rounds that up (it is already aligned) and adds 2 pages, the guard and the stack, so p->sz is 7 pages, 0x7000 bytes.",
+  "explain_wrong": {
+   "0x5000": "That is the end of the segments. exec then adds the guard page and the stack page above them, and both count in p->sz.",
+   "0x6000": "That counts the stack but forgets the guard page. The guard page is a real mapped page inside p->sz.",
+   "0x8000": "exec adds USERSTACK + 1 pages, which is 2. There is no page above the stack until the heap grows."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "uvmdealloc",
+  "type": "numeric",
+  "prompt": "A process has p->sz = 0x9800 and calls sbrk(-0x1200). How many physical pages does uvmdealloc() free?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "The new size is 0x9800 - 0x1200 = 0x8600 bytes. The old size rounds up to 0xa000 and the new one to 0x9000, so one page, the one at 0x9000, is unmapped and freed. The page at 0x8000 stays, because its first 0x600 bytes still belong to the process.",
+  "explain_wrong": "uvmdealloc() compares the two sizes rounded up to a page: 0x9800 rounds to 0xa000 and 0x8600 rounds to 0x9000, and only the pages between those two boundaries are freed."
+ },
+ {
+  "id": "q5",
+  "after_section": "guard",
+  "type": "mcq",
+  "prompt": "A program's recursion pushes its stack pointer below the one stack page, and the next instruction stores into the guard page. What happens?",
+  "choices": [
+   "A store page fault; vmfault() finds the page mapped and refuses, and usertrap() kills the process",
+   "vmfault() maps a fresh zeroed page and the stack grows by one page",
+   "Nothing: the guard page is a valid R W page, so the store succeeds",
+   "The kernel panics, because the guard page is a kernel page"
+  ],
+  "answer": "A store page fault; vmfault() finds the page mapped and refuses, and usertrap() kills the process",
+  "explain_correct": "The guard page is mapped but has no U bit, so a user-mode store faults with scause 15. The address is below p->sz, but vmfault() sees that the page is already mapped and returns 0. usertrap() then prints the trap and kills the process.",
+  "explain_wrong": {
+   "vmfault() maps a fresh zeroed page and the stack grows by one page": "vmfault() only fills pages that have no valid PTE. The guard page has one, so it declines; xv6's stack never grows.",
+   "Nothing: the guard page is a valid R W page, so the store succeeds": "The PTE is valid, but in user mode the hardware also requires U, and uvmclear() removed it.",
+   "The kernel panics, because the guard page is a kernel page": "The fault comes from user mode and is handled in usertrap(), which kills only the process. The guard page is an ordinary user page with its U bit cleared."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "uvmcopy",
+  "type": "mcq",
+  "prompt": "xv6 has no copy-on-write fork. Which statement is true?",
+  "choices": [
+   "fork is still correct: each process gets private memory, at the cost of copying every allocated page",
+   "Parent and child share their heap pages until one of them calls exec",
+   "A write by the child is visible to the parent until the parent calls wait",
+   "fork fails for any parent larger than one page-table leaf, 2 MiB"
+  ],
+  "answer": "fork is still correct: each process gets private memory, at the cost of copying every allocated page",
+  "explain_correct": "Copy-on-write is an optimisation with the same visible result as an eager copy. uvmcopy() gives the child its own copy of every allocated page, so neither process can see the other's writes; it only costs more time and memory.",
+  "explain_wrong": {
+   "Parent and child share their heap pages until one of them calls exec": "uvmcopy() allocates a new page and copies it for every allocated page below p->sz. Only the trampoline is shared.",
+   "A write by the child is visible to the parent until the parent calls wait": "The child's pages are separate physical pages from the moment fork returns, so its writes never reach the parent.",
+   "fork fails for any parent larger than one page-table leaf, 2 MiB": "walk() creates as many tables as the child needs. fork fails only when kalloc() runs out of pages."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "vmfault",
+  "type": "mcq",
+  "prompt": "A program calls p = sbrklazy(4096) and, without touching p, calls write(1, p, 10). What happens?",
+  "choices": [
+   "The write sends 10 zero bytes: copyin() finds no PTE and calls vmfault(), which maps a zeroed page",
+   "write() returns -1, because the kernel cannot fault on behalf of a process",
+   "The process is killed with a load page fault inside the kernel",
+   "The write sends 10 bytes of junk left over from kalloc()"
+  ],
+  "answer": "The write sends 10 zero bytes: copyin() finds no PTE and calls vmfault(), which maps a zeroed page",
+  "explain_correct": "The kernel reads user memory through copyin(). When walkaddr() finds no mapping, copyin() calls vmfault() with the process's page table and size; the address is below p->sz, so vmfault() maps a zeroed page and the copy proceeds.",
+  "explain_wrong": {
+   "write() returns -1, because the kernel cannot fault on behalf of a process": "vmfault() takes the page table and size as arguments for exactly this case, and copyin() calls it.",
+   "The process is killed with a load page fault inside the kernel": "The kernel never dereferences the user pointer, so no page fault happens. copyin() walks the user page table in software and fills the page in itself.",
+   "The write sends 10 bytes of junk left over from kalloc()": "vmfault() zeroes the page with memset() before mapping it, just as uvmalloc() does."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "bugs",
+  "type": "mcq",
+  "prompt": "vmfault() adds a user PTE and returns without executing sfence.vma. Why can the faulting store not hit a stale TLB entry when it runs again?",
+  "choices": [
+   "userret executes sfence.vma around its write of the user table into satp, and the user table is not active while the kernel changes it",
+   "RISC-V TLBs never cache invalid entries, so no flush is ever needed after adding a mapping",
+   "mappages() executes sfence.vma for every PTE it writes",
+   "The store is not run again; usertrap() emulates it in software"
+  ],
+  "answer": "userret executes sfence.vma around its write of the user table into satp, and the user table is not active while the kernel changes it",
+  "explain_correct": "While vmfault() runs, satp holds the kernel's page table. The process's table is installed again only on the way back to user mode, and userret flushes the TLB before and after writing satp, so the retried store sees the new PTE.",
+  "explain_wrong": {
+   "RISC-V TLBs never cache invalid entries, so no flush is ever needed after adding a mapping": "The architecture does not promise that. xv6 is correct because it flushes the TLB on every switch to a user page table.",
+   "mappages() executes sfence.vma for every PTE it writes": "mappages() only writes PTEs. In the kernel, sfence.vma appears in kvminithart() and in the trampoline.",
+   "The store is not run again; usertrap() emulates it in software": "usertrap() leaves the saved pc pointing at the faulting store, and the hardware runs it again after the return."
+  }
+ }
+]
