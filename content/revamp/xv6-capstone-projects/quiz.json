@@ -1,0 +1,138 @@
+[
+  {
+    "id": "q1",
+    "after_section": "options",
+    "type": "mcq",
+    "prompt": "A project list suggests adding a buffer cache with LRU eviction to xv6. What should a proposal say about it?",
+    "choices": [
+      "xv6 already evicts the least recently used free buffer, so the open project is a hashed cache with one lock per bucket.",
+      "xv6 has no buffer cache, so every bread() reads the disk and an LRU cache is a large win.",
+      "xv6 evicts buffers in FIFO order, so the project replaces FIFO with LRU.",
+      "xv6 evicts a random buffer, so the project adds a timestamp to struct buf."
+    ],
+    "answer": "xv6 already evicts the least recently used free buffer, so the open project is a hashed cache with one lock per bucket.",
+    "explain_correct": "`brelse()` moves every released buffer to the head of the list, and `bget()` recycles from the tail, so the buffer it picks is the least recently released one with `refcnt` 0. What xv6 lacks is concurrency: one `bcache.lock` serialises every lookup, and a hash table with per-bucket locks removes that bottleneck.",
+    "explain_wrong": {
+      "xv6 has no buffer cache, so every bread() reads the disk and an LRU cache is a large win.": "`bread()` calls `bget()`, which first looks for the block among the cached buffers and reads the disk only when the block is not cached.",
+      "xv6 evicts buffers in FIFO order, so the project replaces FIFO with LRU.": "The order is by last release, because `brelse()` moves each released buffer to the head. A FIFO cache would keep buffers in the order they were first loaded.",
+      "xv6 evicts a random buffer, so the project adds a timestamp to struct buf.": "The recycling loop scans from `bcache.head.prev`, the tail of a list kept in release order, so the choice is deterministic and already LRU. The list position plays the role of a timestamp."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "bigfile-layout",
+    "type": "numeric",
+    "prompt": "With 11 direct entries, one single indirect entry and one doubly indirect entry, and 1024-byte blocks holding 4-byte block numbers, what is the largest file in bytes?",
+    "choices": [],
+    "answer": 67382272,
+    "tolerance": 0,
+    "explain_correct": "An indirect block holds $1024 / 4 = 256$ block numbers, so the file has $11 + 256 + 256^2 = 65803$ blocks, and $65803 \\times 1024 = 67382272$ bytes.",
+    "explain_wrong": "Count the blocks first: 11 direct, 256 through the single indirect block, and $256 \\times 256 = 65536$ through the doubly indirect block, 65803 in all. Then multiply by 1024. A common slip is to keep 12 direct entries, which would need a fourteenth entry in the inode."
+  },
+  {
+    "id": "q3",
+    "after_section": "bigfile-bmap",
+    "type": "numeric",
+    "prompt": "In the new layout, file block 600 lies in the doubly indirect range. Which entry of the indirect block below the doubly indirect block holds its disk block number? (Give the index of the entry, counting from 0.)",
+    "choices": [],
+    "answer": 77,
+    "tolerance": 0,
+    "explain_correct": "Subtract the 267 blocks of the direct and single-indirect ranges: $600 - 267 = 333$. Entry $\\lfloor 333 / 256 \\rfloor = 1$ of the doubly indirect block names the second indirect block, and entry $333 \\bmod 256 = 77$ of that block names the data block.",
+    "explain_wrong": "Start by subtracting both earlier ranges, $11 + 256 = 267$, to get 333. The quotient by 256 (1) picks the indirect block and the remainder (77) picks the entry inside it. Subtracting only 268, the old limit, gives an answer one too small."
+  },
+  {
+    "id": "q4",
+    "after_section": "crash-test",
+    "type": "mcq",
+    "prompt": "A crash test stops the kernel just before the log header of a transaction is written, in the middle of writing a large file. What must be true after the reboot?",
+    "choices": [
+      "The last chunk is absent entirely: no data, no new index block and no bitmap bit from that transaction survive.",
+      "The last chunk is present, because its data blocks were already written to the log.",
+      "Some data blocks of the last chunk may be present, but the file size is not updated.",
+      "The file system needs a full scan of the bitmap to find leaked blocks."
+    ],
+    "answer": "The last chunk is absent entirely: no data, no new index block and no bitmap bit from that transaction survive.",
+    "explain_correct": "Writing the header is the commit point. Before it, the blocks sit only in the log area, and recovery finds a header with a count of 0, so it installs nothing. The bitmap, the index blocks, the data and the inode all keep their old contents together.",
+    "explain_wrong": {
+      "The last chunk is present, because its data blocks were already written to the log.": "Blocks in the log area count for nothing until the header names them. Without a header the transaction did not commit, and recovery ignores the log.",
+      "Some data blocks of the last chunk may be present, but the file size is not updated.": "Nothing of the transaction reaches its home location before the commit, because only the log writes blocks to their home locations, and it does so after the header. Partial results would break the all-or-nothing rule the log provides.",
+      "The file system needs a full scan of the bitmap to find leaked blocks.": "xv6 has no such scan and needs none for this case: the bitmap changes are in the same transaction as the inode and index changes, so either all of them happen or none do."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "symlinks",
+    "type": "mcq",
+    "prompt": "Why must the loop that follows a symbolic link in `sys_open()` release the link's inode lock before it calls `namei()` on the target?",
+    "choices": [
+      "namex() locks each directory on the path in turn, and holding another inode lock meanwhile can deadlock with a process that locks them in the other order.",
+      "namei() panics if the calling process holds any lock.",
+      "The link's inode must be freed before its target can be opened.",
+      "Releasing the lock writes the target path to the disk."
+    ],
+    "answer": "namex() locks each directory on the path in turn, and holding another inode lock meanwhile can deadlock with a process that locks them in the other order.",
+    "explain_correct": "Path lookup holds at most one directory lock at a time precisely to avoid lock-order cycles between inodes. Holding the link's lock during the lookup would add a second lock with no fixed order. If the target path leads through the directory that holds the link while another process holds that directory and waits for the link, neither can proceed.",
+    "explain_wrong": {
+      "namei() panics if the calling process holds any lock.": "`namei()` runs inside `begin_op()` and with other locks held elsewhere; it has no such check. The danger is a deadlock, which shows up as a hang.",
+      "The link's inode must be freed before its target can be opened.": "`iunlockput()` drops a reference, and the inode is freed only if no other reference and no directory entry remain. The link stays on disk.",
+      "Releasing the lock writes the target path to the disk.": "The target was written when the link was created. Releasing an inode lock writes nothing."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "threads",
+    "type": "mcq",
+    "prompt": "Two threads share one page table and the unmodified `uservec` on a machine with one hart. A timer interrupt preempts thread 1, and thread 2 then makes a system call. What goes wrong when thread 1 runs again?",
+    "choices": [
+      "Both saved their registers at TRAPFRAME, which maps to one page, so thread 1 returns to user space with thread 2's registers.",
+      "Nothing, because with one hart only one thread is in the kernel at a time.",
+      "satp cannot be loaded twice, so thread 2's trap faults in the trampoline.",
+      "Each thread has its own sscratch, so each trap writes a separate frame automatically."
+    ],
+    "answer": "Both saved their registers at TRAPFRAME, which maps to one page, so thread 1 returns to user space with thread 2's registers.",
+    "explain_correct": "`uservec` loads the constant `TRAPFRAME` and stores 31 registers there. Two page tables map that address to two pages, but one shared page table maps it to one page. Thread 1's registers wait there while it is runnable, and thread 2's save overwrites them. Each thread needs its own trapframe address, which `sscratch` can carry.",
+    "explain_wrong": {
+      "Nothing, because with one hart only one thread is in the kernel at a time.": "Thread 1 is still in the kernel, waiting to run, with its registers in the trapframe; thread 2's trap overwrites them on the same hart.",
+      "satp cannot be loaded twice, so thread 2's trap faults in the trampoline.": "Every trap loads the kernel page table into `satp` afresh, and loading it again is harmless. The switch works; the registers saved before it are the problem.",
+      "Each thread has its own sscratch, so each trap writes a separate frame automatically.": "`sscratch` is a register of the hart, and the unmodified code uses it only to park the user's `a0` before loading the same constant address for every thread. Separate frames need the fix the section describes."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "beyond",
+    "type": "mcq",
+    "prompt": "Why is a network driver the hardest of the feature projects to test?",
+    "choices": [
+      "Its tests need a network device and something on the other side, while the other projects run on the plain machine with a disk and a console.",
+      "QEMU's virt machine cannot emulate any network card.",
+      "A network driver cannot use interrupts in xv6.",
+      "The xv6 file system must be removed to make room for packet buffers."
+    ],
+    "answer": "Its tests need a network device and something on the other side, while the other projects run on the plain machine with a disk and a console.",
+    "explain_correct": "A file-system or memory project tests itself with a user program on one machine. A driver needs a device added to the machine and a peer to exchange frames with. Two QEMU instances joined through a socket file give a closed test bench without touching the host's network or opening a port.",
+    "explain_wrong": {
+      "QEMU's virt machine cannot emulate any network card.": "QEMU emulates both an e1000 card and a virtio network device for this machine; the site's lab uses the e1000.",
+      "A network driver cannot use interrupts in xv6.": "Any device on the PLIC can interrupt xv6, as the UART and the disk do. A network driver would add its interrupt to `devintr()`.",
+      "The xv6 file system must be removed to make room for packet buffers.": "Packet buffers come from `kalloc()` pages like any other kernel memory; the file system is unaffected."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "After the header and `bmap()` changes, `maxfile 2000` passes once and then runs out of disk on the second run. Which function is missing code, and which blocks does it leak?",
+    "choices": [
+      "itrunc(): it never frees the data blocks below the doubly indirect entry, their indirect blocks or the doubly indirect block itself.",
+      "bmap(): it allocates every block twice.",
+      "balloc(): it never clears a bit in the bitmap.",
+      "writei(): it forgets to call iupdate(), so the inode is never written."
+    ],
+    "answer": "itrunc(): it never frees the data blocks below the doubly indirect entry, their indirect blocks or the doubly indirect block itself.",
+    "explain_correct": "`itrunc()` walks `addrs[0..NDIRECT-1]` and the single indirect block only. `addrs[NDIRECT + 1]` is new, so the whole tree below it stays marked in the bitmap after `unlink()`, and the next large file finds the disk nearly full.",
+    "explain_wrong": {
+      "bmap(): it allocates every block twice.": "The read-back counts 0 wrong blocks, and the first run fits 2000 blocks on a disk with room for about 2990; double allocation would show up as wrong stamps or an early failure.",
+      "balloc(): it never clears a bit in the bitmap.": "Clearing bits is `bfree()`'s job, and it works: the first 267 data blocks and the single indirect block are freed. The blocks that leak are the ones nobody passes to `bfree()`.",
+      "writei(): it forgets to call iupdate(), so the inode is never written.": "`writei()` always calls `iupdate()` at the end, and the read-back in the same run would fail if the new `addrs` entry were lost."
+    }
+  }
+]

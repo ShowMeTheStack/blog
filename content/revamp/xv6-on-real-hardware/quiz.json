@@ -1,0 +1,130 @@
+[
+  {
+    "id": "q1",
+    "after_section": "platform",
+    "type": "mcq",
+    "prompt": "Which of these xv6 files compiles and runs unchanged when xv6 is ported to a VisionFive 2?",
+    "choices": ["kernel/spinlock.c", "kernel/plic.c", "kernel/start.c", "kernel/virtio_disk.c"],
+    "answer": "kernel/spinlock.c",
+    "explain_correct": "Right. A spinlock is built on an atomic swap and fences, which the RISC-V architecture defines the same way on every hart, so spinlock.c needs no change.",
+    "explain_wrong": {
+      "kernel/plic.c": "plic.c depends on the platform: its macros assume that hart h's supervisor context is 2h + 1, which is wrong on the JH7110, and the UART's interrupt number changes from 10 to 32.",
+      "kernel/start.c": "start.c runs in machine mode and writes machine-mode CSRs. Under OpenSBI the kernel starts in supervisor mode, so start() has to go.",
+      "kernel/virtio_disk.c": "virtio_disk.c drives QEMU's virtio disk, which no board has. A first port replaces it with a RAM disk."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "disk",
+    "type": "mcq",
+    "prompt": "On a VisionFive 2, U-Boot has loaded the device tree and fs.img into RAM above the xv6 kernel, inside the range from end to PHYSTOP. What must the port do before kinit() runs?",
+    "choices": [
+      "Read the device tree and keep the pages of both out of the free list",
+      "Nothing, because kinit() frees only the pages above PHYSTOP",
+      "Copy both below KERNBASE, next to OpenSBI",
+      "Call virtio_disk_init() so that the disk driver claims the image"
+    ],
+    "answer": "Read the device tree and keep the pages of both out of the free list",
+    "explain_correct": "Right. kinit() frees every page from end to PHYSTOP, and kfree() fills each freed page with junk, so the tree and the disk image would be overwritten. The kernel reads what it needs from the tree first and leaves the pages of both ranges out of the free list.",
+    "explain_wrong": {
+      "Nothing, because kinit() frees only the pages above PHYSTOP": "kinit() frees the pages from end up to PHYSTOP, which is exactly where U-Boot put the tree (fdt_addr_r is 0x46000000, below PHYSTOP at 0x48200000).",
+      "Copy both below KERNBASE, next to OpenSBI": "OpenSBI's PMP regions cover the first 384 KiB, and the rest of the space below KERNBASE, from there up to 0x40200000, is 1703936 bytes, too small for the 2048000-byte fs.img. Nothing has to move: the kernel only has to read the tree first and keep both ranges out of the free list.",
+      "Call virtio_disk_init() so that the disk driver claims the image": "A board has no virtio disk, so virtio_disk_init() would find no device. The RAM disk replaces the driver, and its pages still have to be kept from kinit()."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "uart",
+    "type": "numeric",
+    "prompt": "The JH7110's DesignWare UART has reg-shift = 2 and reg-io-width = 4. At what byte offset from the UART's base is the line control register LCR, which is register 3 of the 16550?",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "Right. With reg-shift 2, register r sits at byte r << 2, so LCR moves from byte 3 to byte 3 × 4 = 12, which is 0x0c, and it must be written with a 32-bit store.",
+    "explain_wrong": "Each 16550 register occupies its own 32-bit word: the byte offset is the register number shifted left by reg-shift, 3 << 2 = 12. Offset 3, xv6's value, lands in the middle of the receive and transmit word."
+  },
+  {
+    "id": "q4",
+    "after_section": "plic",
+    "type": "mcq",
+    "prompt": "On the JH7110, hart 0 has one PLIC context and harts 1 to 4 have a machine and a supervisor context each. At which offset above the PLIC base are hart 3's supervisor-mode enable bits?",
+    "choices": ["0x2300", "0x2380", "0x2180", "0x2600"],
+    "answer": "0x2300",
+    "explain_correct": "Right. Hart h's supervisor context is 2h, so hart 3 uses context 6, and context c's enable bits start at 0x2000 + 0x80 × c = 0x2000 + 0x300 = 0x2300 in hex.",
+    "explain_wrong": {
+      "0x2380": "That is what xv6's macro computes, 0x2080 + 0x100 × 3. It is the enable block of context 7, which on the JH7110 is hart 4's machine-mode context.",
+      "0x2180": "That is context 3, hart 2's machine-mode context. Hart 3's supervisor context is 2 × 3 = 6.",
+      "0x2600": "The stride between contexts' enable blocks is 0x80, not 0x100 per context: context 6 starts at 0x2000 + 0x80 × 6 = 0x2300 in hex."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "boot",
+    "type": "mcq",
+    "prompt": "An xv6 whose addresses were changed for the VisionFive 2, and nothing else, is started by U-Boot under OpenSBI. Which instruction is the first to fail?",
+    "choices": [
+      "csrr a1, mhartid in _entry",
+      "the write of medeleg in start()",
+      "the mret at the end of start()",
+      "the first write of stimecmp in clockintr()"
+    ],
+    "answer": "csrr a1, mhartid in _entry",
+    "explain_correct": "Right. The kernel now starts in supervisor mode, and the fourth instruction of _entry reads mhartid, a machine-mode CSR, which is an illegal instruction in supervisor mode. The port takes the hart ID from a0 instead.",
+    "explain_wrong": {
+      "the write of medeleg in start()": "That write would fail too, but _entry runs before start() and already reads mhartid.",
+      "the mret at the end of start()": "mret is a machine-mode instruction and would fail, but the kernel never gets that far: _entry's read of mhartid fails first.",
+      "the first write of stimecmp in clockintr()": "stimecmp is a problem on a hart without Sstc, but the kernel dies in _entry long before any timer interrupt."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "ad-bits",
+    "type": "mcq",
+    "prompt": "xv6 boots on a hart that never sets PTE A and D bits, after the kernel's own mappings were given A and D. Which scause kills init?",
+    "choices": ["12", "13", "15", "2"],
+    "answer": "12",
+    "explain_correct": "Right. The first user access is the fetch of init's first instruction, from a page whose A bit is 0, so the hart raises an instruction page fault, cause 12. usertrap() does not pass cause 12 to vmfault(), so it kills init, and init's exit is a panic.",
+    "explain_wrong": {
+      "13": "A load page fault would also kill init here, because vmfault() returns 0 for a page that is already mapped, but the instruction fetch at init's entry comes before any load.",
+      "15": "A store page fault would also kill init, since vmfault() maps only missing pages, but the instruction fetch at init's entry comes first.",
+      "2": "Cause 2 is an illegal instruction. Nothing illegal is executed; the page is mapped and executable, and only its A bit is clear."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "fdt",
+    "type": "mcq",
+    "prompt": "Entry i of a PLIC's interrupts-extended property is the pair <&cpu2_intc 9>. What does it tell the kernel?",
+    "choices": [
+      "Context i is hart 2's supervisor-mode context",
+      "The PLIC has 9 sources wired to hart 2",
+      "Hart 2 has i interrupt contexts",
+      "Source i is the supervisor timer interrupt of hart 2"
+    ],
+    "answer": "Context i is hart 2's supervisor-mode context",
+    "explain_correct": "Right. The entries are the PLIC's contexts in order. Each names the interrupt controller of one hart, here by its phandle, and the interrupt the context raises there: 9 is the supervisor external interrupt, 11 the machine external interrupt.",
+    "explain_wrong": {
+      "The PLIC has 9 sources wired to hart 2": "The number of sources is riscv,ndev. The 9 is an interrupt cause in the hart's own interrupt controller, the supervisor external interrupt.",
+      "Hart 2 has i interrupt contexts": "i is the position of the entry, which is the context number. Each hart usually has one or two contexts.",
+      "Source i is the supervisor timer interrupt of hart 2": "The list describes contexts, the PLIC's outputs. Its sources, the devices' lines, are named by each device's interrupts property."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "debugging",
+    "type": "mcq",
+    "prompt": "You halt a VisionFive 2 over JTAG while xv6 should be running, and gdb shows a pc 0x12340 bytes above 0x40000000, the start of RAM. What is the hart executing?",
+    "choices": [
+      "OpenSBI's firmware, in machine mode",
+      "xv6's kernel text, just above KERNBASE",
+      "A user program, at a low virtual address",
+      "U-Boot, which has not jumped to the kernel"
+    ],
+    "answer": "OpenSBI's firmware, in machine mode",
+    "explain_correct": "Right. OpenSBI occupies the bottom 384 KiB of RAM from 0x40000000, which is 0x60000 bytes, and an offset of 0x12340 lies inside it. A trap went to machine mode, for an illegal instruction or an SBI call, or the kernel has not been entered yet.",
+    "explain_wrong": {
+      "xv6's kernel text, just above KERNBASE": "On the board KERNBASE is 0x40200000, 0x200000 bytes above the start of RAM, and the pc is below it.",
+      "A user program, at a low virtual address": "xv6 links user programs at virtual address 0, and they are a few pages long, so a hart halted in user code shows a small pc.",
+      "U-Boot, which has not jumped to the kernel": "U-Boot has relocated itself higher in RAM by the time it runs its prompt. The bottom 384 KiB, from 0x40000000, is OpenSBI's."
+    }
+  }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lazy-sbrk",
+    "type": "tf",
+    "prompt": "A program passes write() a pointer into a lazy heap page that it has never touched. The hardware raises a page fault inside the kernel, and usertrap() hands it to vmfault().",
+    "answer": false,
+    "explain_correct": "Right. copyin() translates the user address in software with walkaddr() and reads the page through the kernel's direct map, so no page fault happens. When walkaddr() finds no mapping, copyin() calls vmfault() itself.",
+    "explain_wrong": "The kernel never touches user memory through the user's page table. copyin() translates the address in software and reads the physical page directly, so nothing faults. That is why copyin() and copyout() call vmfault() themselves when walkaddr() returns 0."
+  },
+  {
+    "id": "q2",
+    "after_section": "lazy-stack",
+    "type": "mcq",
+    "prompt": "A student's version of the lazy-stack patch leaves the guard page unmapped too, so exec maps no page at all between the program's data and the stack. A recursion then runs past all 8 reserved stack pages. What happens?",
+    "choices": [
+      "The overflowing store lands on an unmapped page below p->sz, vmfault() maps a zeroed page there, and the program keeps running with its stack in the guard slot and then over its own data.",
+      "The store raises a load page fault, cause 13, and the process is killed.",
+      "vmfault() refuses the address because it is below the stack base.",
+      "exec fails, because uvmclear() panics on a page without a PTE."
+    ],
+    "answer": "The overflowing store lands on an unmapped page below p->sz, vmfault() maps a zeroed page there, and the program keeps running with its stack in the guard slot and then over its own data.",
+    "explain_correct": "Right. vmfault() knows only one rule, an unmapped page below p->sz gets a fresh page. The guard page works because it is mapped without PTE_U, so vmfault() sees a mapped page and refuses. Unmapped, it is one more lazy page, and the overflow goes unnoticed until it corrupts something.",
+    "explain_wrong": {
+      "The store raises a load page fault, cause 13, and the process is killed.": "A push onto the stack is a store, cause 15, and in any case vmfault() handles both causes the same way: it maps any unmapped page below p->sz. Nothing stops the overflow once the guard page has no PTE.",
+      "vmfault() refuses the address because it is below the stack base.": "vmfault() has no idea where the stack is. Its only tests are va >= psz and whether the page is already mapped, so an unmapped page below p->sz is always filled in.",
+      "exec fails, because uvmclear() panics on a page without a PTE.": "exec still succeeds. uvmclear() panics only when walk() finds no leaf page table, and the leaf table that maps the program's last data page almost always covers the next page, the guard address, too. The student's version just has no guard page, and that shows up only when the stack overflows."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "cow-bit",
+    "type": "mcq",
+    "prompt": "Why does the lab add PTE_COW instead of marking shared pages only by clearing PTE_W?",
+    "choices": [
+      "The fault handler must tell a store to shared data, which it copies, from a store to read-only text, which kills the process.",
+      "The hardware raises a different exception for a page whose RSW bits are set.",
+      "mappages() refuses to map a page that has no PTE_W.",
+      "Without PTE_COW the parent would keep a writable TLB entry after fork."
+    ],
+    "answer": "The fault handler must tell a store to shared data, which it copies, from a store to read-only text, which kills the process.",
+    "explain_correct": "Right. Both kinds of page have W clear and both raise a store page fault, cause 15. Only the extra bit tells the handler which one it is looking at, and an RSW bit is safe to use because the hardware ignores it.",
+    "explain_wrong": {
+      "The hardware raises a different exception for a page whose RSW bits are set.": "The hardware ignores the RSW bits completely. A store to any page without W raises the same store page fault, cause 15; the bit is there for the kernel to read.",
+      "mappages() refuses to map a page that has no PTE_W.": "mappages() maps any permissions it is given; xv6 maps text pages without W all the time. The bit is needed because the fault handler has to tell shared data from read-only text.",
+      "Without PTE_COW the parent would keep a writable TLB entry after fork.": "The TLB is flushed by sfence.vma in userret before the parent returns to user space, whatever bits the PTE holds. The bit is for the fault handler, which must tell shared data from read-only text."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "refcounts",
+    "type": "numeric",
+    "prompt": "xv6 manages 128 MiB of RAM in 4096-byte pages. How many bytes does the reference-count array take if each count is a single byte?",
+    "answer": 32768,
+    "tolerance": 0,
+    "explain_correct": "Right. 128 MiB holds 32768 pages, one byte each. A byte is enough because a page can be mapped at most once by each of the 64 processes xv6 allows.",
+    "explain_wrong": "Divide 128 MiB, which is 134217728 bytes, by 4096 to get 32768 pages. With one byte per count the array takes 32768 bytes, a quarter of the 131072 bytes an int array needs."
+  },
+  {
+    "id": "q5",
+    "after_section": "uvmcopy",
+    "type": "tf",
+    "prompt": "After uvmcopy() clears PTE_W in the parent's PTEs, it must execute sfence.vma, or the parent could keep writing the shared pages through stale TLB entries.",
+    "answer": false,
+    "explain_correct": "Right. The kernel runs on its own page table, the parent returns to user space through userret, which executes sfence.vma around its write to satp, and no other hart can be running the single-threaded parent.",
+    "explain_wrong": "The flush already happens on the way back to user space: userret executes sfence.vma around its write to satp. While the kernel runs, the parent's table is not in satp, and since an xv6 process has one thread no other hart is using it."
+  },
+  {
+    "id": "q6",
+    "after_section": "cowfault",
+    "type": "numeric",
+    "prompt": "A parent and its child share one writable page after fork, so its count is 2. The child writes to it, then the parent writes to it, then the child writes to it again. How many pages does cowfault() allocate in total?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Right. The child's first write copies the page and lowers the old frame's count to 1. The parent's write finds count 1 and keeps the frame. The child's second write does not fault, since its own copy is writable.",
+    "explain_wrong": "Follow the counts. The child's write sees 2, so it copies (1 page) and the old frame drops to 1. The parent's write sees 1 and only sets W. The child's PTE is already writable, so its second write raises no fault. The total is 1."
+  },
+  {
+    "id": "q7",
+    "after_section": "copyout",
+    "type": "mcq",
+    "prompt": "A kernel has the first four copy-on-write changes and the stock copyout(). A forked child calls read() on a pipe that holds data, into a buffer in a shared heap page. What happens?",
+    "choices": [
+      "read() returns -1, because copyout() finds PTE_W clear and refuses.",
+      "The kernel takes a store page fault and cowfault() copies the page.",
+      "The byte lands in the frame that the parent also maps.",
+      "usertrap() kills the child."
+    ],
+    "answer": "read() returns -1, because copyout() finds PTE_W clear and refuses.",
+    "explain_correct": "Right. The stock copyout() returns -1 for any page without W, and piperead() turns a failure on the first byte into -1. The test program shows exactly this.",
+    "explain_wrong": {
+      "The kernel takes a store page fault and cowfault() copies the page.": "copyout() writes through the kernel's direct map, so the MMU never checks the user PTE and nothing faults. The stock copyout() checks PTE_W itself and returns -1.",
+      "The byte lands in the frame that the parent also maps.": "That would happen in a kernel whose copyout() did not check PTE_W at all. This one does, so the call fails with -1 and nothing is written.",
+      "usertrap() kills the child.": "No trap happens, because copyout() writes through the kernel's direct map. The failure is a return value: copyout() returns -1, and so does read()."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "testing",
+    "type": "numeric",
+    "prompt": "A process has 70 mapped pages below p->sz, the guard page included, all below 2 MiB. How many physical pages does fork allocate for the child in stock xv6, which copies every mapped page?",
+    "answer": 76,
+    "tolerance": 0,
+    "explain_correct": "Right. The child needs its trapframe, a root table, two tables on the path to the trampoline and trapframe, and two tables for its low addresses, 6 pages in all, plus 70 copies (uvmcopy() copies every valid PTE below p->sz, the guard page too). Copy-on-write removes the 70 and keeps the 6.",
+    "explain_wrong": "Count the fixed part first: 1 trapframe, 1 root table, 2 tables for the trampoline and trapframe, and 2 tables for addresses below 2 MiB make 6. Stock xv6 then adds 70 copies (uvmcopy() copies every valid PTE below p->sz, the guard page too), for 76."
+  }
+]

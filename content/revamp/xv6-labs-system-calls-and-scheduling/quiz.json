@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "readcount-solution",
+    "type": "numeric",
+    "prompt": "After a fresh boot of the getreadcount kernel on one hart, you type testreadcount three times. The first run prints before 14, after 19 and the second before 33, after 38. What number does the third run print after the word before?",
+    "answer": 52,
+    "tolerance": 0,
+    "explain_correct": "The second run left the counter at 38. Before the third run starts, the shell reads its command line one byte per read() call: 13 letters and the newline, 14 calls. So the third run starts at 38 + 14 = 52 and ends at 57.",
+    "explain_wrong": "Start from the value the second run left, 38, and add the reads the shell makes for the next command line: gets() calls read() once per byte, and testreadcount plus its newline is 14 bytes."
+  },
+  {
+    "id": "q2",
+    "after_section": "lost-update",
+    "type": "mcq",
+    "prompt": "The counter holds 100. Processes on harts 0 and 1 each call read() once, and sys_read() does readcount++ without any lock. Which values can the counter hold after both calls?",
+    "choices": [
+      "101 or 102",
+      "Only 102",
+      "Only 101",
+      "Any value from 100 to 102"
+    ],
+    "answer": "101 or 102",
+    "explain_correct": "readcount++ is a load, an add and a store. If one hart stores before the other loads, the second sees 101 and the result is 102. If both load 100 before either stores, both store 101 and one update is lost. Each hart stores a value one larger than something it loaded, and the counter was at least 100, so 100 is impossible.",
+    "explain_wrong": {
+      "Only 102": "102 needs one hart to store before the other loads. Nothing enforces that order without a lock, so both harts can load 100 and both store 101.",
+      "Only 101": "101 happens only when the two load-add-store sequences overlap. If they do not overlap, the second hart loads 101 and stores 102.",
+      "Any value from 100 to 102": "Every store writes a value one larger than a value that was loaded, and both loads see at least 100, so the final value is at least 101."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lost-update",
+    "type": "tf",
+    "prompt": "True or false: if xv6 is booted with one hart (CPUS=1), a readcount++ without a lock in sys_read() can never lose an update.",
+    "answer": false,
+    "explain_correct": "False. usertrap() turns interrupts on before it calls syscall(), so a timer interrupt can arrive between the load and the store. kerneltrap() then calls yield(), another process can run sys_read() and store its increment, and when the first process resumes it stores a value that is out of date. One hart makes the race rare, but it remains possible.",
+    "explain_wrong": "One hart removes parallelism but not preemption. System calls run with interrupts enabled, and a timer interrupt in kernel mode leads to yield(), so another process can run between the load and the store of the first."
+  },
+  {
+    "id": "q4",
+    "after_section": "prio-pick",
+    "type": "mcq",
+    "prompt": "In the two-pass priority scheduler, why does pass 2 check again that the chosen process is RUNNABLE after acquiring its lock?",
+    "choices": [
+      "No lock was held between the passes, so another hart may already be running the process, or it may have changed state",
+      "Pass 1 reads p->state without the lock, so the value it saw may be torn",
+      "swtch() panics if the process is not RUNNABLE",
+      "The check gives equal priorities their round-robin order"
+    ],
+    "answer": "No lock was held between the passes, so another hart may already be running the process, or it may have changed state",
+    "explain_correct": "Pass 1 releases each lock after reading the slot. In the gap before pass 2 acquires best->lock, another hart can choose and run the same process, or the process can be killed. Running a process that is already RUNNING on another hart would put one kernel stack on two harts at once, so pass 2 checks under the lock and starts a new round if the state changed.",
+    "explain_wrong": {
+      "Pass 1 reads p->state without the lock, so the value it saw may be torn": "Pass 1 does hold each slot's lock while it reads it. The problem is the gap after the release.",
+      "swtch() panics if the process is not RUNNABLE": "swtch() checks nothing; it only saves and restores registers. The checks in sched() look at the process that gives up the hart; nothing checks the process the scheduler picks.",
+      "The check gives equal priorities their round-robin order": "Round robin among equals comes from starting the scan at next and comparing with a strict <. The recheck is about state changing between the passes."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "aging",
+    "type": "numeric",
+    "prompt": "In the aging scheduler, AGE is changed from 2 to 3. On one hart, A at priority 1 and B at priority 5 are always runnable, with B in the slot after A. B runs once in every how many rounds?",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "B's effective priority is 5 minus floor(waited / 3). It reaches 1, A's level, when waited is 12, that is in the 12th round after B last ran. The scan starts after A's slot, so it reaches B first and B wins the tie. B runs once in g x AGE = 4 x 3 = 12 rounds.",
+    "explain_wrong": "B must climb g = 4 levels to tie with A, and each level takes AGE = 3 rounds of waiting. Ties go to B, because the scan starts at the slot after A, which ran last."
+  },
+  {
+    "id": "q6",
+    "after_section": "lottery",
+    "type": "mcq",
+    "prompt": "Three RUNNABLE processes in slot order hold A 40, B 25 and C 35 tickets, and the draw is r = 64. Which process runs?",
+    "choices": [
+      "B",
+      "A",
+      "C",
+      "None; the scheduler draws again"
+    ],
+    "answer": "B",
+    "explain_correct": "Pass 2 adds the tickets in slot order: after A the sum is 40, which does not exceed 64; after B it is 65, which does, so B runs. B owns tickets 40 to 64, and 64 is the last of them.",
+    "explain_wrong": {
+      "A": "A owns tickets 0 to 39. After A the running sum is 40, and 40 > 64 is false, so the walk goes on.",
+      "C": "C owns tickets 65 to 99. The running sum already exceeds 64 after B, at 65, so the walk stops there.",
+      "None; the scheduler draws again": "The walk ends without a winner only when a process left the RUNNABLE state between the passes. Here all three are RUNNABLE and the total is 100, so some process owns ticket 64."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "lottery-shares",
+    "type": "numeric",
+    "prompt": "A lottery test measures each child's share over 200 ticks. How many ticks does it need for the standard deviation of a measured share to be half as large?",
+    "answer": 800,
+    "tolerance": 0,
+    "explain_correct": "The standard deviation is the square root of q(1 - q)/N. Halving it means dividing the square root by 2, so N must grow by a factor of 4: 4 x 200 = 800 ticks.",
+    "explain_wrong": "N sits under a square root in the standard deviation, so doubling the ticks shrinks the error only by the square root of 2. Halving it takes four times as many ticks."
+  }
+]

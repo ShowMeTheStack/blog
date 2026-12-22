@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "first-process",
+    "type": "numeric",
+    "prompt": "With the same `_entry` code, how many bytes above `stack0` does hart 3's stack pointer start?",
+    "answer": 16384,
+    "tolerance": 0,
+    "explain_correct": "`_entry` sets sp to stack0 + 4096 × (hartid + 1). For hart 3 that is 4096 × 4 = 16384, and hart 3 uses the bytes from stack0 + 12288 up to stack0 + 16384.",
+    "explain_wrong": "Use sp = stack0 + 4096 × (hartid + 1). The + 1 puts each hart's stack pointer at the top of its own slice, because the stack grows downwards; for hart 3 the factor is therefore 4."
+  },
+  {
+    "id": "q2",
+    "after_section": "guard-pages",
+    "type": "numeric",
+    "prompt": "`KSTACK(p)` is `TRAMPOLINE - (p + 1) * 2 * PGSIZE`. How many bytes below TRAMPOLINE does the kernel stack of process slot 2 start?",
+    "answer": 24576,
+    "tolerance": 0,
+    "explain_correct": "(2 + 1) × 2 × 4096 = 24576. Each slot takes two pages of virtual addresses, the stack and the unmapped guard below it, so slot 2's stack starts six pages below TRAMPOLINE.",
+    "explain_wrong": "Compute (p + 1) × 2 × 4096 with p = 2. Each slot takes two pages, one for the stack and one for its guard, and slot 0 already starts two pages below TRAMPOLINE."
+  },
+  {
+    "id": "q3",
+    "after_section": "write-trace",
+    "type": "mcq",
+    "prompt": "`usertrap()` adds 4 to the saved program counter for a system call. When `vmfault()` maps a lazily allocated page after a page fault, the saved program counter is left as it is. Why?",
+    "choices": [
+      "The faulting load or store must run again, now that the page is mapped",
+      "Page faults come only from 2-byte compressed instructions, so adding 4 would skip too far",
+      "vmfault() adds 4 to sepc itself",
+      "A page fault is taken with sepc already pointing past the faulting instruction"
+    ],
+    "answer": "The faulting load or store must run again, now that the page is mapped",
+    "explain_correct": "On a page fault sepc points at the instruction that faulted, and that instruction has not done its work. Returning to the same address retries it, and this time the translation succeeds. A system call is different: the ecall has done its work, so the return must skip it.",
+    "explain_wrong": {
+      "Page faults come only from 2-byte compressed instructions, so adding 4 would skip too far": "Any load or store can fault, of either length. The reason is that the faulting instruction has to be executed again.",
+      "vmfault() adds 4 to sepc itself": "vmfault() only allocates and maps a page; it never touches sepc or the trapframe. The saved pc stays on the faulting instruction so that it runs again.",
+      "A page fault is taken with sepc already pointing past the faulting instruction": "For every exception, including ecall and page faults, sepc points at the instruction that caused it. That is why usertrap() must add 4 for a system call."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "scheduler-thread",
+    "type": "tf",
+    "prompt": "True or false: when a process exits, xv6 frees its kernel stack later, in `freeproc()`, which the parent's `kwait()` calls.",
+    "answer": false,
+    "explain_correct": "False. freeproc() frees the trapframe, the user memory and the page table, and marks the slot UNUSED. The kernel stack belongs to the slot: proc_mapstacks() mapped one page for every slot at boot, and that page is reused by the next process in the slot.",
+    "explain_wrong": "The kernel stack is never freed. proc_mapstacks() gave every slot of the process table its own page at boot, and freeproc() frees only the trapframe, the user memory and the page table."
+  },
+  {
+    "id": "q5",
+    "after_section": "sleeplock-rules",
+    "type": "mcq",
+    "prompt": "A kernel function holds `tickslock` and calls `yield()`. What happens?",
+    "choices": [
+      "sched() panics with \"sched locks\"",
+      "The process switches out, and tickslock stays held until it runs again",
+      "yield() releases tickslock before it switches",
+      "acquire() in yield() panics because a lock is already held"
+    ],
+    "answer": "sched() panics with \"sched locks\"",
+    "explain_correct": "yield() acquires p->lock, so this hart now holds two spinlocks and noff is 2. sched() insists that p->lock is the only lock held, which is noff equal to 1, and panics with \"sched locks\". Switching away with tickslock held would leave every hart that wants the clock spinning until this process ran again.",
+    "explain_wrong": {
+      "The process switches out, and tickslock stays held until it runs again": "That is the danger the check exists to prevent. sched() sees noff equal to 2 and panics before it switches.",
+      "yield() releases tickslock before it switches": "yield() knows nothing about the caller's locks; it only acquires p->lock. sched() then finds two locks held and panics.",
+      "acquire() in yield() panics because a lock is already held": "acquire() panics only when this hart already holds the same lock. p->lock is a different lock, so the acquire succeeds; the panic comes from sched()."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "log-capacity",
+    "type": "numeric",
+    "prompt": "A transaction has logged 4 distinct blocks. How many block writes does `commit()` make?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "2n + 2 with n = 4: four blocks into the log, the header (the commit point), four blocks to their home locations, and the header again with a count of zero, 10 writes in all.",
+    "explain_wrong": "Count the four steps of commit(): write_log() writes n blocks, write_head() one, install_trans() n blocks and the second write_head() one, so 2n + 2."
+  },
+  {
+    "id": "q7",
+    "after_section": "virtio-descs",
+    "type": "numeric",
+    "prompt": "If the virtio queue had `NUM` = 16 descriptors, how many block requests could be in flight at once?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Each request takes three descriptors, so 16 descriptors hold 5 whole requests, with one descriptor left over. A sixth request would sleep until a completion frees a chain.",
+    "explain_wrong": "Each request needs a chain of three descriptors: header, data and status. Divide 16 by 3 and round down."
+  },
+  {
+    "id": "q8",
+    "after_section": "cd-builtin",
+    "type": "numeric",
+    "prompt": "The shell runs `a | b | c | d`. Counting the child the shell's main loop forks, how many processes are created in all?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The parser builds a right-nested tree with four commands and three pipe nodes, and every node gets its own process: the main loop forks the outer pipe node, and each pipe node forks its two children. That is 4 + 3 = 7 processes, of which four run programs.",
+    "explain_wrong": "Count the nodes of the tree. With four commands the right-nested tree has three pipe nodes, and each node, command or pipe, is one process."
+  }
+]

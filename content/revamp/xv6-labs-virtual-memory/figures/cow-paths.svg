@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 560" role="img" aria-labelledby="t d">
+<title id="t">Two ways to write a copy-on-write page</title>
+<desc id="d">Left path: user code stores to a shared page, the store raises a store page fault with scause 15, and usertrap() calls vmfault() with read equal to 0, which calls cowfault() because the page is mapped. Right path: a system call such as read() makes copyout() write the page; copyout() finds no W in the PTE and calls cowfault(). cowfault() checks that V, U and COW are all set; if not it returns 0, and the process is killed or the system call returns -1. If they are set it looks at the reference count: with count 1 it sets W and clears COW in place; with a larger count it allocates a page, copies, installs the copy with W and calls kfree() on the old page, which lowers its count.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect id="background" x="0" y="0" width="480" height="560" fill="#ffffff"/>
+<line x1="120" y1="75" x2="120" y2="103" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="360" y1="75" x2="360" y2="103" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="120" y1="165" x2="120" y2="193" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="120" y1="255" x2="200" y2="293" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="360" y1="165" x2="300" y2="293" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="240" y1="355" x2="240" y2="393" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="135" y1="345" x2="82" y2="483" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="220" y1="455" x2="236" y2="483" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="280" y1="455" x2="380" y2="483" stroke="#555" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="10" y="15" width="220" height="60" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="250" y="15" width="220" height="60" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="10" y="105" width="220" height="60" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="250" y="105" width="220" height="60" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="10" y="195" width="220" height="60" rx="4" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="130" y="295" width="220" height="60" rx="4" fill="#dbe8f5" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="130" y="395" width="220" height="60" rx="4" fill="#dbe8f5" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="10" y="485" width="145" height="60" rx="4" fill="#fbf0d0" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="167" y="485" width="145" height="60" rx="4" fill="#e3f1df" stroke="#8a8a8a" stroke-width="1.6"/>
+<rect x="325" y="485" width="145" height="60" rx="4" fill="#e3f1df" stroke="#8a8a8a" stroke-width="1.6"/>
+<text x="120" y="41" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">user code stores</text>
+<text x="120" y="62" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">to a shared page</text>
+<text x="360" y="41" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">read() or another call</text>
+<text x="360" y="62" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">writes a shared page</text>
+<text x="120" y="131" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">store page fault</text>
+<text x="120" y="152" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">scause 15</text>
+<text x="360" y="131" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">copyout() finds</text>
+<text x="360" y="152" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">no W in the PTE</text>
+<text x="120" y="221" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">usertrap() calls</text>
+<text x="120" y="242" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">vmfault(read = 0)</text>
+<text x="240" y="321" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">cowfault(): are</text>
+<text x="240" y="342" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">V, U and COW set?</text>
+<text x="240" y="421" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">what is the</text>
+<text x="240" y="442" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">reference count?</text>
+<text x="82.5" y="511" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">no: return 0,</text>
+<text x="82.5" y="532" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">kill or -1</text>
+<text x="239.5" y="511" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">count 1:</text>
+<text x="239.5" y="532" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">set W, keep page</text>
+<text x="397.5" y="511" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">2 or more: copy,</text>
+<text x="397.5" y="532" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" fill="#222">kfree() the old</text>
+<text x="252" y="380" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#555">yes</text>
+<text x="68" y="420" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" text-anchor="start" fill="#555">no</text>
+</svg>
