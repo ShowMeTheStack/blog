@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "nodes",
+    "type": "numeric",
+    "prompt": "An execcmd has MAXARGS = 10 slots in argv. How many arguments can follow the program name in a command that the xv6 parser accepts?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Right. The slot after the last word must hold a null pointer, so 9 of the 10 slots can hold words: the program name and 8 arguments. parseexec() panics with \"too many args\" as soon as argc reaches 10.",
+    "explain_wrong": "Count the slots. argv must end with a null pointer, which leaves 9 slots for words, and one of those words is the program name itself."
+  },
+  {
+    "id": "q2",
+    "after_section": "grammar",
+    "type": "mcq",
+    "prompt": "Which tree does the xv6 parser build for a | b | c?",
+    "choices": [
+      "PIPE(a, PIPE(b, c))",
+      "PIPE(PIPE(a, b), c)",
+      "One pipe node with three children a, b and c",
+      "LIST(a, PIPE(b, c))"
+    ],
+    "answer": "PIPE(a, PIPE(b, c))",
+    "explain_correct": "Right. parsepipe() reads a, sees the bar and calls itself for the rest, b | c. The recursive call on the right side makes the pipe group to the right.",
+    "explain_wrong": {
+      "PIPE(PIPE(a, b), c)": "That grouping would need a loop that wraps the tree built so far, as parseredirs() does for redirections. parsepipe() instead calls itself for everything after the bar, so the nesting is on the right.",
+      "One pipe node with three children a, b and c": "A pipecmd has exactly two fields, left and right. Longer pipelines are built by nesting pipe nodes.",
+      "LIST(a, PIPE(b, c))": "A listcmd comes only from a semicolon. Every operator in this line is a bar, so every inner node is a pipecmd."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "peek",
+    "type": "mcq",
+    "prompt": "Which sequence of return values does gettoken() produce for the line echo>x followed by a newline?",
+    "choices": [
+      "'a' (echo), '>', 'a' (x), then 0",
+      "'a' (the single word echo>x), then 0",
+      "'a' (echo), '+', 'a' (x), then 0",
+      "'a' (echo), then 0, because a symbol needs a space before it"
+    ],
+    "answer": "'a' (echo), '>', 'a' (x), then 0",
+    "explain_correct": "Right. A word stops at the first whitespace or symbol, so echo ends at the >. The > is not followed by another >, so it is a plain '>' token, and x is a word that ends at the newline.",
+    "explain_wrong": {
+      "'a' (the single word echo>x), then 0": "The word loop also stops at any of the seven symbols, and > is one of them, so no space is needed.",
+      "'a' (echo), '+', 'a' (x), then 0": "gettoken() returns '+' only for two adjacent greater-than signs, the >> operator. Here there is one.",
+      "'a' (echo), then 0, because a symbol needs a space before it": "Symbols need no surrounding spaces. The word ends at the symbol, and the next call to gettoken() returns the symbol itself."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "parseline",
+    "type": "mcq",
+    "prompt": "Which tree does the xv6 parser build for a | b & ; c?",
+    "choices": [
+      "LIST(BACK(PIPE(a, b)), c)",
+      "LIST(PIPE(a, BACK(b)), c)",
+      "PIPE(a, LIST(BACK(b), c))",
+      "None: the line is a syntax error"
+    ],
+    "answer": "LIST(BACK(PIPE(a, b)), c)",
+    "explain_correct": "Right. parseline() first calls parsepipe(), which returns the whole pipeline a | b. The & then wraps that pipeline in a backcmd, and the ; joins it with the rest of the line in a listcmd.",
+    "explain_wrong": {
+      "LIST(PIPE(a, BACK(b)), c)": "parsepipe() and parseexec() never look at &. The & is handled in parseline(), after parsepipe() has returned the complete pipeline, so it applies to the whole pipeline.",
+      "PIPE(a, LIST(BACK(b), c))": "A ; can only be handled by parseline(), and parsepipe() stops in front of it. So ; binds more loosely than | and ends up nearer the root.",
+      "None: the line is a syntax error": "The form that fails is a & b, with a command right after the &. Here a ; follows the &, which the rule for line allows."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "nulterminate",
+    "type": "mcq",
+    "prompt": "Why does the xv6 parser record each word as a pair of pointers and write the zero bytes only in nulterminate(), after parsing?",
+    "choices": [
+      "The byte after a word may be a symbol such as > that the parser still has to read",
+      "gettoken() cannot write to the buffer because it is read-only",
+      "Writing zeros earlier would make strlen(), and so es, wrong",
+      "exec() needs the original spaces to separate the arguments"
+    ],
+    "answer": "The byte after a word may be a symbol such as > that the parser still has to read",
+    "explain_correct": "Right. In echo hi>x the byte after hi is the >. A zero written there at once would hide the redirection from peek(), and parsing would go wrong. Once the whole line is parsed, those bytes are no longer needed.",
+    "explain_wrong": {
+      "gettoken() cannot write to the buffer because it is read-only": "The buffer is an ordinary static array in the shell's data, and nulterminate() writes to it. The question is when to write.",
+      "Writing zeros earlier would make strlen(), and so es, wrong": "es is computed once, at the start of parsecmd(), and never recomputed. The problem is the parser reading a zero where a symbol used to be.",
+      "exec() needs the original spaces to separate the arguments": "exec() receives an array of separate strings, argv. It never sees the line, and each string must end with a zero byte."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "errors",
+    "type": "mcq",
+    "prompt": "A user types echo a & echo b at the xv6 prompt. What happens?",
+    "choices": [
+      "The child prints leftovers: echo b and syntax, nothing runs, and the shell prints a new prompt",
+      "echo a runs in the background and echo b in the foreground, as in a Unix shell",
+      "The shell process itself panics and init has to start a new shell",
+      "echo receives the four arguments a, &, echo and b"
+    ],
+    "answer": "The child prints leftovers: echo b and syntax, nothing runs, and the shell prints a new prompt",
+    "explain_correct": "Right. parseline() accepts only ; after &, so it returns with echo b unread. parsecmd() reports the leftovers and calls panic(), which exits the child before runcmd() is reached. The parent's wait() returns and the loop continues.",
+    "explain_wrong": {
+      "echo a runs in the background and echo b in the foreground, as in a Unix shell": "That is the POSIX meaning. The xv6 grammar allows only ; after the last &, so this line has text that no rule accepts.",
+      "The shell process itself panics and init has to start a new shell": "parsecmd() runs in the child created by fork1(). The shell's panic() calls exit(1), which ends only that child.",
+      "echo receives the four arguments a, &, echo and b": "& is one of the seven symbols, so gettoken() returns it as an operator and parseexec() stops in front of it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "errors",
+    "type": "mcq",
+    "prompt": "The parse tree is allocated with malloc() and never freed. Why is this not a memory leak in the shell?",
+    "choices": [
+      "The tree is built in the child, which either calls exec(), replacing its memory, or exits",
+      "nulterminate() frees each node after it has written the zeros",
+      "malloc() in xv6 allocates on the stack, which is popped when parsecmd() returns",
+      "The parent frees the tree after wait() returns"
+    ],
+    "answer": "The tree is built in the child, which either calls exec(), replacing its memory, or exits",
+    "explain_correct": "Right. main() calls parsecmd() only in the child after fork1(). Whatever the child allocates disappears with its address space, and the parent's memory never held the tree.",
+    "explain_wrong": {
+      "nulterminate() frees each node after it has written the zeros": "nulterminate() only writes zero bytes and returns the tree, which runcmd() still needs.",
+      "malloc() in xv6 allocates on the stack, which is popped when parsecmd() returns": "The user library's malloc() takes memory from the heap, grown with sbrk(). The nodes outlive parsecmd(), which is why runcmd() can use them.",
+      "The parent frees the tree after wait() returns": "The parent never had the tree: it was built in the child's address space, after the fork."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "numeric",
+    "prompt": "How many nodes does the parser allocate for the line (a | b) > out ; c? Count every execcmd, redircmd, pipecmd, listcmd and backcmd.",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. The list at the root has the redirection on its left and the execcmd for c on its right. The redircmd wraps the pipecmd from the block, which has two execcmd children: LIST, REDIR, PIPE, EXEC a, EXEC b and EXEC c.",
+    "explain_wrong": "Draw the tree from the root: the ; gives a listcmd, the block with its redirection gives a redircmd around a pipecmd, and each of the three programs is an execcmd. The parentheses themselves make no node."
+  }
+]

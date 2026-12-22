@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "registers",
+  "type": "mcq",
+  "prompt": "`uartgetc()` reads offset 0 of the UART and `uartwrite()` writes offset 0. What do the two accesses reach?",
+  "choices": [
+   "The same byte of storage: the write puts a byte there and the read takes it back.",
+   "Two different registers: a read returns the receive holding register (RHR), a write fills the transmit holding register (THR).",
+   "The divisor latch, because offset 0 always holds the baud-rate divisor.",
+   "The FIFO control register, because offset 0 selects the FIFOs."
+  ],
+  "answer": "Two different registers: a read returns the receive holding register (RHR), a write fills the transmit holding register (THR).",
+  "explain_correct": "On the 16550 the direction of the access selects the register. Reading offset 0 takes the next received byte (RHR); writing offset 0 hands a byte to the transmitter (THR). Offset 2 works the same way, ISR for reads and FCR for writes.",
+  "explain_wrong": {
+   "The same byte of storage: the write puts a byte there and the read takes it back.": "A byte written to THR goes out on the wire to the terminal. A read of offset 0 returns what arrived from the terminal, which is unrelated.",
+   "The divisor latch, because offset 0 always holds the baud-rate divisor.": "Offset 0 is the divisor's low byte only while LCR bit 7 (DLAB) is set, which `uartinit()` does briefly and then clears.",
+   "The FIFO control register, because offset 0 selects the FIFOs.": "The FIFO control register is at offset 2, and only for writes."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "uartinit",
+  "type": "numeric",
+  "prompt": "A board drives its 16550 with the classic 1.8432 MHz clock. Which divisor must `uartinit()` write to run the line at 4800 baud?",
+  "answer": 24,
+  "tolerance": 0,
+  "explain_correct": "The bit rate is the clock divided by 16 times the divisor, so the divisor is $1\\,843\\,200 / (16 \\times 4800) = 1\\,843\\,200 / 76\\,800 = 24$. Its low byte, 24, goes to offset 0 and its high byte, 0, to offset 1, both while DLAB is set.",
+  "explain_wrong": "Use $\\text{divisor} = f_{\\text{clock}} / (16 \\times \\text{baud})$ with $f_{\\text{clock}} = 1\\,843\\,200$ Hz. Forgetting the factor 16, which comes from sampling each bit 16 times, gives a value 16 times too large."
+ },
+ {
+  "id": "q3",
+  "after_section": "uartwrite",
+  "type": "mcq",
+  "prompt": "Why is `tx_lock` in `uartwrite()` a sleep-lock rather than a spinlock?",
+  "choices": [
+   "Because sleep-locks are faster than spinlocks for short critical sections.",
+   "Because the interrupt handler `uartintr()` must also acquire it.",
+   "Because its holder may sleep while waiting for the UART, and xv6 forbids sleeping while holding a spinlock.",
+   "Because a spinlock would turn off the UART's interrupts in the IER register."
+  ],
+  "answer": "Because its holder may sleep while waiting for the UART, and xv6 forbids sleeping while holding a spinlock.",
+  "explain_correct": "The writer holds the lock for a whole batch and calls `sleep()` whenever LSR says the transmitter is busy. A spinlock keeps interrupts off on its hart, and `sched()` panics if a process switches away holding any lock besides `p->lock`. A sleep-lock may be held across sleeps, and a second writer waits for it by sleeping too.",
+  "explain_wrong": {
+   "Because sleep-locks are faster than spinlocks for short critical sections.": "A sleep-lock is slower: it takes a spinlock inside and may put the caller to sleep. It is chosen because the critical section is long and contains a sleep.",
+   "Because the interrupt handler `uartintr()` must also acquire it.": "`uartintr()` takes no lock at all; it only calls `wakeup(&tx_chan)`. An interrupt handler could never take a sleep-lock, because it must not sleep.",
+   "Because a spinlock would turn off the UART's interrupts in the IER register.": "A spinlock turns off interrupts on the hart, through `sstatus.SIE`; it never touches the UART's own IER."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "uartputc-sync",
+  "type": "mcq",
+  "prompt": "Which of these is NOT a reason why `printk()` sends its characters through `uartputc_sync()` instead of `uartwrite()`?",
+  "choices": [
+   "`printk()` is called before the first process exists, so there is no process to put to sleep.",
+   "`printk()` is called from interrupt handlers, which must not sleep.",
+   "`printk()` is called by code that holds spinlocks, such as `procdump()` under `cons.lock`.",
+   "`uartputc_sync()` sends bytes faster, because it does not wait for LSR bit 5."
+  ],
+  "answer": "`uartputc_sync()` sends bytes faster, because it does not wait for LSR bit 5.",
+  "explain_correct": "`uartputc_sync()` waits for LSR bit 5 too; it spins on it instead of sleeping. The real reasons are about context: no process during early boot, interrupt handlers that must not sleep, callers holding spinlocks, and `panic()`, which must print when the kernel is broken.",
+  "explain_wrong": {
+   "`printk()` is called before the first process exists, so there is no process to put to sleep.": "This is a real reason. `main()` prints the boot banner before `procinit()`, and `sleep()` needs `myproc()`.",
+   "`printk()` is called from interrupt handlers, which must not sleep.": "This is a real reason. An interrupt handler runs on top of whatever was interrupted, possibly the scheduler with no process.",
+   "`printk()` is called by code that holds spinlocks, such as `procdump()` under `cons.lock`.": "This is a real reason. Sleeping while holding a spinlock makes `sched()` panic."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "consoleintr",
+  "type": "numeric",
+  "prompt": "The shell has not yet read the finished line `ls` plus newline. You then type `cat` and press Ctrl-U. How many erase sequences (backspace, space, backspace) does the console send?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Ctrl-U moves `e` back towards `w` one character at a time, echoing one erase sequence each. Only `cat`, the 3 characters after `w`, can be erased. The finished line `ls` plus newline lies between `r` and `w`, has already been handed to readers and is untouched.",
+  "explain_wrong": "Count only the characters between `w` and `e`. The newline set `w` when it was typed, so nothing before it can be erased, even though no one has read it yet."
+ },
+ {
+  "id": "q6",
+  "after_section": "consoleread",
+  "type": "mcq",
+  "prompt": "A program calls `read(0, buf, 100)` on the console twice. Before the first call you type `hi` and then Ctrl-D, with no Return. What do the two calls return?",
+  "choices": [
+   "2 and then 0.",
+   "3 and then 0, because the Ctrl-D is copied too.",
+   "0 at once, because Ctrl-D means end of file.",
+   "Nothing yet: both wait for a newline."
+  ],
+  "answer": "2 and then 0.",
+  "explain_correct": "Ctrl-D finishes the line in `consoleintr()`, so the reader wakes. `consoleread()` copies `h` and `i`, then meets the Ctrl-D with $n < target$, pushes it back with `cons.r--` and returns 2. The second call starts with the Ctrl-D, so it copies nothing and returns 0, which the program takes as end of file.",
+  "explain_wrong": {
+   "3 and then 0, because the Ctrl-D is copied too.": "`consoleread()` never copies a Ctrl-D to the user buffer; it breaks out of the loop before `either_copyout()`.",
+   "0 at once, because Ctrl-D means end of file.": "A Ctrl-D means end of file only when it is the first byte of a read. After `hi`, this read returns the 2 bytes and leaves the Ctrl-D in the buffer, so the next read returns 0.",
+   "Nothing yet: both wait for a newline.": "`consoleintr()` sets `w = e` and wakes readers on a newline, on a Ctrl-D, or when the buffer is full, so Ctrl-D alone finishes the line."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "consoleread",
+  "type": "numeric",
+  "prompt": "The console buffer is empty and the shell is busy running a long command, so no process reads the console. You type 130 letters without pressing Return. How many of them does `consoleintr()` store and echo?",
+  "answer": 128,
+  "tolerance": 0,
+  "explain_correct": "Each byte is stored at `e` while $e - r < 128$. The 128th letter makes $e - r = 128$, so `consoleintr()` finishes the line by setting `w = e` and wakes any reader, although no newline was typed. Letters 129 and 130 fail the room test and are dropped without an echo. The 128 letters then form one finished line between `r` and `w`, and the next read() on the console can take all of them.",
+  "explain_wrong": "The limit is `INPUT_BUF_SIZE`, 128 bytes counted from the read index `r`, and it applies whether or not anyone is reading. Typed characters are echoed and stored by the interrupt handler at once, so nothing is lost until the buffer is full; after that, extra bytes are dropped silently."
+ },
+ {
+  "id": "q8",
+  "after_section": "halves",
+  "type": "mcq",
+  "prompt": "Two processes each run `printf(\"hello\\n\")` at the same moment on a machine with several harts. The output comes out mixed, for example `hheello...`. Why does `tx_lock` not prevent this?",
+  "choices": [
+   "Because `tx_lock` only protects the UART on hart 0.",
+   "Because the user-level `printf()` calls `write()` once per character, and `tx_lock` keeps only one `uartwrite()` call together.",
+   "Because `uartintr()` reorders the bytes in the transmit FIFO.",
+   "Because `consolewrite()` releases `tx_lock` between the user copy and the transmit."
+  ],
+  "answer": "Because the user-level `printf()` calls `write()` once per character, and `tx_lock` keeps only one `uartwrite()` call together.",
+  "explain_correct": "Each `write()` becomes one call of `uartwrite()` for up to 32 bytes, and `tx_lock` is held for exactly that call. xv6's `printf()` writes one character at a time, so between any two characters of one process the other process may take the lock.",
+  "explain_wrong": {
+   "Because `tx_lock` only protects the UART on hart 0.": "`tx_lock` is one global sleep-lock, shared by every hart.",
+   "Because `uartintr()` reorders the bytes in the transmit FIFO.": "The interrupt handler never touches transmitted bytes; it only wakes the writer. The FIFO sends bytes in the order they were written.",
+   "Because `consolewrite()` releases `tx_lock` between the user copy and the transmit.": "`consolewrite()` never takes `tx_lock`; `uartwrite()` takes it and holds it for its whole batch."
+  }
+ }
+]

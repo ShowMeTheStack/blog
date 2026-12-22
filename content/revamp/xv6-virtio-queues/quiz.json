@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "mmio",
+  "type": "mcq",
+  "prompt": "The macro `R(r)` casts the register address to a `volatile uint32 *`. What does `volatile` guarantee here?",
+  "choices": [
+   "The compiler performs every register access the code names, in program order, and never reuses a value read earlier.",
+   "The CPU bypasses its data cache for the access.",
+   "The access is atomic with respect to other harts.",
+   "The store is ordered after every earlier store to RAM, as the device sees them."
+  ],
+  "answer": "The compiler performs every register access the code names, in program order, and never reuses a value read earlier.",
+  "explain_correct": "`volatile` is a promise about the compiler's output. Without it, the compiler could drop the write of 0 before the write of 1 to the status register, or read the status register once and keep the value in a register. With it, every access in the source becomes one load or store, in order.",
+  "explain_wrong": {
+   "The CPU bypasses its data cache for the access.": "Whether an address is cached is decided by the platform's memory map, which marks the device page as I/O. `volatile` only constrains the code the compiler generates.",
+   "The access is atomic with respect to other harts.": "An aligned 32-bit access is a single access anyway, and atomic read-modify-write needs atomic instructions. `volatile` adds nothing for other harts; `virtio_disk_init()` simply runs on one hart.",
+   "The store is ordered after every earlier store to RAM, as the device sees them.": "That is the job of a fence such as `io_fence()`. `volatile` keeps the compiler from reordering the accesses it marks, but the hardware may still make an ordinary store to RAM visible after a later device store."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "features",
+  "type": "mcq",
+  "prompt": "The driver writes FEATURES_OK and reads the status register back, and the bit is clear. What has the device said?",
+  "choices": [
+   "It cannot work with the set of features the driver accepted.",
+   "It has not finished its reset yet.",
+   "The disk is read-only.",
+   "It wants the driver to set DRIVER_OK first."
+  ],
+  "answer": "It cannot work with the set of features the driver accepted.",
+  "explain_correct": "The re-read is the device's only way to refuse a negotiation. It keeps FEATURES_OK only if the accepted subset is one it can work with, so a clear bit means the driver's choice is unacceptable, and xv6 panics with \"virtio disk FEATURES_OK unset\".",
+  "explain_wrong": {
+   "It has not finished its reset yet.": "The reset happened several writes earlier, and the device has since accepted ACKNOWLEDGE and DRIVER. A clear FEATURES_OK refers to the features just written.",
+   "The disk is read-only.": "A read-only disk shows up as feature bit 5 in the device features. It does not make the device refuse FEATURES_OK; the driver would find out when a write fails.",
+   "It wants the driver to set DRIVER_OK first.": "DRIVER_OK comes last, after the queue is set up. A device must never be told it is live before the features are agreed."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "virtqueue",
+  "type": "numeric",
+  "prompt": "The available ring's `idx` is 13 when the driver posts a new request. Into which entry of `ring[]` does it write the head of the new chain?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The entry is `ring[idx % NUM]`, and $13 \\bmod 8 = 5$. After writing it, the driver increases `idx` to 14.",
+  "explain_wrong": "The index is a free-running counter, so it can be larger than the ring. The entry is the counter modulo `NUM`: $13 \\bmod 8 = 5$. Entry 13 does not exist, and entry 6 would be the one after the new request."
+ },
+ {
+  "id": "q4",
+  "after_section": "virtqueue",
+  "type": "mcq",
+  "prompt": "For a write to the disk, which descriptors of the request carry the flag `VRING_DESC_F_WRITE`?",
+  "choices": [
+   "Only the status descriptor.",
+   "The data descriptor and the status descriptor.",
+   "Only the data descriptor.",
+   "None of them, because the request header's type says that the disk is written."
+  ],
+  "answer": "Only the status descriptor.",
+  "explain_correct": "`VRING_DESC_F_WRITE` (2) marks a buffer the device writes. For a write to the disk the device reads the header and the data and writes only the one-byte status.",
+  "explain_wrong": {
+   "The data descriptor and the status descriptor.": "That is the read case: the device fills the data buffer with the block it read. On a write to the disk it reads the data buffer.",
+   "Only the data descriptor.": "The status byte is always written by the device, on reads and writes alike, so its descriptor always has the flag.",
+   "None of them, because the request header's type says that the disk is written.": "The header's type (`VIRTIO_BLK_T_OUT`) says what happens to the disk. The flag says what the device does with a buffer in RAM, and the device always writes the status byte."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "alloc",
+  "type": "mcq",
+  "prompt": "Why does every xv6 disk request use three descriptors?",
+  "choices": [
+   "The header, the data and the status are three separate buffers in different places, and the device reads some of them and writes others.",
+   "The virtio standard requires exactly three descriptors per block request, whatever the features.",
+   "Three descriptors let the device work on three blocks at the same time.",
+   "A descriptor can describe at most 1024 bytes."
+  ],
+  "answer": "The header, the data and the status are three separate buffers in different places, and the device reads some of them and writes others.",
+  "explain_correct": "A descriptor describes one contiguous buffer in one direction. The header is in `disk.ops`, the data in the `struct buf` and the status in `disk.info`, and the status is always written by the device while the header is only read, so xv6 uses one descriptor for each.",
+  "explain_wrong": {
+   "The virtio standard requires exactly three descriptors per block request, whatever the features.": "The standard fixes the order, device-readable parts before device-writable ones, and not the number. With ANY_LAYOUT or a virtio 1.0 device, a driver may merge adjacent buffers that have the same direction: for a write, a header followed directly by the data could be one descriptor, and for a read, the data followed directly by the status. With indirect descriptors, a request takes one slot of the table.",
+   "Three descriptors let the device work on three blocks at the same time.": "All three describe one request for one block. Only one of them holds data.",
+   "A descriptor can describe at most 1024 bytes.": "The `len` field is 32 bits wide. xv6's data descriptors are 1024 bytes long because a block is, and the header and status are only 16 bytes and 1 byte."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "alloc",
+  "type": "numeric",
+  "prompt": "Suppose `NUM` were 16, with `alloc3_desc()` unchanged. At most how many disk requests could be in flight at the same time?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "Each request holds three descriptors, so at most $\\lfloor 16/3 \\rfloor = 5$ requests fit, using 15 descriptors. With the lowest-first scan, descriptor 15 would never carry a request.",
+  "explain_wrong": "Divide the number of descriptors by three and round down: $\\lfloor 16/3 \\rfloor = 5$. Sixteen descriptors are not enough for a sixth request, which would need 18, and `alloc3_desc()` never takes part of a request."
+ },
+ {
+  "id": "q7",
+  "after_section": "dma",
+  "type": "mcq",
+  "prompt": "Why can xv6 write `(uint64)disk.desc` straight into the queue's address registers?",
+  "choices": [
+   "The kernel maps RAM at virtual addresses equal to the physical ones, so the pointer is also the page's physical address.",
+   "The device translates the address through the kernel page table in `satp`.",
+   "`kalloc()` returns physical addresses that the kernel itself cannot dereference.",
+   "The device ignores the high half of the address, so any pointer works."
+  ],
+  "answer": "The kernel maps RAM at virtual addresses equal to the physical ones, so the pointer is also the page's physical address.",
+  "explain_correct": "The device needs a physical address because it does not use the CPU's page tables. xv6's direct map makes every kernel pointer into RAM equal to its physical address, so no translation is needed.",
+  "explain_wrong": {
+   "The device translates the address through the kernel page table in `satp`.": "`satp` is a register of the hart. The device has no access to it and does not know which page table is current; without an IOMMU it uses the address as a physical one.",
+   "`kalloc()` returns physical addresses that the kernel itself cannot dereference.": "The kernel dereferences the pages at once, in `memset()`. It can do so because the direct map makes the physical address a valid kernel virtual address too.",
+   "The device ignores the high half of the address, so any pointer works.": "The device uses both halves. The high halves are 0 only because xv6's RAM lies below $2^{32}$, and the low half must still be the right physical address."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "mcq",
+  "prompt": "You set `NUM` to 2 in `kernel/virtio.h` and boot xv6. What happens?",
+  "choices": [
+   "The kernel prints its boot messages, but the first disk read waits forever, and the shell never starts.",
+   "`virtio_disk_init()` panics with \"virtio disk max queue too short\".",
+   "Every request uses two descriptors instead of three, and xv6 runs normally.",
+   "The compiler rejects the program, because a ring must have at least eight entries."
+  ],
+  "answer": "The kernel prints its boot messages, but the first disk read waits forever, and the shell never starts.",
+  "explain_correct": "With two descriptors, `alloc3_desc()` always fails after taking both and gives them back. The first process's first disk read, in `fsinit()`, then sleeps on `&disk.free[0]`, and no request is ever in flight to finish and wake it.",
+  "explain_wrong": {
+   "`virtio_disk_init()` panics with \"virtio disk max queue too short\".": "That panic fires when the device's maximum is smaller than `NUM`. A smaller `NUM` passes the check easily.",
+   "Every request uses two descriptors instead of three, and xv6 runs normally.": "The number three is built into `alloc3_desc()` and `virtio_disk_rw()`; it does not follow `NUM`.",
+   "The compiler rejects the program, because a ring must have at least eight entries.": "Nothing in the code requires eight entries, and 2 is still a power of two. The program compiles and boots, and the problem appears at the first disk read."
+  }
+ }
+]

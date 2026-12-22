@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "main-loop",
+  "type": "mcq",
+  "prompt": "A user types `ls )` at the xv6 prompt. The parser finds the stray `)`, prints `leftovers: )` and calls the shell's `panic(\"syntax\")`. What happens next?",
+  "choices": [
+   "The child that was parsing exits with status 1, the shell's `wait(0)` returns, and the next prompt appears.",
+   "The interactive shell exits, and init prints `init: starting sh` and starts a new one.",
+   "The kernel stops with a panic message on the console.",
+   "The shell frees the nodes it has built and parses the rest of the line again."
+  ],
+  "answer": "The child that was parsing exits with status 1, the shell's `wait(0)` returns, and the next prompt appears.",
+  "explain_correct": "The main loop calls `parsecmd()` inside the child it has just forked. The shell's `panic()` is an ordinary function that prints the message and calls `exit(1)`, so only that child ends. The interactive shell was waiting for it and simply prompts again.",
+  "explain_wrong": {
+   "The interactive shell exits, and init prints `init: starting sh` and starts a new one.": "That would happen if the parser ran in the interactive shell. It runs in the child, so the shell survives every syntax error. The shell does exit through `panic()` when its own `fork1()` fails, because that call is made by the shell itself.",
+   "The kernel stops with a panic message on the console.": "`panic()` in `user/sh.c` is the shell's own function, a `fprintf()` and an `exit(1)`. It has nothing to do with the kernel's `panic()`.",
+   "The shell frees the nodes it has built and parses the rest of the line again.": "The parser never frees its nodes. It does not need to: they live in the child's memory, which disappears when the child exits."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "redirection",
+  "type": "mcq",
+  "prompt": "After `echo hi > a > b` at the xv6 prompt, what do the files `a` and `b` contain?",
+  "choices": [
+   "`a` holds `hi` and `b` exists but is empty.",
+   "`b` holds `hi` and `a` exists but is empty.",
+   "Both hold `hi`.",
+   "Only `b` exists, and it holds `hi`."
+  ],
+  "answer": "`a` holds `hi` and `b` exists but is empty.",
+  "explain_correct": "The parser wraps each redirection around everything to its left, so the node for `b` is outside the node for `a`. `runcmd()` opens `b` as descriptor 1 first; the inner node then closes descriptor 1 and opens `a` in its place. `echo` writes into `a`, and `b` was created and truncated but never written.",
+  "explain_wrong": {
+   "`b` holds `hi` and `a` exists but is empty.": "This is what a POSIX shell does, applying redirections from left to right so that the last one wins. In xv6 the outer node, `b`, is opened first and then replaced by `a`.",
+   "Both hold `hi`.": "Descriptor 1 can refer to only one file at a time, and `echo` writes only to descriptor 1. Nothing copies the output to a second file.",
+   "Only `b` exists, and it holds `hi`.": "The inner node for `a` does run: it closes descriptor 1 and opens `a` with `O_CREATE`, so `a` exists, and it is where `echo` writes."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pipeline",
+  "type": "numeric",
+  "prompt": "The shell's child starts with descriptors 0, 1 and 2 open and no others, and calls `pipe(p)`. What number does it find in `p[1]`?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "`pipe()` takes the two lowest free descriptors, read end first: `p[0]` is 3 and `p[1]`, the write end, is 4.",
+  "explain_wrong": "Descriptors 0, 1 and 2 are in use, so the read end gets 3, the lowest free slot, and the write end the next one, 4."
+ },
+ {
+  "id": "q4",
+  "after_section": "closing",
+  "type": "mcq",
+  "prompt": "Suppose the `PIPE` case of `runcmd()` lacked the parent's `close(p[1])`. What happens when you type `ls | grep README`?",
+  "choices": [
+   "`grep` prints the matching line and then waits forever for more input; X waits for `grep`, and the shell never prints another prompt.",
+   "`ls` blocks forever because the pipe is full.",
+   "`grep` gets -1 from `read()` and prints an error.",
+   "Nothing changes, because both children closed their own copies."
+  ],
+  "answer": "`grep` prints the matching line and then waits forever for more input; X waits for `grep`, and the shell never prints another prompt.",
+  "explain_correct": "`piperead()` returns 0 only when the pipe is empty and `writeopen` is 0, and `writeopen` becomes 0 only when the last descriptor on the write end is closed. X's descriptor 4 keeps it open, so `grep` sleeps after the last line, X sleeps in `wait()`, and the interactive shell sleeps waiting for X.",
+  "explain_wrong": {
+   "`ls` blocks forever because the pipe is full.": "`grep` keeps reading, so the pipe drains and `ls` finishes and exits. The process that waits forever is the reader.",
+   "`grep` gets -1 from `read()` and prints an error.": "A read from an empty pipe sleeps while a write end is still open; it does not fail.",
+   "Nothing changes, because both children closed their own copies.": "End of file needs every write-end descriptor closed, in every process. The children's closes leave X's copy, so the write end stays open."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "closing",
+  "type": "mcq",
+  "prompt": "On the unmodified xv6, you type `cat README | echo hi`. The README is several times larger than the pipe. What happens to `cat`?",
+  "choices": [
+   "After `echo` exits, a write by `cat` returns -1, and `cat` prints `cat: write error` and exits.",
+   "The kernel sends `cat` a SIGPIPE signal, and it dies without printing anything.",
+   "`cat` sleeps forever on the full pipe, and the prompt never returns.",
+   "`cat` writes the whole file, and the kernel throws away the bytes nobody reads."
+  ],
+  "answer": "After `echo` exits, a write by `cat` returns -1, and `cat` prints `cat: write error` and exits.",
+  "explain_correct": "`echo` never reads its standard input. When it exits, the read end loses its last reference and `readopen` becomes 0. `pipewrite()` checks `readopen` before every byte and returns -1, and `cat` treats any return value other than the count it asked for as an error. The run in the chapter shows both lines, `hi` and `cat: write error`.",
+  "explain_wrong": {
+   "The kernel sends `cat` a SIGPIPE signal, and it dies without printing anything.": "That is what a Unix kernel does by default. xv6 has no signals; the writer sees only the -1 return value.",
+   "`cat` sleeps forever on the full pipe, and the prompt never returns.": "That happens only while some process still holds the read end, as in the lab, where `cat` keeps its own copy. With every close in place, the last reader's exit ends the write.",
+   "`cat` writes the whole file, and the kernel throws away the bytes nobody reads.": "A pipe holds only a fixed number of bytes. Once no reader is left, `pipewrite()` refuses to take more and returns -1."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "process-count",
+  "type": "numeric",
+  "prompt": "How many `fork()` calls does the xv6 shell make, in total, to run the line `a | b ; c`?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The line parses as a list whose left side is the pipe `a | b`. The main loop forks X (fork 1). X runs the `LIST` node and forks a child for the left side (fork 2), which runs the `PIPE` node and forks `a` and `b` (forks 3 and 4). X waits, then runs `c` itself with `exec()`, without another fork.",
+  "explain_wrong": "Count per node: one fork in the main loop, one for the left side of the list, two for the pipe, and none for the right side of the list, which runs in the process that handles the `LIST` node."
+ },
+ {
+  "id": "q7",
+  "after_section": "cd",
+  "type": "tf",
+  "prompt": "Typing `echo x ; cd /` at the xv6 prompt changes the shell's current directory to `/`.",
+  "answer": false,
+  "explain_correct": "The main loop recognises `cd` only when the line starts with `cd` and a space. This line is parsed and run in a child, where `cd` is looked up as a program, and the shell prints `exec cd failed`. Even a `cd` program would change only the child's directory.",
+  "explain_wrong": "The check for `cd` in `main()` looks at the first three characters of the line. Inside a list the command runs in a child, which cannot change its parent's directory."
+ },
+ {
+  "id": "q8",
+  "after_section": "fork-exec",
+  "type": "mcq",
+  "prompt": "In this xv6, what does it cost the shell to fork a child that will call `exec()` at once?",
+  "choices": [
+   "`kfork()` copies every page the shell has in memory with `uvmcopy()`, and `exec()` then throws the copy away.",
+   "Nothing is copied, because xv6 marks the pages copy-on-write.",
+   "The child borrows the parent's memory until `exec()`, as with vfork.",
+   "`exec()` copies the parent's pages into the new program."
+  ],
+  "answer": "`kfork()` copies every page the shell has in memory with `uvmcopy()`, and `exec()` then throws the copy away.",
+  "explain_correct": "This xv6 has no copy-on-write fork. `uvmcopy()` allocates a page for each page the parent has and copies it. For a shell of a few pages the cost is small, which is why the simple design is acceptable there.",
+  "explain_wrong": {
+   "Nothing is copied, because xv6 marks the pages copy-on-write.": "Copy-on-write fork is something you add to xv6 in a later lab. Here every page is copied.",
+   "The child borrows the parent's memory until `exec()`, as with vfork.": "xv6 has no vfork. Each child gets its own copy of the parent's memory.",
+   "`exec()` copies the parent's pages into the new program.": "`exec()` builds a new address space from the program file and frees the old one; it copies nothing from the parent."
+  }
+ }
+]

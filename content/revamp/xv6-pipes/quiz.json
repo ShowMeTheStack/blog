@@ -1,0 +1,124 @@
+[
+ {
+  "id": "q1",
+  "after_section": "struct-pipe",
+  "type": "numeric",
+  "prompt": "A pipe's `nwrite` is 1300 and its `nread` is 900. How many bytes are in the pipe?",
+  "choices": [],
+  "answer": 400,
+  "tolerance": 0,
+  "explain_correct": "The count is always `nwrite - nread`, so the pipe holds 1300 − 900 = 400 bytes. That is less than 512, so the pipe is neither empty nor full. The bytes have wrapped around: they start at slot 900 mod 512 = 388, run to slot 511, and continue from slot 0 up to slot 275, just before the next write slot, 1300 mod 512 = 276.",
+  "explain_wrong": "Subtract the counters themselves. Reducing them modulo 512 first gives slots 276 and 388, and 276 − 388 is negative because the data has wrapped. The free-running counters need no such correction."
+ },
+ {
+  "id": "q2",
+  "after_section": "sys-pipe",
+  "type": "mcq",
+  "prompt": "A process has descriptors 1 and 2 open and has closed descriptor 0. It calls `pipe(p)`. What does it find in `p[0]` and `p[1]`?",
+  "choices": [
+   "0 and 3",
+   "3 and 4",
+   "0 and 1",
+   "Nothing: `pipe()` returns -1 because descriptor 0 is closed"
+  ],
+  "answer": "0 and 3",
+  "explain_correct": "`sys_pipe()` calls `fdalloc()` twice, and each call takes the lowest free slot. Slot 0 is free, so the read end gets 0; slots 1 and 2 are taken, so the write end gets 3.",
+  "explain_wrong": {
+   "3 and 4": "That is the usual answer for a program started by the shell, where 0, 1 and 2 are all open. Here slot 0 is free, and `fdalloc()` always takes the lowest free slot.",
+   "0 and 1": "Slot 1 is still open, so `fdalloc()` skips it. The second end gets the next free slot after 2, which is 3.",
+   "Nothing: `pipe()` returns -1 because descriptor 0 is closed": "`pipe()` fails only when `pipealloc()` cannot get its files or its page, when the descriptor table is full, or when the user's array is a bad address. A closed descriptor 0 is just a free slot."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pipewrite",
+  "type": "mcq",
+  "prompt": "Why does `pipewrite()` call `wakeup(&pi->nread)` just before it registers on `&pi->nwrite` and sleeps on a full pipe?",
+  "choices": [
+   "A reader may be asleep on the pipe; without this call, a write larger than the free space would leave the reader and the writer both asleep.",
+   "`sleep_prepare()` panics unless a wakeup on another channel came first.",
+   "The wakeup releases `pi->lock` so that a reader can take it.",
+   "It only saves time: the wakeup at the end of `pipewrite()` would wake the reader soon enough."
+  ],
+  "answer": "A reader may be asleep on the pipe; without this call, a write larger than the free space would leave the reader and the writer both asleep.",
+  "explain_correct": "A reader that found the pipe empty sleeps on `&pi->nread`. A writer with more bytes than fit fills the pipe and would go to sleep before reaching the wakeup at the end of the function. The reader would wait for bytes that are already there, and the writer for room that only the reader can make. The early wakeup breaks that circle.",
+  "explain_wrong": {
+   "`sleep_prepare()` panics unless a wakeup on another channel came first.": "`sleep_prepare()` panics only for a channel of 0. It knows nothing about other channels.",
+   "The wakeup releases `pi->lock` so that a reader can take it.": "`wakeup()` does not touch the pipe's lock. The lock is released two lines later, by the explicit `release(&pi->lock)` between `sleep_prepare()` and `sleep()`.",
+   "It only saves time: the wakeup at the end of `pipewrite()` would wake the reader soon enough.": "The end of `pipewrite()` is reached only after all `n` bytes are copied, and a writer asleep on a full pipe gets there only if a reader makes room. Without the early wakeup the reader is never woken, so the two processes wait for each other for ever."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "piperead",
+  "type": "mcq",
+  "prompt": "A process calls `read()` with a count of 100 on the read end of an xv6 pipe. In which situation does the call return 0?",
+  "choices": [
+   "The pipe is empty and no open descriptor for the write end is left in any process.",
+   "The pipe is empty and the only writer has been killed but has not yet exited.",
+   "The pipe holds 30 bytes and the write end has been closed.",
+   "The pipe is empty and the write end is still open in another process."
+  ],
+  "answer": "The pipe is empty and no open descriptor for the write end is left in any process.",
+  "explain_correct": "With the pipe empty and `writeopen` 0, the waiting loop's condition is false at once, the copy loop breaks before its first byte, and `piperead()` returns 0, which the program reads as end of file.",
+  "explain_wrong": {
+   "The pipe holds 30 bytes and the write end has been closed.": "Bytes left in the pipe are delivered first. This read returns 30, and only the next one returns 0.",
+   "The pipe is empty and the write end is still open in another process.": "While `writeopen` is 1 the reader sleeps in the waiting loop; it does not return. More bytes may still come.",
+   "The pipe is empty and the only writer has been killed but has not yet exited.": "`kkill()` sets the killed flag and, if the writer is asleep, makes it runnable; it closes nothing. Until the writer's `kexit()` closes its descriptors, the write end stays open and the reader keeps sleeping; end of file comes when the exit closes the last write descriptor."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "full-run",
+  "type": "numeric",
+  "prompt": "In `pipefill`, the parent writes 900 bytes instead of 600, and nothing else changes. What does the child's first `read()` return?",
+  "choices": [],
+  "answer": 512,
+  "tolerance": 0,
+  "explain_correct": "While the child pauses, the parent fills the pipe and sleeps, exactly as before. The pipe holds at most 512 bytes, so when the child's pause ends it finds 512 bytes and takes them all, fewer than its 1000-byte buffer could hold. Only later reads see the rest of the 900 bytes.",
+  "explain_wrong": "A read returns what is in the pipe, up to the count asked for. When a full pipe has stopped the writer, that is exactly `PIPESIZE`, 512, however much more the writer still has to write and however large the reader's buffer is."
+ },
+ {
+  "id": "q6",
+  "after_section": "close",
+  "type": "mcq",
+  "prompt": "A parent creates a pipe and forks. The child reads from `p[0]` until `read()` returns 0 but does not close its own copy of `p[1]`. The parent writes 100 bytes, closes `p[1]` and calls `wait()`. What happens?",
+  "choices": [
+   "The child reads the 100 bytes and then sleeps for ever in `piperead()`, so the parent's `wait()` does not return.",
+   "The child reads the 100 bytes, and its next `read()` returns 0.",
+   "The child's next `read()` returns -1, because its own write end makes the pipe unreadable.",
+   "The kernel notices that the only writer left is the reader and returns 0."
+  ],
+  "answer": "The child reads the 100 bytes and then sleeps for ever in `piperead()`, so the parent's `wait()` does not return.",
+  "explain_correct": "After `fork()` the write end's `struct file` has `ref` 2. The parent's `close()` drops it to 1, so `fileclose()` does not call `pipeclose()` and `writeopen` stays 1. The child drains the pipe and then waits, in the `while` loop of `piperead()`, for a writer that is itself.",
+  "explain_wrong": {
+   "The child reads the 100 bytes, and its next `read()` returns 0.": "End of file needs `writeopen` to be 0, and that happens only when the last reference to the write end is dropped. The child's own descriptor is such a reference.",
+   "The child's next `read()` returns -1, because its own write end makes the pipe unreadable.": "Holding the write end does not affect reading. `piperead()` returns -1 only when the reader is killed or `copyout()` fails on the first byte.",
+   "The kernel notices that the only writer left is the reader and returns 0.": "xv6 keeps one flag per end and one `ref` per `struct file`. It does not record which processes hold the descriptors, so it cannot notice this situation."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "close",
+  "type": "tf",
+  "prompt": "In xv6, when a process writes into a pipe whose read end has been closed in every process, the kernel kills the writer.",
+  "choices": [
+   "True",
+   "False"
+  ],
+  "answer": false,
+  "explain_correct": "False. xv6 has no signals. `pipewrite()` finds `readopen` equal to 0 and returns -1, and the writer carries on. Unix kernels such as Linux send `SIGPIPE`, which kills a writer that has not asked otherwise.",
+  "explain_wrong": "That is what Unix kernels do with `SIGPIPE`. xv6 has no signals: `pipewrite()` returns -1, even when it had already copied some bytes before the reader went away, and the process keeps running."
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "numeric",
+  "prompt": "With the counting patch from the lab and `PIPESIZE` set to 64, how many times does the writer in `pipecount` find the pipe full?",
+  "choices": [],
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "The 2000 bytes take ⌈2000/64⌉ = 32 turns of the writer: 31 turns of 64 bytes, which fill the pipe, and a last turn of 16 bytes, which fits. The writer sleeps after each of the first 31 turns, so `nfull` is 31.",
+  "explain_wrong": "Count the turns: each turn copies at most 64 bytes, and 31 full turns move 1984 bytes. The last 16 bytes fit without filling the pipe, so the last turn ends the write without a sleep. That gives 31, one less than the number of turns."
+ }
+]

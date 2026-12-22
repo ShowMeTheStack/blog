@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "sector",
+  "type": "numeric",
+  "prompt": "bread() misses on block 47, the first block of the root directory's data. Which sector number does virtio_disk_rw() write into the request header?",
+  "answer": 94,
+  "tolerance": 0,
+  "explain_correct": "Right. Each 1024-byte block is two 512-byte sectors, so block 47 starts at sector 47 · 2 = 94, and the 1024-byte data buffer covers sectors 94 and 95.",
+  "explain_wrong": "The header counts 512-byte sectors, and an xv6 block is BSIZE = 1024 bytes, so the sector is the block number times 1024 / 512 = 2: here 47 · 2 = 94."
+ },
+ {
+  "id": "q2",
+  "after_section": "chain",
+  "type": "mcq",
+  "prompt": "A request made by bwrite() writes a block to the disk. Which of its three descriptors carry the flag VRING_DESC_F_WRITE?",
+  "choices": [
+   "Only the status descriptor",
+   "The data and the status descriptors",
+   "Only the data descriptor",
+   "All three descriptors"
+  ],
+  "answer": "Only the status descriptor",
+  "explain_correct": "Right. The flag means that the device writes the buffer. On a disk write the device reads the header and the data and writes only the status byte.",
+  "explain_wrong": {
+   "The data and the status descriptors": "That is the chain of a disk read, where the device writes the data into b->data. On a disk write the device reads b->data, so its descriptor has only NEXT.",
+   "Only the data descriptor": "The flag is named from the device's point of view. On a disk write the device reads the data and writes only the status byte, so the status descriptor is the one with WRITE.",
+   "All three descriptors": "The device only reads the header, so the header's descriptor never has WRITE. On a disk write it also only reads the data; it writes just the status byte."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "notify",
+  "type": "mcq",
+  "prompt": "Suppose the second io_fence() in virtio_disk_rw() were removed, and the device saw the write to QueueNotify before it saw the new avail->idx. What could happen?",
+  "choices": [
+   "The device finds no new entry, and the request waits until some later notification; with no other request, the reader sleeps forever",
+   "The device runs an old chain from a stale ring entry",
+   "The interrupt handler panics because the status byte is still 0xff",
+   "Nothing, because the notification carries the new index"
+  ],
+  "answer": "The device finds no new entry, and the request waits until some later notification; with no other request, the reader sleeps forever",
+  "explain_correct": "Right. On a notification the device processes the entries up to the index it reads. If it still reads the old index, it finds nothing to do, and nothing prompts it to look again until another request notifies it.",
+  "explain_wrong": {
+   "The device runs an old chain from a stale ring entry": "That is the danger the first fence prevents: the new index becoming visible before the ring entry. The second fence orders the index before the notification.",
+   "The interrupt handler panics because the status byte is still 0xff": "No interrupt arrives for a request the device has not started, so the handler never looks at this status byte.",
+   "Nothing, because the notification carries the new index": "The value written to QueueNotify is only the queue number, 0. The device learns how many entries are new from avail->idx in memory."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "sleep",
+  "type": "mcq",
+  "prompt": "Why does virtio_disk_rw() sleep on the buffer b instead of on one channel shared by every disk request?",
+  "choices": [
+   "Each request has its own buffer, so a completion wakes only the process waiting for it",
+   "With one shared channel some wakeups would be lost",
+   "wakeup() can only be called with the address of a struct buf",
+   "The buffer's sleep-lock must be the channel of any sleep that holds it"
+  ],
+  "answer": "Each request has its own buffer, so a completion wakes only the process waiting for it",
+  "explain_correct": "Right. b names exactly one request in flight. A shared channel would still be correct, because each reader re-tests its own b->disk, but every completion would wake every waiter for nothing.",
+  "explain_wrong": {
+   "With one shared channel some wakeups would be lost": "A shared channel loses nothing: the handler wakes every sleeper on it, and each re-tests its own flag. The cost is waking processes that must go straight back to sleep.",
+   "wakeup() can only be called with the address of a struct buf": "A channel is any address. The driver itself sleeps on &disk.free[0], which is a char.",
+   "The buffer's sleep-lock must be the channel of any sleep that holds it": "The sleep-lock and the channel are unrelated. The process holds b->lock while it sleeps, and the condition is protected by disk.vdisk_lock."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "sleep",
+  "type": "numeric",
+  "prompt": "Suppose NUM, the number of descriptors, were 16 instead of 8. How many disk requests could be in flight at once?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "Right. Every request needs three descriptors, and 16 / 3 is 5 with 1 left over. The leftover descriptor never helps, because alloc3_desc() gives back a partial chain and the requester sleeps.",
+  "explain_wrong": "Each request takes exactly three descriptors, so divide and round down: 16 / 3 is 5 with 1 left over. A sixth request would find only 1 free descriptor and sleep on &disk.free[0]."
+ },
+ {
+  "id": "q6",
+  "after_section": "intr",
+  "type": "tf",
+  "prompt": "In xv6, each disk interrupt completes exactly one request.",
+  "answer": false,
+  "explain_correct": "Right. The handler loops until disk.used_idx catches up with used->idx, so one interrupt can complete several requests, and an interrupt raised after the loop has already handled its completion finds nothing to do.",
+  "explain_wrong": "The loop in virtio_disk_intr() handles every element between the driver's counter and the device's. Two requests that finish before the hart takes the interrupt are completed by one call, and a later interrupt may find no work at all."
+ },
+ {
+  "id": "q7",
+  "after_section": "return",
+  "type": "mcq",
+  "prompt": "A process is killed while it sleeps in virtio_disk_rw() waiting for its read. What happens?",
+  "choices": [
+   "It wakes, finds b->disk still 1 and sleeps again; it dies only after the read completes",
+   "It leaves virtio_disk_rw() at once, and the interrupt handler later frees its descriptors",
+   "It stays asleep until the read completes, because kill() does not touch sleeping processes",
+   "The kernel panics, because the device still owns the buffer"
+  ],
+  "answer": "It wakes, finds b->disk still 1 and sleeps again; it dies only after the read completes",
+  "explain_correct": "Right. kkill() marks the sleeper RUNNABLE, but the disk wait never checks p->killed. The loop re-tests b->disk and sleeps again; the process exits later, on its way back to user space.",
+  "explain_wrong": {
+   "It leaves virtio_disk_rw() at once, and the interrupt handler later frees its descriptors": "The handler never frees descriptors, and leaving early would let the device write into a buffer and a chain the process had given up. The loop keeps the process waiting.",
+   "It stays asleep until the read completes, because kill() does not touch sleeping processes": "kkill() does wake a sleeping process: it sets its state to RUNNABLE. The process only goes back to sleep because the loop re-tests b->disk.",
+   "The kernel panics, because the device still owns the buffer": "Nothing checks for a kill inside the driver, so nothing panics. The killed process simply waits out the read."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "numeric",
+  "prompt": "With the lab's patch, `wc` reads a 13000-byte file once from start to end. Its directory entry and inode are in the buffer cache, but none of its other blocks are. How many disk requests does the trace show?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "Right. The file needs 13 blocks of 1024 bytes, because 12 · 1024 = 12288 is too few. The first 12 are direct blocks; the 13th is reached through the indirect block, which bmap() must read first. That makes 13 + 1 = 14 requests.",
+  "explain_wrong": "Count the blocks, then the blocks that lead to them. 13000 bytes need 13 blocks of 1024 bytes. An inode holds 12 direct addresses, so the 13th block's address sits in the indirect block, and reading that block is one more request: 13 + 1 = 14."
+ }
+]

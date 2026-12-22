@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "tp",
+  "type": "mcq",
+  "prompt": "Kernel code on some hart, running in S-mode, needs the number of that hart. Where does xv6 read it from?",
+  "choices": [
+   "The register tp",
+   "The CSR mhartid",
+   "The CSR sscratch",
+   "A global variable that main() sets"
+  ],
+  "answer": "The register tp",
+  "explain_correct": "start() copies mhartid into tp while the hart is still in M-mode, and cpuid() returns r_tp(). Every hart has its own tp, so the same instruction gives each hart its own number without touching memory.",
+  "explain_wrong": {
+   "The CSR mhartid": "mhartid is a machine-mode CSR. Reading it in S-mode raises an illegal-instruction exception, which is exactly why start() copies it into tp before mret.",
+   "The CSR sscratch": "xv6 uses sscratch only inside uservec, to free one register for a moment while it saves the user registers. It never holds the hart number.",
+   "A global variable that main() sets": "A global is one location in shared memory, so all harts would read the same value. A per-hart answer has to come from per-hart state, such as a register."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "tp-user",
+  "type": "numeric",
+  "prompt": "A process last returned to user mode on hart 2. Its user code loads 7 into tp and then executes ecall on the same hart. Which value does tp hold when usertrap() starts?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "prepare_return() stored 2 in the trapframe's kernel_hartid before the process entered user mode. At the ecall, uservec saves the user's 7 at offset 64 of the trapframe and then loads tp from kernel_hartid at offset 32, so usertrap() runs with tp = 2. The 7 comes back at the next return to user mode.",
+  "explain_wrong": "The user's 7 is saved in the trapframe and is not what the kernel sees. uservec reloads tp from kernel_hartid, which prepare_return() set to the number of the hart the process returned from, and a trap is taken on that same hart."
+ },
+ {
+  "id": "q3",
+  "after_section": "one-hart",
+  "type": "mcq",
+  "prompt": "A kernel function runs with interrupts on. It calls mycpu(), keeps the pointer, does some work, and then increments noff through the pointer. What can go wrong?",
+  "choices": [
+   "A timer interrupt can make the thread yield and resume on another hart, so the pointer names the old hart's entry",
+   "Nothing, because tp never changes while the hart runs kernel code",
+   "Another hart can overwrite this hart's tp in the meantime",
+   "mycpu() panics when it is called with interrupts on"
+  ],
+  "answer": "A timer interrupt can make the thread yield and resume on another hart, so the pointer names the old hart's entry",
+  "explain_correct": "The pointer is correct only on the hart that produced it. With interrupts on, a timer interrupt can call yield(), and a different hart may resume the thread later. The increment then changes the count of a hart that is running something else, which is why cpuid() and mycpu() must be called with interrupts off.",
+  "explain_wrong": {
+   "Nothing, because tp never changes while the hart runs kernel code": "tp does stay fixed on each hart, but the thread does not stay on the hart. After a move it runs on a hart with a different tp, while its saved pointer still names the old entry.",
+   "Another hart can overwrite this hart's tp in the meantime": "Registers are private to a hart, so no hart can write another hart's tp. The danger comes from the thread moving to a different hart.",
+   "mycpu() panics when it is called with interrupts on": "mycpu() checks nothing. It simply reads tp and indexes cpus[], which is why the rule about interrupts lives only in its comment."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "one-hart",
+  "type": "numeric",
+  "prompt": "Kernel code holds exactly one spinlock, p->lock, and interrupts were on before it acquired it. It now calls myproc(). What is this hart's noff just after the push_off() inside myproc()?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "noff counts how deeply push_off() calls are nested on the hart. acquire(&p->lock) called push_off() once, making noff 1, and myproc()'s own push_off() makes it 2. Its pop_off() brings it back to 1, and interrupts stay off until release(&p->lock) brings noff to 0, when intena turns them back on.",
+  "explain_wrong": "Count the push_off() calls that have not yet been matched by pop_off(): one from acquire(&p->lock) and one from myproc(). noff is the depth of that nesting, so it can be larger than 1."
+ },
+ {
+  "id": "q5",
+  "after_section": "no-locks",
+  "type": "mcq",
+  "prompt": "A kernel keeps statistics in int switches[8]. Each hart increments only its own entry, with interrupts off and no lock. On a real multicore machine the increments turn out about as slow as with one shared counter. Why?",
+  "choices": [
+   "All eight counters sit in one cache line, so the line bounces between the cores' caches",
+   "The increments race, so the hardware retries them",
+   "Reading tp costs a memory access on every increment",
+   "RVWMO forces a fence before every store to a global array"
+  ],
+  "answer": "All eight counters sit in one cache line, so the line bounces between the cores' caches",
+  "explain_correct": "The eight counters take 32 bytes and usually share one 64-byte line. Coherence lets only one cache hold the line writable at a time, so every increment by a different core moves the line and misses. This is false sharing; padding each counter to its own line removes it.",
+  "explain_wrong": {
+   "The increments race, so the hardware retries them": "There is no race on the counters themselves: each entry has one writer. Plain stores are not retried; the cost comes from the cache line moving between cores.",
+   "Reading tp costs a memory access on every increment": "tp is a register, so reading it costs one register move, the same on every hart.",
+   "RVWMO forces a fence before every store to a global array": "RVWMO adds no fences by itself; plain stores carry no ordering at all. Fences appear only where the code asks for them, for example in release()."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ipi",
+  "type": "mcq",
+  "prompt": "On QEMU's virt machine, the CLINT's msip registers start at 0x2000000, one per hart. At which address does firmware store 1 to raise a software interrupt on hart 3?",
+  "choices": [
+   "0x200000C",
+   "0x2000003",
+   "0x2000030",
+   "0x2000004"
+  ],
+  "answer": "0x200000C",
+  "explain_correct": "Each msip register is a 32-bit word, so hart h's is at 0x2000000 + 4h. For hart 3 the offset is 4 times 3, or 12 bytes, which gives 0x200000C as the address.",
+  "explain_wrong": {
+   "0x2000003": "That treats each register as one byte. The msip registers are 4-byte words, so the offset is 4 times the hart number.",
+   "0x2000030": "That multiplies by 16. The stride between harts is 4 bytes, so the offset for hart 3 is 12 bytes.",
+   "0x2000004": "That is hart 1's register: 0x2000000 + 4 times 1."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "shootdown",
+  "type": "tf",
+  "prompt": "When a process on hart 1 shrinks its memory with sbrk, xv6 must make harts 0 and 2 flush their TLBs, or they could still reach the freed page through the process's old address.",
+  "answer": false,
+  "explain_correct": "False. Only a hart that is running the process in user mode could hold its user translations, and that is hart 1, which flushed in uservec when the process trapped in and flushes again in userret. Harts 0 and 2 flushed when the process last left them by a trap, the kernel never uses user addresses through the TLB, and the kernel page table never changes after boot, so no other hart needs telling.",
+  "explain_wrong": "xv6 sends no IPIs and performs no shootdown, and it does not need one here. A process runs on at most one hart, every satp switch in the trampoline is wrapped in sfence.vma zero, zero, and copyin() and copyout() walk the page table in software, so no other hart can still hold a translation for the freed page."
+ },
+ {
+  "id": "q8",
+  "after_section": "ordering",
+  "type": "mcq",
+  "prompt": "Process P yields on hart 0 and later resumes on hart 1. Why is hart 1 guaranteed to load the registers that hart 0 saved in p->context, and not older values?",
+  "choices": [
+   "Hart 0 releases p->lock after swtch() saved them, and hart 1's acquire of p->lock reads the value of that release",
+   "swtch() executes fence.i after saving the registers",
+   "p->context is declared volatile",
+   "uservec flushes the TLB before swtch() runs"
+  ],
+  "answer": "Hart 0 releases p->lock after swtch() saved them, and hart 1's acquire of p->lock reads the value of that release",
+  "explain_correct": "This is message passing. The release store in release() keeps hart 0's stores to p->context before the store that clears locked, and the acquire swap in acquire() keeps hart 1's later loads after it. Once the acquire sees the lock free, everything hart 0 wrote before the release is visible to hart 1.",
+  "explain_wrong": {
+   "swtch() executes fence.i after saving the registers": "swtch() contains no fence. fence.i only makes one hart's instruction fetch see stores already visible to that hart; it orders nothing between harts.",
+   "p->context is declared volatile": "It is not, and volatile would not help: it only stops the compiler from caching a value and gives no ordering between harts in the hardware.",
+   "uservec flushes the TLB before swtch() runs": "The TLB caches address translations. Flushing it says nothing about which stored values another hart can see."
+  }
+ }
+]
