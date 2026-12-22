@@ -1,0 +1,131 @@
+[
+  {
+    "id": "q1",
+    "after_section": "build",
+    "type": "mcq",
+    "prompt": "You add the line `$U/_hello\\` to `UPROGS` and run `make qemu`. Under which name is the program stored in `fs.img`, so that you type that name at the xv6 prompt?",
+    "choices": ["hello", "_hello", "user/_hello", "hello.o"],
+    "answer": "hello",
+    "explain_correct": "Right. The build links `user/_hello`, and `mkfs` strips the `user/` prefix and the leading underscore when it copies the file into the image. The underscore exists only on your computer, so that the built binaries are never mistaken for your own `rm` or `cat`.",
+    "explain_wrong": {
+      "_hello": "That is the name of the linked file on your computer. `mkfs` drops the leading underscore when it writes the directory entry, so inside xv6 the file is `hello`.",
+      "user/_hello": "That is the path on your computer. Every program goes into the root directory of the image, and `mkfs` strips both `user/` and the underscore.",
+      "hello.o": "The object file is only an input of the link. Only the linked `user/_hello` is passed to `mkfs`, which stores it as `hello`."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "hello",
+    "type": "numeric",
+    "prompt": "You boot xv6 on a freshly built image, type `ls` and then `hello`. Which process id does `hello` print?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. `init` is process 1 and the shell is process 2. The shell forks a new process for each command, so `ls` runs as process 3 and `hello` as process 4.",
+    "explain_wrong": "Count the processes in the order the kernel creates them: `init` is 1, the shell it forks is 2, and every command you type gets the next number, so `ls` is 3 and the command after it is one more."
+  },
+  {
+    "id": "q3",
+    "after_section": "asm-sym",
+    "type": "mcq",
+    "prompt": "A kernel panic reports an instruction address inside the kernel. What is the most direct way to find the C source line it belongs to?",
+    "choices": [
+      "Search kernel/kernel.asm for the address and read upwards to the nearest source line",
+      "Search kernel/kernel.sym for the exact address",
+      "Search user/sh.asm for the address",
+      "Rebuild the kernel and boot again to get a reproducible address"
+    ],
+    "answer": 0,
+    "explain_correct": "Right. `kernel.asm` prints each C source line above the instructions made from it, so the nearest source line above the address is the answer, and the nearest function header names the function. `addr2line -e kernel/kernel` gives the same answer in one step.",
+    "explain_wrong": {
+      "Search kernel/kernel.sym for the exact address": "`kernel.sym` lists only the start address of each symbol, in symbol-table order. An address inside a function appears there only if it is the function's first instruction, and even then it names the function without the source line.",
+      "Search user/sh.asm for the address": "User programs are linked at address 0 and their addresses are small. A kernel address belongs in `kernel/kernel.asm`.",
+      "Rebuild the kernel and boot again to get a reproducible address": "The address is already reproducible for your build: the same compiler and the same source give the same addresses. The files written by the link rule translate it directly."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "procdump",
+    "type": "mcq",
+    "prompt": "`procdump()` reads every process's state and name without taking `p->lock`. Why?",
+    "choices": [
+      "So that Ctrl-P still works when a stuck kernel holds a process lock forever",
+      "Because it runs only on hart 0, where no other code runs",
+      "Because the states and names of processes never change after creation",
+      "Because acquiring a spinlock inside an interrupt handler is forbidden"
+    ],
+    "answer": 0,
+    "explain_correct": "Right. Ctrl-P is a tool for a machine that hangs. If it waited for a lock that a stuck hart holds forever, it would hang too. The price is that a process may change state while the listing is printed.",
+    "explain_wrong": {
+      "Because it runs only on hart 0, where no other code runs": "The UART interrupt can be taken by any hart, and on a machine with several harts the others keep running while one prints the listing.",
+      "Because the states and names of processes never change after creation": "States change all the time, and `exec()` changes the name. That is why the listing can be slightly out of date.",
+      "Because acquiring a spinlock inside an interrupt handler is forbidden": "Interrupt handlers take spinlocks all the time: `consoleintr()` itself holds `cons.lock` while it calls `procdump()`. Spinlocks turn interrupts off so that this is safe."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "trap-log",
+    "type": "numeric",
+    "prompt": "You repeat the trace (one hart, type `echo hi`, quit at the next prompt), but on a disk image where an earlier boot already created the console device. How many `desc=user_ecall` lines does the log have now?",
+    "answer": 44,
+    "tolerance": 0,
+    "explain_correct": "Right. The first `open(\"console\")` now succeeds, so `init` makes neither the `mknod()` call nor the second `open()`. Everything else is the same, so the count drops by 2, from 46 to 44.",
+    "explain_wrong": "Start from the 46 calls on a fresh image. Only `init`'s console setup changes: on a fresh image it calls `open()`, `mknod()` and `open()` again; when the device exists, the first `open()` succeeds. Subtract the calls that disappear."
+  },
+  {
+    "id": "q6",
+    "after_section": "gdb",
+    "type": "mcq",
+    "prompt": "Why does this series start QEMU's gdb stub on a socket file instead of using the Makefile's `-gdb tcp::PORT`?",
+    "choices": [
+      "With no host before the port, QEMU listens on every network interface, and the stub has no password",
+      "A socket file is faster, and TCP makes breakpoints unreliable",
+      "gdb-multiarch cannot connect to a TCP port",
+      "The TCP form works only with several harts"
+    ],
+    "answer": 0,
+    "explain_correct": "Right. Anyone who can reach the port while QEMU runs can stop the machine and rewrite its memory. A socket file can be reached only by programs on your own computer that may open the file, and nothing listens on the network.",
+    "explain_wrong": {
+      "A socket file is faster, and TCP makes breakpoints unreliable": "Both transports carry the same remote protocol and behave the same for debugging. The reason is exposure: the TCP stub listens on every interface without authentication.",
+      "gdb-multiarch cannot connect to a TCP port": "It can, with `target remote host:port`. The series avoids the TCP form because of who else can connect to it.",
+      "The TCP form works only with several harts": "The number of harts has nothing to do with the transport. The TCP stub works with any number of harts; the problem is that it listens on every network interface."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "tests",
+    "type": "mcq",
+    "prompt": "After your change to the kernel, `usertests` ends with `FAILED -- lost some free pages`. What does that point to?",
+    "choices": [
+      "Kernel code that allocates physical pages and never frees them",
+      "One of the tests failed, and the message names it",
+      "The disk image is full",
+      "usertests itself forgot to call free() after malloc()"
+    ],
+    "answer": 0,
+    "explain_correct": "Right. `usertests` counts the free physical pages with `sbrk()` before and after the tests. Every test runs in a child process whose memory the kernel should return when it exits, so fewer free pages at the end mean the kernel leaked some.",
+    "explain_wrong": {
+      "One of the tests failed, and the message names it": "A failing test prints `FAILED` after its own name and stops the run with `SOME TESTS FAILED`. This message comes from the page count at the end, after every test passed.",
+      "The disk image is full": "The count is of physical memory pages, measured by growing the process with `sbrk()`. Disk blocks play no part in it.",
+      "usertests itself forgot to call free() after malloc()": "The tests run in child processes, and an exited child's memory goes back to the kernel however much it leaked in user space. Only a leak inside the kernel survives the exit."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "In the lab, the store to 1 GiB reaches the last branch of `usertrap()`. Why did the kernel not treat it as a lazily allocated page?",
+    "choices": [
+      "vmfault() returns 0 because the address is not below the process size p->sz",
+      "Lazy allocation handles only cause 13, load faults, and this was cause 15",
+      "Addresses at or above 1 GiB belong to the kernel in every process",
+      "vmfault() refuses every store and allocates pages only for loads"
+    ],
+    "answer": 0,
+    "explain_correct": "Right. `vmfault()` allocates a page only for an address below `p->sz` that is not mapped yet. 1 GiB is far beyond the program's size, so it returns 0 and `usertrap()` falls through to the branch that prints and kills. The store to address 0 fails differently: that page is mapped, as the program's code, but has no write permission, so `vmfault()` also returns 0.",
+    "explain_wrong": {
+      "Lazy allocation handles only cause 13, load faults, and this was cause 15": "The condition accepts both 13 and 15; only the last argument to `vmfault()` differs between a load and a store.",
+      "Addresses at or above 1 GiB belong to the kernel in every process": "User page tables map no kernel memory except the trampoline and trapframe pages at the very top, and those lack the user bit. 1 GiB is simply unmapped in this process.",
+      "vmfault() refuses every store and allocates pages only for loads": "A store to a lazily grown part of the heap is exactly what `vmfault()` handles; the new page is mapped readable and writable."
+    }
+  }
+]

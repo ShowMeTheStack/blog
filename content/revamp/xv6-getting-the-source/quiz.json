@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "why-pin",
+  "type": "mcq",
+  "prompt": "Why does this series name its source by a full commit id instead of saying \"the riscv branch of xv6-riscv\"?",
+  "choices": [
+   "Branch names are private to each clone, so other readers cannot use them.",
+   "A branch name moves to each new commit, while a commit id is a hash of the snapshot and its history, so it always names the same files.",
+   "git cannot check out a branch whose name is a single word.",
+   "A commit id is shorter to type than a branch name."
+  ],
+  "answer": "A branch name moves to each new commit, while a commit id is a hash of the snapshot and its history, so it always names the same files.",
+  "explain_correct": "The riscv branch has already moved past the pin and will keep moving. The id covers every file, the parent commit and the message, so a line number tied to it cannot drift.",
+  "explain_wrong": {
+   "Branch names are private to each clone, so other readers cannot use them.": "Remote branches such as riscv are shared by everyone who clones the repository. The trouble is that the branch moves.",
+   "git cannot check out a branch whose name is a single word.": "Most branches have one-word names, such as main or riscv, and git checks them out without trouble.",
+   "A commit id is shorter to type than a branch name.": "A full id has 40 hexadecimal digits, much longer than riscv. The reason is that the id is stable."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "checkout",
+  "type": "tf",
+  "prompt": "After git checkout of a commit id you are in detached HEAD state, so you cannot build xv6 or edit its files until you create a branch.",
+  "answer": false,
+  "explain_correct": "False. A detached HEAD only means that HEAD names a commit directly. You can read, edit, build and run everything. The one risk is that commits made in this state belong to no branch and are easy to lose after you switch away, which is why the chapter creates the study branch before any edits.",
+  "explain_wrong": "A detached HEAD restricts nothing in the working directory. It changes only where a new commit would go: with no branch to move forward, nothing points at the new commit once you check out something else."
+ },
+ {
+  "id": "q3",
+  "after_section": "tree-tour",
+  "type": "mcq",
+  "prompt": "Which file of the pinned tree holds the scheduler loop, scheduler()?",
+  "choices": [
+   "kernel/trap.c",
+   "kernel/proc.c",
+   "kernel/swtch.S",
+   "kernel/main.c"
+  ],
+  "answer": "kernel/proc.c",
+  "explain_correct": "scheduler() is in kernel/proc.c, with the process table, fork, exit, wait, sleep and wakeup. Searching with git grep for the name at the start of a line finds it at line 429.",
+  "explain_wrong": {
+   "kernel/trap.c": "trap.c handles traps and interrupts. A timer interrupt there makes the running process give up the CPU, but the loop that picks the next process is in proc.c.",
+   "kernel/swtch.S": "swtch.S holds the short assembly routine that saves one set of registers and loads another. The scheduler calls it; the loop itself is C code in proc.c.",
+   "kernel/main.c": "main() calls scheduler() as its last step on every hart, but the function is defined in proc.c."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "permalinks",
+  "type": "numeric",
+  "prompt": "A permalink to kernel/proc.c at the pin ends in #L428-L470. How many lines does GitHub highlight?",
+  "answer": 43,
+  "tolerance": 0,
+  "explain_correct": "Both ends are included, so the count is 470 - 428 + 1 = 43 lines: the return-type line of scheduler(), its name line, the body and the closing brace.",
+  "explain_wrong": "Count both ends of the range. The difference 470 - 428 alone, 42, leaves out one line; 470 - 428 + 1 = 43."
+ },
+ {
+  "id": "q5",
+  "after_section": "permalinks",
+  "type": "mcq",
+  "prompt": "An interviewer asks why, in this series, a link to line 429 on xv6.jyotiprakash.org and a GitHub permalink to line 429 at the pin show the same code. Which answer is right?",
+  "choices": [
+   "GitHub and the site both show the newest commit of the riscv branch.",
+   "The site renders exactly the pinned commit, and the permalink contains that commit's full id, so both show the same file at the same line numbers.",
+   "Line numbers in xv6 never change between commits.",
+   "The site redirects every line link to GitHub."
+  ],
+  "answer": "The site renders exactly the pinned commit, and the permalink contains that commit's full id, so both show the same file at the same line numbers.",
+  "explain_correct": "Both views are fixed to the same snapshot: the permalink by the id in its address, the site because it renders that one commit. Your own checkout of the pin shows the same lines too.",
+  "explain_wrong": {
+   "GitHub and the site both show the newest commit of the riscv branch.": "A permalink with the full id shows the pinned commit whatever the branch does, and the site renders the pin. The riscv branch has moved past both.",
+   "Line numbers in xv6 never change between commits.": "They change often. The reformatting between the book's commit and the pin moved nearly every line, which is why the series pins one commit.",
+   "The site redirects every line link to GitHub.": "The site has its own pages, one per file, with notes on the lines. It agrees with GitHub because it renders the same commit."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "toolprefix",
+  "type": "mcq",
+  "prompt": "A Mac has Homebrew's riscv64-elf-gcc and also a RISC-V GNU toolchain for Linux whose tools start with riscv64-unknown-linux-gnu-. Which prefix does make choose, and how do you make it use the other one?",
+  "choices": [
+   "riscv64-unknown-linux-gnu-, because Linux toolchains come first; set CC to riscv64-elf-gcc to change it.",
+   "riscv64-elf-, because it comes earlier in the Makefile's list; run make TOOLPREFIX=riscv64-unknown-linux-gnu- qemu to use the other.",
+   "Neither: make stops because two toolchains were found.",
+   "riscv64-elf-, and there is no way to choose the other one without editing the Makefile."
+  ],
+  "answer": "riscv64-elf-, because it comes earlier in the Makefile's list; run make TOOLPREFIX=riscv64-unknown-linux-gnu- qemu to use the other.",
+  "explain_correct": "The probe tries riscv64-unknown-elf-, riscv64-elf-, riscv64-none-elf-, riscv64-linux-gnu- and riscv64-unknown-linux-gnu- in that order and stops at the first that works, here the second. Setting TOOLPREFIX on the command line makes ifndef TOOLPREFIX skip the search. Run make clean first so that nothing built by the other compiler is reused.",
+  "explain_wrong": {
+   "riscv64-unknown-linux-gnu-, because Linux toolchains come first; set CC to riscv64-elf-gcc to change it.": "The bare-metal prefixes come first in the list, and the Linux one is fifth. Setting CC alone would also leave ld, objcopy and objdump with the old prefix.",
+   "Neither: make stops because two toolchains were found.": "The search stops at the first prefix that works; a second toolchain is never even tested.",
+   "riscv64-elf-, and there is no way to choose the other one without editing the Makefile.": "The search is inside ifndef TOOLPREFIX, so setting the variable on the command line overrides it without any edit."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "make-qemu",
+  "type": "mcq",
+  "prompt": "What changes when you run make CPUS=1 qemu after an ordinary make qemu?",
+  "choices": [
+   "The whole kernel is recompiled for one processor, and NCPU becomes 1.",
+   "Only QEMU's -smp option changes: nothing is rebuilt, the machine has one hart, and no hart N starting lines are printed.",
+   "The kernel refuses to boot, because it needs at least the default 3 harts.",
+   "fs.img is rebuilt, so the files created in the previous run are lost."
+  ],
+  "answer": "Only QEMU's -smp option changes: nothing is rebuilt, the machine has one hart, and no hart N starting lines are printed.",
+  "explain_correct": "CPUS is used only in QEMUOPTS, as -smp $(CPUS). The kernel is the same binary for any number of harts up to NCPU, which stays 8. Hart 0 prints the banner, and with no other harts nobody prints a hart line.",
+  "explain_wrong": {
+   "The whole kernel is recompiled for one processor, and NCPU becomes 1.": "CPUS appears only in QEMU's options. NCPU is a constant in kernel/param.h and does not change; it only bounds how many harts the kernel's tables can describe.",
+   "The kernel refuses to boot, because it needs at least the default 3 harts.": "xv6 runs on one hart. The default of 3 only makes the multiprocessor parts of the kernel do real work.",
+   "fs.img is rebuilt, so the files created in the previous run are lost.": "fs.img depends on mkfs, README and the user programs. None of them changed, so make leaves fs.img alone and earlier files survive."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "quitting",
+  "type": "mcq",
+  "prompt": "xv6 is running under make qemu in your terminal. Which action ends QEMU?",
+  "choices": [
+   "Typing exit at the xv6 shell.",
+   "Pressing Ctrl-C.",
+   "Pressing Ctrl-A, releasing both keys, then pressing x.",
+   "Pressing Ctrl-D at the xv6 shell."
+  ],
+  "answer": "Pressing Ctrl-A, releasing both keys, then pressing x.",
+  "explain_correct": "Under -nographic, Ctrl-A is the escape key of QEMU's console multiplexer, and the key after it is a command for QEMU; x means exit.",
+  "explain_wrong": {
+   "Typing exit at the xv6 shell.": "The xv6 shell has no exit command. It forks and tries to run a program called exit, which does not exist, and prints exec exit failed.",
+   "Pressing Ctrl-C.": "With -nographic, Ctrl-C is passed to xv6 as an ordinary character. xv6 has no signals, so it does not stop a running program either.",
+   "Pressing Ctrl-D at the xv6 shell.": "Ctrl-D at the prompt is end of input for the shell, which exits. init notices that its shell has exited and starts a new one, so the machine keeps running."
+  }
+ }
+]

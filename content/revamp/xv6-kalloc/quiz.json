@@ -1,0 +1,121 @@
+[
+  {
+    "id": "q1",
+    "after_section": "free-list",
+    "type": "mcq",
+    "prompt": "Where does xv6 store the pointer that links a free page to the next free page?",
+    "choices": [
+      "In the first 8 bytes of the free page itself",
+      "In a bitmap with one bit per page, kept in the kernel's .bss",
+      "In an array with one struct run per physical page",
+      "In the page-table entry that maps the page"
+    ],
+    "answer": "In the first 8 bytes of the free page itself",
+    "explain_correct": "Right. A free page holds nothing anyone needs, so kfree() casts its address to struct run * and writes the link into it. The list costs no memory beyond kmem.",
+    "explain_wrong": {
+      "In a bitmap with one bit per page, kept in the kernel's .bss": "xv6 has no bitmap. A bitmap could tell in constant time whether a page is free, but xv6 never asks that question.",
+      "In an array with one struct run per physical page": "There is no such array. A struct run is never allocated anywhere: it is the first 8 bytes of a free page, seen through a cast.",
+      "In the page-table entry that maps the page": "A free page is not mapped for anyone, and the allocator knows nothing about page tables. The link lives in the page."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "kinit",
+    "type": "numeric",
+    "prompt": "Suppose the kernel image is exactly 256 KiB long, so that end is KERNBASE + 0x40000, and PHYSTOP is KERNBASE + 128 MiB as in xv6. How many pages does kinit() put on the free list?",
+    "answer": 32704,
+    "tolerance": 0,
+    "explain_correct": "Right. 128 MiB is 32768 pages of 4096 bytes. The kernel covers 256 / 4 = 64 of them, and end is already a multiple of 4096, so 32768 - 64 = 32704 pages are free.",
+    "explain_wrong": "Count pages rather than bytes. 128 MiB is 32768 pages of 4096 bytes, and 256 KiB is 64 pages, so the free list gets 32768 - 64 = 32704 pages. PGROUNDUP changes nothing here because 0x40000 is already a multiple of the page size."
+  },
+  {
+    "id": "q3",
+    "after_section": "kfree",
+    "type": "mcq",
+    "prompt": "Which of these calls makes kfree() panic?",
+    "choices": [
+      "kfree((void *)PHYSTOP)",
+      "Freeing a page that is already on the free list",
+      "Freeing a page that is still mapped in a user page table",
+      "Freeing the page at PHYSTOP - 4096 before anyone allocated it"
+    ],
+    "answer": "kfree((void *)PHYSTOP)",
+    "explain_correct": "Right. The range check is pa >= PHYSTOP, so PHYSTOP itself, the first byte after RAM, fails it. The other three mistakes pass all three checks.",
+    "explain_wrong": {
+      "Freeing a page that is already on the free list": "kfree() cannot know that. The page is aligned and in range, so the checks pass, and the list is corrupted silently.",
+      "Freeing a page that is still mapped in a user page table": "The allocator never looks at page tables. The page goes on the list while the old mapping still reaches it, which is why callers must unmap first.",
+      "Freeing the page at PHYSTOP - 4096 before anyone allocated it": "That address is aligned, above end and below PHYSTOP, so kfree() accepts it. Whether a page was ever allocated is something the allocator does not record."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "kalloc",
+    "type": "tf",
+    "prompt": "True or false: because kalloc() fills every page it returns with the byte 5, a caller can rely on the page holding no stale data and does not need to initialise it.",
+    "answer": false,
+    "explain_correct": "Right, the statement is false. The fill hides stale data, but 0x05 bytes are still junk that no caller can use. A caller that needs zeros writes them, as walk(), uvmalloc() and vmfault() do with memset.",
+    "explain_wrong": "The fill only makes uninitialised use visible: a page full of 0x05 bytes in a dump is a page whose owner never initialised it. Code that needs zeros, such as a new page-table page, must clear the page itself."
+  },
+  {
+    "id": "q5",
+    "after_section": "trace",
+    "type": "mcq",
+    "prompt": "Right after kinit() the list is D, C, B, A, with D at the head. The kernel runs x = kalloc(); y = kalloc(); kfree(x); z = kalloc(). Which page is z?",
+    "choices": ["D", "C", "B", "A"],
+    "answer": "D",
+    "explain_correct": "Right. x is D and y is C, which leaves B, A. kfree(x) pushes D, so the list is D, B, A, and the next kalloc() returns D again. The list is last in, first out.",
+    "explain_wrong": {
+      "C": "C was handed out as y and is still in use. Only freed pages come back.",
+      "B": "B would be next if a freed page went to the back of the list, but kfree() pushes it at the head.",
+      "A": "A is at the tail. The free list is a stack, so the page freed last comes out first."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "double-free",
+    "type": "numeric",
+    "prompt": "A page P is allocated and then freed twice with nothing in between. From then on, how many kalloc() calls return a page before a call faults inside the allocator?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. The second kfree() makes P's link point to P. The first kalloc() returns P and leaves P at the head, and its fill writes 0x05 bytes over the link. The second returns P again and makes the junk the head, so the third call loads from 0x0505050505050505 and faults.",
+    "explain_wrong": "Follow the link field. After the second kfree(), P points to itself, so the first kalloc() returns P and P stays the head; then the fill with 5 overwrites the link. The second kalloc() returns P again and sets the head to 0x0505050505050505, and the third faults. Two calls succeed, both with the same page."
+  },
+  {
+    "id": "q7",
+    "after_section": "kmem-lock",
+    "type": "mcq",
+    "prompt": "Without kmem.lock, two harts call kfree() on two different pages P1 and P2 at the same moment, and both read the head H before either writes it. What can the list look like afterwards?",
+    "choices": [
+      "It contains only one of P1 and P2, and the other page is lost",
+      "It contains P1 and P2, each twice",
+      "It loops forever between P1 and P2",
+      "Both harts panic in kfree()"
+    ],
+    "answer": "It contains only one of P1 and P2, and the other page is lost",
+    "explain_correct": "Right. Both pages get H as their link, and each hart stores its own page as the head. The later store wins, so the list is that page followed by H, and the other page is never seen again: a silent one-page leak.",
+    "explain_wrong": {
+      "It contains P1 and P2, each twice": "Each page is pushed once, and the two pushes overwrite each other's head, so at most one of them stays on the list.",
+      "It loops forever between P1 and P2": "Both pages point to H and neither points to the other, so no loop forms. A loop comes from freeing the same page twice.",
+      "Both harts panic in kfree()": "The checks look only at the address, which is fine for both pages. Nothing detects the lost update."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "simplicity",
+    "type": "mcq",
+    "prompt": "In an interview you are told that xv6's allocator has become a bottleneck on a 64-core machine where every core forks constantly. Which change addresses that problem?",
+    "choices": [
+      "Give each hart its own free list and lock, and steal pages from another hart's list only when the own list is empty",
+      "Replace the free list with a buddy allocator",
+      "Do the junk fills inside the lock so that each call finishes sooner",
+      "Remove kmem.lock, since each pop and push is only a few instructions"
+    ],
+    "answer": "Give each hart its own free list and lock, and steal pages from another hart's list only when the own list is empty",
+    "explain_correct": "Right. The bottleneck is that every allocation on every core passes through one lock. Per-CPU lists let most calls take only a lock that no other core wants; stealing, with a fixed lock order, handles the case of an empty list.",
+    "explain_wrong": {
+      "Replace the free list with a buddy allocator": "A buddy allocator serves blocks of 2^k adjacent pages and fights fragmentation. xv6 asks only for single pages, so it gains nothing from that, and one global buddy allocator still has one lock.",
+      "Do the junk fills inside the lock so that each call finishes sooner": "Moving 4096 bytes of writes into the critical section makes every other core wait longer. xv6 does the fills outside the lock for exactly this reason.",
+      "Remove kmem.lock, since each pop and push is only a few instructions": "The critical section is only a few instructions long, but two cores can still be inside it at the same moment. Two cores that read the head before either writes it both take the same page, and with many cores this happens regularly."
+    }
+  }
+]

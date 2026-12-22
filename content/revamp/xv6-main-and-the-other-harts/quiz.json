@@ -1,0 +1,144 @@
+[
+  {
+    "id": "q1",
+    "after_section": "hart0",
+    "type": "mcq",
+    "prompt": "You swap two neighbouring calls in hart 0's list in main(). Which swap stops the boot?",
+    "choices": [
+      "binit() and iinit()",
+      "iinit() and fileinit()",
+      "kinit() and kvminit()",
+      "trapinit() and trapinithart()"
+    ],
+    "answer": "kinit() and kvminit()",
+    "explain_correct": "kvminit() builds the kernel page table out of pages from kalloc(). Before kinit() the free list is empty, so the first kalloc() returns 0 and kvmmake() tries to build the table at address 0, where there is no memory. The boot fails before paging is ever turned on.",
+    "explain_wrong": {
+      "binit() and iinit()": "Both only initialize locks and empty tables in memory. Neither uses the other, so they can trade places.",
+      "iinit() and fileinit()": "Both only initialize locks and empty tables in memory. Neither uses the other, so they can trade places.",
+      "trapinit() and trapinithart()": "trapinit() initializes the tick counter's lock and trapinithart() writes stvec. Neither needs the other, and no trap or interrupt can arrive in between, because interrupts are off in main()."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "release-acquire",
+    "type": "mcq",
+    "prompt": "Hart 0 publishes started with a release store, and hart 1 spins on it with acquire loads. Hart 1's load has just returned 1. What does the pair guarantee?",
+    "choices": [
+      "Every store hart 0 made before its release store is visible to the loads hart 1 makes after the acquire",
+      "Hart 1 sees started become 1 at the same moment hart 0 stores it",
+      "Hart 2 has also seen started become 1",
+      "Every store hart 0 makes after the release store is also visible to hart 1"
+    ],
+    "answer": "Every store hart 0 made before its release store is visible to the loads hart 1 makes after the acquire",
+    "explain_correct": "The release keeps hart 0's earlier stores before the flag, and the acquire keeps hart 1's later loads after it. When the acquire reads the value the release wrote, everything before the release is visible after the acquire, so kvminithart() on hart 1 reads the kernel_pagetable that hart 0 stored.",
+    "explain_wrong": {
+      "Hart 1 sees started become 1 at the same moment hart 0 stores it": "The pair says nothing about timing. Hart 1 may spin for a while after the store before its load returns 1; the guarantee is only about what it sees once it does.",
+      "Hart 2 has also seen started become 1": "The handshake orders hart 0 against each waiting hart separately. Harts 1 and 2 are not ordered against each other, which is why their start lines appear in either order.",
+      "Every store hart 0 makes after the release store is also visible to hart 1": "A release store orders only the accesses before it. Stores that hart 0 makes afterwards, in the scheduler for example, may still be invisible to hart 1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "release-acquire",
+    "type": "mcq",
+    "prompt": "Which initialization calls does every hart run for itself?",
+    "choices": [
+      "kvminithart(), trapinithart() and plicinithart()",
+      "kinit(), kvminit() and kvminithart()",
+      "procinit(), trapinit() and plicinit()",
+      "consoleinit(), printkinit() and kvminithart()"
+    ],
+    "answer": "kvminithart(), trapinithart() and plicinithart()",
+    "explain_correct": "These three write state that belongs to one hart: its satp, its stvec, and its own enable bits and threshold in the PLIC. Every other call builds shared memory, which hart 0 builds once.",
+    "explain_wrong": {
+      "kinit(), kvminit() and kvminithart()": "kinit() and kvminit() build the shared free list and the shared kernel page table. Running them again on another hart would put pages that are in use back on the free list and build a second table.",
+      "procinit(), trapinit() and plicinit()": "These set up the shared process table, the tick counter's lock and the PLIC's priorities, which are the same for all harts. Their per-hart partners are the calls ending in hart.",
+      "consoleinit(), printkinit() and kvminithart()": "The console and the print lock are shared. Only kvminithart() in this list is per hart."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "paging-on",
+    "type": "mcq",
+    "prompt": "Suppose kalloc() had placed the kernel's root page table at physical address 0x80400000, one possible page. Which PPN would MAKE_SATP put in the low 44 bits of satp?",
+    "choices": [
+      "0x80400",
+      "0x80400000",
+      "0x804",
+      "0x8040"
+    ],
+    "answer": "0x80400",
+    "explain_correct": "MAKE_SATP shifts the physical address right by 12 bits, which divides it by the page size 4096 and removes three hex digits: 0x80400000 becomes 0x80400 after the shift.",
+    "explain_wrong": {
+      "0x80400000": "That is the byte address itself. satp holds a physical page number, so the macro shifts the address right by 12 bits first.",
+      "0x804": "That is a shift by 20 bits, five hex digits. A 4096-byte page needs a shift of 12 bits, three hex digits.",
+      "0x8040": "That is a shift by 16 bits, four hex digits. A 4096-byte page needs a shift of 12 bits, three hex digits."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "becomes-scheduler",
+    "type": "tf",
+    "prompt": "Hart 0 runs userinit(), so on a machine with three harts the first process always starts running on hart 0.",
+    "answer": false,
+    "explain_correct": "userinit() only makes the process RUNNABLE in slot 0. Every hart's scheduler scans the same table and takes the slot's lock before it checks the state, so whichever scheduler gets there first runs it, on any hart.",
+    "explain_wrong": "Creating the process and running it are separate steps. userinit() only marks it RUNNABLE; any hart's scheduler may be the one that picks it."
+  },
+  {
+    "id": "q6",
+    "after_section": "becomes-scheduler",
+    "type": "mcq",
+    "prompt": "On which stack does hart 1's scheduler() run?",
+    "choices": [
+      "Hart 1's 4096-byte slice of stack0, the stack it booted on",
+      "A stack that main() allocates with kalloc() just before calling scheduler()",
+      "A stack kept inside struct cpu for hart 1",
+      "The kernel stack of process 1"
+    ],
+    "answer": "Hart 1's 4096-byte slice of stack0, the stack it booted on",
+    "explain_correct": "main() calls scheduler() as an ordinary function on the stack that _entry set up, and scheduler() never returns. That slice of stack0 is hart 1's scheduler stack for as long as the machine runs, and cpus[1].context saves a stack pointer into it whenever the scheduler switches to a process.",
+    "explain_wrong": {
+      "A stack that main() allocates with kalloc() just before calling scheduler()": "main() allocates nothing on the way to the scheduler. The call happens on the boot stack the hart is already using.",
+      "A stack kept inside struct cpu for hart 1": "struct cpu has four fields: the current process, the saved context, noff and intena. The context holds a saved stack pointer, which points into stack0, but no stack memory.",
+      "The kernel stack of process 1": "Each process has its own kernel stack, used while that process runs in the kernel. The scheduler runs between processes and must not use any process's stack."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "failures",
+    "type": "mcq",
+    "prompt": "A boot shows nothing at all on the console, and the banner is missing too. Which of these cannot be the cause?",
+    "choices": [
+      "The PMP lines were removed from start()",
+      "QEMU was started by hand with a board other than virt",
+      "start() writes a wrong address into mepc",
+      "QEMU was started by hand without the disk"
+    ],
+    "answer": "QEMU was started by hand without the disk",
+    "explain_correct": "Without the disk the boot gets as far as virtio_disk_init(), long after consoleinit() and the banner, and it ends with a panic message. The other three stop the boot before main() can print anything.",
+    "explain_wrong": {
+      "The PMP lines were removed from start()": "Without a PMP entry, supervisor mode may not fetch main(), so the instruction right after mret faults. The banner comes from main(), so nothing is printed.",
+      "QEMU was started by hand with a board other than virt": "On QEMU's sifive_u board, start() already traps at its first use of menvcfg, a register those older cores lack, and with no machine-mode handler the hart spins without a word. main() never runs, so the banner never appears; the board has no UART of this kind at 0x10000000 either.",
+      "start() writes a wrong address into mepc": "mret jumps to mepc in supervisor mode. If that is not main(), the banner is never printed, and a fault there finds no handler because stvec is not set yet."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "Why does xv6 call fsinit() in the first process's forkret() instead of in main()?",
+    "choices": [
+      "Reading a block takes a sleep-lock that records the owning process and waits for the disk's interrupt by sleeping, and main() has no process and runs with interrupts off",
+      "The disk driver is initialized only after the scheduler starts",
+      "fsinit() must run on hart 0, and the first process is guaranteed to run there",
+      "fsinit() reads the superblock into the first process's user memory"
+    ],
+    "answer": "Reading a block takes a sleep-lock that records the owning process and waits for the disk's interrupt by sleeping, and main() has no process and runs with interrupts off",
+    "explain_correct": "bread() locks the buffer with acquiresleep(), which stores myproc()->pid, and virtio_disk_rw() sleeps until the completion interrupt. Both need a running process, and the interrupt needs interrupts on. In main() myproc() is 0, which is why the lab's change faults at address 48, the offset of pid.",
+    "explain_wrong": {
+      "The disk driver is initialized only after the scheduler starts": "virtio_disk_init() runs in main(), before userinit(). The driver is ready; what main() lacks is a process to sleep in.",
+      "fsinit() must run on hart 0, and the first process is guaranteed to run there": "fsinit() has no hart requirement, and the first process may run on any hart, whichever scheduler finds it first.",
+      "fsinit() reads the superblock into the first process's user memory": "The superblock goes into the kernel's global sb. The first process has no user memory at all until kexec() loads /init."
+    }
+  }
+]

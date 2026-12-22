@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q1",
+    "after_section": "entry",
+    "type": "mcq",
+    "prompt": "Suppose `stack0` is at 0x8000, a friendly address. What does `_entry` put in `sp` on hart 2?",
+    "choices": [
+      "0x9000",
+      "0xa000",
+      "0xb000",
+      "0xc000"
+    ],
+    "answer": "0xb000",
+    "explain_correct": "Right. sp = stack0 + 4096 × (hartid + 1) = 0x8000 + 3 × 0x1000 = 0xb000, the top of hart 2's slice, which runs from 0xa000 up to 0xb000 (exclusive).",
+    "explain_wrong": {
+      "0x9000": "That is hart 0's sp: 0x8000 + 1 × 0x1000, while for hart 2 the factor is 3.",
+      "0xa000": "That is the bottom of hart 2's slice, which is also hart 1's initial sp. Stacks grow down, so a fresh sp sits at the top of the slice; that is what the + 1 is for.",
+      "0xc000": "That would be (hartid + 2) slices. The formula is stack0 + 4096 × (hartid + 1), which gives 0x8000 + 3 × 0x1000 = 0xb000 for hart 2."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "satp",
+    "type": "mcq",
+    "prompt": "`start()` writes 0 to `satp`. Which statement about the code that runs next is true?",
+    "choices": [
+      "main() uses physical addresses until kvminithart() writes the kernel page table into satp",
+      "start() itself ran with translation on until this write",
+      "main() uses a page table that the boot ROM built",
+      "with satp = 0, every S-mode access faults until paging is turned on"
+    ],
+    "answer": "main() uses physical addresses until kvminithart() writes the kernel page table into satp",
+    "explain_correct": "Right. MODE = 0 (Bare) means no translation, so main() starts on physical addresses. It turns Sv39 paging on itself in kvminithart(), with a page table that maps the kernel to the same physical addresses.",
+    "explain_wrong": {
+      "start() itself ran with translation on until this write": "M-mode never translates its own instruction fetches or accesses through satp, so start() always ran on physical addresses. The write is for the S-mode code after mret.",
+      "main() uses a page table that the boot ROM built": "The boot ROM only loads a0 and a1 and jumps to 0x80000000; no page table exists until main() builds one.",
+      "with satp = 0, every S-mode access faults until paging is turned on": "Bare mode is a normal mode in which addresses are used as physical addresses. Accesses fault only if PMP forbids them, and start() configures PMP to allow everything."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "delegation",
+    "type": "mcq",
+    "prompt": "A modified `start()` leaves `medeleg` at 0 and changes nothing else. xv6 never writes `mtvec`. What happens when the first user process makes its first system call?",
+    "choices": [
+      "The ecall traps to M-mode at whatever address mtvec holds, where there is no handler, and the hart stops making progress",
+      "The ecall still reaches usertrap(), because stvec was set by the trampoline",
+      "The ecall is ignored and the user program continues with the next instruction",
+      "The CPU raises an illegal-instruction exception, because ecall needs delegation"
+    ],
+    "answer": "The ecall traps to M-mode at whatever address mtvec holds, where there is no handler, and the hart stops making progress",
+    "explain_correct": "Right. An exception goes to S-mode only if its bit in medeleg is set. With medeleg = 0 every exception, including code 8 (ecall from U-mode), goes to M-mode, and xv6 has no M-mode handler. This is why start() delegates everything it can.",
+    "explain_wrong": {
+      "The ecall still reaches usertrap(), because stvec was set by the trampoline": "stvec is only used for traps that are delegated to S-mode. An undelegated exception goes to M-mode and uses mtvec.",
+      "The ecall is ignored and the user program continues with the next instruction": "An ecall always traps. Delegation only decides which mode handles the trap.",
+      "The CPU raises an illegal-instruction exception, because ecall needs delegation": "ecall is legal in every mode. Without delegation it is simply handled by M-mode."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "pmp",
+    "type": "mcq",
+    "prompt": "A kernel writes 0xb instead of 0xf to `pmpcfg0`, with the same `pmpaddr0`. What can S-mode do?",
+    "choices": [
+      "Read and write all memory but execute nothing, so the first S-mode fetch at main() fails",
+      "Everything it could do with 0xf",
+      "Execute and read, but not write",
+      "Nothing, because the lock bit is now set"
+    ],
+    "answer": "Read and write all memory but execute nothing, so the first S-mode fetch at main() fails",
+    "explain_correct": "Right. 0xb is 0000 1011: R = 1, W = 1, X = 0 and A = 01 (TOR). Without X the instruction fetch at main fails with an instruction access fault, just as with no entry at all.",
+    "explain_wrong": {
+      "Everything it could do with 0xf": "0xf and 0xb differ in bit 2, which is X, the execute permission. Without it no S-mode instruction can be fetched.",
+      "Execute and read, but not write": "That would be 0xd (X, R and A = TOR). In 0xb the cleared bit is bit 2, X; W is bit 1 and is still set.",
+      "Nothing, because the lock bit is now set": "The lock bit L is bit 7, and it is 0 in both 0xf and 0xb; a set L bit would also apply the entry to M-mode; it does not take permissions away from S-mode."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "adue",
+    "type": "mcq",
+    "prompt": "xv6 runs on a hart that has no Svadu, so the `ADUE` write in `start()` changes nothing. What goes wrong once paging is on?",
+    "choices": [
+      "The first access through a mapping with A = 0 raises a page fault that xv6 has no code to handle",
+      "Nothing, because the hardware then sets A and D anyway",
+      "Every PTE becomes invalid, because A and D are part of the valid bit",
+      "Only user programs are affected, because the kernel runs without paging"
+    ],
+    "answer": "The first access through a mapping with A = 0 raises a page fault that xv6 has no code to handle",
+    "explain_correct": "Right. Without hardware updating, the hart faults when it meets A = 0 (or D = 0 on a store) and expects software to set the bit. xv6 builds every PTE with A and D clear and has no such handler, so the kernel faults on its first access after paging is turned on.",
+    "explain_wrong": {
+      "Nothing, because the hardware then sets A and D anyway": "Setting A and D in hardware is exactly what Svadu with ADUE = 1 provides. Without it the hart raises a page fault instead.",
+      "Every PTE becomes invalid, because A and D are part of the valid bit": "V, A and D are separate bits (0, 6 and 7). A clear A bit leaves the PTE valid; the hart raises a page fault and expects software to set A.",
+      "Only user programs are affected, because the kernel runs without paging": "The kernel turns on paging for itself in kvminithart(), and its own PTEs have A and D clear too, so the kernel is hit first."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "timerinit",
+    "type": "numeric",
+    "prompt": "`timerinit()` sets `stimecmp` to the current `time` plus 1000000. On QEMU's `virt` machine `time` counts at 10 MHz. How many milliseconds later does the first timer interrupt become pending?",
+    "answer": 100,
+    "tolerance": 0,
+    "explain_correct": "Right. 1,000,000 counts at 10,000,000 counts per second are 0.1 s, which is 100 ms. The interrupt is taken only once the scheduler sets sstatus.SIE.",
+    "explain_wrong": "Divide the count by the frequency: 1,000,000 / 10,000,000 per second = 0.1 s, which is 100 ms."
+  },
+  {
+    "id": "q7",
+    "after_section": "mret",
+    "type": "mcq",
+    "prompt": "What does `mstatus.MPP` hold right after the `mret` at the end of `start()`?",
+    "choices": [
+      "0, for U-mode",
+      "1, for S-mode",
+      "3, for M-mode",
+      "whatever it held at reset"
+    ],
+    "answer": "0, for U-mode",
+    "explain_correct": "Right. mret switches to the mode in MPP (S) and then sets MPP to the least privileged supported mode, U. A stray second mret could therefore only lower the privilege further, and in S-mode mret is not even allowed.",
+    "explain_wrong": {
+      "1, for S-mode": "S was MPP's value before the mret, and it is the mode the hart enters. mret then resets MPP to the least privileged mode, U.",
+      "3, for M-mode": "MPP becomes 3 only when a trap is taken from M-mode into M-mode. mret sets it to the least privileged mode, U.",
+      "whatever it held at reset": "start() overwrote the reset value with S, and mret itself writes MPP again, setting it to U."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "lab",
+    "type": "mcq",
+    "prompt": "In the lab, `kerneltrap()` prints the cause of the trap it cannot handle just before `panic: kerneltrap`. Which exception code does it print?",
+    "choices": [
+      "2",
+      "5",
+      "9",
+      "1"
+    ],
+    "answer": "2",
+    "explain_correct": "Right. Exception 2 is an illegal instruction: clockintr() reads time with csrr in S-mode, and with mcounteren.TM = 0 that read is not allowed.",
+    "explain_wrong": {
+      "5": "5 is the supervisor timer interrupt. That trap was handled: devintr() recognised it and called clockintr(). The panic comes from a second trap inside clockintr().",
+      "9": "9 is an ecall from S-mode. No ecall happens here; the trap is caused by reading the time register.",
+      "1": "1 is an instruction access fault, which PMP causes. Here memory access is fine; the read of the register itself is refused, which is exception 2."
+    }
+  }
+]
