@@ -1,0 +1,138 @@
+[
+ {
+  "id": "q1",
+  "after_section": "acquiresleep",
+  "type": "mcq",
+  "prompt": "Process Q calls `acquiresleep()` on a buffer's lock while process P holds it. What is Q doing until P calls `releasesleep()`?",
+  "choices": [
+   "It spins in `acquire()` on the inner spinlock `lk->lk` with interrupts off until `locked` becomes 0.",
+   "It stays `RUNNABLE` and tests `locked` again each time the scheduler picks it.",
+   "It is `SLEEPING` with `p->chan` set to the address of the sleep-lock, and its hart runs other processes.",
+   "It sleeps while holding `lk->lk`, so that no other process can change `locked` in the meantime."
+  ],
+  "answer": "It is `SLEEPING` with `p->chan` set to the address of the sleep-lock, and its hart runs other processes.",
+  "explain_correct": "Q finds `locked` set, registers on the lock's address with `sleep_prepare(lk)`, releases `lk->lk` and calls `sleep()`. It is `SLEEPING` on that channel, uses no CPU time and holds no spinlock, so its hart runs other processes. P's `releasesleep()` calls `wakeup(lk)`, which makes Q runnable again.",
+  "explain_wrong": {
+   "It spins in `acquire()` on the inner spinlock `lk->lk` with interrupts off until `locked` becomes 0.": "Q holds `lk->lk` only for the test. While the sleep-lock is held, Q releases the spinlock and sleeps; spinning for as long as P holds the lock is exactly what a sleep-lock avoids.",
+   "It stays `RUNNABLE` and tests `locked` again each time the scheduler picks it.": "That would be a busy wait through the scheduler. Q is `SLEEPING`, and the scheduler does not pick it until `wakeup(lk)` makes it `RUNNABLE`.",
+   "It sleeps while holding `lk->lk`, so that no other process can change `locked` in the meantime.": "Sleeping with a spinlock held panics in `sched()` with `sched locks`, and P could never take `lk->lk` to release the sleep-lock. Q releases `lk->lk` before `sleep()`; registering on the channel first is what keeps the wakeup from being lost."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "releasesleep",
+  "type": "numeric",
+  "prompt": "Process P holds a sleep-lock, and three other processes are sleeping in `acquiresleep()` on it. P calls `releasesleep()`. How many processes does that one call make `RUNNABLE`?",
+  "choices": [],
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "`releasesleep()` calls `wakeup(lk)`, and `wakeup()` makes every process registered on that channel runnable, so all three wake up. The first to take `lk->lk` finds `locked` equal to 0 and gets the sleep-lock; the other two find it set again and go back to sleep.",
+  "explain_wrong": "xv6's sleep-lock does not hand the lock to one chosen waiter. `wakeup()` wakes every process on the channel, and the woken processes race for the lock in their own loops, so the answer is the number of waiters."
+ },
+ {
+  "id": "q3",
+  "after_section": "spin-vs-sleep",
+  "type": "mcq",
+  "prompt": "Why is the UART's `tx_lock` a sleep-lock rather than a spinlock?",
+  "choices": [
+   "`uartintr()` takes `tx_lock` in the interrupt handler, and handlers need sleep-locks.",
+   "Its holder sleeps between bytes until the UART's transmit interrupt, and only a sleep-lock may be held while sleeping.",
+   "A spinlock cannot protect device registers, only memory.",
+   "`printk()` must be able to wait for `tx_lock` during a panic."
+  ],
+  "answer": "Its holder sleeps between bytes until the UART's transmit interrupt, and only a sleep-lock may be held while sleeping.",
+  "explain_correct": "`uartwrite()` holds `tx_lock` for a whole batch of up to 32 bytes so that two writers do not mix their bytes. When the UART is busy it calls `sleep()` and waits for `uartintr()`'s `wakeup(&tx_chan)`. A spinlock held there would make `sched()` panic with `sched locks`, and it would keep interrupts off on the holder's hart for the whole batch.",
+  "explain_wrong": {
+   "`uartintr()` takes `tx_lock` in the interrupt handler, and handlers need sleep-locks.": "It is the other way round: a handler may take only spinlocks, and `uartintr()` does not touch `tx_lock` at all. It only calls `wakeup(&tx_chan)`.",
+   "A spinlock cannot protect device registers, only memory.": "A lock protects whatever its users agree it protects, registers included; `pr.lock` and `disk.vdisk_lock` are spinlocks that guard device access. The deciding question is whether the holder may sleep.",
+   "`printk()` must be able to wait for `tx_lock` during a panic.": "`printk()` never takes `tx_lock`. It sends each character with `uartputc_sync()`, which spins on the UART's status register, so that it works in interrupt handlers and during a panic."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "no-interrupts",
+  "type": "mcq",
+  "prompt": "Which of these is a reason an xv6 interrupt handler must never call `acquiresleep()`?",
+  "choices": [
+   "`acquiresleep()` turns interrupts off for as long as the lock is held, and a handler must not leave them off.",
+   "A sleep-lock may be taken only by the process that called `initsleeplock()` on it.",
+   "Interrupt handlers run in user mode, where `sleep()` cannot be called.",
+   "The interrupt may arrive in the scheduler loop with no current process, and otherwise it would put the unrelated interrupted process to sleep."
+  ],
+  "answer": "The interrupt may arrive in the scheduler loop with no current process, and otherwise it would put the unrelated interrupted process to sleep.",
+  "explain_correct": "A handler has no process of its own. In the scheduler loop `myproc()` is 0, and `acquiresleep()` would dereference it. On a hart running a process, sleeping would stop that process for a reason unrelated to it, and if that process holds the lock it waits for itself forever. The device's interrupt would also stay claimed at the PLIC while the handler slept.",
+  "explain_wrong": {
+   "`acquiresleep()` turns interrupts off for as long as the lock is held, and a handler must not leave them off.": "A holder of a sleep-lock has interrupts on, because `acquiresleep()` releases its inner spinlock before it returns. The problem is that acquiring may sleep.",
+   "A sleep-lock may be taken only by the process that called `initsleeplock()` on it.": "Any process may take a sleep-lock; `initsleeplock()` only sets the name and clears the fields. The lock records whoever holds it in `pid`.",
+   "Interrupt handlers run in user mode, where `sleep()` cannot be called.": "xv6's interrupt handlers run in supervisor mode, on the kernel stack of the interrupted process or of the hart's scheduler. The problem is that there may be no suitable process to put to sleep."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "lock-list",
+  "type": "mcq",
+  "prompt": "Which of these xv6 locks is a sleep-lock?",
+  "choices": [
+   "`tickslock`",
+   "`bcache.lock`",
+   "the lock inside each `struct buf`",
+   "`cons.lock`"
+  ],
+  "answer": "the lock inside each `struct buf`",
+  "explain_correct": "Each buffer's `lock` is a sleep-lock, because a process holds it while the disk reads the block, and that read sleeps. The other sleep-locks are the one in each in-memory inode and the UART's `tx_lock`.",
+  "explain_wrong": {
+   "`tickslock`": "`tickslock` is a spinlock, and must be one: `clockintr()` takes it inside the timer interrupt, where sleeping is not allowed.",
+   "`bcache.lock`": "`bcache.lock` is a spinlock held only for a scan of the buffer list or a few pointer updates. `bget()` releases it before it waits for a buffer's sleep-lock. Made a sleep-lock, it would cost more on every lookup and gain nothing, since its holder never waits.",
+   "`cons.lock`": "`cons.lock` is a spinlock, because `consoleintr()` takes it in the UART interrupt handler."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "lock-order",
+  "type": "mcq",
+  "prompt": "Each choice names two locks, the first held while the second is taken. Which nesting occurs in xv6 and fits its lock order?",
+  "choices": [
+   "`p->lock`, then `wait_lock`",
+   "`wait_lock`, then a child's `p->lock`",
+   "an inode's sleep-lock, then `begin_op()`",
+   "`kmem.lock`, then `p->lock`"
+  ],
+  "answer": "`wait_lock`, then a child's `p->lock`",
+  "explain_correct": "`kwait()` holds `wait_lock` while it takes each child's `p->lock`, and `kexit()` holds it while `wakeup()` takes `p->lock`s. The comment on `wait_lock` in `proc.c` says it \"must be acquired before any p->lock\".",
+  "explain_wrong": {
+   "`p->lock`, then `wait_lock`": "That is the reverse of the order, and xv6 avoids it on purpose: `kfork()` releases the child's `p->lock` before it takes `wait_lock` to set the parent.",
+   "an inode's sleep-lock, then `begin_op()`": "`begin_op()` may sleep until a commit, and the commit waits for every running operation to end. A process holding an inode lock there could wait for an operation that waits for its inode, so `begin_op()` always comes first.",
+   "`kmem.lock`, then `p->lock`": "`kmem.lock` is a leaf: `kalloc()` and `kfree()` take nothing while they hold it. The order goes the other way, as in `allocproc()`, which calls `kalloc()` while holding the new process's `p->lock`."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "fs-deadlock",
+  "type": "mcq",
+  "prompt": "In `namex()`, why is the current directory released with `iunlockput()` before the next inode is locked?",
+  "choices": [
+   "A sleep-lock may not be held across a call to `dirlookup()`.",
+   "Dropping the reference lets the directory be freed while the walk goes on.",
+   "A process may hold at most one sleep-lock at a time.",
+   "The next inode may be the current directory itself (for `.`) or its parent (for `..`), and locking it while holding the current one could deadlock."
+  ],
+  "answer": "The next inode may be the current directory itself (for `.`) or its parent (for `..`), and locking it while holding the current one could deadlock.",
+  "explain_correct": "For `.`, `dirlookup()` returns the same inode, and locking it again would sleep forever on a lock the process holds. For `..`, locking the parent while holding the child goes up the tree, against the parent-then-child order of `create()` and `sys_unlink()`. The new reference that `dirlookup()` took keeps the next inode in memory during the gap.",
+  "explain_wrong": {
+   "A sleep-lock may not be held across a call to `dirlookup()`.": "`dirlookup()` is called with the directory locked; it needs the lock to read the directory's entries safely.",
+   "Dropping the reference lets the directory be freed while the walk goes on.": "The walk is done with the current directory, so its reference goes, but that is not why the lock is released first. The lock is released first because the next inode may be this directory or its parent.",
+   "A process may hold at most one sleep-lock at a time.": "`create()` holds a directory's lock and the new inode's lock at once, and `sys_unlink()` holds the parent and the child. What matters is the order in which two sleep-locks are taken."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "offset",
+  "type": "numeric",
+  "prompt": "Suppose `fileread()` updated `f->off` after `iunlock()`. Processes A and B share an open file at offset 0, and each reads 64 bytes; both call `readi()` before either updates the offset. How many bytes of the file are skipped, delivered to neither process, before the next read?",
+  "choices": [],
+  "answer": 64,
+  "tolerance": 0,
+  "explain_correct": "Both reads start at offset 0, so both deliver bytes 0-63. Each then adds 64 to the offset, which ends at 128. The next read starts at byte 128, so bytes 64-127, which are 64 bytes, go to nobody.",
+  "explain_wrong": "Follow the offset: both reads see 0, so both return bytes 0-63, and the two updates move the offset to 128. The bytes between the end of what was read and the new offset are the skipped ones."
+ }
+]

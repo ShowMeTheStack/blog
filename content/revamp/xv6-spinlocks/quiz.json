@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "struct-spinlock",
+  "type": "mcq",
+  "prompt": "Hart 0 holds `kmem.lock`. With its interrupts off, hart 2 calls `holding(&kmem.lock)`. What does the call return?",
+  "choices": [
+   "0, because the lock is held by a different hart",
+   "1, because `locked` is 1",
+   "It spins until hart 0 releases the lock, then returns 0",
+   "It panics, because hart 2 may not look at a lock it does not hold"
+  ],
+  "answer": "0, because the lock is held by a different hart",
+  "explain_correct": "`holding()` returns `lk->locked && lk->cpu == mycpu()`. The first part is true, but `lk->cpu` points to hart 0's `struct cpu`, so the comparison with hart 2's entry is false. `holding()` answers whether the calling hart holds the lock, which is the question both `acquire()` and `release()` need answered.",
+  "explain_wrong": {
+   "1, because `locked` is 1": "`locked` alone only says that some hart holds the lock. `holding()` also compares `lk->cpu` with the caller's `struct cpu`, and here they differ.",
+   "It spins until hart 0 releases the lock, then returns 0": "`holding()` never waits. It reads two fields and returns at once; only the swap loop in `acquire()` spins.",
+   "It panics, because hart 2 may not look at a lock it does not hold": "Any hart may call `holding()` on any lock. The panics are in `acquire()` and `release()`, which act on its answer."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "acquire",
+  "type": "mcq",
+  "prompt": "Interview question: why does `acquire()` call `push_off()` before the swap loop instead of after the lock has been taken?",
+  "choices": [
+   "An interrupt between a successful swap and a later `push_off()` could run a handler that wants the same lock on the hart that holds it, and `holding()` needs a stable `mycpu()`",
+   "`amoswap.w` is only atomic while interrupts are off",
+   "`push_off()` makes the spinning faster, because the hart no longer checks for interrupts",
+   "`push_off()` publishes the critical section's writes to the other harts"
+  ],
+  "answer": "An interrupt between a successful swap and a later `push_off()` could run a handler that wants the same lock on the hart that holds it, and `holding()` needs a stable `mycpu()`",
+  "explain_correct": "If interrupts went off only after the swap, there would be a window in which this hart holds the lock with interrupts on. A timer or device interrupt in that window could run a handler that tries to take the same lock and waits for code it has itself interrupted. `holding()` also reads `mycpu()`, which is only meaningful while the thread cannot be moved to another hart, and that requires interrupts off before the check.",
+  "explain_wrong": {
+   "`amoswap.w` is only atomic while interrupts are off": "An AMO is indivisible on its own: an interrupt is taken before or after the instruction, never inside it. Interrupts off protects the time while the lock is held.",
+   "`push_off()` makes the spinning faster, because the hart no longer checks for interrupts": "Interrupts off costs a waiting hart its responsiveness and gains it no speed. The reason is correctness: no handler may run on a hart that holds a lock it wants.",
+   "`push_off()` publishes the critical section's writes to the other harts": "Publishing writes is the job of the release ordering (`fence rw,w` before the store of 0). `push_off()` only clears `sstatus.SIE` and counts."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "release",
+  "type": "mcq",
+  "prompt": "Interview question: why does `release()` set `lk->cpu = 0` before it stores 0 into `lk->locked`, and not after?",
+  "choices": [
+   "After the store, another hart may take the lock and write its own `cpu`, and a late clear would erase that record",
+   "`cpu` and `locked` share one word, so they must be written together",
+   "`holding()` must still return true while `pop_off()` runs",
+   "The fence in the release store only orders writes made after it"
+  ],
+  "answer": "After the store, another hart may take the lock and write its own `cpu`, and a late clear would erase that record",
+  "explain_correct": "As soon as the 0 is visible, a waiting hart's swap can succeed and its `acquire()` writes `lk->cpu = mycpu()`. If the old holder cleared `cpu` after its store, it could overwrite that value with 0, and the new holder's `release()` would find `holding()` false and panic. Clearing first keeps every write to `cpu` inside a critical section.",
+  "explain_wrong": {
+   "`cpu` and `locked` share one word, so they must be written together": "They are separate fields: in the 24-byte structure `locked` is at offset 0 and `cpu` at offset 16.",
+   "`holding()` must still return true while `pop_off()` runs": "`pop_off()` does not call `holding()`, and it runs after the lock has already been freed.",
+   "The fence in the release store only orders writes made after it": "`fence rw,w` orders the loads and stores before it ahead of the store after it. That publishes the critical section's data; the order of the two stores to `cpu` and `locked` is a separate choice made by the code."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ordering",
+  "type": "mcq",
+  "prompt": "Interview question: a student's `release()` frees the lock with a plain `lk->locked = 0;` and no fence. On a RISC-V machine with several harts, what can go wrong?",
+  "choices": [
+   "The next holder can take the lock and still read data that the previous holder wrote inside the critical section before those writes are visible",
+   "Nothing: an aligned word store is atomic, so the lock still works",
+   "Two harts can both see the swap return 0 at the same time",
+   "The hart that released the lock can no longer take interrupts"
+  ],
+  "answer": "The next holder can take the lock and still read data that the previous holder wrote inside the critical section before those writes are visible",
+  "explain_correct": "Atomicity of the store is not the issue. Without `fence rw,w` (and without the compiler barrier of the release builtin), the stores of the critical section may become visible after the 0. The next holder then reads stale values, for example a counter of 7 that the previous holder already raised to 8, and an update is lost although both harts held the lock in turn.",
+  "explain_wrong": {
+   "Nothing: an aligned word store is atomic, so the lock still works": "The store is indeed indivisible, but a lock also has to hand over the protected data. That needs ordering, which a plain store does not give on RISC-V.",
+   "Two harts can both see the swap return 0 at the same time": "Mutual exclusion comes from the swap, which the release does not change. Only one swap can read each 0.",
+   "The hart that released the lock can no longer take interrupts": "Interrupts are restored by `pop_off()`, which still runs. The missing fence affects memory ordering only."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "why-interrupts-off",
+  "type": "tf",
+  "prompt": "A process on hart 0 holds `cons.lock`. A UART interrupt arrives on hart 1, and its handler calls `acquire(&cons.lock)`. True or false: the two harts are now deadlocked.",
+  "answer": false,
+  "explain_correct": "False. Hart 1 spins until hart 0 releases the lock, and hart 0 keeps running, so the wait ends. The deadlock that interrupts-off prevents needs the handler and the holder on the same hart, where the holder cannot continue until the handler returns.",
+  "explain_wrong": "The handler runs on hart 1, but the holder runs on hart 0, which is not interrupted and goes on to call `release()`. This is ordinary contention between two harts, which the swap handles."
+ },
+ {
+  "id": "q6",
+  "after_section": "push-off",
+  "type": "numeric",
+  "prompt": "A system call starts with interrupts on and `noff` equal to 0. It acquires three different locks, one inside the other, and then releases the innermost one. What is `noff` now?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Each `acquire()` calls `push_off()`, so the three acquisitions raise `noff` to 3. The release calls `pop_off()` once, which brings it to 2. Since `noff` is not 0, `pop_off()` leaves interrupts off, which is right: two locks are still held.",
+  "explain_wrong": "Count one increment per `acquire()` and one decrement per `release()`: 0 + 3 - 1. Interrupts come back only at the release that brings `noff` to 0."
+ },
+ {
+  "id": "q7",
+  "after_section": "push-off",
+  "type": "mcq",
+  "prompt": "Interview question: `push_off()` writes `intena` only when `noff` is 0. What would go wrong if it wrote `intena` on every call?",
+  "choices": [
+   "An inner `push_off()` finds interrupts already off and would record 0, so the final `pop_off()` would leave them off after the last lock is released",
+   "Nothing: every call sees the same value of `SIE`",
+   "`pop_off()` would turn interrupts on at the inner release",
+   "`holding()` would return the wrong answer"
+  ],
+  "answer": "An inner `push_off()` finds interrupts already off and would record 0, so the final `pop_off()` would leave them off after the last lock is released",
+  "explain_correct": "`intena` must remember the state before the outermost `push_off()`. The outer call has already cleared `SIE`, so every inner call reads 0. If each call stored what it read, the first inner acquisition would overwrite the 1 with 0, and when `noff` finally returned to 0, `pop_off()` would not call `intr_on()`. The kernel would then go on with interrupts off after every lock is released, until the return to user mode or the scheduler happens to turn them on again.",
+  "explain_wrong": {
+   "Nothing: every call sees the same value of `SIE`": "Only the outermost call can see `SIE` set; it clears the bit, so every later call sees 0.",
+   "`pop_off()` would turn interrupts on at the inner release": "`pop_off()` turns interrupts on only when `noff` reaches 0, whatever `intena` holds. The damage is at the outermost release, which would leave them off.",
+   "`holding()` would return the wrong answer": "`holding()` reads `locked` and `cpu` and does not look at `intena` at all."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "debugging",
+  "type": "mcq",
+  "prompt": "An xv6 kernel on two harts hangs. In gdb, hart 0 is in `acquire(&bcache.lock)` and `bcache.lock.cpu` is `&cpus[1]`; hart 1 is in `acquire(&kmem.lock)` and `kmem.lock.cpu` is `&cpus[0]`. What happened?",
+  "choices": [
+   "Two code paths took the same two locks in opposite orders, and each hart now waits for the lock the other holds",
+   "Each hart acquired a lock it already held, and the holding check failed",
+   "A timer interrupt on hart 0 wants `bcache.lock` while the code it interrupted holds it",
+   "One hart released a lock it did not hold"
+  ],
+  "answer": "Two code paths took the same two locks in opposite orders, and each hart now waits for the lock the other holds",
+  "explain_correct": "Hart 1 holds `bcache.lock` and wants `kmem.lock`; hart 0 holds `kmem.lock` and wants `bcache.lock`. Neither can continue, and none of the checks fires, because each lock is held by the other hart. The cure is a fixed order in which every path takes the two locks, the subject of the next chapter.",
+  "explain_wrong": {
+   "Each hart acquired a lock it already held, and the holding check failed": "Each lock's `cpu` names the other hart, so `holding()` is correctly false on both. A double acquire on one hart would have stopped with `panic: acquire`.",
+   "A timer interrupt on hart 0 wants `bcache.lock` while the code it interrupted holds it": "`bcache.lock.cpu` points to hart 1, so hart 0 does not hold it. And with interrupts off while a lock is held, no handler can run over its holder.",
+   "One hart released a lock it did not hold": "That stops at once with `panic: release`. Here both harts are still inside `acquire()`."
+  }
+ }
+]
