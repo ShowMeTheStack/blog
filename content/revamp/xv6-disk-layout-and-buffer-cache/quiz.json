@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "layers",
+  "type": "mcq",
+  "prompt": "In the xv6 kernel, which code calls `bwrite()` to send a block to the disk?",
+  "choices": [
+   "Only the logging layer, in `log.c`",
+   "Every layer, whenever it changes a block",
+   "`brelse()`, when it moves a changed buffer to the MRU end",
+   "`balloc()` and `bfree()`, because they change the bitmap"
+  ],
+  "answer": "Only the logging layer, in `log.c`",
+  "explain_correct": "`write_log()`, `write_head()` and `install_trans()` in `log.c` are the only callers. Every other layer changes a block in its buffer and calls `log_write()`, so all disk writes happen during a commit.",
+  "explain_wrong": {
+   "Every layer, whenever it changes a block": "If each layer wrote its blocks directly, a crash between two writes of one system call could leave the disk inconsistent. The layers call `log_write()` instead.",
+   "`brelse()`, when it moves a changed buffer to the MRU end": "`brelse()` only releases the lock, lowers `refcnt` and may move the buffer in the ring. The cache has no dirty bit and never writes back on its own.",
+   "`balloc()` and `bfree()`, because they change the bitmap": "Both record the changed bitmap block with `log_write()`, which is why they must run inside a transaction."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "disk-layout",
+  "type": "numeric",
+  "prompt": "Keep `FSSIZE` at 2000 and the log unchanged, but raise `NINODES` from 200 to 400. At which block does the bitmap start?",
+  "answer": 59,
+  "tolerance": 0,
+  "explain_correct": "The inode area takes $\\lfloor 400/16 \\rfloor + 1 = 26$ blocks and still starts at block 33, after the boot block, the superblock and the 31 log blocks. The bitmap follows at $33 + 26 = 59$.",
+  "explain_wrong": "The inodes start at $2 + 31 = 33$ whatever their number. Count the inode blocks with $\\lfloor \\text{NINODES}/16 \\rfloor + 1$ and add them to 33."
+ },
+ {
+  "id": "q3",
+  "after_section": "find",
+  "type": "numeric",
+  "prompt": "On the default image, which disk block holds inode 47?",
+  "answer": 35,
+  "tolerance": 0,
+  "explain_correct": "`IBLOCK(47, sb)` is $\\lfloor 47/16 \\rfloor + 33 = 2 + 33 = 35$. Inside that block the inode is entry $47 \\bmod 16 = 15$, the last of the 16.",
+  "explain_wrong": "Divide the inode number by the 16 inodes per block, rounding down, and add the first inode block, 33. Block 47 is the first data block, which has nothing to do with inode 47."
+ },
+ {
+  "id": "q4",
+  "after_section": "balloc",
+  "type": "mcq",
+  "prompt": "Two processes call `balloc()` at the same moment on two harts. Why can they not both take the same free block, although `balloc()` takes no lock of its own?",
+  "choices": [
+   "`bread()` returns the bitmap block's buffer locked with its sleep-lock, so the test and the set of a bit happen while no other process can use that block",
+   "`log_write()` refuses a second change to a block that is already in the transaction",
+   "`balloc()` runs with interrupts off, so the two calls cannot overlap",
+   "The bitmap is read from the disk anew by each call, so each sees the other's bit"
+  ],
+  "answer": "`bread()` returns the bitmap block's buffer locked with its sleep-lock, so the test and the set of a bit happen while no other process can use that block",
+  "explain_correct": "The buffer's sleep-lock is held from `bread()` until `brelse()`. The second process waits inside `bread()` for the same bitmap block and, when it gets the buffer, sees the bit already set.",
+  "explain_wrong": {
+   "`log_write()` refuses a second change to a block that is already in the transaction": "`log_write()` absorbs a second change to a logged block; it records the block once and does not refuse anything.",
+   "`balloc()` runs with interrupts off, so the two calls cannot overlap": "`balloc()` calls `bread()`, which may sleep for the disk, so it cannot run with interrupts off, and on two harts that would not stop the other hart anyway.",
+   "The bitmap is read from the disk anew by each call, so each sees the other's bit": "Both calls get the same cached buffer; nothing is read twice, and a change does not reach the disk until the commit."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "lru-ring",
+  "type": "mcq",
+  "prompt": "Right after `binit()` with `NBUF` = 30, which buffer does the first cache miss recycle?",
+  "choices": [
+   "`bcache.buf[0]`, at the LRU end",
+   "`bcache.buf[29]`, at the MRU end",
+   "`bcache.buf[29]`, at the LRU end",
+   "`bcache.head`, the sentinel"
+  ],
+  "answer": "`bcache.buf[0]`, at the LRU end",
+  "explain_correct": "`binit()` inserts each buffer right after `head`, so the last one inserted, `buf[29]`, is at the MRU end and the first, `buf[0]`, is at the LRU end. The recycling scan starts at `head.prev`, the LRU end, and every buffer has `refcnt` 0.",
+  "explain_wrong": {
+   "`bcache.buf[29]`, at the MRU end": "`buf[29]` is indeed at the MRU end, but recycling scans from the other end, `head.prev`.",
+   "`bcache.buf[29]`, at the LRU end": "Each insertion goes right after `head`, so the buffer inserted last ends at the MRU end.",
+   "`bcache.head`, the sentinel": "`head` never holds a block. Both scans stop when they come back to it."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "bget",
+  "type": "mcq",
+  "prompt": "What could go wrong if `bget()` released `bcache.lock` after the lookup loop and acquired it again for the recycling loop?",
+  "choices": [
+   "Two processes could both miss the same block and recycle two buffers for it, so one block would be cached twice",
+   "A buffer could be recycled while its owner holds its sleep-lock",
+   "The LRU order would be lost, because the lookup moves buffers",
+   "`acquiresleep()` would be called while holding a spinlock"
+  ],
+  "answer": "Two processes could both miss the same block and recycle two buffers for it, so one block would be cached twice",
+  "explain_correct": "With one critical section, \"not cached\" is still true when the buffer receives the block number, so a second lookup finds that buffer. Split in two, both lookups can fail first, which breaks the first invariant and allows lost updates.",
+  "explain_wrong": {
+   "A buffer could be recycled while its owner holds its sleep-lock": "Recycling still requires `refcnt` 0, and a process holding or waiting for the lock has raised `refcnt`. The danger is two copies of one block.",
+   "The LRU order would be lost, because the lookup moves buffers": "Lookups never move buffers; only `brelse()` does.",
+   "`acquiresleep()` would be called while holding a spinlock": "Both halves release `bcache.lock` before `acquiresleep()`, whichever way the loops are locked."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "bread-brelse",
+  "type": "mcq",
+  "prompt": "Why does `bwrite()` panic unless the caller holds the buffer's sleep-lock?",
+  "choices": [
+   "The device copies `data` by DMA during the write, and only the lock holder may own the data meanwhile, so no other process can change it halfway",
+   "The sleep-lock is what tells the disk driver which sector to write",
+   "Holding the sleep-lock keeps interrupts off until the write completes",
+   "Without the lock the buffer would move to the MRU end during the write"
+  ],
+  "answer": "The device copies `data` by DMA during the write, and only the lock holder may own the data meanwhile, so no other process can change it halfway",
+  "explain_correct": "A change by another process while the device reads `data` would put a half-old, half-new block on the disk. The check also catches code that writes a buffer it has already released.",
+  "explain_wrong": {
+   "The sleep-lock is what tells the disk driver which sector to write": "The sector comes from `blockno` times 2; the lock carries no address.",
+   "Holding the sleep-lock keeps interrupts off until the write completes": "A sleep-lock leaves interrupts on, which is why a process may sleep while holding it, as the driver does during the write.",
+   "Without the lock the buffer would move to the MRU end during the write": "Only `brelse()` moves buffers, and only when `refcnt` reaches 0."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "numeric",
+  "prompt": "With `NBUF` set to 5, what is the largest number of different blocks one transaction can change and still commit?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "Every changed block stays pinned until the commit installs it. `write_log()`, `write_head()` and `install_trans()` each read a log block into a buffer of its own, so the commit needs one free buffer besides the pinned ones: $5 - 1 = 4$.",
+  "explain_wrong": "Count the buffers the commit itself needs. The pinned home blocks are hits, but each log block read needs a buffer with `refcnt` 0, so one of the 5 must stay free. `mkdir d` changes 5 blocks and panics."
+ }
+]

@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "crash-points",
+  "type": "mcq",
+  "prompt": "A commit of three blocks has finished `write_log()`, and the power fails before the first `write_head()` starts. What does the file system look like after the reboot?",
+  "choices": [
+   "As before the system call: the header still says 0, so recovery ignores the slots",
+   "As after the system call: recovery finds the three slots and copies them home",
+   "Inconsistent: the slots are on the disk but the home blocks are old, so a consistency check is needed",
+   "It depends on how many of the three slots `write_log()` managed to write"
+  ],
+  "answer": "As before the system call: the header still says 0, so recovery ignores the slots",
+  "explain_correct": "This is crash point B. Recovery reads only the header, which still holds the $n = 0$ left by the previous commit, so `install_trans(1)` copies nothing. The new contents in the slots are never looked at and the next commit overwrites them.",
+  "explain_wrong": {
+   "As after the system call: recovery finds the three slots and copies them home": "Recovery does not search the slots for data. It copies exactly the slots that the header lists, and the header on disk lists none.",
+   "Inconsistent: the slots are on the disk but the home blocks are old, so a consistency check is needed": "The slots are not part of the file system's structure; they are scratch space until the header names them. The home blocks are all old and consistent with each other.",
+   "It depends on how many of the three slots `write_log()` managed to write": "Here all three slots were written, but the answer would be the same with none or one of them: without the header write, recovery ignores the slots whatever they hold."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "commit-point",
+  "type": "numeric",
+  "prompt": "The header is `int n` followed by `int block[LOGBLOCKS]`, with 4-byte integers. What is the largest `LOGBLOCKS` for which the whole header still lies in the first 512-byte sector of its block?",
+  "answer": 127,
+  "tolerance": 0,
+  "explain_correct": "The header takes $4 + 4L$ bytes, and $4 + 4L \\le 512$ gives $L \\le 127$. With 127 slots the header fills the first sector exactly, so the commit stays one atomic sector write.",
+  "explain_wrong": "Count the integers in one sector: $512 / 4 = 128$. One of them is `n`, so 127 remain for the block list. The answer 128 forgets `n`, and the 1024-byte block size is not the limit that matters, because a block is two separately written sectors."
+ },
+ {
+  "id": "q3",
+  "after_section": "recovery",
+  "type": "mcq",
+  "prompt": "`fsinit()` calls `initlog()`, which replays the log, before `ireclaim()`. What would go wrong if the order were reversed?",
+  "choices": [
+   "`ireclaim()` could read inode blocks that a committed transaction has not yet installed, and it needs the log to run its own transactions",
+   "Nothing: the two functions touch different blocks of the disk",
+   "`ireclaim()` would free the log slots before they are replayed",
+   "`initlog()` would then replay the frees that `ireclaim()` made, freeing each orphan twice"
+  ],
+  "answer": "`ireclaim()` could read inode blocks that a committed transaction has not yet installed, and it needs the log to run its own transactions",
+  "explain_correct": "Until the replay, the home inode blocks may be older than the committed state: an unlink that committed but was not installed still shows `nlink` 1 at home. `ireclaim()` must judge the inodes after the replay, and every orphan it frees is a transaction, which needs `begin_op()`, `log_write()` and `commit()` working with the log's position known.",
+  "explain_wrong": {
+   "Nothing: the two functions touch different blocks of the disk": "A committed transaction in the log may contain inode blocks, the same blocks that `ireclaim()` reads and changes.",
+   "`ireclaim()` would free the log slots before they are replayed": "`ireclaim()` frees inodes and data blocks of files. The log region is outside the data area and is never allocated or freed by `balloc()` or `bfree()`.",
+   "`initlog()` would then replay the frees that `ireclaim()` made, freeing each orphan twice": "The replay installs only the transaction that was in the log at the crash. It is the opposite risk: `ireclaim()` would work on a disk state older than the committed one, and its own commits would overwrite the log's committed contents."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "idempotent",
+  "type": "mcq",
+  "prompt": "Which change to xv6's log would make replaying a committed transaction twice unsafe?",
+  "choices": [
+   "Logging \"increase the size of inode 24 by 5\" instead of the whole inode block",
+   "Logging the same whole blocks but writing them home in reverse order",
+   "Doubling `LOGBLOCKS` to 60",
+   "Clearing the header in memory before `install_trans(1)` instead of after it"
+  ],
+  "answer": "Logging \"increase the size of inode 24 by 5\" instead of the whole inode block",
+  "explain_correct": "A relative update depends on the value it starts from. Applied once it gives the right size, applied again after a crash during recovery it adds 5 a second time. A whole block written home gives the same result however often it is written, which is why xv6's replay is idempotent.",
+  "explain_wrong": {
+   "Logging the same whole blocks but writing them home in reverse order": "Within one transaction each home block appears once and is written with its final contents, so the order of the home writes does not change the end state.",
+   "Doubling `LOGBLOCKS` to 60": "A larger log lets one transaction hold more blocks, and each of them is still a whole block written home. (With 60 slots the header is 244 bytes and still fits in one sector.)",
+   "Clearing the header in memory before `install_trans(1)` instead of after it": "That would make `install_trans(1)` copy nothing at all, which breaks recovery outright. The question is about replaying twice, which xv6's whole-block log makes safe."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "orphans",
+  "type": "mcq",
+  "prompt": "Which of these leaves an inode that the next boot's `ireclaim()` frees?",
+  "choices": [
+   "A process opens a file, another process unlinks it, the unlink commits, and the power fails before the first process closes it",
+   "The power fails during `write_log()` of an `unlink()` of a file that nobody has open",
+   "A file that nobody has open is unlinked, the unlink commits, and then the power fails",
+   "The power fails in the middle of a `create()`, after `ialloc()` has set the type and before the directory entry is written"
+  ],
+  "answer": "A process opens a file, another process unlinks it, the unlink commits, and the power fails before the first process closes it",
+  "explain_correct": "The unlink committed with `nlink` 0, but the inode could not be freed while a reference remained, and that reference lived only in memory. After the reboot the inode has a type, no links and its blocks, and `ireclaim()` frees it in a transaction of its own.",
+  "explain_wrong": {
+   "The power fails during `write_log()` of an `unlink()` of a file that nobody has open": "The unlink never committed (crash point B), so after the reboot the file still has its name and `nlink` 1.",
+   "A file that nobody has open is unlinked, the unlink commits, and then the power fails": "With no other reference, the `iput()` at the end of `unlink()` frees the inode and its blocks in the same transaction, so nothing is left for `ireclaim()`.",
+   "The power fails in the middle of a `create()`, after `ialloc()` has set the type and before the directory entry is written": "Setting the type, setting `nlink` to 1 and adding the directory entry are one transaction. A crash before its commit leaves none of them on the disk, so the inode is still free."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "limits",
+  "type": "numeric",
+  "prompt": "A process writes 10000 bytes to an empty file with one `write()`, and no other process uses the file system. The machine crashes right after the third transaction of that write commits. How many bytes does the file hold after the reboot?",
+  "answer": 9216,
+  "tolerance": 0,
+  "explain_correct": "`filewrite()` cuts the write into pieces of 3072, 3072, 3072 and 784 bytes, each committed on its own. Three committed pieces are $3 \\times 3072 = 9216$ bytes, and each piece's transaction also updated the file size.",
+  "explain_wrong": "The answer is neither 0 nor 10000: a `write()` is not one transaction. Multiply the piece size, $\\lfloor (10 - 1 - 1 - 2) / 2 \\rfloor \\times 1024 = 3072$ bytes, by the number of pieces that committed."
+ },
+ {
+  "id": "q7",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "Process P's `write()` of 100 bytes returns while process Q is still inside a long `unlink()`. The power fails before Q's `unlink()` ends. Are P's 100 bytes on the disk after the reboot?",
+  "choices": [
+   "No: P's operation joined the open transaction, which commits only when Q's operation ends",
+   "Yes: `write()` returns only after its data has been committed",
+   "Yes: P's `end_op()` committed P's blocks alone and left Q's for later",
+   "Only if P's blocks were also changed by Q"
+  ],
+  "answer": "No: P's operation joined the open transaction, which commits only when Q's operation ends",
+  "explain_correct": "With group commit, `end_op()` commits only when `outstanding` reaches 0. P's `end_op()` found Q still running, lowered the count and returned. P's blocks sat in pinned buffers, waiting for Q, and the crash lost them along with Q's. A program that must know its data is durable calls `sync()`.",
+  "explain_wrong": {
+   "Yes: `write()` returns only after its data has been committed": "That holds only for the operation that ends last. The others return as soon as their `end_op()` has lowered the count.",
+   "Yes: P's `end_op()` committed P's blocks alone and left Q's for later": "A commit writes the whole transaction, and it never starts while an operation is outstanding, because it could then write a half-finished operation's blocks.",
+   "Only if P's blocks were also changed by Q": "Sharing blocks would make no difference: nothing of the open transaction reached the disk."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "lab",
+  "type": "mcq",
+  "prompt": "In the lab, suppose the `panic()` is placed after `install_trans(0)` and before the second `write_head()`. What does the second boot print, and what does `cat f` show?",
+  "choices": [
+   "Three `recovering` lines, and `hello` without a newline",
+   "No `recovering` line, and `hello` without a newline",
+   "Three `recovering` lines, and an empty file",
+   "No `recovering` line, and an empty file"
+  ],
+  "answer": "Three `recovering` lines, and `hello` without a newline",
+  "explain_correct": "This is crash point E. The home blocks already hold the append, but the header on disk still says 3, so recovery copies the three slots home again, printing a line for each, which changes nothing. The file holds `hello`, and the newline's transaction never ran.",
+  "explain_wrong": {
+   "No `recovering` line, and `hello` without a newline": "The file content is right, but the header was never cleared, so recovery replays and prints its lines.",
+   "Three `recovering` lines, and an empty file": "The replay installs the committed append, and the home blocks had it already, so the file cannot be empty.",
+   "No `recovering` line, and an empty file": "That is the outcome of the lab's Check step, with the panic before the first `write_head()`. Here the header was written with $n = 3$."
+  }
+ }
+]

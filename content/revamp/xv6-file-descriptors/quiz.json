@@ -1,0 +1,129 @@
+[
+ {
+  "id": "q1",
+  "after_section": "three-tables",
+  "type": "mcq",
+  "prompt": "Where does xv6 keep the current offset of an open regular file?",
+  "choices": [
+   "In the `struct file` entry of the global file table.",
+   "In the process's descriptor slot `ofile[fd]`.",
+   "In the in-memory inode, next to `size`.",
+   "In `struct proc`, in an array parallel to `ofile`."
+  ],
+  "answer": "In the `struct file` entry of the global file table.",
+  "explain_correct": "The offset is the field `off` of `struct file`. Descriptors made by `dup()` or inherited through `fork()` point to the same entry and therefore move through the file together, while a second `open()` makes a new entry with its own offset.",
+  "explain_wrong": {
+   "In the process's descriptor slot `ofile[fd]`.": "A slot holds only a pointer to a `struct file`. If the offset lived in the slot, a descriptor and its `dup()` copy would have separate positions, and parent and child would not share one after `fork()`.",
+   "In the in-memory inode, next to `size`.": "The inode is shared by every process that opened the file. An offset there would make two independent opens of the same file move each other's position.",
+   "In `struct proc`, in an array parallel to `ofile`.": "Then every offset would be private to one process, and a child could not continue writing where its parent stopped. The offset must live in an object that several processes can point to."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lifecycle",
+  "type": "mcq",
+  "prompt": "A file table entry has `ref` 3: descriptors 3 and 4 of a parent and descriptor 3 of its child. The child calls `close(3)`. What happens?",
+  "choices": [
+   "The child's slot 3 is cleared and `ref` drops to 2; the entry, its offset and the inode reference are untouched.",
+   "The entry is freed, and the parent's next read through descriptor 3 fails.",
+   "`ref` drops to 2 and `iput()` drops one of the inode's references inside a transaction.",
+   "The entry's offset is reset to 0, because the child no longer uses it."
+  ],
+  "answer": "The child's slot 3 is cleared and `ref` drops to 2; the entry, its offset and the inode reference are untouched.",
+  "explain_correct": "`sys_close()` clears the slot and calls `fileclose()`, which decrements `ref` under `ftable.lock`. Because the result is still above 0, it releases the lock and returns at once. Only the close that takes `ref` to 0 frees the entry and calls `iput()`.",
+  "explain_wrong": {
+   "The entry is freed, and the parent's next read through descriptor 3 fails.": "An entry is freed only when its last reference goes. Two descriptors of the parent still point to it, so it stays in use.",
+   "`ref` drops to 2 and `iput()` drops one of the inode's references inside a transaction.": "The inode reference belongs to the open file as a whole, and it is dropped once, by the close that frees the entry. Closing one of several descriptors never calls `iput()`.",
+   "The entry's offset is reset to 0, because the child no longer uses it.": "`fileclose()` never touches `off`. The parent continues reading or writing at the shared position."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lifecycle",
+  "type": "mcq",
+  "prompt": "Why does `fileclose()` copy the entry into the local variable `ff` and release `ftable.lock` before it calls `iput()`?",
+  "choices": [
+   "`iput()` may sleep on the inode's sleep-lock and on disk reads, which is not allowed while holding a spinlock, and once the lock is released the entry may be reused, so the rest works from the copy.",
+   "So that other processes can keep reading the file's offset while it is being closed.",
+   "Because `iput()` acquires `ftable.lock` itself and would deadlock.",
+   "Because `ff` is written back to the disk as part of the transaction."
+  ],
+  "answer": "`iput()` may sleep on the inode's sleep-lock and on disk reads, which is not allowed while holding a spinlock, and once the lock is released the entry may be reused, so the rest works from the copy.",
+  "explain_correct": "The last `iput()` of an unlinked file truncates it and frees its inode through the log, which sleeps. The entry is marked free before the lock is released, so another hart's `filealloc()` may claim it at once; the copy keeps the type, pipe and inode pointer that the second phase needs.",
+  "explain_wrong": {
+   "So that other processes can keep reading the file's offset while it is being closed.": "When this branch runs, no descriptor points to the entry any more, so nobody can read its offset. The reason is the sleeping inside `iput()`.",
+   "Because `iput()` acquires `ftable.lock` itself and would deadlock.": "`iput()` takes `itable.lock` and the inode's sleep-lock, never `ftable.lock`. The problem is that it may sleep, and sleeping while holding a spinlock is forbidden.",
+   "Because `ff` is written back to the disk as part of the transaction.": "A `struct file` exists only in memory; nothing writes it to disk. The transaction is for the inode and blocks that `iput()` may free."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "fd-table",
+  "type": "numeric",
+  "prompt": "A process has descriptors 0, 1 and 2 open and no others. It calls `close(0)`, then `open(\"README\", O_RDONLY)`, then `dup(1)`. What does the `dup(1)` return?",
+  "choices": [],
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "`fdalloc()` always takes the lowest free slot. After `close(0)`, slot 0 is the lowest free one, so `open()` returns 0. Slots 0, 1 and 2 are then in use, and `dup(1)` gets slot 3.",
+  "explain_wrong": "Track the slots one call at a time. `close(0)` frees slot 0, and the `open()` takes it back, because `fdalloc()` scans from 0. The `dup(1)` then finds 0, 1 and 2 in use and returns 3. Answering 4 assumes `open()` took slot 3; answering 0 forgets that `open()` already took slot 0."
+ },
+ {
+  "id": "q5",
+  "after_section": "sharing",
+  "type": "numeric",
+  "prompt": "A process has descriptors 0, 1 and 2 on the console's file table entry and descriptor 3 on its own open of `README`. It calls `fork()`. How many new file table entries does the fork allocate?",
+  "choices": [],
+  "answer": 0,
+  "tolerance": 0,
+  "explain_correct": "`kfork()` copies the pointers of the parent's descriptor table and calls `filedup()` on each. The console entry's `ref` rises by 3 and the `README` entry's by 1, but no entry is allocated. That is why parent and child share both offsets.",
+  "explain_wrong": "`fork()` never calls `filealloc()`. It copies the descriptor table, which is an array of pointers, and adds one reference per copied slot with `filedup()`. Answering 4 counts descriptors; answering 2 counts entries that gain references. Only `open()` and `pipe()` allocate entries."
+ },
+ {
+  "id": "q6",
+  "after_section": "read-write",
+  "type": "mcq",
+  "prompt": "A parent and a child share one entry of a regular file and call `read(fd, buf, 100)` at the same moment on two harts. Why can both reads not return the same bytes?",
+  "choices": [
+   "`fileread()` reads `f->off`, calls `readi()` and advances `f->off` while holding the inode's sleep-lock, so the second read starts where the first ended.",
+   "`ftable.lock` is held for the whole read, so only one read through an entry can run at a time.",
+   "Each process keeps its own copy of the offset after `fork()`, so the reads cannot interfere.",
+   "`readi()` advances `f->off` itself before it copies any data."
+  ],
+  "answer": "`fileread()` reads `f->off`, calls `readi()` and advances `f->off` while holding the inode's sleep-lock, so the second read starts where the first ended.",
+  "explain_correct": "`struct file` has no lock of its own. The inode lock makes reading the offset, copying the data and advancing the offset one step, so one read gets bytes 0 to 99 and the other bytes 100 to 199.",
+  "explain_wrong": {
+   "`ftable.lock` is held for the whole read, so only one read through an entry can run at a time.": "`ftable.lock` is a spinlock that protects `ref`, and `readi()` may sleep on the disk, which is not allowed while a spinlock is held. `fileread()` never takes `ftable.lock`.",
+   "Each process keeps its own copy of the offset after `fork()`, so the reads cannot interfere.": "`fork()` copies pointers to the same `struct file`, so parent and child share one offset. That is exactly why the reads need protection.",
+   "`readi()` advances `f->off` itself before it copies any data.": "`readi()` takes the offset as a value and knows nothing about `struct file`. `fileread()` adds the returned count to `f->off` afterwards, still under the inode lock."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "sys-open",
+  "type": "mcq",
+  "prompt": "A program opens an existing regular file with `open(\"f\", O_WRONLY | O_RDWR)`, and the call returns a descriptor. What can the program do through it?",
+  "choices": [
+   "Write, but not read.",
+   "Read and write.",
+   "Read, but not write.",
+   "Nothing; every read and write returns -1."
+  ],
+  "answer": "Write, but not read.",
+  "explain_correct": "`sys_open()` tests the two bits separately. `readable` is set only if `O_WRONLY` is clear, so it is 0; `writable` is set if either bit is set, so it is 1. Reads fail in `fileread()` and writes succeed.",
+  "explain_wrong": {
+   "Read and write.": "That would need `readable` to be 1, but `readable = !(omode & O_WRONLY)` is 0 as soon as the `O_WRONLY` bit is set, whatever else is set.",
+   "Read, but not write.": "`writable` is `(omode & O_WRONLY) || (omode & O_RDWR)`, which is 1 here. It is reading that is refused.",
+   "Nothing; every read and write returns -1.": "xv6 does not reject the combination. Only `readable` is 0, so writes work and reads fail."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "devices",
+  "type": "tf",
+  "prompt": "Two device files have major number 1 and minor numbers 0 and 5. In xv6, a `read()` on them can reach different driver code because their minor numbers differ.",
+  "choices": [],
+  "answer": false,
+  "explain_correct": "False. `fileread()` indexes `devsw` with the major number alone, and the driver's read function receives only the user flag, the address and the count. Both files reach `consoleread()` and behave identically.",
+  "explain_wrong": "The minor number is stored in the inode but never passed to the driver. `devsw[f->major].read(1, addr, n)` has no argument that could carry it, so both files reach the same function with the same arguments."
+ }
+]

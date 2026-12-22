@@ -1,0 +1,102 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dinode",
+  "type": "numeric",
+  "prompt": "In the file system that `mkfs` builds, the inode area starts at block 33 and a block holds 16 inodes. Which disk block holds inode 37?",
+  "choices": [],
+  "answer": 35,
+  "tolerance": 0,
+  "explain_correct": "`IBLOCK(37, sb)` is 37 / 16 + 33. Integer division gives 2, so inode 37 is in block 35, in slot 37 mod 16 = 5, at bytes 320 to 383 of that block.",
+  "explain_wrong": "Divide the i-number by the 16 inodes per block, rounding down, and add the first block of the inode area: 37 / 16 = 2, and 33 + 2 = 35. A common slip is to start counting inodes at block 0 of the disk or to forget that inodes 0 to 15 fill the first inode block."
+ },
+ {
+  "id": "q2",
+  "after_section": "iget-ilock",
+  "type": "mcq",
+  "prompt": "Why does `iget()` return an inode table entry without locking it?",
+  "choices": [
+   "Because `itable.lock` already protects every field of the inode.",
+   "Because the inode's fields are always in memory, so there is nothing to protect.",
+   "So that a reference can be held for a long time, as by an open file or a current directory, while the lock is held only during each operation.",
+   "Because an inode can only be locked once in its lifetime."
+  ],
+  "answer": "So that a reference can be held for a long time, as by an open file or a current directory, while the lock is held only during each operation.",
+  "explain_correct": "References and locks answer different needs. An open file keeps its reference until it is closed, but it takes the sleep-lock only inside each `read()` or `write()`. Keeping them separate also lets path lookup hold a reference to a directory without holding its lock, which avoids deadlock when looking up `.`.",
+  "explain_wrong": {
+   "Because `itable.lock` already protects every field of the inode.": "`itable.lock` protects only `ref`, `dev` and `inum` of each entry. Everything else, including `valid`, `size` and `addrs`, is protected by the entry's own sleep-lock.",
+   "Because the inode's fields are always in memory, so there is nothing to protect.": "A fresh entry from `iget()` has `valid` equal to 0: its copied fields have not been read yet. `ilock()` reads them, and the sleep-lock protects them from concurrent changes.",
+   "Because an inode can only be locked once in its lifetime.": "An inode is locked and released many times, for example once per `read()` on an open file. `ilock()` reads from disk only the first time, when `valid` is still 0."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "iput",
+  "type": "mcq",
+  "prompt": "A process opens a file read-only, reads it and closes it. Why does `fileclose()` still call `iput()` between `begin_op()` and `end_op()`?",
+  "choices": [
+   "Closing a file records its access time in the inode.",
+   "The close may drop the last reference to a file that was unlinked while open, and then `iput()` frees its blocks and its inode on disk.",
+   "`iput()` always writes the inode back with `iupdate()`.",
+   "The transaction is what protects `itable.lock`."
+  ],
+  "answer": "The close may drop the last reference to a file that was unlinked while open, and then `iput()` frees its blocks and its inode on disk.",
+  "explain_correct": "`fileclose()` cannot know in advance whether its `iput()` is the last one for an inode with `nlink` 0. If it is, `itrunc()` and `ifree()` call `log_write()`, which panics outside a transaction. So every `iput()` runs inside one.",
+  "explain_wrong": {
+   "Closing a file records its access time in the inode.": "The xv6 dinode has no timestamps at all, so there is no access time to record.",
+   "`iput()` always writes the inode back with `iupdate()`.": "In the common case `iput()` only decrements `ref` under `itable.lock` and touches no disk block. It writes only when it frees an unlinked inode.",
+   "The transaction is what protects `itable.lock`.": "`itable.lock` is a spinlock that `iput()` acquires itself. Transactions group disk writes so that they reach the disk atomically; they do not protect in-memory locks."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ref-nlink",
+  "type": "tf",
+  "prompt": "In the `stillopen` run, the data blocks of `tmp` are freed during the `unlink()` call.",
+  "choices": [],
+  "answer": false,
+  "explain_correct": "False. `unlink()` removes the directory entry and drops `nlink` to 0, but its `iput()` sees `ref` 3, because two open files and the lookup itself hold references. The blocks are freed at the second `close()`, whose `iput()` finds `ref` 1 and `nlink` 0.",
+  "explain_wrong": "The program reads `hello` back through descriptor 4 after the unlink, which would be impossible if the blocks had been freed. `iput()` frees an inode only at the last reference, and two open files still referenced it."
+ },
+ {
+  "id": "q5",
+  "after_section": "bmap",
+  "type": "numeric",
+  "prompt": "Which entry of the indirect block holds the disk block number for byte 200000 of a file?",
+  "choices": [],
+  "answer": 183,
+  "tolerance": 0,
+  "explain_correct": "The logical block is 200000 / 1024 = 195, rounding down. That is past the 12 direct blocks, so `bmap()` subtracts 12 and reads entry 183 of the indirect block. The byte is at offset 200000 - 195 * 1024 = 320 in that data block.",
+  "explain_wrong": "First divide by the block size and round down: 200000 / 1024 = 195. Then subtract the 12 direct blocks, because entry 0 of the indirect block is logical block 12: 195 - 12 = 183. Answering 195 forgets the subtraction, and 188 comes from dividing by 1000 instead of 1024."
+ },
+ {
+  "id": "q6",
+  "after_section": "max-size",
+  "type": "numeric",
+  "prompt": "A program writes 1000 bytes at a time to a new, empty file until `write()` fails. How many bytes long is the file at the end?",
+  "choices": [],
+  "answer": 274000,
+  "tolerance": 0,
+  "explain_correct": "The 274th write ends at byte 274000, within the limit of 274432 bytes. The 275th would end at 275000, so `writei()` refuses it as a whole before writing anything, and the size stays 274000.",
+  "explain_wrong": "`writei()` checks the end of the whole request against `MAXFILE * BSIZE` and refuses the request if it would pass the limit; it does not write the 432 bytes that would still fit. So the file stops at the last multiple of 1000 that is at most 274432, which is 274000."
+ },
+ {
+  "id": "q7",
+  "after_section": "lab",
+  "type": "mcq",
+  "prompt": "In the lab's patched kernel, `stillopen` is changed to call `close(r)` before `close(w)`. When does `iput: freeing inode 25` appear?",
+  "choices": [
+   "Right after `close(r)`, because the read descriptor is the one that read the data back.",
+   "During `unlink()`, because that is where `nlink` reaches 0.",
+   "At `exit()`, because closing a descriptor never drops an inode reference.",
+   "Right after the second close, which is now `close(w)`."
+  ],
+  "answer": "Right after the second close, which is now `close(w)`.",
+  "explain_correct": "Each open file holds one reference, and they are equal. Whichever descriptor is closed first takes `ref` from 2 to 1; the second close finds `ref` 1 and `nlink` 0, so its `iput()` frees the inode.",
+  "explain_wrong": {
+   "Right after `close(r)`, because the read descriptor is the one that read the data back.": "Reading does not change the reference count. After the swap, `close(r)` is the first close and only takes `ref` from 2 to 1.",
+   "During `unlink()`, because that is where `nlink` reaches 0.": "`nlink` does reach 0 there, but `ref` is still 3 during the call, so the `iput()` inside `unlink()` only decrements it.",
+   "At `exit()`, because closing a descriptor never drops an inode reference.": "`close()` calls `fileclose()`, which calls `iput()` when the open file's own count drops to 0. Here each descriptor has its own open file, so each close drops one inode reference."
+  }
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "callers",
+  "type": "mcq",
+  "prompt": "`close()` on a file writes no data, yet `fileclose()` wraps its `iput()` in `begin_op()` and `end_op()`. Why?",
+  "choices": [
+   "`iput()` may drop the last reference to an unlinked file and free it, which writes the bitmap and the inode",
+   "`close()` must write the file's changed buffers back to the disk",
+   "The transaction protects the open-file table while the entry is cleared",
+   "`end_op()` is what releases the inode's sleep-lock"
+  ],
+  "answer": "`iput()` may drop the last reference to an unlinked file and free it, which writes the bitmap and the inode",
+  "explain_correct": "A file unlinked while still open keeps its inode until the last reference goes. That last `iput()` truncates the file, clears its blocks in the bitmap and writes the inode, and every one of those changes goes through `log_write()`, which needs an open transaction.",
+  "explain_wrong": {
+   "`close()` must write the file's changed buffers back to the disk": "Changed buffers were already recorded by `log_write()` during the writes and are committed with their transactions; `close()` writes nothing back.",
+   "The transaction protects the open-file table while the entry is cleared": "The open-file table is protected by its own spinlock, `ftable.lock`, which `fileclose()` releases before calling `iput()`.",
+   "`end_op()` is what releases the inode's sleep-lock": "`end_op()` only counts the operation out and may commit; it knows nothing about inodes or their locks."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "begin-op",
+  "type": "numeric",
+  "prompt": "The log holds 5 blocks from operations that have ended, and 1 operation is running. No commit is in progress. How many more operations can `begin_op()` admit before any of the running ones ends?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "The first newcomer needs $5 + 2 \\times 10 = 25 \\le 30$ and is admitted, which makes 2 running. The next would need $5 + 3 \\times 10 = 35 > 30$ and sleeps. So 1 more operation gets in.",
+  "explain_wrong": "Apply the test $u + (k + 1) \\times 10 \\le 30$ once per newcomer, with $u = 5$ and $k$ growing by one after each admission. The filled slots count in full, so the answer is smaller than for an empty log."
+ },
+ {
+  "id": "q3",
+  "after_section": "log-write",
+  "type": "mcq",
+  "prompt": "`log_write()` calls `bpin()` the first time a transaction logs a block. What could go wrong if it did not?",
+  "choices": [
+   "After the caller's `brelse()`, `bget()` could recycle the buffer for another block, and the change, which exists only in the cache until the commit, would be lost",
+   "The cache could write the changed block to its home location before the transaction commits",
+   "Another operation in the same transaction could change the block again, and that change would be lost",
+   "`install_trans()` could not find the log slot that holds the block"
+  ],
+  "answer": "After the caller's `brelse()`, `bget()` could recycle the buffer for another block, and the change, which exists only in the cache until the commit, would be lost",
+  "explain_correct": "Until `write_log()` copies it into a slot, the new contents of a logged block exist only in its buffer. The pin keeps `refcnt` above 0 after the caller's `brelse()`, so `bget()` never picks that buffer to recycle. Without it, a busy cache could reuse the buffer, and `write_log()` would later read the old contents back from the disk and commit those.",
+  "explain_wrong": {
+   "The cache could write the changed block to its home location before the transaction commits": "xv6's cache never writes a buffer back when it recycles it; it simply reuses it. The only calls to `bwrite()` are in `log.c`, so nothing writes a home block early, pinned or not.",
+   "Another operation in the same transaction could change the block again, and that change would be lost": "Changing a logged block again is allowed: the later `log_write()` is absorbed into the same slot, and the commit copies whatever the buffer holds then. The buffer's sleep-lock, not the pin, keeps two processes from changing it at the same moment.",
+   "`install_trans()` could not find the log slot that holds the block": "`install_trans()` finds the slots by position, `log.start + tail + 1`, and the home blocks from `log.lh.block[]`; the pin plays no part in that."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "commit",
+  "type": "mcq",
+  "prompt": "During `commit()`, which completed disk write makes the transaction certain to appear on the disk even if the machine crashes a moment later?",
+  "choices": [
+   "The `bwrite()` of the header in the first `write_head()`",
+   "The last `bwrite()` in `write_log()`",
+   "The last `bwrite()` in `install_trans()`",
+   "The `bwrite()` of the header in the second `write_head()`"
+  ],
+  "answer": "The `bwrite()` of the header in the first `write_head()`",
+  "explain_correct": "Before that write, the header on the disk says the log is empty, so a crash discards whatever slots were written. Once the header naming the blocks is on the disk, every slot it names already holds its data, and recovery at boot will copy them home even if `install_trans()` never ran. That single block write is the commit point.",
+  "explain_wrong": {
+   "The last `bwrite()` in `write_log()`": "After `write_log()` the slots hold the data, but the header on the disk still says the log is empty. A crash at that moment leaves the slots ignored, so the transaction is lost.",
+   "The last `bwrite()` in `install_trans()`": "By then the transaction was already safe: had the machine crashed during `install_trans()`, boot would have replayed the slots named in the header. Installing is the step that makes the log reusable.",
+   "The `bwrite()` of the header in the second `write_head()`": "The second header write, with a count of zero, empties the log after the blocks are home. The transaction had become certain one header write earlier."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "commit",
+  "type": "numeric",
+  "prompt": "`mkdir d` logs 5 distinct blocks in one transaction. How many block writes does the commit of that transaction make?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "`write_log()` writes 5 slots, `write_head()` 1 header, `install_trans()` 5 home blocks and the final `write_head()` 1 header: $2 \\times 5 + 2 = 12$.",
+  "explain_wrong": "Count all four steps: every logged block is written twice, once to its slot and once home, and the header is written twice, once to commit and once to empty the log."
+ },
+ {
+  "id": "q6",
+  "after_section": "group-commit",
+  "type": "tf",
+  "prompt": "Because `begin_op()` admits at most three operations at a time, one commit can never contain more than three operations.",
+  "answer": false,
+  "explain_correct": "False. The limit is on operations running at the same moment. While any operation is still running, `outstanding` stays above 0, and new operations keep joining the open transaction as others end, so a commit can carry many more than three.",
+  "explain_wrong": "The reservation bounds `outstanding`, the operations running at one instant. A commit happens only when `outstanding` reaches 0, and until then operations that start after others have ended join the same transaction, so a commit can contain many more than three."
+ },
+ {
+  "id": "q7",
+  "after_section": "write-budget",
+  "type": "numeric",
+  "prompt": "How many transactions does `filewrite()` use for `write(fd, buf, 20000)` on a new, empty file?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Pieces are at most 3072 bytes. Six full pieces cover $6 \\times 3072 = 18432$ bytes, and the remaining 1568 bytes need a seventh, so $\\lceil 20000 / 3072 \\rceil = 7$.",
+  "explain_wrong": "Divide the length by the piece size of 3072 bytes and round up: a partial last piece is a transaction of its own."
+ },
+ {
+  "id": "q8",
+  "after_section": "sync",
+  "type": "mcq",
+  "prompt": "Process P's `write()` to a file returns. Process Q was inside `unlink()` the whole time and has not yet called `end_op()`. Is P's new data on the disk?",
+  "choices": [
+   "Not necessarily: P's `end_op()` saw Q still running, so the commit waits for Q's `end_op()`, and `sync()` would wait for it",
+   "Yes: a `write()` returns only after its transaction has committed",
+   "Yes: `filewrite()` calls `bwrite()` on every changed block",
+   "No, never: xv6 writes file data to the disk only in `sync()`"
+  ],
+  "answer": "Not necessarily: P's `end_op()` saw Q still running, so the commit waits for Q's `end_op()`, and `sync()` would wait for it",
+  "explain_correct": "P's `end_op()` brought `outstanding` from 2 to 1, so it did not commit and returned at once. P's blocks sit pinned in the cache and in `log.lh` until Q's `end_op()` commits the transaction. `sync()` would sleep until `ncommit` passes its current value, which happens at that commit.",
+  "explain_wrong": {
+   "Yes: a `write()` returns only after its transaction has committed": "Only the operation that ends last commits. An operation that ends while another is running returns before the commit.",
+   "Yes: `filewrite()` calls `bwrite()` on every changed block": "Only `log.c` calls `bwrite()`. `writei()` records changed blocks with `log_write()`, which does no disk I/O.",
+   "No, never: xv6 writes file data to the disk only in `sync()`": "Every commit writes file data too, since data blocks go through the log like all other blocks. `sync()` only waits for a commit that will happen anyway."
+  }
+ }
+]

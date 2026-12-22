@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dirent",
+  "type": "numeric",
+  "prompt": "The slots of an xv6 directory are numbered from 0. At which byte offset in the directory does slot 70 start?",
+  "answer": 1120,
+  "tolerance": 0,
+  "explain_correct": "Every `struct dirent` is 16 bytes, a 2-byte i-number and a 14-byte name, so slot 70 starts at 70 × 16 = 1120. A 1024-byte block holds 64 entries, so this slot lies in the directory's second block, 96 bytes into it.",
+  "explain_wrong": "Multiply the slot number by the size of one entry. The entry is 16 bytes: 2 bytes of i-number plus 14 bytes of name. Using 14 forgets the i-number, and using 17 counts a NUL terminator that a 14-byte name does not have."
+ },
+ {
+  "id": "q2",
+  "after_section": "skipelem",
+  "type": "mcq",
+  "prompt": "What does `skipelem(\"a//bb/c\", name)` return, and what does it leave in `name`?",
+  "choices": [
+   "It returns a pointer to \"bb/c\" and sets `name` to \"a\".",
+   "It returns a pointer to \"//bb/c\" and sets `name` to \"a\".",
+   "It returns 0, because the path has an empty component between the two slashes.",
+   "It returns a pointer to \"/bb/c\" and sets `name` to \"a/\"."
+  ],
+  "answer": "It returns a pointer to \"bb/c\" and sets `name` to \"a\".",
+  "explain_correct": "The component runs up to the first slash, so `name` gets \"a\". Then the last loop skips every slash that follows, both of them, so the returned pointer is at \"bb/c\". Repeated slashes behave like one.",
+  "explain_wrong": {
+   "It returns a pointer to \"//bb/c\" and sets `name` to \"a\".": "The function skips the slashes after the component before it returns. That is what lets the caller test `*path == '\\0'` to recognise the last component.",
+   "It returns 0, because the path has an empty component between the two slashes.": "`skipelem()` returns 0 only when nothing but slashes is left. Empty components between slashes are skipped by its loops.",
+   "It returns a pointer to \"/bb/c\" and sets `name` to \"a/\".": "The component stops before the first slash, and a slash is never copied into `name`. All the slashes after the component are skipped."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "namex-locks",
+  "type": "mcq",
+  "prompt": "Why does `namex()` release the lock of the current directory before it locks the next inode?",
+  "choices": [
+   "For `.` the next inode is the current directory itself, and for `..` it is the parent, which would be locked after its child; holding one lock at a time avoids both deadlocks.",
+   "Because `dirlookup()` returns the next inode already locked.",
+   "Because `ilock()` panics if the calling process already holds another sleep-lock.",
+   "Because a process must hold no lock at all while it reads an inode from the disk."
+  ],
+  "answer": "For `.` the next inode is the current directory itself, and for `..` it is the parent, which would be locked after its child; holding one lock at a time avoids both deadlocks.",
+  "explain_correct": "Locking `next` while holding `ip` would make the process wait for its own sleep-lock when the component is `.`, and for `..` it would take a parent's lock after the child's, the reverse of the order that `create()` and `sys_unlink()` use, so two processes could wait for each other. The reference that `dirlookup()` takes keeps `next` from being freed in the gap.",
+  "explain_wrong": {
+   "Because `dirlookup()` returns the next inode already locked.": "`dirlookup()` returns the inode with a new reference and without a lock. It cannot lock it, because for `.` that inode is the directory the caller already holds locked.",
+   "Because `ilock()` panics if the calling process already holds another sleep-lock.": "Holding several sleep-locks is allowed: `create()` holds the parent's lock while it locks the new inode. The danger is the order, and taking the same lock twice.",
+   "Because a process must hold no lock at all while it reads an inode from the disk.": "`ilock()` reads the inode from disk while holding that inode's own sleep-lock, and `create()` locks the new inode while also holding the parent's. A sleep-lock may be held across a disk read."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "create",
+  "type": "mcq",
+  "prompt": "A program calls `open(\"/a\", O_CREATE | O_RDWR)`, and `/a` is an existing directory. What happens?",
+  "choices": [
+   "The call returns -1: `create()` finds the name, and for a file request it returns only an existing file or device.",
+   "The directory is opened, because `O_CREATE` on an existing name simply opens it.",
+   "A new file named `a` is created inside `/a`.",
+   "The kernel panics, because `dirlink()` refuses a name that already exists."
+  ],
+  "answer": "The call returns -1: `create()` finds the name, and for a file request it returns only an existing file or device.",
+  "explain_correct": "`create()` looks the name up in the parent, releases the parent and locks the existing inode. With `type == T_FILE`, it returns the inode only if it is a `T_FILE` or a `T_DEVICE`. A directory fails the test, so `create()` returns 0 and `open()` returns -1.",
+  "explain_wrong": {
+   "The directory is opened, because `O_CREATE` on an existing name simply opens it.": "That is true only for existing files and devices. A directory found under the name makes `create()` fail.",
+   "A new file named `a` is created inside `/a`.": "`nameiparent(\"/a\")` returns the root with the name `a`, so the name is looked up in `/`, where it already exists. Nothing is created inside `/a`.",
+   "The kernel panics, because `dirlink()` refuses a name that already exists.": "`create()` checks for the name with `dirlookup()` before it would ever call `dirlink()`, and a refused `dirlink()` returns -1 rather than panicking."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "link",
+  "type": "mcq",
+  "prompt": "`sys_link()` raises the target's `nlink` before it adds the new directory entry. Why that order?",
+  "choices": [
+   "The count is then never smaller than the number of entries naming the inode, so removing every name can never find it below 1 and trip the unlink panic.",
+   "Because `dirlink()` refuses to add an entry for an inode whose `nlink` is 1.",
+   "Because the log must write the inode block before the directory block.",
+   "So that `sys_link()` can hold the target's lock and the parent's lock at the same time."
+  ],
+  "answer": "The count is then never smaller than the number of entries naming the inode, so removing every name can never find it below 1 and trip the unlink panic.",
+  "explain_correct": "Between the two steps the target is not locked. If the entry came first, there would be a moment with two names and a count of 1; two `unlink()` calls in that moment would take the count to 0 and then trip `panic(\"unlink: nlink < 1\")`. Counting first only makes the count briefly one too high, and the `bad` path lowers it again if the entry cannot be added.",
+  "explain_wrong": {
+   "Because `dirlink()` refuses to add an entry for an inode whose `nlink` is 1.": "`dirlink()` does not look at the target inode at all. It only writes the name and the i-number into the directory.",
+   "Because the log must write the inode block before the directory block.": "Inside one transaction the order of the writes does not matter for crashes: the commit installs all of them or none.",
+   "So that `sys_link()` can hold the target's lock and the parent's lock at the same time.": "It does the opposite: it releases the target's lock before it locks the new parent, so the two locks are never held together."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "link",
+  "type": "mcq",
+  "prompt": "Process A runs `link(\"/f\", \"/d/g\")` while process B runs `unlink(\"/d\")` on the empty directory `/d`. B finishes after A's `nameiparent()` returned `/d` and before A's `ilock(dp)`. Why must A now fail?",
+  "choices": [
+   "An entry added to the removed `/d` would be thrown away with its blocks, and the count of `/f` would stay one too high, so `/f` could never be freed.",
+   "Because `dirlink()` panics when it writes into a directory whose `nlink` is 0.",
+   "Because `/d` has already been freed, so `ilock(dp)` would read an inode of type 0.",
+   "It need not fail: the new name `/d/g` is reachable as soon as the link completes."
+  ],
+  "answer": "An entry added to the removed `/d` would be thrown away with its blocks, and the count of `/f` would stay one too high, so `/f` could never be freed.",
+  "explain_correct": "A holds a reference to `/d`, so the inode lives on with `nlink` 0 until A drops it, and then `iput()` truncates it. Nothing lowers the count of `/f` for the discarded entry. The test `dp->nlink == 0` sends A to `bad`, which takes the count of `/f` back down.",
+  "explain_wrong": {
+   "Because `dirlink()` panics when it writes into a directory whose `nlink` is 0.": "`dirlink()` does not look at the directory's link count; it would write the entry without complaint. That is why `sys_link()` tests the count itself.",
+   "Because `/d` has already been freed, so `ilock(dp)` would read an inode of type 0.": "The reference that `nameiparent()` returned keeps the inode allocated. It is freed only when A drops that reference.",
+   "It need not fail: the new name `/d/g` is reachable as soon as the link completes.": "No path reaches `/d/g`: the name `d` is gone from the root, so the walk can never enter the directory again."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "unlink",
+  "type": "numeric",
+  "prompt": "On a freshly made xv6 file system the root has `nlink` 1. A program calls `mkdir(\"/p\")`, `mkdir(\"/q\")` and `mkdir(\"/p/r\")`, then `unlink(\"/q\")`. What is the root's `nlink` now?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Each subdirectory's `..` entry counts toward its parent. `/p` and `/q` raise the root from 1 to 3. `/p/r` raises the count of `/p` and leaves the root alone. Removing the empty directory `/q` takes its `..` away, so the root drops to 2.",
+  "explain_wrong": "Count 1 for the root on a fresh image plus 1 for each direct subdirectory that still exists. 3 forgets that `unlink()` of a directory lowers its parent's count, 4 also counts `/p/r`, whose `..` names `/p`, and 1 forgets that `/p` still exists."
+ },
+ {
+  "id": "q8",
+  "after_section": "removed-cwd",
+  "type": "tf",
+  "prompt": "True or false: after a process's current directory has been removed with `unlink()`, `open(\"f\", O_CREATE | O_WRONLY)` in that process still succeeds, because the directory's inode stays allocated while the process holds a reference to it.",
+  "answer": false,
+  "explain_correct": "The inode does stay allocated, but the walk refuses it. `nameiparent(\"f\")` starts at the current directory, locks it, finds `nlink == 0` and fails, and `create()` would refuse the parent for the same reason. A file made there could not be reached by any path.",
+  "explain_wrong": "The reference keeps the inode alive, but that does not make it usable. Both `namex()` and `create()` test the directory's `nlink` after locking it and fail for a removed directory, so the call returns -1."
+ }
+]
