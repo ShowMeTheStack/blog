@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1000" font-family="Helvetica, Arial, sans-serif" font-size="19">
+  <title>Evicting an EPC page with EWB and loading it back with ELDU</title>
+  <desc>Top, the EPC with a blocked page P, a version array page of 512 slots of 8 bytes, and a free frame. Below it, untrusted DRAM holding the ciphertext of P and a PCMD record with a MAC. EWB runs down the right side: it encrypts the page with a fresh 8-byte version, writes the ciphertext and the MAC-protected PCMD to DRAM, stores the version in a VA slot (a dashed branch back into the VA page) and frees the frame. ELDU runs up the left side: it decrypts the copy into a free frame, checks the MAC against the slot's version and clears the slot. Beneath, the eviction sequence as five stacked boxes: EBLOCK, ETRACK, IPI and AEX with TLB flush, EWB, and later ELDU or ELDB, followed by notes on why EWB waits, why an old copy loads only once, and that the OS chooses what to evict and when.</desc>
+  <defs>
+    <marker id="arro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b35c00"/>
+    </marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2d6a4f"/>
+    </marker>
+  </defs>
+  <rect width="600" height="1000" fill="#ffffff"/>
+
+  <!-- EPC -->
+  <rect x="20" y="70" width="560" height="290" fill="#fff1d6" stroke="#b35c00" stroke-width="3"/>
+  <rect x="40" y="110" width="360" height="60" fill="#ffd9d9" stroke="#b00020" stroke-width="2"/>
+  <rect x="40" y="200" width="360" height="70" fill="#ffffff" stroke="#333" stroke-width="2"/>
+  <rect x="50" y="238" width="30" height="22" fill="#dbeeff" stroke="#333"/>
+  <rect x="84" y="238" width="30" height="22" fill="#b35c00" stroke="#333"/>
+  <rect x="118" y="238" width="30" height="22" fill="#dbeeff" stroke="#333"/>
+  <rect x="152" y="238" width="30" height="22" fill="#dbeeff" stroke="#333"/>
+  <rect x="40" y="290" width="360" height="55" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/>
+
+  <!-- DRAM -->
+  <rect x="20" y="440" width="560" height="180" fill="#f1f1f1" stroke="#555" stroke-width="3"/>
+  <rect x="40" y="480" width="520" height="60" fill="#ffffff" stroke="#333" stroke-width="2"/>
+  <rect x="40" y="550" width="520" height="60" fill="#ffffff" stroke="#333" stroke-width="2"/>
+
+  <!-- eviction sequence: five stacked boxes -->
+  <rect x="20" y="672" width="560" height="36" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="20" y="714" width="560" height="36" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="20" y="756" width="560" height="36" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="20" y="798" width="560" height="36" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="20" y="840" width="560" height="36" rx="6" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/>
+
+  <!-- connectors (drawn after the boxes so they stay visible inside the EPC) -->
+  <!-- EWB: page P -> down the right side -> DRAM -->
+  <path d="M 400 140 L 500 140 L 500 440" fill="none" stroke="#b35c00" stroke-width="2" marker-end="url(#arro)"/>
+  <!-- store v: dashed branch back into the VA page -->
+  <line x1="500" y1="235" x2="400" y2="235" stroke="#b35c00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arro)"/>
+  <!-- ELDU: DRAM -> up the left side -> free frame -->
+  <line x1="60" y1="440" x2="60" y2="360" stroke="#2d6a4f" stroke-width="2" marker-end="url(#arrg)"/>
+
+  <!-- text -->
+  <text x="300" y="97" text-anchor="middle" font-size="22" font-weight="bold" fill="#b35c00">EPC</text>
+  <text x="220" y="134" text-anchor="middle">page P, EPCM: BLOCKED</text>
+  <text x="220" y="158" text-anchor="middle">freed by EWB</text>
+  <text x="50" y="224">VA page: 512 slots of 8 bytes</text>
+  <text x="200" y="256">version v of P</text>
+  <text x="220" y="313" text-anchor="middle">free frame</text>
+  <text x="220" y="337" text-anchor="middle">P returns here after ELDU</text>
+  <text x="450" y="226" text-anchor="middle" fill="#b35c00">store v</text>
+
+  <text x="300" y="467" text-anchor="middle" font-size="22" font-weight="bold" fill="#555">Untrusted DRAM</text>
+  <text x="300" y="504" text-anchor="middle">ciphertext of P</text>
+  <text x="300" y="528" text-anchor="middle">encrypted with a key the OS never sees</text>
+  <text x="300" y="574" text-anchor="middle">PCMD: metadata + MAC</text>
+  <text x="300" y="598" text-anchor="middle">MAC binds page, metadata and v</text>
+
+  <text x="512" y="406" fill="#b35c00">EWB</text>
+  <text x="78" y="392" fill="#2d6a4f">ELDU: decrypt, check MAC with v,</text>
+  <text x="78" y="416" fill="#2d6a4f">clear slot</text>
+
+  <text x="300" y="656" text-anchor="middle" font-size="22" font-weight="bold">Eviction sequence</text>
+  <text x="300" y="696" text-anchor="middle">1. EBLOCK: no new TLB entries for P</text>
+  <text x="300" y="738" text-anchor="middle">2. ETRACK: count the running LPs</text>
+  <text x="300" y="780" text-anchor="middle">3. IPI, AEX: each LP flushes its TLB</text>
+  <text x="300" y="822" text-anchor="middle">4. EWB: encrypt, MAC, store v, free</text>
+  <text x="300" y="864" text-anchor="middle">later: ELDU (or ELDB) brings P back</text>
+
+  <text x="300" y="908" text-anchor="middle" fill="#555">EWB fails until every tracked LP has left.</text>
+  <text x="300" y="934" text-anchor="middle" fill="#555">ELDU clears the slot: an old copy loads once.</text>
+  <text x="300" y="960" text-anchor="middle" fill="#555">The OS chooses which page to evict and when;</text>
+  <text x="300" y="986" text-anchor="middle" fill="#555">that choice is what leaks the access pattern.</text>
+</svg>

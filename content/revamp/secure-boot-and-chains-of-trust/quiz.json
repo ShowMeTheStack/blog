@@ -1,0 +1,106 @@
+[
+ {
+  "id": "q1",
+  "after_section": "root-and-chain",
+  "type": "mcq",
+  "prompt": "In the three-stage chain of this chapter, which stage carries no signature, and why is that acceptable?",
+  "choices": [
+   "The boot ROM: it is placed in mask ROM when the die is made and cannot be changed, and no code runs before it that could check a signature on it.",
+   "The application: by the time it runs, the bootloader has already configured memory protection, so its integrity no longer matters.",
+   "The second-stage bootloader: it is small enough to be reviewed by hand, so a signature would add nothing.",
+   "None of them: every stage, including the ROM, must be signed for the chain to hold."
+  ],
+  "answer": "The boot ROM: it is placed in mask ROM when the die is made and cannot be changed, and no code runs before it that could check a signature on it.",
+  "explain_correct": "The ROM is the root of trust. Its immutability is the whole argument: a signature on it could only be checked by code running before it, and there is none. Every later stage is mutable flash and is verified by the stage before it.",
+  "explain_wrong": {
+   "The application: by the time it runs, the bootloader has already configured memory protection, so its integrity no longer matters.": "The application is exactly what the chain exists to protect; the bootloader verifies its signature before jumping to it. Memory protection configured by an earlier stage does not make the application's code trustworthy.",
+   "The second-stage bootloader: it is small enough to be reviewed by hand, so a signature would add nothing.": "The second-stage bootloader lives in flash and can be rewritten, so the ROM verifies its signature. Review does not stop an attacker from replacing it.",
+   "None of them: every stage, including the ROM, must be signed for the chain to hold.": "A signature on the ROM could not be checked by anything, because nothing runs before the ROM. The chain starts from an unsigned but immutable root."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "root-and-chain",
+  "type": "tf",
+  "prompt": "True or false: a platform that only measures its boot (hashing each stage into a register that later code cannot rewrite) will refuse to run a stage whose hash is not the expected one.",
+  "answer": false,
+  "explain_correct": "Measuring records; it does not decide. The stage runs whatever its hash is, and the hash sits in the register for a remote party to read later and judge. Only verified boot, which checks a signature before the jump and halts on failure, keeps unexpected code from running on the device itself.",
+  "explain_wrong": "Measured and verified boot answer different questions. Verified boot asks the device to enforce a policy before each jump and stops bad code locally. Measured boot leaves the policy decision to whoever later asks for the record, which is why a measured boot alone blocks nothing and most platforms do both."
+ },
+ {
+  "id": "q3",
+  "after_section": "fuses",
+  "type": "tf",
+  "prompt": "True or false: the SHA-256 digest of the secure boot public key stored in the fuses must be kept secret, because an attacker who reads it could forge signatures.",
+  "answer": false,
+  "explain_correct": "The digest is derived from a public key that travels in every signature block in flash, so it is public information. It must stay readable so that the ROM can compare against it; the ESP32-C6 even disables further read-protection of fuse blocks once secure boot is enabled, so that an attacker cannot hide the digest from the ROM. Forging a signature needs the private key, which never reaches the device.",
+  "explain_wrong": "Reading the digest gives the attacker nothing: it is the hash of a public key that is already stored in plain view in the signature block. What the fuses protect is integrity (the digest cannot be changed), and read protection of that block would stop the ROM itself from checking it, a denial of service that could also open a fault-injection route."
+ },
+ {
+  "id": "q4",
+  "after_section": "anti-rollback",
+  "type": "numeric",
+  "prompt": "A device stores its application security version as a unary counter in a 16-bit fuse field. The floor is currently 6. The vendor ships security releases with versions 7, 9 and 12, and the device confirms each one. How many fuse bits in the field are still unburned afterwards?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "A unary counter burns as many bits as the version number, so confirming version 12 leaves 12 bits burned regardless of the steps taken to get there (7 and 9 in between change nothing about the final state). 16 - 12 = 4 bits remain, so the device can be raised at most to version 16.",
+  "explain_wrong": "Do not count the releases: each confirmed version sets the lowest 'version' bits, so after confirming 12 exactly 12 bits are burned. Subtract from the 16-bit field: 16 - 12 = 4."
+ },
+ {
+  "id": "q5",
+  "after_section": "esp32-c6",
+  "type": "numeric",
+  "prompt": "An ESP32-C6 application image is 200 KB before signing, with the default 64 KB flash MMU page size. At what offset in KB from the start of the image does the signature block begin?",
+  "answer": 256,
+  "tolerance": 0,
+  "explain_correct": "Secure padding rounds the image up to the next 64 KB page boundary: 200 KB is between 192 and 256, so the padded image is 256 KB and the 4 KB sector holding the signature block begins at offset 256 KB. The padding (56 KB) is covered by the signature so that no unverified byte of the last mapped page can be reached.",
+  "explain_wrong": "Rounding 200 up to a multiple of the 64 KB page size: 4 x 64 = 256. The signature block starts right after the padded image, at 256 KB, and occupies the next 4 KB sector."
+ },
+ {
+  "id": "q6",
+  "after_section": "pitfalls",
+  "type": "mcq",
+  "prompt": "Interview question: a boot ROM verifies a signature, stores the result in a word, and compares that word against a constant seven times in a row before jumping. An attacker with a voltage-glitch setup wants to run unsigned code. Which target is most promising, and what defence addresses it?",
+  "choices": [
+   "An instruction that loads a length or pointer used before verification (for example the size of a header copy), because one corrupted value gives memory corruption without defeating any of the repeated compares; the defence is bounds checks that do not depend on a single register value, plus glitch detectors.",
+   "The seventh compare only, because the earlier six have already passed; the defence is to add an eighth compare.",
+   "The SHA-256 computation, because a single glitch makes the digest of the attacker's image equal the signed one; the defence is to hash twice.",
+   "The fuse read of the key digest, because a glitch there makes the ROM accept any key; the defence is to store the digest twice."
+  ],
+  "answer": "An instruction that loads a length or pointer used before verification (for example the size of a header copy), because one corrupted value gives memory corruption without defeating any of the repeated compares; the defence is bounds checks that do not depend on a single register value, plus glitch detectors.",
+  "explain_correct": "Repeated compares make skipping the decision expensive: each skip is an independent glitch, and the chance of landing all of them is tiny. The 2024 report on the ESP32-C3 and C6 boot ROMs therefore attacked a length load (8 glitched to 0x208) in the header copy, turning one fault into a stack overflow with attacker-controlled bytes. Defences are redundant, independently checked bounds, code where a single bit flip cannot change a decision, random delays and hardware glitch detectors.",
+  "explain_wrong": {
+   "The seventh compare only, because the earlier six have already passed; the defence is to add an eighth compare.": "The six earlier compares have passed only if the word holds the expected value, in which case the signature verified and there is nothing to attack. To bypass a refusal the attacker must skip all seven compares, each with its own glitch.",
+   "The SHA-256 computation, because a single glitch makes the digest of the attacker's image equal the signed one; the defence is to hash twice.": "A glitch during hashing produces some wrong digest, which fails the comparison; making it equal a specific 32-byte value by chance is hopeless. Faults in the hash do not help the attacker.",
+   "The fuse read of the key digest, because a glitch there makes the ROM accept any key; the defence is to store the digest twice.": "A glitched fuse read yields a wrong digest, so the comparison with the key in the signature block fails rather than passes; the attacker would still need a signature that verifies under some key whose digest the glitch happened to produce."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "resilience",
+  "type": "tf",
+  "prompt": "True or false: a device whose boot ROM verifies signatures on every stage and halts on failure already satisfies all three of NIST SP 800-193's resiliency capabilities, protection, detection and recovery.",
+  "answer": false,
+  "explain_correct": "Verifying and halting gives detection (and protection, if updates are also authenticated). Recovery is the ability to return to a working state after detection, from a protected second copy or a recovery mode that accepts a signed image; a device that halts has detected the problem and stays a brick. The guidelines name a separate root of trust for recovery, the RTRec, even if the same ROM implements it.",
+  "explain_wrong": "Halting on a bad signature is detection, and authenticated updates are protection, but neither restores the device. Recovery needs a fallback slot, a golden image or a signed recovery path; without one the device stays halted and can only be restored by hand with a programmer."
+ },
+ {
+  "id": "q8",
+  "after_section": "uefi",
+  "type": "mcq",
+  "prompt": "A boot loader signed with a key that is in the UEFI signature database db is later found to contain an exploitable bug. What is the standard way to stop machines in the field from booting it, without replacing the platform firmware?",
+  "choices": [
+   "Add the loader's hash or signing key to the forbidden signature database dbx through a signed update authorised by a key exchange key.",
+   "Delete the platform key PK, which clears db and disables all signatures at once.",
+   "Burn one bit of the CPU's anti-rollback fuse field so that the firmware refuses images older than the fix.",
+   "Nothing can be done: UEFI Secure Boot has no revocation mechanism, so the firmware itself must be reflashed."
+  ],
+  "answer": "Add the loader's hash or signing key to the forbidden signature database dbx through a signed update authorised by a key exchange key.",
+  "explain_correct": "dbx is the revocation list of UEFI Secure Boot: the firmware runs an image only if it is in db and not in dbx. A signed dbx update, authorised by a KEK, retires a compromised loader or key across a fleet. This is the application-processor form of the revocation bits in a microcontroller's fuses, with room for many entries.",
+  "explain_wrong": {
+   "Delete the platform key PK, which clears db and disables all signatures at once.": "Deleting PK puts the platform into setup mode and turns Secure Boot off entirely, which is the opposite of the goal; and it requires physical presence or the PK's own private key.",
+   "Burn one bit of the CPU's anti-rollback fuse field so that the firmware refuses images older than the fix.": "UEFI Secure Boot on a PC does not use CPU fuses for loader versions; anti-rollback is carried by dbx entries and by revocation counters inside the loader.",
+   "Nothing can be done: UEFI Secure Boot has no revocation mechanism, so the firmware itself must be reflashed.": "dbx exists for exactly this case, and revocation is a signed variable update that leaves the firmware in place."
+  }
+ }
+]

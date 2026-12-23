@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "otp",
+    "type": "numeric",
+    "prompt": "A 256-bit key is stored in fuses as 16-bit words, each protected by the 22-bit SECDED code of the chapter's program. How many fuse bits does the key occupy?",
+    "answer": 352,
+    "tolerance": 0,
+    "explain_correct": "256 bits make 16 words of 16 bits, and each word becomes a 22-bit codeword, so the key occupies 16 × 22 = 352 fuses. OpenTitan's 72-bit blocks over 64 data bits would need 4 × 72 = 288, because wider blocks amortise the check bits.",
+    "explain_wrong": "Count the words first: 256 / 16 = 16 words. Each word carries 6 check bits on top of its 16 data bits, so each costs 22 fuses, and 16 × 22 = 352. The answer 256 forgets the check bits, and 96 counts only the check bits."
+  },
+  {
+    "id": "q2",
+    "after_section": "otp",
+    "type": "mcq",
+    "prompt": "Firmware has finished provisioning a secret OTP partition and the controller has computed and written its digest. What changes?",
+    "choices": [
+      "The partition can no longer be written, software can no longer read its contents, and the digest stays readable",
+      "The partition becomes read-only for software but can still be appended to by the key manager",
+      "The digest is erased again at the next reset so that the partition can be re-provisioned",
+      "Software can read the contents but the controller now refuses to deliver them to the key manager"
+    ],
+    "answer": "The partition can no longer be written, software can no longer read its contents, and the digest stays readable",
+    "explain_correct": "A non-zero digest locks the partition against writes, and for a secret partition it also closes the software read path. The digest remains readable so that firmware can confirm that provisioning completed. The key manager still reads the words over its private path.",
+    "explain_wrong": {
+      "The partition becomes read-only for software but can still be appended to by the key manager": "The key manager only reads fuses; nothing writes a locked partition, and a secret partition is not readable by software at all once locked.",
+      "The digest is erased again at the next reset so that the partition can be re-provisioned": "Fuses are one-time programmable. A written digest is permanent, which is the point of the lock.",
+      "Software can read the contents but the controller now refuses to deliver them to the key manager": "It is the other way round: the key manager keeps its private read path, and software loses its read access."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "key-ladder",
+    "type": "mcq",
+    "prompt": "In the chapter's program the storage key is derived from the owner key with the label \"storage\". Suppose a firmware update changes the label to \"Storage\" by mistake. What does the device get?",
+    "choices": [
+      "A different key that is unrelated to the old storage key, so data encrypted under the old key cannot be read",
+      "The same key, because the KDF normalises the label before hashing it",
+      "The attest key, because the two labels now sort next to each other",
+      "The owner key itself, because an unknown label makes the KDF return its input"
+    ],
+    "answer": "A different key that is unrelated to the old storage key, so data encrypted under the old key cannot be read",
+    "explain_correct": "The label is part of the HMAC input byte for byte. Any change, even one bit, gives an output that is independent of the old one as far as any computation can tell. Labels in a key ladder are therefore part of the device's interface and must never change.",
+    "explain_wrong": {
+      "The same key, because the KDF normalises the label before hashing it": "The standard KDF does no normalisation; the label is an opaque byte string. Normalising it would also weaken the separation between purposes.",
+      "The attest key, because the two labels now sort next to each other": "The order of labels plays no role. Each label gives an independent key; there is no neighbourhood structure in the output of a PRF.",
+      "The owner key itself, because an unknown label makes the KDF return its input": "A KDF has no notion of a known label, and it never returns its input key: that would expose the parent."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "key-ladder",
+    "type": "tf",
+    "prompt": "True or false: an attacker who extracts the owner key from a running device can compute the creator key by running the KDF backwards.",
+    "answer": false,
+    "explain_correct": "False. The owner key is an HMAC output under the creator key. Recovering the creator key from it is recovering an HMAC key from one of its outputs, which for a 256-bit key is an exhaustive search of about 2^256 candidates. The ladder is one-way, which is why a compromised later stage cannot reach the keys of an earlier one.",
+    "explain_wrong": "The KDF is built from a pseudorandom function precisely so that it cannot be inverted. With the child key in hand, the only route to the parent is to guess the parent and check, which is a 2^256 search for a 256-bit key."
+  },
+  {
+    "id": "q5",
+    "after_section": "sideload",
+    "type": "mcq",
+    "prompt": "Which attack does sideloading a key into the AES engine stop, and which does it leave untouched?",
+    "choices": [
+      "It stops firmware, a debugger or a DMA engine from reading the key; it leaves power analysis of the AES engine untouched",
+      "It stops power analysis of the AES engine; it leaves a firmware memory-disclosure bug untouched",
+      "It stops the firmware from using the key for the wrong purpose; it leaves debugger access untouched",
+      "It stops every attack on the key, because the key never exists outside the key manager"
+    ],
+    "answer": "It stops firmware, a debugger or a DMA engine from reading the key; it leaves power analysis of the AES engine untouched",
+    "explain_correct": "The key travels over a private wire into the engine's key register and is never in a CPU-addressable place, so nothing that reads memory or registers can see it. The engine still computes AES with it, so attacks on the engine's power consumption or on faults in its rounds work as before.",
+    "explain_wrong": {
+      "It stops power analysis of the AES engine; it leaves a firmware memory-disclosure bug untouched": "Reversed. The engine's power consumption depends on the key however the key arrived, while a firmware bug cannot disclose a key that was never in software's memory.",
+      "It stops the firmware from using the key for the wrong purpose; it leaves debugger access untouched": "Sideloading says nothing about purpose: the engine encrypts whatever plaintext firmware supplies. Purpose is bound by the label in the derivation. Debugger access to the key is exactly what sideloading removes.",
+      "It stops every attack on the key, because the key never exists outside the key manager": "The key does exist outside the key manager: it sits in the engine's key register during use, and that register is a physical target."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "secure-element",
+    "type": "mcq",
+    "prompt": "A module must zeroise its keys when its cover is opened. Which FIPS 140-3 security level is the first to require this?",
+    "choices": [
+      "Level 3, which requires tamper detection and response",
+      "Level 2, which requires tamper evidence",
+      "Level 1, because zeroisation is required at every level",
+      "Level 4, which requires a tamper detection envelope"
+    ],
+    "answer": "Level 3, which requires tamper detection and response",
+    "explain_correct": "Level 3 is where detection and response enter: opening a cover or door must be detected and must zeroise the unprotected secrets. Level 2 only requires that tampering leave evidence, and Level 4 extends detection to an envelope around the whole module.",
+    "explain_wrong": {
+      "Level 2, which requires tamper evidence": "Tamper evidence means a seal or coating shows that the module was opened. It detects nothing while the attack happens and triggers no response.",
+      "Level 1, because zeroisation is required at every level": "A zeroisation capability is required at every level, but the automatic response to an opened cover, which needs sensors, begins at Level 3.",
+      "Level 4, which requires a tamper detection envelope": "Level 4 extends the Level 3 response to an envelope that detects an attempt from any direction and adds environmental failure protection. The cover-opening response itself begins one level lower."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "zeroisation",
+    "type": "numeric",
+    "prompt": "A tamper event cut the power to an SRAM holding a 128-bit key, but the attacker recovered the memory image before it decayed and 115 of the 128 bits are still correct, although the attacker does not know which 13 are wrong. About how many keys must the attacker try, as a power of two? Give the exponent.",
+    "answer": 58,
+    "tolerance": 1,
+    "explain_correct": "The attacker knows that exactly 13 positions out of 128 are wrong and must try every choice of 13 positions: C(128, 13) ≈ 2.1 × 10^17 ≈ 2^58. That is a few hours on a cluster, which is why a module has to wait until a fifth or more of the cells have decayed before the key is safe.",
+    "explain_wrong": "Count the ways to choose the 13 wrong positions among 128: C(128, 13) ≈ 2.1 × 10^17, and log2 of that is about 57.6, so about 2^58. The answer 13 or 128 is not a count of keys, and 2^115 would mean that the known bits had to be guessed too."
+  },
+  {
+    "id": "q8",
+    "after_section": "zeroisation",
+    "type": "mcq",
+    "prompt": "Firmware zeroises a key stored in flash by erasing its page, so that every cell reads 1. Why is this insufficient, and what fixes it?",
+    "choices": [
+      "Erased cells keep a threshold shift that depends on their old contents, readable with a shifted reference; program every cell before erasing",
+      "Erase sets cells to 0 rather than 1, so the key is still there inverted; erase twice to restore the original polarity",
+      "Erase only clears the page's address mapping; write the page with zeros instead of erasing it",
+      "Erase is sufficient on its own; the only remaining risk is a backup copy on the server"
+    ],
+    "answer": "Erased cells keep a threshold shift that depends on their old contents, readable with a shifted reference; program every cell before erasing",
+    "explain_correct": "Residual charge on the floating electrode and trapped charge in the oxide leave a previously programmed cell with a higher threshold than a never-programmed one. A read with a lowered reference separates them. Programming all cells before the erase gives every cell the same history, and the measured effect disappears.",
+    "explain_wrong": {
+      "Erase sets cells to 0 rather than 1, so the key is still there inverted; erase twice to restore the original polarity": "Erase does set the cells to the erased value, 1 in the chapter's convention. The leak is analogue, in the threshold voltage, and a second erase does not remove the history-dependent part of it.",
+      "Erase only clears the page's address mapping; write the page with zeros instead of erasing it": "A raw flash erase removes the charge from the cells, not a mapping; mapping tricks belong to file systems and wear levelling, which are a separate copy problem. Writing zeros alone also leaves cells in the programmed state, which an erase must follow.",
+      "Erase is sufficient on its own; the only remaining risk is a backup copy on the server": "Skorobogatov's 2005 measurements recovered data after erase pulses longer than the normal erase and, in one device, after one hundred erase cycles, so a single erase is not a zeroisation."
+    }
+  }
+]

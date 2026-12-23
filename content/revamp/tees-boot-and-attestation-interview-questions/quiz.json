@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "design-space",
+    "type": "numeric",
+    "prompt": "TIMBER-V keeps 2 tag bits with every 32-bit word. How many bytes of tag storage does a chip with 128 KiB of SRAM need?",
+    "answer": 8192,
+    "tolerance": 0,
+    "explain_correct": "128 KiB is 32768 words of 32 bits; two tag bits per word give 65536 bits, which is 8192 bytes, the 6.25% overhead the TIMBER-V paper states.",
+    "explain_wrong": "Count words first: 128 KiB is 131072 bytes, 32768 words. Two bits per word is 65536 bits, and dividing by 8 gives 8192 bytes. A common slip is to use 2 bits per byte, which gives four times too much."
+  },
+  {
+    "id": "q2",
+    "after_section": "trustzone",
+    "type": "mcq",
+    "prompt": "A Normal-world kernel executes SMC with the function identifier 0x8200_0001 in w0. What kind of call is it?",
+    "choices": [
+      "A fast SMC32 call to the silicon vendor's service, function 1",
+      "A yielding SMC32 call to a trusted OS, function 1",
+      "A fast SMC64 call to the standard secure services, function 1",
+      "A yielding SMC64 call to the Arm architecture service, function 1"
+    ],
+    "answer": "A fast SMC32 call to the silicon vendor's service, function 1",
+    "explain_correct": "Bit 31 is set, so the call is fast; bit 30 is clear, so the arguments are 32-bit; bits 29 to 24 hold 2, the silicon vendor (SiP) owner; bits 15 to 0 hold the function number 1.",
+    "explain_wrong": {
+      "A yielding SMC32 call to a trusted OS, function 1": "A yielding call has bit 31 clear and a trusted-OS owner is 50 to 63 in bits 29 to 24. Here bit 31 is set and the owner field holds 2.",
+      "A fast SMC64 call to the standard secure services, function 1": "SMC64 needs bit 30 set and the standard secure services are owner 4. In 0x8200_0001 bit 30 is clear and the owner field holds 2.",
+      "A yielding SMC64 call to the Arm architecture service, function 1": "Bit 31 is set, so the call is fast; bit 30 is clear, so it is SMC32; the Arm architecture owner would be 0, and the field holds 2."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "sgx",
+    "type": "numeric",
+    "prompt": "A loader builds an enclave with 2 TCS pages, 6 code pages and 8 data pages. It measures the TCS and code pages fully and adds the data pages without measuring them. How many 64-byte SHA-256 blocks are processed before EINIT finalises?",
+    "answer": 657,
+    "tolerance": 0,
+    "explain_correct": "ECREATE adds 1 block; each of the 8 measured pages adds 1 EADD block and 16 EEXTENDs of 5 blocks, 81 in all; each of the 8 unmeasured pages adds its EADD block only. 1 + 8 × 81 + 8 = 657.",
+    "explain_wrong": "Count 1 block for ECREATE, 81 for every fully measured page (1 EADD + 16 × 5 EEXTEND blocks) and 1 for every unmeasured page: 1 + 8 × 81 + 8 = 657. Forgetting the EADD blocks of the unmeasured pages gives 649; forgetting ECREATE gives 656."
+  },
+  {
+    "id": "q4",
+    "after_section": "channels-and-keystone",
+    "type": "mcq",
+    "prompt": "An enclave indexes a page-aligned table of 256 entries of 64 bytes with a secret byte. The OS has unmapped the table's pages and records one page fault. What does that fault reveal?",
+    "choices": [
+      "The top two bits of the secret byte",
+      "The whole secret byte",
+      "Nothing, because faults raised inside an enclave are invisible to the OS",
+      "The low six bits of the secret byte"
+    ],
+    "answer": "The top two bits of the secret byte",
+    "explain_correct": "The table is 16 KiB, four pages of 64 entries each, so the faulting page is the index divided by 64: the top two bits of the byte. The 64 entries inside the page are indistinguishable at 4 KiB granularity.",
+    "explain_wrong": {
+      "The whole secret byte": "The OS sees the faulting address with its low 12 bits cleared, so it learns only which 4 KiB page was touched. Sixty-four entries share a page, so six bits stay hidden.",
+      "Nothing, because faults raised inside an enclave are invisible to the OS": "A page fault inside an enclave causes an asynchronous exit and the OS's handler runs with the page-aligned faulting address. The channel is deterministic and noise-free.",
+      "The low six bits of the secret byte": "The low six bits select an entry inside the page, which the OS cannot see. The page number is the index divided by 64, which is the top two bits."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "confidential-vms",
+    "type": "numeric",
+    "prompt": "SEV-SNP keeps one 16-byte Reverse Map Table entry per 4 KiB page. How many MiB does the RMP take for 32 GiB of memory, ignoring the 16 KiB header?",
+    "answer": 128,
+    "tolerance": 0,
+    "explain_correct": "32 GiB is 2^35 bytes, 2^23 pages of 4 KiB; 2^23 entries of 16 bytes are 2^27 bytes, 128 MiB, which is 1/256 of the memory.",
+    "explain_wrong": "Divide the memory by 4096 to count pages (2^23 for 32 GiB), then multiply by 16 bytes per entry: 2^27 bytes, 128 MiB. The shortcut is that the RMP is always 1/256 of memory, so 32 GiB / 256 = 128 MiB."
+  },
+  {
+    "id": "q6",
+    "after_section": "confidential-vms",
+    "type": "tf",
+    "prompt": "CacheWarp succeeds because the hypervisor writes attacker-chosen ciphertext into a guest's page and the Reverse Map Table fails to notice the write.",
+    "answer": false,
+    "explain_correct": "No write to the guest's page happens. The hypervisor executes INVD, which discards dirty cache lines without writing them back, so a store the guest already made never reaches DRAM and the variable reverts to its old value. The RMP governs writes to memory and sees none.",
+    "explain_wrong": "The RMP does refuse hypervisor writes to assigned pages. CacheWarp changes memory by making the processor forget the guest's own store: INVD invalidates dirty lines without write-back, so DRAM keeps the old value. The fix was microcode that makes INVD behave as WBINVD while SNP guests run."
+  },
+  {
+    "id": "q7",
+    "after_section": "boot-and-keys",
+    "type": "numeric",
+    "prompt": "An ESP32-C6 build reserves the top 3 bits of the 16-bit security-version field for the TEE, leaving 13 for the application. The application floor is at 7 and three security releases follow, each raising the floor. How many further steps remain?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The floor moves from 7 to 10, and the unary field can reach 13, so 13 - 10 = 3 steps remain: versions 11, 12 and 13.",
+    "explain_wrong": "The counter is unary, so the largest floor equals the number of usable bits, 13. Three releases raise the floor from 7 to 10, and 13 - 10 = 3 remain. Using 16 instead of 13 forgets the bits the TEE reserved."
+  },
+  {
+    "id": "q8",
+    "after_section": "debug-and-rot",
+    "type": "mcq",
+    "prompt": "A debugger uses a RISC-V debug module's system bus access to read RAM while the hart keeps running. Which protection does that access pass through?",
+    "choices": [
+      "None of the hart's checks: it is a separate bus initiator, so only a bus-level filter or the debug module's authentication can stop it",
+      "The hart's PMP table, because every memory access on the chip is checked by PMP",
+      "The hart's page tables, because the debugger acts in the hart's current privilege mode",
+      "The boot ROM's signature check, because debug access is a boot-time feature"
+    ],
+    "answer": "None of the hart's checks: it is a separate bus initiator, so only a bus-level filter or the debug module's authentication can stop it",
+    "explain_correct": "System bus access uses physical addresses and reaches memory without involving any hart, and it works while the hart runs. PMP and address translation live in the hart, so they never see these accesses; a bus-level filter such as an IOPMP, or refusing to authenticate the debug module, is what stops them.",
+    "explain_wrong": {
+      "The hart's PMP table, because every memory access on the chip is checked by PMP": "PMP checks the accesses a hart issues. The debug module's system bus access is its own bus initiator, like a DMA engine, and bypasses every hart's PMP.",
+      "The hart's page tables, because the debugger acts in the hart's current privilege mode": "System bus access does not go through the hart at all; it uses physical addresses on the bus. Only accesses made through the hart, for example with abstract commands or the program buffer, see the hart's translation.",
+      "The boot ROM's signature check, because debug access is a boot-time feature": "A signature check decides which image runs; it says nothing about a debugger reading memory afterwards. The specification lets a chip refuse all debug module activity until it is authenticated, which is the relevant control."
+    }
+  }
+]

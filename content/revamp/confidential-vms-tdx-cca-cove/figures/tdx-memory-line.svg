@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 520" font-family="Helvetica, Arial, sans-serif" font-size="11">
+  <title>What the memory controller keeps beside a TD's cache line</title>
+  <desc>A 64-byte cache line holding AES-128 XTS ciphertext, with an ECC side-band holding a TD-owner bit and, in cryptographic integrity mode, a 28-bit MAC. Three write rows: a write by the TD through its private key identifier sets the owner bit to 1 and stores a fresh MAC; a write by the hypervisor or a device through a shared key identifier clears the owner bit to 0; a direct physical write to the DRAM leaves the owner bit as it was but no longer matches the MAC. Two read rows: a read by the TD that finds the owner bit cleared or the MAC mismatched is marked poisoned and causes a TD exit; a read from outside SEAM mode returns zeros.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="360" height="520" fill="#ffffff"/>
+
+  <!-- connectors: row arrows -->
+  <line x1="172" y1="214" x2="188" y2="214" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="172" y1="274" x2="188" y2="274" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="172" y1="334" x2="188" y2="334" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="172" y1="430" x2="188" y2="430" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="172" y1="484" x2="188" y2="484" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <!-- the cache line -->
+  <rect x="20" y="16" width="320" height="52" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="180" y="38" text-anchor="middle" font-size="12" font-weight="bold">64-byte cache line</text>
+  <text x="180" y="58" text-anchor="middle">AES-128 XTS ciphertext</text>
+  <rect x="20" y="80" width="150" height="44" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="95" y="106" text-anchor="middle">TD-owner bit</text>
+  <rect x="190" y="80" width="150" height="44" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="265" y="106" text-anchor="middle">28-bit MAC (Ci mode)</text>
+  <text x="180" y="144" text-anchor="middle" fill="#555">ECC side-band of the line</text>
+
+  <!-- writes -->
+  <text x="20" y="178" font-size="12" font-weight="bold">Writes</text>
+  <rect x="20" y="190" width="150" height="48" rx="5" fill="#e8f4e8" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="95" y="210" text-anchor="middle">TD writes</text>
+  <text x="95" y="228" text-anchor="middle">(private HKID)</text>
+  <rect x="190" y="190" width="150" height="48" rx="5" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="265" y="210" text-anchor="middle">owner bit := 1</text>
+  <text x="265" y="228" text-anchor="middle">fresh MAC stored</text>
+
+  <rect x="20" y="250" width="150" height="48" rx="5" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+  <text x="95" y="270" text-anchor="middle">hypervisor or device</text>
+  <text x="95" y="288" text-anchor="middle">writes (shared HKID)</text>
+  <rect x="190" y="250" width="150" height="48" rx="5" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+  <text x="265" y="270" text-anchor="middle">owner bit := 0</text>
+  <text x="265" y="288" text-anchor="middle">line no longer owned</text>
+
+  <rect x="20" y="310" width="150" height="48" rx="5" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="1.5"/>
+  <text x="95" y="330" text-anchor="middle">direct DRAM write</text>
+  <text x="95" y="348" text-anchor="middle">(bus probe, Rowhammer)</text>
+  <rect x="190" y="310" width="150" height="48" rx="5" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.5"/>
+  <text x="265" y="330" text-anchor="middle">owner bit unchanged</text>
+  <text x="265" y="348" text-anchor="middle">MAC mismatch</text>
+
+  <!-- reads -->
+  <text x="20" y="394" font-size="12" font-weight="bold">Reads</text>
+  <rect x="20" y="406" width="150" height="48" rx="5" fill="#e8f4e8" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="95" y="426" text-anchor="middle">TD reads: bit 0 or</text>
+  <text x="95" y="444" text-anchor="middle">MAC mismatch</text>
+  <rect x="190" y="406" width="150" height="48" rx="5" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="265" y="426" text-anchor="middle">line poisoned,</text>
+  <text x="265" y="444" text-anchor="middle">TD exit</text>
+
+  <rect x="20" y="466" width="150" height="40" rx="5" fill="#eeeeee" stroke="#424242" stroke-width="1.5"/>
+  <text x="95" y="482" text-anchor="middle">read from outside</text>
+  <text x="95" y="498" text-anchor="middle">SEAM mode</text>
+  <rect x="190" y="466" width="150" height="40" rx="5" fill="#ffffff" stroke="#424242" stroke-width="1.5"/>
+  <text x="265" y="490" text-anchor="middle">returns zeros</text>
+</svg>

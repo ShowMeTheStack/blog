@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "jtag",
+  "type": "mcq",
+  "prompt": "A TAP controller is in Test-Logic-Reset. Which TMS sequence, one bit per rising edge of TCK, brings it to Shift-DR?",
+  "choices": [
+   "0100",
+   "1100",
+   "0110",
+   "0101"
+  ],
+  "answer": "0100",
+  "explain_correct": "TMS 0 moves Test-Logic-Reset to Run-Test/Idle, 1 to Select-DR-Scan, 0 to Capture-DR and 0 to Shift-DR: four clocks, as the first line of the program's output shows. Extra 0s at the start would only idle in Run-Test/Idle, so 00100 also works, one clock later.",
+  "explain_wrong": {
+   "1100": "From Test-Logic-Reset a 1 keeps the controller where it is, and 1100 from Run-Test/Idle is the path to Shift-IR through Select-IR-Scan.",
+   "0110": "The second 1 takes Select-DR-Scan to Select-IR-Scan, so the controller ends in Capture-IR instead of Shift-DR.",
+   "0101": "The last 1 is one bit too many: Capture-DR on TMS 1 goes to Exit1-DR, skipping Shift-DR. Capture-DR needs a 0 to enter Shift-DR."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "jtag",
+  "type": "numeric",
+  "prompt": "A RISC-V debug module has 6 address bits, so its dmi register has 6 + 34 bits. How many TCK cycles does one complete DR scan through dmi take, starting and ending in Run-Test/Idle?",
+  "answer": 45,
+  "tolerance": 0,
+  "explain_correct": "The register has 6 + 34 = 40 bits. A DR scan takes 3 clocks to reach Shift-DR, 40 clocks in Shift-DR (the last one leaving for Exit1-DR) and 2 clocks through Update-DR back to Run-Test/Idle: 3 + 40 + 2 = 45.",
+  "explain_wrong": "First the width: 6 address bits, 32 data bits and 2 operation bits give 40. Then the path: 3 clocks into Shift-DR, one clock per bit, and 2 clocks from Exit1-DR through Update-DR to Run-Test/Idle, so 3 + 40 + 2 = 45. The answer 46 is either the chapter's 41-bit register or the path of an IR scan, 4 + 40 + 2."
+ },
+ {
+  "id": "q3",
+  "after_section": "riscv-debug",
+  "type": "mcq",
+  "prompt": "A RISC-V SoC protects its kernel data with PMP entries that deny every access from S- and U-mode. An authenticated debugger uses system bus access to read that data while the hart runs. What happens?",
+  "choices": [
+   "The read succeeds, because system bus access is an initiator of its own and never passes through the hart's PMP",
+   "The read fails, because the PMP checks every access to the protected range",
+   "The read succeeds only after the debugger halts the hart, because Debug Mode runs in M-mode",
+   "The read returns zeros, because the debug module hides memory while authenticated is set"
+  ],
+  "answer": "The read succeeds, because system bus access is an initiator of its own and never passes through the hart's PMP",
+  "explain_correct": "System bus access issues physical-address transactions from the debug module straight onto the interconnect and works while harts run. The PMP is part of the hart and checks only the hart's own accesses, so only an interconnect filter or the debug module's own lock can stop this read.",
+  "explain_wrong": {
+   "The read fails, because the PMP checks every access to the protected range": "The PMP checks the accesses of the hart it belongs to. A transaction from another initiator, such as the system bus access block or a DMA engine, never meets it.",
+   "The read succeeds only after the debugger halts the hart, because Debug Mode runs in M-mode": "Halting is needed for abstract register access and the program buffer. System bus access needs no hart at all and works while it runs.",
+   "The read returns zeros, because the debug module hides memory while authenticated is set": "It is the other way round: registers read as zero while authenticated is clear. Once it is set, the debugger has full access."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "debug-auth",
+  "type": "tf",
+  "prompt": "True or false: while authenticated is clear, a RISC-V debug module may still let a debugger halt a hart, as long as it does not let it read memory.",
+  "answer": false,
+  "explain_correct": "False. While authenticated is clear the debug module must not interact with the rest of the platform at all. Every register reads as 0 and ignores writes, except authenticated, authbusy and version in dmstatus, dmactive in dmcontrol and authdata, so haltreq has no effect.",
+  "explain_wrong": "The specification allows no partial access before authentication: halting a hart is an interaction with the platform, and haltreq in dmcontrol is not among the five exceptions. A halted hart would let a debugger hold the chip between a signature check and a jump, which is exactly what the lock must prevent."
+ },
+ {
+  "id": "q5",
+  "after_section": "life-cycle",
+  "type": "mcq",
+  "prompt": "In which OpenTitan life-cycle state is the hardware debug module enabled while the test logic (DFT) and the flash and OTP back door (NVM debug) are both disabled?",
+  "choices": [
+   "DEV",
+   "PROD",
+   "RMA",
+   "TEST_UNLOCKED7"
+  ],
+  "answer": "DEV",
+  "explain_correct": "DEV enables hardware debug, the CPU and the key manager, with DFT and NVM debug off. It is meant for developing provisioning and mission software on otherwise production-like parts.",
+  "explain_wrong": {
+   "PROD": "PROD disables hardware debug as well; only the CPU and the key manager are on.",
+   "RMA": "RMA enables everything, DFT and NVM debug included, after the owner's flash contents have been erased.",
+   "TEST_UNLOCKED7": "TEST_UNLOCKED7 turns NVM debug off but keeps DFT on, so it does not match."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "debug-attacks",
+  "type": "numeric",
+  "prompt": "In the STM32F0 debug-interface race, the first flash read after a power cycle succeeds with probability 2 / (2 + w) for w flash wait states. How many power cycles per extracted word does an attacker expect at w = 2?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "At w = 2 the success probability is 2 / 4 = 0.5. The number of tries until the first success is geometric with mean 1 / 0.5 = 2, so two power cycles per word on average.",
+  "explain_wrong": "Compute the probability first: 2 / (2 + 2) = 0.5. Each power cycle is one independent try, so the expected number of tries is the reciprocal, (2 + w) / 2 = 2. The answer 0.5 is the probability itself."
+ },
+ {
+  "id": "q7",
+  "after_section": "ship",
+  "type": "mcq",
+  "prompt": "An interviewer asks how a product should ship its debug port, given that failed units must still be analysable. Which answer is best?",
+  "choices": [
+   "Close debug in the production life-cycle state, allow reopening only into a return state that first erases customer secrets in hardware, and require a per-device challenge-response with counted attempts",
+   "Leave debug open but protect it with one strong password shared by all units, compared in constant time",
+   "Blow a fuse that disables debug forever and accept that failed units cannot be analysed",
+   "Keep debug open and rely on the PMP to keep the debugger away from secrets"
+  ],
+  "answer": "Close debug in the production life-cycle state, allow reopening only into a return state that first erases customer secrets in hardware, and require a per-device challenge-response with counted attempts",
+  "explain_correct": "This combines the chapter's rules: the life cycle decides in hardware, the return path wipes before it reopens, and the authentication uses a secret unique to each device with a fresh challenge and a bounded number of attempts.",
+  "explain_wrong": {
+   "Leave debug open but protect it with one strong password shared by all units, compared in constant time": "A constant-time compare removes the timing leak, but a password shared by every unit is opened everywhere by one leak, and it says nothing about the customer's secrets on a returned unit.",
+   "Blow a fuse that disables debug forever and accept that failed units cannot be analysed": "This is secure but fails the stated requirement. A life-cycle return state with a hardware wipe gives the vendor analysis without exposing customer data.",
+   "Keep debug open and rely on the PMP to keep the debugger away from secrets": "The PMP checks only the hart's own accesses. System bus access never meets it, and abstract commands run with machine-mode privilege."
+  }
+ }
+]

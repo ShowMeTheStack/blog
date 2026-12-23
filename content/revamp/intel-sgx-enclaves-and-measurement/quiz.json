@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "epcm-check",
+    "type": "mcq",
+    "prompt": "Which of these does the EPCM record for every EPC frame?",
+    "choices": [
+      "The owning enclave, the page type, the linear address the page must be mapped at, and the R, W, X permissions",
+      "The physical address of the page, its encryption key and its version number",
+      "The measurement of the page's contents and the signer of the enclave",
+      "The process id of the host and the page's position in the OS page tables"
+    ],
+    "answer": "The owning enclave, the page type, the linear address the page must be mapped at, and the R, W, X permissions",
+    "explain_correct": "An EPCM entry holds VALID and BLOCKED bits, the page type (REG, SECS, TCS or VA), the owning enclave's SECS, the linear address recorded at EADD, and the R, W and X bits. The access check compares all of them after the page walk.",
+    "explain_wrong": {
+      "The physical address of the page, its encryption key and its version number": "The EPCM is indexed by the physical frame, so it needs no physical address; keys belong to the memory encryption engine and versions to VA pages, both outside the EPCM.",
+      "The measurement of the page's contents and the signer of the enclave": "MRENCLAVE and MRSIGNER live in the SECS, one per enclave; the EPCM holds per-page ownership and layout data only.",
+      "The process id of the host and the page's position in the OS page tables": "SGX does not know about processes or page-table positions. It records the linear address and lets the OS build any page tables it likes, then checks the result."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "epcm-check",
+    "type": "tf",
+    "prompt": "The operating system builds and controls the page tables that map an enclave's pages.",
+    "answer": true,
+    "explain_correct": "True. SGX leaves the OS and the hypervisor in full control of page tables; the enclave uses its host process's page tables. The hardware only checks the result of each page walk against the EPCM and raises a page fault when the mapping disagrees with the recorded address, owner, type or permissions.",
+    "explain_wrong": "SGX adds no page tables of its own. The OS maps enclave pages like any other; what it cannot do is make a wrong mapping work, because the EPCM check after the page walk compares the frame's recorded linear address and owner with the translation."
+  },
+  {
+    "id": "q3",
+    "after_section": "lifecycle",
+    "type": "mcq",
+    "prompt": "Which instruction adds the contents of an enclave page to MRENCLAVE?",
+    "choices": ["EEXTEND", "EADD", "EINIT", "EENTER"],
+    "answer": "EEXTEND",
+    "explain_correct": "EEXTEND hashes a 256-byte chunk of a page together with its offset; 16 of them measure a whole page. EADD records only the page's offset, type and permissions.",
+    "explain_wrong": {
+      "EADD": "EADD copies the page into the EPC and hashes its offset and SECINFO (type and permissions), but it leaves the page's contents out of the measurement. That is why an unmeasured page can hold anything.",
+      "EINIT": "EINIT finalises the hash and compares it with the expected value in the SIGSTRUCT. It adds no data of its own.",
+      "EENTER": "EENTER starts a thread inside an initialised enclave; by then the measurement is fixed."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "measurement",
+    "type": "numeric",
+    "prompt": "A loader EADDs one 4 KiB page and measures it in full. How many 64-byte SHA-256 blocks does this page contribute to MRENCLAVE?",
+    "answer": 81,
+    "tolerance": 0,
+    "explain_correct": "EADD contributes one block. A page has 4096 / 256 = 16 chunks, and each EEXTEND contributes a header block and four content blocks, so 16 x 5 = 80 more. The total is 81.",
+    "explain_wrong": "Count the EADD block (1), then the EEXTENDs: 16 chunks of 256 bytes, each hashed as 1 header block plus 4 content blocks. 1 + 16 x 5 = 81."
+  },
+  {
+    "id": "q5",
+    "after_section": "entry-exit-aex",
+    "type": "mcq",
+    "prompt": "An interrupt arrives while a thread is inside an enclave. What does the OS interrupt handler find when it runs?",
+    "choices": [
+      "A thread stopped at the asynchronous exit pointer with synthetic register values; the real state is in an SSA frame inside the EPC",
+      "The enclave's registers, which it may read but not modify",
+      "A thread stopped inside ELRANGE that it must resume with EENTER",
+      "Nothing: interrupts are queued until the enclave executes EEXIT"
+    ],
+    "answer": "A thread stopped at the asynchronous exit pointer with synthetic register values; the real state is in an SSA frame inside the EPC",
+    "explain_correct": "The asynchronous exit saves the general and extended registers into the current SSA frame, increments CSSA, loads synthetic values into the registers and sets RIP to the AEP. The OS sees an ordinary interrupted thread with no enclave state in view; the host stub later runs ERESUME.",
+    "explain_wrong": {
+      "The enclave's registers, which it may read but not modify": "The registers are scrubbed before the handler runs. The saved copy is in the SSA, which lies in enclave pages the OS cannot read.",
+      "A thread stopped inside ELRANGE that it must resume with EENTER": "RIP is set to the AEP in host memory, outside ELRANGE. Resumption uses ERESUME, which restores the SSA frame; EENTER would start a fresh entry on the next frame.",
+      "Nothing: interrupts are queued until the enclave executes EEXIT": "Interrupts are delivered at once through an asynchronous exit. The OS keeps full control of scheduling, which is what single-stepping attacks exploit."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "paging",
+    "type": "mcq",
+    "prompt": "Interview question: an enclave's memory is encrypted and the EPCM blocks every wrong mapping. Why can the OS still learn which pages the enclave accesses?",
+    "choices": [
+      "It owns the page tables: clearing a present bit makes the next access fault, and the fault exits the enclave with the page-aligned address",
+      "The memory encryption engine reports the addresses it decrypts to the OS",
+      "The EPCM is readable by ring 0 and shows which pages were recently used",
+      "ERESUME returns the last address the enclave touched in RCX"
+    ],
+    "answer": "It owns the page tables: clearing a present bit makes the next access fault, and the fault exits the enclave with the page-aligned address",
+    "explain_correct": "The OS controls present bits and EPC eviction. An access to an unmapped enclave page raises a page fault, which is an asynchronous exit; the handler sees the faulting address with the low 12 bits cleared, restores the page and resumes. Repeating this yields a noise-free page-level trace, the controlled channel of Xu, Cui and Peinado.",
+    "explain_wrong": {
+      "The memory encryption engine reports the addresses it decrypts to the OS": "The encryption engine sits in the memory controller and reports nothing to software; it protects DRAM contents against physical attackers.",
+      "The EPCM is readable by ring 0 and shows which pages were recently used": "The EPCM lives in the PRM and is unreadable by any software, including the kernel. It also records no access history.",
+      "ERESUME returns the last address the enclave touched in RCX": "ERESUME restores the enclave's state from the SSA and reveals nothing. The address comes from the page-fault mechanism, which the OS drives."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "paging",
+    "type": "mcq",
+    "prompt": "The OS evicts an enclave page with EWB, later loads it back with ELDU, and then tries to load the same old encrypted copy a second time. What stops the replay?",
+    "choices": [
+      "ELDU cleared the version slot in the VA page, so the old copy's authentication check fails",
+      "The ciphertext is deleted from DRAM by the hardware after ELDU",
+      "The page's EPCM entry remembers the ciphertext it came from",
+      "Nothing: replaying an evicted page is possible and is the basis of the controlled-channel attack"
+    ],
+    "answer": "ELDU cleared the version slot in the VA page, so the old copy's authentication check fails",
+    "explain_correct": "EWB stores a fresh 8-byte version in a VA slot and authenticates the page with it; ELDU checks the tag against that slot and then clears the slot. The old ciphertext no longer matches any stored version, so a second load fails.",
+    "explain_wrong": {
+      "The ciphertext is deleted from DRAM by the hardware after ELDU": "The ciphertext sits in untrusted DRAM that the OS controls; the hardware cannot delete it, and the OS may keep as many copies as it likes. Freshness comes from the version slot.",
+      "The page's EPCM entry remembers the ciphertext it came from": "EWB frees the frame and its EPCM entry; after eviction there is no entry at all. The version array is the only state left in the EPC.",
+      "Nothing: replaying an evicted page is possible and is the basis of the controlled-channel attack": "Replay is prevented by the versions. The controlled channel needs no replay; it only observes which pages fault."
+    }
+  }
+]

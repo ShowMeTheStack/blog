@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sancus",
+    "type": "mcq",
+    "prompt": "In Sancus, untrusted code jumps to an address in the middle of a protected module's text section, hoping to run a useful fragment of its code. What happens?",
+    "choices": [
+      "The jump succeeds, because the text section is executable for everyone; only the data section is protected.",
+      "The jump succeeds, but the module's data section stays inaccessible because the module key is not loaded.",
+      "The jump is denied: the text section may be entered only at its single entry point, so the fetch is refused.",
+      "The jump is denied only if the module is currently running; otherwise the text section is unprotected."
+    ],
+    "answer": "The jump is denied: the text section may be entered only at its single entry point, so the fetch is refused.",
+    "explain_correct": "Rule 2 of the Sancus access logic says the text section can be executed only by jumping to its one entry point. The program counter check refuses any other entry, which is what stops return-oriented use of the module's own code from outside. Multiple logical entry points are dispatched in software behind the single physical one.",
+    "explain_wrong": {
+      "The jump succeeds, because the text section is executable for everyone; only the data section is protected.": "The text section is protected too: it can be entered only at the entry point and read only from inside the module.",
+      "The jump succeeds, but the module's data section stays inaccessible because the module key is not loaded.": "Had the jump succeeded, the program counter would be inside the text section and the data section would be accessible; the key has nothing to do with the access rule. The jump is refused.",
+      "The jump is denied only if the module is currently running; otherwise the text section is unprotected.": "The entry-point rule holds at all times; whether the module is running changes nothing."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "timber-v",
+    "type": "numeric",
+    "prompt": "A TIMBER-V system has 128 KiB of RAM. How many bytes of tag storage does it need?",
+    "answer": 8192,
+    "tolerance": 0,
+    "explain_correct": "128 KiB is 131072 bytes, which is 32768 words of 4 bytes. Each word carries 2 tag bits, so the tags take 65536 bits, which is 8192 bytes: 6.25% of the RAM, as for any RAM size.",
+    "explain_wrong": "Count 32-bit words (131072 / 4 = 32768), multiply by the 2 tag bits per word, and divide the bits by 8 to get bytes."
+  },
+  {
+    "id": "q3",
+    "after_section": "pmp-monitor",
+    "type": "tf",
+    "prompt": "True or false: because uTango runs on a board whose SAU has 8 regions, it can host at most 8 Non-Secure Virtual Worlds.",
+    "answer": false,
+    "explain_correct": "The SAU table is rewritten on every world switch, so the 8 regions limit only how many memory-mapped resources one world may own at a time. The number of worlds is limited by memory, since each needs its own code, data and a saved control block.",
+    "explain_wrong": "The region count would be the limit only if every world's regions had to be resident in the SAU at once. uTango reprograms all eight regions at each switch, so the SAU describes one world at a time and the world count is bounded by memory instead."
+  },
+  {
+    "id": "q4",
+    "after_section": "esp-tee",
+    "type": "mcq",
+    "prompt": "On ESP-TEE, how does code in the REE invoke a secure service, and which check protects the TEE from a malicious pointer argument?",
+    "choices": [
+      "It jumps to a secure-gateway instruction in a non-secure-callable region; the SAU refuses pointers into Secure memory.",
+      "It calls esp_tee_service_call with a count and a service identifier, which traps with ecall into the TEE's dispatcher; each service checks that any buffer it is handed lies in REE memory.",
+      "It writes the arguments to a shared mailbox and raises a software interrupt; the PMP faults any pointer into TEE memory when the service dereferences it.",
+      "It calls the service directly, since TEE code is executable from U-mode; the PMA unit blocks reads of TEE data."
+    ],
+    "answer": "It calls esp_tee_service_call with a count and a service identifier, which traps with ecall into the TEE's dispatcher; each service checks that any buffer it is handed lies in REE memory.",
+    "explain_correct": "The REE calls esp_tee_service_call(argc, service id, args...), which executes ecall. The M-mode dispatcher validates the argument count, finds the service and checks its declared argument count, then loads the arguments into a0 to a7. Pointer checks are software: the TEE could read its own memory, so only the service's own address check stops a confused-deputy read.",
+    "explain_wrong": {
+      "It jumps to a secure-gateway instruction in a non-secure-callable region; the SAU refuses pointers into Secure memory.": "Secure gateway instructions and non-secure-callable regions belong to Armv8-M TrustZone-M, which the ESP32-C6, a RISC-V chip, does not have.",
+      "It writes the arguments to a shared mailbox and raises a software interrupt; the PMP faults any pointer into TEE memory when the service dereferences it.": "The call is a synchronous ecall trap. And the PMP would not fault the service: entries with L clear do not bind M-mode, so a service that dereferenced a pointer into TEE memory would simply succeed, which is why each service checks addresses in software.",
+      "It calls the service directly, since TEE code is executable from U-mode; the PMA unit blocks reads of TEE data.": "The TEE's memory is matched by no PMP entry that grants U-mode access, so the REE cannot execute TEE code at all; the only way in is the ecall trap."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "two-worlds",
+    "type": "numeric",
+    "prompt": "In the two-world program, the REE executes a store to the UART, which no PMP entry covers. What value does mcause hold when the TEE's trap handler runs?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "A U-mode store to an address that no PMP entry matches is denied and raises a store/AMO access fault, exception code 7. A load would give 5 and an instruction fetch 1; the program's output shows all three.",
+    "explain_wrong": "Loads that fail the PMP check give code 5, instruction fetches give 1, and stores (and atomic operations) give 7. An ecall from U-mode is code 8, which is the service-call path rather than a fault."
+  },
+  {
+    "id": "q6",
+    "after_section": "openipe",
+    "type": "mcq",
+    "prompt": "openIPE's FW-IRQ scheme costs 417 cycles per interrupt where an unprotected context switch costs 6. What does the extra time buy that the cheaper SW-IRQ scheme does not?",
+    "choices": [
+      "Hardware clearing of all registers, so that untrusted handlers never see enclave state.",
+      "Protection against DMA reads of the IPE region during the handler.",
+      "A faster return path, since the firmware keeps the enclave's stack mapped.",
+      "A constant interrupt latency, padded by the firmware so that the duration of the interrupted instruction no longer leaks."
+    ],
+    "answer": "A constant interrupt latency, padded by the firmware so that the duration of the interrupted instruction no longer leaks.",
+    "explain_correct": "SW-IRQ saves and clears registers in software but leaves the Nemesis channel open: the latency between the interrupt and the handler still depends on how many cycles the interrupted instruction had left. FW-IRQ routes every interrupt through the firmware layer, which clears registers and pads the latency to a constant using the timer, as SancusV does in hardware. The price is deterministic, which real-time designs can budget for.",
+    "explain_wrong": {
+      "Hardware clearing of all registers, so that untrusted handlers never see enclave state.": "Both schemes clear registers; FW-IRQ does it in the firmware layer rather than in hardware. The difference is the latency padding.",
+      "Protection against DMA reads of the IPE region during the handler.": "DMA access to the IPE region is refused by the memory backbone's access rules in every configuration of openIPE; it is unrelated to the interrupt scheme.",
+      "A faster return path, since the firmware keeps the enclave's stack mapped.": "FW-IRQ is the slower scheme; its padding is the point, and it also pads the return path."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "comparison",
+    "type": "mcq",
+    "prompt": "Interview question: a PMP-based microcontroller TEE keeps its monitor in M-mode and its trusted data at the start of SRAM. A colleague proposes adding a PMP entry with no permissions over the trusted region 'to make sure U-mode cannot read it'. Which statement is correct?",
+    "choices": [
+      "The entry is required: without it, U-mode may read any memory that is not explicitly denied.",
+      "The entry is harmful: an entry with no permissions and L clear also denies M-mode, so the monitor would lose access to its own data.",
+      "The entry is unnecessary: an address that no PMP entry matches is already denied to U-mode and open to M-mode, so it only spends one of the scarce entries.",
+      "The entry is required only if the region is also used by a DMA engine."
+    ],
+    "answer": "The entry is unnecessary: an address that no PMP entry matches is already denied to U-mode and open to M-mode, so it only spends one of the scarce entries.",
+    "explain_correct": "The PMP default for S-mode and U-mode is deny: with no matching entry the access fails. M-mode, by contrast, is unrestricted where no entry matches and ignores entries with L clear. So the monitor's region is private without an entry, which is how ESP-TEE and the chapter's program handle it. The one case where an explicit entry helps is a locked entry that also binds M-mode, for example to stop the monitor executing from its own data.",
+    "explain_wrong": {
+      "The entry is required: without it, U-mode may read any memory that is not explicitly denied.": "The default for U-mode is the opposite: no match means denied. Only M-mode gets access by default.",
+      "The entry is harmful: an entry with no permissions and L clear also denies M-mode, so the monitor would lose access to its own data.": "An entry with L clear never binds M-mode, whatever its permissions; M-mode would keep full access. The entry is merely wasted.",
+      "The entry is required only if the region is also used by a DMA engine.": "DMA engines do not pass through the core's PMP at all, so a PMP entry changes nothing for them; that needs a bus-level filter."
+    }
+  }
+]

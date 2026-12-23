@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "worlds",
+    "type": "mcq",
+    "prompt": "What does the NS bit of SCR_EL3 select?",
+    "choices": [
+      "The security state of EL0, EL1 and EL2, the levels below EL3",
+      "Whether EL3 itself runs in the Secure or the Non-secure state",
+      "Whether the MMU translates addresses for the current world",
+      "Whether the SMC instruction is allowed from EL1"
+    ],
+    "answer": "The security state of EL0, EL1 and EL2, the levels below EL3",
+    "explain_correct": "Right. EL3 is always on the Secure side; its NS bit says which world the levels below it belong to, and only EL3 can write it, so the Normal world cannot promote itself.",
+    "explain_wrong": {
+      "Whether EL3 itself runs in the Secure or the Non-secure state": "EL3 is always Secure (Root, once the RME is present). The bit describes the levels below EL3; EL3 itself has no choice.",
+      "Whether the MMU translates addresses for the current world": "Translation is controlled by each world's SCTLR_EL1. The NS bit decides which world is running, and with it which physical address spaces the code may reach.",
+      "Whether the SMC instruction is allowed from EL1": "That is the SMD bit of the same register. NS chooses the world; SMD disables the call that switches worlds."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "monitor",
+    "type": "mcq",
+    "prompt": "Linux executes an SMC instruction to ask the trusted OS for a signature. Which code runs first as a result?",
+    "choices": [
+      "The Secure Monitor at EL3, which saves the Normal world and switches SCR_EL3.NS",
+      "The trusted OS at Secure EL1, which the hardware enters directly",
+      "The hypervisor at EL2, which forwards the request",
+      "The trusted application, through a veneer in a Non-secure-callable region"
+    ],
+    "answer": "The Secure Monitor at EL3, which saves the Normal world and switches SCR_EL3.NS",
+    "explain_correct": "Right. SMC is an exception to EL3. The monitor reads the exception class 0x17 from ESR_EL3, saves the caller's registers, clears NS, restores the Secure world's registers and ERETs into the trusted OS.",
+    "explain_wrong": {
+      "The trusted OS at Secure EL1, which the hardware enters directly": "There is no direct path between the worlds. Every crossing passes through EL3, which is why the register save and restore is the monitor's job.",
+      "The hypervisor at EL2, which forwards the request": "A hypervisor can trap SMC if it chooses, but the architectural target of SMC is EL3. HVC is the instruction that targets EL2.",
+      "The trusted application, through a veneer in a Non-secure-callable region": "Veneers and Non-secure-callable regions belong to TrustZone-M on Cortex-M cores. Application processors have no such regions; they have a monitor."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "bus",
+    "type": "tf",
+    "prompt": "Code running in the Secure state can read and write memory that belongs to the Normal world.",
+    "answer": true,
+    "explain_correct": "Right. Secure translation tables carry an NS bit per entry, so the trusted OS maps Normal-world buffers as Non-secure and accesses them freely. Only the reverse direction is blocked. This is also why unchecked pointers from the Normal world are dangerous: the Secure world can write anywhere the pointer says.",
+    "explain_wrong": "The protection is one-directional. The Non-secure state is confined to the Non-secure address space; the Secure state reaches both, choosing per page through the NS bit of its translation tables. The TZASC could in principle deny Secure accesses to a region, but the usual configuration allows them everywhere."
+  },
+  {
+    "id": "q4",
+    "after_section": "bus",
+    "type": "numeric",
+    "prompt": "A TZASC region must be readable from the Normal world only by the masters with identifiers 3 and 7. What value goes into the region's 16-bit Non-secure read mask?",
+    "answer": 136,
+    "tolerance": 0,
+    "explain_correct": "Right. Bit i of the mask allows identifier i, so the mask is 2^3 + 2^7 = 8 + 128 = 136.",
+    "explain_wrong": "Set exactly the bits whose positions are the allowed identifiers: bit 3 is worth 8 and bit 7 is worth 128, so the mask is 136. A master whose identifier is 0 is denied because bit 0 is clear."
+  },
+  {
+    "id": "q5",
+    "after_section": "optee",
+    "type": "mcq",
+    "prompt": "Which OP-TEE component runs at Secure EL0?",
+    "choices": [
+      "The trusted applications, each in its own translation table",
+      "The OP-TEE core with its thread pool",
+      "The tee-supplicant daemon",
+      "The OP-TEE dispatcher inside Trusted Firmware-A"
+    ],
+    "answer": "The trusted applications, each in its own translation table",
+    "explain_correct": "Right. The core runs at Secure EL1 and drops to Secure EL0 to run a TA, so a TA cannot touch the core or another TA, and a crashed TA is contained.",
+    "explain_wrong": {
+      "The OP-TEE core with its thread pool": "The core is the Secure world's kernel and runs at Secure EL1.",
+      "The tee-supplicant daemon": "tee-supplicant is a Normal-world user process. It serves the trusted OS's remote procedure calls for files and storage but never runs in the Secure world.",
+      "The OP-TEE dispatcher inside Trusted Firmware-A": "The dispatcher is part of the EL3 firmware; it routes SMCs to OP-TEE and back."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "attacks",
+    "type": "mcq",
+    "prompt": "In a BOOMERANG attack a Normal-world app passes a pointer to a trusted application, and the TA writes through it into the Normal-world kernel. Which check would have stopped the attack?",
+    "choices": [
+      "Whether the pointer belongs to the memory of the process making the call",
+      "Whether the pointer lies outside Secure memory",
+      "Whether the pointer is 4 KiB aligned",
+      "Whether the TA's signature is valid"
+    ],
+    "answer": "Whether the pointer belongs to the memory of the process making the call",
+    "explain_correct": "Right. The Secure world cannot see the Normal-world kernel's distinction between kernel and user memory, so either the Normal-world kernel must be asked (cooperative semantic reconstruction) or the TA must be confined to a shared-memory region the kernel set up for the caller.",
+    "explain_wrong": {
+      "Whether the pointer lies outside Secure memory": "That check was present in every vulnerable system. It protects the Secure world, not the Normal-world kernel; a pointer into kernel memory passes it.",
+      "Whether the pointer is 4 KiB aligned": "Alignment says nothing about ownership. An aligned pointer into a kernel page is exactly the attack.",
+      "Whether the TA's signature is valid": "The TA is genuine and signed. The bug is in how a genuine TA treats a pointer, so signature checks are irrelevant here."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "attacks",
+    "type": "mcq",
+    "prompt": "Interview question. Compared with an Intel SGX enclave, what does a TrustZone trusted application additionally have to trust?",
+    "choices": [
+      "The trusted OS at Secure EL1 and the firmware at EL3, which can read every TA's memory",
+      "The Normal-world operating system, because it loads the TA file",
+      "The CPU vendor's microcode, which SGX does not rely on",
+      "Nothing: both designs have the same trusted computing base"
+    ],
+    "answer": "The trusted OS at Secure EL1 and the firmware at EL3, which can read every TA's memory",
+    "explain_correct": "Right. In TrustZone the Secure world's privileged software is in every TA's trusted computing base. An SGX enclave trusts only the CPU and its own code: the OS, hypervisor and firmware are all excluded. The price SGX pays is that the enclave must get every OS service through an untrusted interface, with controlled-channel attacks as the consequence.",
+    "explain_wrong": {
+      "The Normal-world operating system, because it loads the TA file": "The Normal world only ferries the signed file; the Secure world verifies the signature. Neither design trusts the rich OS for confidentiality or integrity, though both need it for availability.",
+      "The CPU vendor's microcode, which SGX does not rely on": "Both designs trust the processor's implementation. SGX relies on it even more heavily, since its isolation is implemented by the CPU alone.",
+      "Nothing: both designs have the same trusted computing base": "The trusted computing bases differ in exactly the privileged Secure-world software: present in TrustZone, absent in SGX."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "rme",
+    "type": "mcq",
+    "prompt": "With the RME, SCR_EL3 has NSE set and NS set. Which world do EL0 to EL2 belong to?",
+    "choices": [
+      "Realm",
+      "Secure",
+      "Non-secure",
+      "Root"
+    ],
+    "answer": "Realm",
+    "explain_correct": "Right. NS alone means Non-secure, both bits clear mean Secure, and both set mean Realm. Root cannot be selected this way because it is EL3 itself.",
+    "explain_wrong": {
+      "Secure": "Secure is the encoding with both bits clear, the pre-RME meaning of NS = 0.",
+      "Non-secure": "Non-secure is NS set with NSE clear, the pre-RME meaning of NS = 1.",
+      "Root": "Root is the world of EL3 itself and is never the state of the levels below it."
+    }
+  }
+]

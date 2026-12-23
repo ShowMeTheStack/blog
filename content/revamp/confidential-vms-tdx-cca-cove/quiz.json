@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "tdx-sept",
+    "type": "mcq",
+    "prompt": "Which software and hardware does a trust domain have to trust in Intel TDX?",
+    "choices": [
+      "The processor, the Intel-signed TDX module and SEAM loaders, the SGX enclaves that sign quotes, and the software the tenant runs inside the TD",
+      "The processor and the TDX module only; the guest kernel inside the TD is treated as untrusted",
+      "The processor, the TDX module and the hypervisor, because the hypervisor loads the module into the SEAM range",
+      "The processor and the BIOS, because the BIOS reserves the SEAM range and programs the key identifiers"
+    ],
+    "answer": "The processor, the Intel-signed TDX module and SEAM loaders, the SGX enclaves that sign quotes, and the software the tenant runs inside the TD",
+    "explain_correct": "The TCB is the processor with VT, MKTME and SGX, the Intel-signed TDX module and its loaders, the architectural SGX enclaves used for attestation, and whatever the tenant puts inside the TD. The hypervisor, host OS, BIOS and devices are outside it.",
+    "explain_wrong": {
+      "The processor and the TDX module only; the guest kernel inside the TD is treated as untrusted": "The guest kernel runs inside the protected boundary and can read every secret of the TD, so it is part of the tenant's TCB; TDX protects the TD from the host and makes no promise about the guest's own code.",
+      "The processor, the TDX module and the hypervisor, because the hypervisor loads the module into the SEAM range": "The hypervisor only triggers the load; the module is verified and installed by Intel-signed SEAM loaders rooted in an authenticated code module, so a malicious hypervisor cannot substitute its own module.",
+      "The processor and the BIOS, because the BIOS reserves the SEAM range and programs the key identifiers": "The BIOS reserves the range and splits the key-identifier space, but the processor refuses any non-SEAM access to the range and the TDX module alone attaches private identifiers, so the BIOS is outside the TCB."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "tdx-memory",
+    "type": "tf",
+    "prompt": "In TDX's logical-integrity mode, a hypervisor that writes into a trust domain's private page through its own shared mapping is detected the next time the TD reads the modified cache line.",
+    "answer": true,
+    "explain_correct": "A write through a shared key identifier clears the TD-owner bit of that cache line. When the TD reads the line, the memory controller sees the cleared bit, marks the line poisoned and the TD exits into a fatal state. Logical integrity catches every software write from outside SEAM mode.",
+    "explain_wrong": "The TD-owner bit is set only by writes with a private key identifier from SEAM mode and cleared by every other write, so the hypervisor's write leaves a trace the next read detects. What logical integrity does not catch is a write made directly to the DRAM, which can set the owner bit as well."
+  },
+  {
+    "id": "q3",
+    "after_section": "tdx-memory",
+    "type": "numeric",
+    "prompt": "A TDX platform uses 7 bits of each physical address as the host key identifier and reserves the upper 5 of those bits for private identifiers. How many private key identifiers are there?",
+    "answer": 124,
+    "tolerance": 0,
+    "explain_correct": "With 7 bits there are 2^7 = 128 identifiers. An identifier is shared only when all 5 reserved upper bits are zero, which leaves the 2^2 = 4 identifiers 0 to 3 as shared, so 128 - 4 = 124 are private.",
+    "explain_wrong": "Count the identifiers whose upper 5 bits are all zero: only the 2 low bits vary, so 4 identifiers are shared. Everything else among the 128 is private: 128 - 4 = 124."
+  },
+  {
+    "id": "q4",
+    "after_section": "gpt-lookup",
+    "type": "mcq",
+    "prompt": "In Arm CCA, what decides whether a physical memory access from the Normal world is allowed?",
+    "choices": [
+      "The granule protection check in the MMU (and the SMMU for devices), which looks up the granule's physical address space in the GPT that only EL3 writes",
+      "The Realm Management Monitor, which intercepts every Normal-world access and compares it with its granule state table",
+      "The hypervisor's second-stage page tables, extended with a bit that marks Realm pages",
+      "The memory controller, which compares the key identifier in the address with the key of the running world"
+    ],
+    "answer": "The granule protection check in the MMU (and the SMMU for devices), which looks up the granule's physical address space in the GPT that only EL3 writes",
+    "explain_correct": "After translation, the MMU performs a granule protection check: it reads the 4-bit GPI of the target granule from the Granule Protection Table and applies the four-by-four policy for the accessing state. The SMMU performs the same check for DMA. The GPT lives in Root memory and only the EL3 monitor changes it.",
+    "explain_wrong": {
+      "The Realm Management Monitor, which intercepts every Normal-world access and compares it with its granule state table": "The RMM runs only when called through RMI or when a Realm exits; it never sees ordinary Normal-world loads and stores. Its granule state table is a software record that hardware does not consult; enforcement is the hardware check against the GPT.",
+      "The hypervisor's second-stage page tables, extended with a bit that marks Realm pages": "The hypervisor is untrusted, so nothing it writes can enforce isolation. Realm second-stage tables are written by the RMM, and the per-granule ownership check is separate from translation.",
+      "The memory controller, which compares the key identifier in the address with the key of the running world": "That describes MKTME in Intel TDX. RME's check is an access-control lookup in the GPT; memory encryption in CCA is a separate, optional extension."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "gpt-lookup",
+    "type": "numeric",
+    "prompt": "A top-level GPT entry covers 1 GiB and the granule size is 4 KiB. How many 64-bit words does one second-level table hold?",
+    "answer": 16384,
+    "tolerance": 0,
+    "explain_correct": "1 GiB holds 2^30 / 2^12 = 2^18 = 262144 granules. Each 64-bit word carries sixteen 4-bit GPIs, so the table has 2^18 / 16 = 2^14 = 16384 words, which is 128 KiB.",
+    "explain_wrong": "Divide the region by the granule size to count granules (2^18 = 262144), then divide by the 16 nibbles that fit in a 64-bit word: 16384 words. Multiplying by 8 bytes gives the 128 KiB table size quoted in the text."
+  },
+  {
+    "id": "q6",
+    "after_section": "mpt",
+    "type": "mcq",
+    "prompt": "In CoVE's main deployment model, which component programs the Memory Protection Table that keeps the host's supervisor domain out of confidential memory?",
+    "choices": [
+      "The TSM-driver in M-mode, which converts pages on the host's request and switches the active table on TEECALL and TEERET",
+      "The TEE Security Manager in HS-mode, because it owns the G-stage page tables of every TVM",
+      "The host VMM, because it allocates the physical pages and must record which ones it gave away",
+      "The TVM itself, when it accepts a page through the guest interface"
+    ],
+    "answer": "The TSM-driver in M-mode, which converts pages on the host's request and switches the active table on TEECALL and TEERET",
+    "explain_correct": "The MPT is consulted for every access below M-mode, so only M-mode software can be trusted to write it. The TSM-driver (root domain security manager) creates the supervisor domains, flips a page's permissions in both tables during conversion, and installs the right table when the hart changes domain.",
+    "explain_wrong": {
+      "The TEE Security Manager in HS-mode, because it owns the G-stage page tables of every TVM": "The TSM runs in HS-mode, the same privilege level as the hypervisor, and the MPT is what protects the TSM itself. It manages the G-stage tables inside the confidential domain and asks the TSM-driver to convert memory.",
+      "The host VMM, because it allocates the physical pages and must record which ones it gave away": "The host is the adversary in this model. It chooses which pages to convert and calls COVH, but the table that enforces the result is written by M-mode firmware.",
+      "The TVM itself, when it accepts a page through the guest interface": "The TVM runs in VS-mode under the TSM and has no view of physical memory at all; acceptance of a page is a request to the TSM, which maps it in the G-stage tables."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "comparison",
+    "type": "mcq",
+    "prompt": "An interviewer asks you to compare how SEV-SNP, TDX and CCA protect the integrity of a confidential VM's memory. Which statement is correct?",
+    "choices": [
+      "SEV-SNP checks the RMP on the nested page walk, TDX checks a TD-owner bit on every cache-line read, and CCA checks a GPT entry on every access; all three stop a write by host software, and none of them detects the replay of a captured cache line",
+      "Only TDX provides integrity; SEV-SNP and CCA rely on encryption alone and cannot detect a hypervisor write",
+      "CCA's GPT and TDX's MAC both detect replay, because both include the physical address in what they check",
+      "SEV-SNP's RMP detects physical writes to the DRAM because the RMP is itself stored in DRAM and compared on each access"
+    ],
+    "answer": "SEV-SNP checks the RMP on the nested page walk, TDX checks a TD-owner bit on every cache-line read, and CCA checks a GPT entry on every access; all three stop a write by host software, and none of them detects the replay of a captured cache line",
+    "explain_correct": "The three mechanisms differ in granularity and in when they run, but each refuses or detects writes that come from software outside the trusted boundary. Replay protection needs per-line freshness, which only a counter tree provides, and none of the three keeps one; TDX's optional MAC binds a line to its address and content but has no notion of time.",
+    "explain_wrong": {
+      "Only TDX provides integrity; SEV-SNP and CCA rely on encryption alone and cannot detect a hypervisor write": "SEV-SNP's Reverse Map Table and CCA's Granule Protection Table are both hardware-checked ownership records that block a hypervisor write to protected memory; the original SEV without SNP is the design that had encryption alone.",
+      "CCA's GPT and TDX's MAC both detect replay, because both include the physical address in what they check": "The GPT is pure access control and sees no data at all. TDX's MAC includes the address tweak, which stops relocation of a line, but an old line replayed at its own address still carries a valid MAC.",
+      "SEV-SNP's RMP detects physical writes to the DRAM because the RMP is itself stored in DRAM and compared on each access": "The RMP is an access-control structure consulted by the processor; it says nothing about the data in a page. A physical writer bypasses it entirely, which is the gap TDX's cryptographic-integrity mode was designed to close."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "interrupt-injection",
+    "type": "mcq",
+    "prompt": "Intel TDX blocks the external injection of interrupt vectors 0 to 30. Why does Heckler's int 0x80 injection still work against a TDX guest?",
+    "choices": [
+      "Vector 128 lies outside the blocked range, and the guest kernel's legacy 32-bit system-call handler writes rax, which the interrupted user code then reads as its own return value",
+      "TDX does not block any vectors; only SEV-SNP's restricted injection mode does",
+      "The hypervisor writes rax directly through the shared EPT while the guest is running",
+      "The TDX module forwards every injected interrupt into the guest's #VE handler, which then executes a system call on the guest's behalf"
+    ],
+    "answer": "Vector 128 lies outside the blocked range, and the guest kernel's legacy 32-bit system-call handler writes rax, which the interrupted user code then reads as its own return value",
+    "explain_correct": "The blocked range covers the architectural exceptions. Vector 128 is an ordinary software-interrupt vector that the guest kernel registers for the legacy int 0x80 entry, so the hypervisor may deliver it, and the handler's global side effect, a result in rax, lands in whatever user code was interrupted. The fix is on the guest side: refuse an int 0x80 that was externally injected, or remove the 32-bit path.",
+    "explain_wrong": {
+      "TDX does not block any vectors; only SEV-SNP's restricted injection mode does": "TDX hardware does block vectors 0 to 30, which is why Heckler's signal-based variant works only on SEV-SNP. The int 0x80 variant works on both because vector 128 is not in that range.",
+      "The hypervisor writes rax directly through the shared EPT while the guest is running": "Register state of a TD is saved in encrypted structures and never visible to the hypervisor; the shared EPT maps only memory the guest chose to share. Heckler changes rax only indirectly, through the guest's own handler.",
+      "The TDX module forwards every injected interrupt into the guest's #VE handler, which then executes a system call on the guest's behalf": "The #VE path handles TD exits that need emulation, such as CPUID or port I/O. An injected interrupt is delivered to the guest's interrupt descriptor table entry for that vector like any other interrupt."
+    }
+  }
+]

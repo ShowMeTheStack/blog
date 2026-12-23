@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 820" font-family="Helvetica, Arial, sans-serif" font-size="19">
+  <title>An asynchronous enclave exit and ERESUME</title>
+  <desc>Two lanes, enclave above and host below. In the enclave lane, enclave code runs until an interrupt arrives. The AEX box lists five steps: save the general registers and XSAVE state into the current SSA frame, increment CSSA in the TCS, load synthetic register values, restore the host stack pointers and set RIP to the AEP, leave enclave mode and flush the TLB. In the host lane the OS interrupt handler sees RIP at the AEP with scrubbed registers and returns there with IRET; the host stub at the AEP executes ERESUME with the same TCS and AEP. The ERESUME box, back in the enclave lane, restores the registers from the SSA frame, decrements CSSA and continues at the interrupted instruction, with an arrow back to the running enclave code.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="600" height="820" fill="#ffffff"/>
+
+  <!-- lanes -->
+  <rect x="10" y="60" width="580" height="425" fill="#dbeeff" stroke="#2a6f97" stroke-width="2"/>
+  <rect x="10" y="528" width="580" height="277" fill="#f1f1f1" stroke="#555" stroke-width="2"/>
+
+  <!-- connectors -->
+  <line x1="100" y1="126" x2="100" y2="170" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="165" y1="472" x2="165" y2="558" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="310" y1="623" x2="340" y2="623" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="460" y1="558" x2="460" y2="372" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <path d="M 460 170 L 460 103 L 310 103" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <polyline points="256,128 248,146 262,146 254,166" fill="none" stroke="#b00020" stroke-width="3"/>
+
+  <!-- boxes -->
+  <rect x="20" y="80" width="290" height="46" rx="6" fill="#ffffff" stroke="#2a6f97" stroke-width="2"/>
+  <rect x="20" y="170" width="290" height="302" rx="6" fill="#ffffff" stroke="#2a6f97" stroke-width="2"/>
+  <rect x="340" y="170" width="240" height="202" rx="6" fill="#ffffff" stroke="#2a6f97" stroke-width="2"/>
+  <rect x="20" y="558" width="290" height="130" rx="6" fill="#ffffff" stroke="#555" stroke-width="2"/>
+  <rect x="340" y="558" width="240" height="130" rx="6" fill="#ffffff" stroke="#555" stroke-width="2"/>
+
+  <!-- text -->
+  <text x="20" y="48" font-size="22" font-weight="bold" fill="#2a6f97">Enclave (ring 3, enclave mode)</text>
+  <text x="20" y="792" font-size="22" font-weight="bold" fill="#555">Host process and OS</text>
+  <text x="165" y="109" text-anchor="middle">Enclave code runs</text>
+  <text x="238" y="152" text-anchor="end" fill="#b00020">interrupt</text>
+
+  <text x="165" y="196" text-anchor="middle" font-weight="bold">AEX</text>
+  <text x="32" y="224">1. save GPRs + XSAVE</text>
+  <text x="32" y="248">    into SSA[CSSA]</text>
+  <text x="32" y="276">2. CSSA := CSSA + 1</text>
+  <text x="32" y="300">    (in the TCS)</text>
+  <text x="32" y="328">3. registers :=</text>
+  <text x="32" y="352">    synthetic values</text>
+  <text x="32" y="380">4. RSP, RBP := host values;</text>
+  <text x="32" y="404">    RIP := AEP</text>
+  <text x="32" y="432">5. leave enclave mode,</text>
+  <text x="32" y="456">    flush the TLB</text>
+
+  <text x="460" y="196" text-anchor="middle" font-weight="bold">ERESUME(TCS, AEP)</text>
+  <text x="352" y="224">1. restore GPRs + XSAVE</text>
+  <text x="352" y="248">    from SSA[CSSA-1]</text>
+  <text x="352" y="276">2. CSSA := CSSA - 1</text>
+  <text x="352" y="304">3. enter enclave mode,</text>
+  <text x="352" y="328">    continue at the</text>
+  <text x="352" y="352">    interrupted instruction</text>
+
+  <text x="165" y="586" text-anchor="middle" font-weight="bold">OS interrupt handler</text>
+  <text x="165" y="614" text-anchor="middle">sees RIP = AEP, scrubbed</text>
+  <text x="165" y="638" text-anchor="middle">registers, no enclave state,</text>
+  <text x="165" y="662" text-anchor="middle">then IRET to the AEP</text>
+  <text x="460" y="586" text-anchor="middle" font-weight="bold">Host stub at the AEP</text>
+  <text x="460" y="614" text-anchor="middle">executes ERESUME</text>
+  <text x="460" y="638" text-anchor="middle">with the same</text>
+  <text x="460" y="662" text-anchor="middle">TCS and AEP</text>
+</svg>

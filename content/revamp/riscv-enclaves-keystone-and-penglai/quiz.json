@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sbi",
+    "type": "mcq",
+    "prompt": "Which of these is inside the trusted computing base of a Keystone enclave?",
+    "choices": [
+      "The security monitor in M-mode",
+      "The host operating system in S-mode",
+      "The host application that asked for the enclave",
+      "The kernel driver that allocates the enclave's memory"
+    ],
+    "answer": "The security monitor in M-mode",
+    "explain_correct": "Right. The enclave trusts the monitor, its own runtime and application, and the hardware. The monitor owns the PMP, measures the enclave and signs its reports, so a compromised monitor breaks every enclave.",
+    "explain_wrong": {
+      "The host operating system in S-mode": "The operating system is the adversary in Keystone's model. It allocates memory and schedules the enclave, and the PMP keeps it out of enclave memory precisely because it is not trusted.",
+      "The host application that asked for the enclave": "The host application is untrusted user code; it talks to the enclave only through the shared buffer, and nothing it does is believed by the enclave or the monitor.",
+      "The kernel driver that allocates the enclave's memory": "The driver is part of the untrusted operating system. The monitor re-checks everything the driver set up, including the page tables, at create."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "pmp-wall",
+    "type": "numeric",
+    "prompt": "A core has 16 PMP entries and runs the layout of Figure 2. How many enclaves can exist at the same time?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Right. The monitor takes the first entry and the host's catch-all takes the last, which leaves 14. Each enclave needs one entry for its private memory and one for its shared buffer, so 14 / 2 = 7 enclaves fit.",
+    "explain_wrong": "Count what is reserved first: one entry for the monitor and one for the host's all-memory entry leave 14 of the 16. Each enclave then spends two entries, one on its private region and one on the shared buffer, so the table holds 7 enclaves."
+  },
+  {
+    "id": "q3",
+    "after_section": "pmp-wall",
+    "type": "mcq",
+    "prompt": "While the host runs, the monitor switches an enclave's shared-buffer entry OFF instead of leaving it in NAPOT mode with all permission bits clear. Why?",
+    "choices": [
+      "The buffer is host memory; a matching entry with no permissions would be the lowest-numbered match and deny the host its own buffer",
+      "An OFF entry is cheaper to switch than an entry with permission bits",
+      "The specification forbids two entries that overlap",
+      "An entry with no permissions would also block the monitor in M-mode"
+    ],
+    "answer": "The buffer is host memory; a matching entry with no permissions would be the lowest-numbered match and deny the host its own buffer",
+    "explain_correct": "Right. The lowest-numbered matching entry decides. The shared buffer lies in host memory, so while the host runs, an entry over it with no permissions would win over the host's catch-all entry and every host access to the buffer would fault. Switching the entry OFF makes it match nothing, and the catch-all entry decides.",
+    "explain_wrong": {
+      "An OFF entry is cheaper to switch than an entry with permission bits": "Both are one configuration byte; the cost is the same. The reason is the matching rule, since a matching entry with no permissions denies the access.",
+      "The specification forbids two entries that overlap": "Overlapping entries are allowed and common; priority by entry number resolves them. The private-memory entry overlaps the host's catch-all on purpose.",
+      "An entry with no permissions would also block the monitor in M-mode": "An entry with its lock bit clear never binds M-mode. The problem is the host in S-mode, which would lose access to its own buffer."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lifecycle",
+    "type": "mcq",
+    "prompt": "Who computes the measurement of a Keystone enclave, and when?",
+    "choices": [
+      "The security monitor, at create, after walking the page tables the host built",
+      "The host operating system, when it loads the image into memory",
+      "The root of trust, at every reset",
+      "The Eyrie runtime, when the enclave application starts"
+    ],
+    "answer": "The security monitor, at create, after walking the page tables the host built",
+    "explain_correct": "Right. At create the monitor checks the page tables the host built, then hashes every page's contents together with its virtual address and the enclave's configuration. The host loaded the image but is not trusted to say what it loaded.",
+    "explain_wrong": {
+      "The host operating system, when it loads the image into memory": "The host is untrusted, so its word about the image is worth nothing to a verifier. The monitor hashes what is actually in memory at create.",
+      "The root of trust, at every reset": "The root of trust measures the monitor, once per reset. Enclaves come and go while the system runs, so the monitor measures each of them at create.",
+      "The Eyrie runtime, when the enclave application starts": "The runtime is part of what gets measured. It cannot measure itself in a way a verifier would trust; the monitor below it does."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lifecycle",
+    "type": "tf",
+    "prompt": "After an enclave's runtime calls exit, the host can read the enclave's private memory until it calls destroy.",
+    "answer": false,
+    "explain_correct": "Right. Exit only switches the PMP back to the host's configuration, in which the enclave's private entry still matches the region with no permissions. The memory stays denied until destroy, when the monitor zeroes it and frees the entries. The toy run shows the host's load being refused after exit.",
+    "explain_wrong": "After exit the enclave is stopped, and stopped enclaves keep their memory: the private entry still matches with no permissions, so a host load faults. Only destroy releases the region, and the monitor zeroes it first."
+  },
+  {
+    "id": "q6",
+    "after_section": "scaling",
+    "type": "mcq",
+    "prompt": "An interviewer asks why a Keystone-style monitor cannot run hundreds of enclaves on a 16-entry core. Which answer is right?",
+    "choices": [
+      "Each enclave spends one or two PMP entries out of 16, so at most 7 to 14 fit at once, and each needs one contiguous physical region",
+      "The monitor's SBI extension has room for only 16 function numbers",
+      "Each enclave needs a hart of its own",
+      "Measuring an enclave takes too long for more than a few to be created"
+    ],
+    "answer": "Each enclave spends one or two PMP entries out of 16, so at most 7 to 14 fit at once, and each needs one contiguous physical region",
+    "explain_correct": "Right. The PMP table is the resource: two entries per enclave in the chapter's layout gives 7; one per enclave in the repository gives 14. Contiguity makes it worse, since each enclave's memory must be one aligned block allocated up front, and every create or destroy interrupts all other harts.",
+    "explain_wrong": {
+      "The monitor's SBI extension has room for only 16 function numbers": "The function number is a register value with no such limit. The scarce resource is the PMP table, which has at most 16 entries on these cores.",
+      "Each enclave needs a hart of its own": "Enclaves are scheduled by the host and share harts; a switch is a few configuration-byte writes. The limit is the number of entries, since each enclave holds one or two.",
+      "Measuring an enclave takes too long for more than a few to be created": "Measurement is a one-time cost per enclave and does not bound how many exist. The bound comes from the PMP entries each enclave occupies while it exists."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "penglai",
+    "type": "mcq",
+    "prompt": "What does Penglai's guarded page table check in hardware?",
+    "choices": [
+      "That every page-table page a walk reads lies inside the host page table area",
+      "The owner of every page on every load and store",
+      "That every PMP entry covers a whole page",
+      "That the enclave's page tables are encrypted"
+    ],
+    "answer": "That every page-table page a walk reads lies inside the host page table area",
+    "explain_correct": "Right. The walker compares each table page against the two area registers and raises an exception for a table outside the area. Because the area is PMP-protected and only the monitor writes into it after an ownership check, no host mapping can reach a secure page, and no per-access ownership lookup is needed.",
+    "explain_wrong": {
+      "The owner of every page on every load and store": "That is the design Penglai avoids: a second lookup on every access, which the paper cites as costing about a quarter of performance. The guarded page table moves the check to the moment a mapping is written.",
+      "That every PMP entry covers a whole page": "PMP entries are not what Penglai checks; the point of the design is to isolate at page granularity without spending an entry per enclave.",
+      "That the enclave's page tables are encrypted": "Encryption and integrity come from the Mountable Merkle Tree, a separate primitive. The guarded page table is about where host page tables may live and who may write them."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "attacks",
+    "type": "mcq",
+    "prompt": "TEESec's finding D1, the prefetcher leak on BOOM, cannot be removed by flushing buffers at the enclave switch. Why?",
+    "choices": [
+      "The prefetcher fetches enclave data while the host is already running, after the switch and its flush",
+      "The line fill buffer cannot be flushed on any core",
+      "The data sits in the register file, which a flush does not reach",
+      "Flushing would also erase the enclave's own cache lines"
+    ],
+    "answer": "The prefetcher fetches enclave data while the host is already running, after the switch and its flush",
+    "explain_correct": "Right. A flush at the switch removes what the enclave left behind. D1 is an implicit access the hardware makes on the host's behalf afterwards: the next-line prefetcher crosses from an accessible page into enclave memory with no PMP check. Only a permission check on prefetches removes it.",
+    "explain_wrong": {
+      "The line fill buffer cannot be flushed on any core": "It can; flushing the fill buffer is exactly the countermeasure the paper lists for D3. It does not help against D1 because the data arrives after the flush.",
+      "The data sits in the register file, which a flush does not reach": "D1 lands in the line fill buffer rather than the register file. The register-file cases are D4 to D7, where the late PMP check lets a load forward a secret.",
+      "Flushing would also erase the enclave's own cache lines": "Flushing at a switch does cost performance, but that is not why D1 survives it. The data is fetched later, by the prefetcher, while the host runs."
+    }
+  }
+]

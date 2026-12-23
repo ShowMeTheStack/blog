@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "egetkey",
+    "type": "mcq",
+    "prompt": "Acme's wallet enclave release 2.0 (ISVSVN 2) sealed its data with the MRSIGNER policy. Acme then ships release 3.0 (ISVSVN 3), which fixes a vulnerability, with the same signing key and ISVPRODID. Which statement is right?",
+    "choices": [
+      "Release 3.0 can request the ISVSVN 2 key and read the data; release 2.0 cannot derive the key that 3.0 seals with at ISVSVN 3",
+      "Neither release can read the other's sealed data, because their MRENCLAVE values differ",
+      "Release 2.0 can read whatever 3.0 seals, because both have the same MRSIGNER",
+      "Release 3.0 can read the data only if it is loaded on a processor with a higher CPUSVN"
+    ],
+    "answer": "Release 3.0 can request the ISVSVN 2 key and read the data; release 2.0 cannot derive the key that 3.0 seals with at ISVSVN 3",
+    "explain_correct": "Right. EGETKEY lets an enclave request its own ISVSVN or any lower one, so 3.0 reproduces the ISVSVN 2 key and migrates the data, while 2.0 may never ask for ISVSVN 3. That asymmetry is what makes the MRSIGNER policy safe across security fixes.",
+    "explain_wrong": {
+      "Neither release can read the other's sealed data, because their MRENCLAVE values differ": "MRENCLAVE enters the derivation only under the MRENCLAVE policy. Under the MRSIGNER policy the key depends on MRSIGNER, ISVPRODID and the requested ISVSVN, so the new release can derive the old key.",
+      "Release 2.0 can read whatever 3.0 seals, because both have the same MRSIGNER": "The requested ISVSVN may be at most the enclave's own. Release 2.0 has ISVSVN 2 and is refused the ISVSVN 3 key, which is exactly how old vulnerable builds are kept away from new secrets.",
+      "Release 3.0 can read the data only if it is loaded on a processor with a higher CPUSVN": "Sealed data is bound to the processor it was sealed on, and the CPUSVN requested for unsealing must not be newer than the current one. A higher CPUSVN is not required; the same processor at the same or a later CPUSVN works."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "local",
+    "type": "tf",
+    "prompt": "Enclave B has verified a REPORT from enclave A. B can forward that REPORT to a remote server as proof of A's identity.",
+    "answer": false,
+    "explain_correct": "Right. The REPORT carries a MAC under B's report key, a symmetric key that B itself can derive, so B could have produced the REPORT. It convinces B and nobody else, which is why remote attestation needs the quoting enclave's signature.",
+    "explain_wrong": "A MAC is symmetric: whoever can verify it can also create it. The remote server has no report key and, even if it had B's, could not tell A's REPORT from one B forged. Only a signature by a key the server trusts, the quoting enclave's attestation key, travels."
+  },
+  {
+    "id": "q3",
+    "after_section": "remote",
+    "type": "numeric",
+    "prompt": "In an ECDSA (version 3) quote the attestation key signs the header and the application enclave's report body. How many bytes does that signature cover?",
+    "answer": 432,
+    "tolerance": 0,
+    "explain_correct": "Right. The header is 48 bytes and the report body is 384 bytes, so the signature covers 432 bytes. The QE report, its signature and the PCK chain that follow are not under the attestation key's signature; they are what certifies the key.",
+    "explain_wrong": "Add the 48-byte header to the 384-byte report body. The 64-byte signature itself, the attestation public key and the QE report with its PCK signature come after the signed part and are checked separately."
+  },
+  {
+    "id": "q4",
+    "after_section": "remote",
+    "type": "mcq",
+    "prompt": "Who verifies a DCAP quote, and what do they need?",
+    "choices": [
+      "The relying party itself (or a service it chooses), with Intel's root public key and collateral fetched from the PCS in advance",
+      "Intel's attestation service, which must be contacted online for every quote",
+      "The quoting enclave on the attesting platform, which returns a verdict with the quote",
+      "The Provisioning Certification Enclave, because it holds the PCK"
+    ],
+    "answer": "The relying party itself (or a service it chooses), with Intel's root public key and collateral fetched from the PCS in advance",
+    "explain_correct": "Right. DCAP moved verification offline: the quote carries the PCK cert chain, and the relying party checks it against the pinned Intel root, the TCB Info for the platform's FMSPC and the QE Identity. Intel is contacted only to refresh collateral, never per quote.",
+    "explain_wrong": {
+      "Intel's attestation service, which must be contacted online for every quote": "That was the EPID model, in which every quote went to the Intel Attestation Service because group signatures need a central revocation check. The service ended in April 2025. DCAP quotes are verified by the relying party with collateral it already holds.",
+      "The quoting enclave on the attesting platform, which returns a verdict with the quote": "The quoting enclave produces the quote; it runs on the machine the verifier distrusts, so its verdict would be worth nothing. The point of the signature is that someone else checks it.",
+      "The Provisioning Certification Enclave, because it holds the PCK": "The PCE certifies the attestation key once, by signing the QE report with the PCK. It plays no part in checking quotes, which happens off the platform."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "tcb",
+    "type": "mcq",
+    "prompt": "An attacker extracted a platform's attestation key. Intel then performs a TCB recovery and publishes TCB Info that marks the platform's old level OutOfDate. What happens to quotes the attacker signs with the stolen key?",
+    "choices": [
+      "They still verify cryptographically, but with status OutOfDate, because the key was vouched for under the old TCB; whether to accept them is the relying party's policy",
+      "They fail the signature check, because the TCB recovery changes the Intel root key",
+      "They are rejected automatically, because the PCK cert of the old TCB is revoked by the recovery",
+      "They verify as UpToDate until the attacker's machine installs the microcode update"
+    ],
+    "answer": "They still verify cryptographically, but with status OutOfDate, because the key was vouched for under the old TCB; whether to accept them is the relying party's policy",
+    "explain_correct": "Right. The chain and the signatures are intact; what changes is the status that the PCK's TCB receives from the new TCB Info. A relying party that insists on UpToDate rejects the quotes, one that tolerates OutOfDate is fooled, which is what made the SGAxe disclosure serious.",
+    "explain_wrong": {
+      "They fail the signature check, because the TCB recovery changes the Intel root key": "The root key is the long-lived trust anchor that every verifier pins; a recovery never changes it. Only the TCB levels in the collateral change.",
+      "They are rejected automatically, because the PCK cert of the old TCB is revoked by the recovery": "A recovery marks levels OutOfDate rather than revoking them; Revoked exists as a status but is reserved for platforms Intel no longer trusts at all. The old PCK cert remains valid and verifies, with a lower status.",
+      "They verify as UpToDate until the attacker's machine installs the microcode update": "The status comes from the TCB recorded in the PCK cert behind the key, compared with the current TCB Info, so it is OutOfDate as soon as the new collateral is used, whatever the attacker does with the machine."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "Interview question: a quote verified as UpToDate proves all but one of the following. Which one does it not prove?",
+    "choices": [
+      "The enclave code is free of side-channel leaks and memory-safety bugs",
+      "A genuine Intel processor at a TCB Intel considered current ran EREPORT for the enclave",
+      "The enclave has the stated MRENCLAVE, MRSIGNER, ISVSVN and ATTRIBUTES",
+      "The enclave chose the 64 bytes of REPORTDATA in the quote"
+    ],
+    "answer": "The enclave code is free of side-channel leaks and memory-safety bugs",
+    "explain_correct": "Right. Attestation identifies a build; it says nothing about the build's quality. The verifier must judge the code behind the MRENCLAVE itself, usually by reproducing the build from source, and side channels in particular are outside the SGX threat model.",
+    "explain_wrong": {
+      "A genuine Intel processor at a TCB Intel considered current ran EREPORT for the enclave": "This is exactly what the PCK chain and the TCB status establish: the PCK belongs to a processor Intel provisioned, and its TCB matched an UpToDate level in the collateral.",
+      "The enclave has the stated MRENCLAVE, MRSIGNER, ISVSVN and ATTRIBUTES": "These fields come from the enclave's SECS, copied by EREPORT in microcode, and are covered by the quote's signature. The enclave cannot alter them.",
+      "The enclave chose the 64 bytes of REPORTDATA in the quote": "REPORTDATA is the one field the enclave fills, and the signature covers it, which is how a nonce and a channel key are bound to the attested identity."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "limits",
+    "type": "tf",
+    "prompt": "A production build of an enclave can derive the seal key of its debug build, so test data sealed during development can be migrated to production.",
+    "answer": false,
+    "explain_correct": "Right. The DEBUG attribute always enters the key derivation, whatever mask the request gives, so a debug build and a production build never share a key, even with the same MRSIGNER, ISVPRODID and ISVSVN. A debugger can read a debug enclave's memory, which is why its keys must stay apart.",
+    "explain_wrong": "ATTRIBUTES is part of every EGETKEY derivation and the DEBUG bit cannot be masked out. Since a debug enclave can be read with a debugger, letting a production build derive its keys would let an attacker seal data in a debug enclave and have production trust it."
+  }
+]

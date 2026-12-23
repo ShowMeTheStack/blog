@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1150" font-family="Helvetica, Arial, sans-serif" font-size="19">
+  <title>The SGX access check after the page walk</title>
+  <desc>A flowchart. After the page walk, outside enclave mode a PRM target becomes the abort page and anything else fills the TLB. Inside enclave mode, an address outside ELRANGE either becomes the abort page (PRM target) or fills the TLB with execution disabled. An address inside ELRANGE passes five checks in turn: the frame is in the EPC, the EPCM entry is valid and not blocked, the type is REG, the owner is the current enclave, and the recorded address equals the virtual address. Any failure is a page fault; success fills the TLB with the page-table bits ANDed with the EPCM R, W and X bits.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/>
+    </marker>
+    <marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b00020"/>
+    </marker>
+  </defs>
+  <rect width="600" height="1150" fill="#ffffff"/>
+
+  <!-- connectors -->
+  <line x1="330" y1="66" x2="330" y2="96" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- Enclave mode? no -> Frame in PRM? -->
+  <polyline points="230,119 90,119 90,176" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- Frame in PRM? yes -> Abort page; no -> Fill TLB -->
+  <line x1="160" y1="207" x2="200" y2="207" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <polyline points="90,238 90,275 200,275" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- Enclave mode? yes -> Address in ELRANGE? -->
+  <polyline points="330,142 330,290 440,290 440,320" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- ELRANGE? no -> host memory box -->
+  <line x1="330" y1="343" x2="290" y2="343" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- ELRANGE? yes -> first test -->
+  <polyline points="440,366 440,400 330,400 330,430" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- yes chain -->
+  <line x1="330" y1="494" x2="330" y2="540" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="330" y1="604" x2="330" y2="650" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="330" y1="714" x2="330" y2="760" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="330" y1="824" x2="330" y2="870" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="330" y1="934" x2="330" y2="1000" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- no gutter -> page fault -->
+  <line x1="130" y1="462" x2="90" y2="462" stroke="#b00020" stroke-width="2"/>
+  <line x1="130" y1="572" x2="90" y2="572" stroke="#b00020" stroke-width="2"/>
+  <line x1="130" y1="682" x2="90" y2="682" stroke="#b00020" stroke-width="2"/>
+  <line x1="130" y1="792" x2="90" y2="792" stroke="#b00020" stroke-width="2"/>
+  <line x1="130" y1="902" x2="90" y2="902" stroke="#b00020" stroke-width="2"/>
+  <line x1="90" y1="462" x2="90" y2="1000" stroke="#b00020" stroke-width="2" marker-end="url(#arrr)"/>
+
+  <!-- shapes -->
+  <rect x="170" y="20" width="320" height="46" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="230" y="96" width="200" height="46" rx="6" fill="#fff6cc" stroke="#333" stroke-width="2"/>
+  <rect x="20" y="176" width="140" height="62" rx="6" fill="#fff6cc" stroke="#333" stroke-width="2"/>
+  <rect x="200" y="184" width="115" height="46" rx="6" fill="#ffd9d9" stroke="#b00020" stroke-width="2"/>
+  <rect x="200" y="252" width="115" height="46" rx="6" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/>
+  <rect x="330" y="320" width="220" height="46" rx="6" fill="#fff6cc" stroke="#333" stroke-width="2"/>
+  <rect x="20" y="320" width="270" height="94" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="130" y="430" width="400" height="64" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="130" y="540" width="400" height="64" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="130" y="650" width="400" height="64" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="130" y="760" width="400" height="64" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="130" y="870" width="400" height="64" rx="6" fill="#eeeeee" stroke="#333" stroke-width="2"/>
+  <rect x="190" y="1000" width="340" height="70" rx="6" fill="#d8f3dc" stroke="#2d6a4f" stroke-width="2"/>
+  <rect x="20" y="1000" width="140" height="46" rx="6" fill="#ffd9d9" stroke="#b00020" stroke-width="2"/>
+
+  <!-- text -->
+  <text x="330" y="49" text-anchor="middle">Page walk done: frame known</text>
+  <text x="330" y="125" text-anchor="middle">Enclave mode?</text>
+  <text x="160" y="108" text-anchor="middle">no</text>
+  <text x="342" y="230">yes</text>
+
+  <text x="90" y="200" text-anchor="middle">Frame in</text>
+  <text x="90" y="224" text-anchor="middle">the PRM?</text>
+  <text x="180" y="200" text-anchor="middle">yes</text>
+  <text x="108" y="264">no</text>
+  <text x="257" y="213" text-anchor="middle">Abort page</text>
+  <text x="257" y="281" text-anchor="middle">Fill TLB</text>
+
+  <text x="440" y="349" text-anchor="middle">Address in ELRANGE?</text>
+  <text x="310" y="330" text-anchor="middle">no</text>
+  <text x="452" y="388">yes</text>
+  <text x="155" y="347" text-anchor="middle">Host memory: PRM frame</text>
+  <text x="155" y="371" text-anchor="middle">is the abort page; else</text>
+  <text x="155" y="395" text-anchor="middle">fill TLB, execute disabled</text>
+
+  <text x="330" y="469" text-anchor="middle">Frame in the EPC?</text>
+  <text x="330" y="567" text-anchor="middle">EPCM entry valid</text>
+  <text x="330" y="591" text-anchor="middle">and not blocked?</text>
+  <text x="330" y="689" text-anchor="middle">Type is REG?</text>
+  <text x="330" y="787" text-anchor="middle">Owner is the</text>
+  <text x="330" y="811" text-anchor="middle">current enclave?</text>
+  <text x="330" y="897" text-anchor="middle">Recorded address =</text>
+  <text x="330" y="921" text-anchor="middle">virtual address?</text>
+  <text x="342" y="524">yes</text>
+  <text x="342" y="634">yes</text>
+  <text x="342" y="744">yes</text>
+  <text x="342" y="854">yes</text>
+  <text x="342" y="974">yes</text>
+  <text x="110" y="454" text-anchor="middle" fill="#b00020">no</text>
+  <text x="110" y="564" text-anchor="middle" fill="#b00020">no</text>
+  <text x="110" y="674" text-anchor="middle" fill="#b00020">no</text>
+  <text x="110" y="784" text-anchor="middle" fill="#b00020">no</text>
+  <text x="110" y="894" text-anchor="middle" fill="#b00020">no</text>
+  <text x="90" y="1029" text-anchor="middle">Page fault</text>
+  <text x="360" y="1028" text-anchor="middle">Fill TLB with page-table bits</text>
+  <text x="360" y="1054" text-anchor="middle">AND EPCM R, W, X</text>
+  <text x="300" y="1125" text-anchor="middle" fill="#555">A TLB hit skips the check: it ran at the fill.</text>
+</svg>

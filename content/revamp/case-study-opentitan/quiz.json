@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "life-cycle-otp-rom",
+    "type": "numeric",
+    "prompt": "Earl Grey's life cycle controller writes one halfword of a dedicated OTP counter before every transition attempt, whether or not the token turns out to be right. How many transition attempts can a chip make in its whole life?",
+    "answer": 24,
+    "tolerance": 0,
+    "explain_correct": "The transition counter is 24 halfwords of OTP, and one is consumed per attempt, so after 24 attempts no further transition is possible. Counting attempts rather than successes is deliberate: a debugger trying tokens burns the counter.",
+    "explain_wrong": "Count the OTP counter, which has 24 halfwords, one per attempt. The 21 encoded states and the 20 halfwords of the state word are different quantities."
+  },
+  {
+    "id": "q2",
+    "after_section": "key-manager",
+    "type": "mcq",
+    "prompt": "Two Earl Grey chips are identical except that one runs a modified BL0. Why does the modified chip end up with a different OwnerRootKey?",
+    "choices": [
+      "ROM_EXT writes the digest of the BL0 it verified into the software binding registers before advancing, and every advance mixes the binding into the KMAC derivation.",
+      "The ROM controller hashes BL0 at reset and feeds the digest to the key manager as the HealthMeasurement input.",
+      "The life cycle controller moves a chip with modified firmware to a different state, and the state is a derivation input.",
+      "The owner seed in flash is recomputed from the BL0 image on every boot."
+    ],
+    "answer": "ROM_EXT writes the digest of the BL0 it verified into the software binding registers before advancing, and every advance mixes the binding into the KMAC derivation.",
+    "explain_correct": "The binding value is the hook that turns the key ladder into a chain of trust: the software that verifies the next stage writes its measurement into the binding registers, locks them, and advances. The resulting key depends on that measurement, so a different BL0 yields a different OwnerRootKey.",
+    "explain_wrong": {
+      "The ROM controller hashes BL0 at reset and feeds the digest to the key manager as the HealthMeasurement input.": "The ROM controller hashes the ROM, and only the ROM; its digest is an input of CreatorRootKey. HealthMeasurement is the life cycle state.",
+      "The life cycle controller moves a chip with modified firmware to a different state, and the state is a derivation input.": "The life cycle state does enter the derivation, but it is set by provisioning and tokens; it does not change because firmware changed.",
+      "The owner seed in flash is recomputed from the BL0 image on every boot.": "The owner seed is a stored secret, written once. It is the binding, written by ROM_EXT, that carries the BL0 measurement."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "alert-handler",
+    "type": "numeric",
+    "prompt": "A class of the alert handler has its accumulation threshold set to 3 and no interrupt timeout. One alert of the class arrives in each of the cycles 10, 20, 30, 40 and 50. In which cycle does escalation start?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "Escalation starts on the occurrence after the threshold is reached: the accumulator reads 1, 2, 3 after the first three alerts, and the fourth alert, in cycle 40, takes it past the threshold of 3. A threshold of 0 would escalate on the first alert.",
+    "explain_wrong": "The threshold is the number of alerts that may accumulate without escalation; the next one triggers it. With threshold 3 that is the fourth alert, in cycle 40."
+  },
+  {
+    "id": "q4",
+    "after_section": "alert-handler",
+    "type": "mcq",
+    "prompt": "In Earl Grey, where is the life cycle state held, and what does the alert handler's escalation do to it?",
+    "choices": [
+      "In the life cycle controller, read from a dedicated OTP partition; escalation severities 1 and 2 drive it into a virtual SCRAP state that asserts lc_escalate_en and clears at the next power cycle.",
+      "In the key manager; escalation moves it to Invalid, which is the chip's SCRAP state.",
+      "In the alert handler's own shadowed registers; escalation writes SCRAP into OTP permanently.",
+      "In the power manager; escalation requests a reset, after which the state reads SCRAP."
+    ],
+    "answer": "In the life cycle controller, read from a dedicated OTP partition; escalation severities 1 and 2 drive it into a virtual SCRAP state that asserts lc_escalate_en and clears at the next power cycle.",
+    "explain_correct": "The life cycle controller reads the state from the LIFE_CYCLE partition of OTP at power-up and broadcasts the enables. Two of the alert handler's escalation outputs are wired to its escalation receivers; either one puts the controller into a virtual scrap state that behaves like SCRAP, including lc_escalate_en to every block, but is not written to OTP, so a power cycle restores the real state.",
+    "explain_wrong": {
+      "In the key manager; escalation moves it to Invalid, which is the chip's SCRAP state.": "The key manager does go to Invalid on escalation, but it does not hold the life cycle state; it only receives the enable and escalate signals that the life cycle controller broadcasts.",
+      "In the alert handler's own shadowed registers; escalation writes SCRAP into OTP permanently.": "The alert handler holds classification and escalation configuration, not the life cycle state, and escalation never writes OTP; the virtual scrap state clears at the next power cycle.",
+      "In the power manager; escalation requests a reset, after which the state reads SCRAP.": "Severity 3 does request a reset from the power manager, but the state lives in OTP via the life cycle controller and is unchanged by the reset."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "countermeasure-names",
+    "type": "numeric",
+    "prompt": "The escalation timer state machine uses eight 10-bit codes whose closest pair differ in 5 bits. What is the smallest number of bits a fault must flip in the state register to move the machine from one valid state to another valid state without an error being raised?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Any flip of fewer than 5 bits lands on a code that is not a state, which the machine treats as an error and answers with every escalation output and the FsmError state. Only a fault that flips exactly the right 5 or more bits lands on another valid code unnoticed.",
+    "explain_wrong": "The minimum pairwise Hamming distance is the answer: 5. One or two flipped bits always land on one of the 1016 invalid codes."
+  },
+  {
+    "id": "q6",
+    "after_section": "attack-map",
+    "type": "mcq",
+    "prompt": "Interview question: walk through Earl Grey's secure boot. Which sequence is right?",
+    "choices": [
+      "The ROM controller hashes the ROM and the power manager releases the core; ROM verifies a ROM_EXT slot against a provisioned creator key whose role fits the life cycle state, widens the ePMP to that region and jumps; ROM_EXT verifies BL0 against owner keys, advances the key manager with the measurement as binding, locks creator regions and jumps.",
+      "ROM verifies the owner's BL0 directly against keys in flash, then ROM_EXT verifies the kernel; the key manager advances once at the end so that the kernel owns the root key.",
+      "The debug module loads ROM_EXT, the life cycle controller checks its signature with the RMA token, and the key manager derives the owner key from the token.",
+      "ROM checks the ROM_EXT signature with a key stored in ROM_EXT's own manifest, then makes all of flash executable; BL0 then measures itself into the key manager."
+    ],
+    "answer": "The ROM controller hashes the ROM and the power manager releases the core; ROM verifies a ROM_EXT slot against a provisioned creator key whose role fits the life cycle state, widens the ePMP to that region and jumps; ROM_EXT verifies BL0 against owner keys, advances the key manager with the measurement as binding, locks creator regions and jumps.",
+    "explain_correct": "This is the chain: hardware measures the ROM before the core runs; each stage verifies the next against keys it already trusts (creator keys from OTP for ROM_EXT, owner keys for BL0), opens exactly one more executable region, and advances the key manager so that later keys depend on what was verified.",
+    "explain_wrong": {
+      "ROM verifies the owner's BL0 directly against keys in flash, then ROM_EXT verifies the kernel; the key manager advances once at the end so that the kernel owns the root key.": "ROM verifies ROM_EXT, a creator stage, against creator keys in OTP; keys in flash would be writable by whoever writes flash. The key manager advances at each stage, and the root key is never handed to the kernel.",
+      "The debug module loads ROM_EXT, the life cycle controller checks its signature with the RMA token, and the key manager derives the owner key from the token.": "The debug module is disabled in production states and loads nothing; tokens authorise life cycle transitions, not signatures; the owner key is derived from the OTP root key through the ladder.",
+      "ROM checks the ROM_EXT signature with a key stored in ROM_EXT's own manifest, then makes all of flash executable; BL0 then measures itself into the key manager.": "The manifest only selects which provisioned OTP key to use; a key carried by the image would prove nothing. The ePMP is widened one region at a time, and a stage is measured by the stage that verifies it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "attack-map",
+    "type": "tf",
+    "prompt": "True or false: on an Earl Grey chip in the PROD life cycle state, a ROM_EXT image carrying a valid signature from a provisioned creator test key will boot.",
+    "answer": false,
+    "explain_correct": "False. Each provisioned key has a role, and a test key is accepted only in the test states and RMA. ROM refuses a key whose role does not match the chip's state even when the signature verifies, which is what keeps test images off production parts.",
+    "explain_wrong": "A valid signature is necessary but not sufficient: ROM also checks that the key's role (test, dev or prod) is allowed in the current life cycle state. A test key is rejected in PROD."
+  }
+]

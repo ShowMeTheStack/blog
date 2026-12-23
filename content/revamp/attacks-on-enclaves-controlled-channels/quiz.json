@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "os-powers",
+    "type": "tf",
+    "prompt": "Because SGX encrypts enclave memory and checks every access against the EPCM, an untrusted operating system cannot learn which enclave pages a thread uses.",
+    "answer": false,
+    "explain_correct": "False. Encryption and the EPCM protect the contents of the pages. The OS still writes the page tables and handles the page faults, so it can unmap a page and see the fault when the enclave touches it, or read the accessed bit the page walker sets. It learns the page number at every step, and often that is the secret.",
+    "explain_wrong": "The protection covers what is inside a page, and the page tables stay with the OS by design. A fault inside an enclave still reaches the OS with the page number (only the low 12 bits are cleared), and the accessed and dirty bits are set in the OS's own page-table entries."
+  },
+  {
+    "id": "q2",
+    "after_section": "controlled-channel",
+    "type": "mcq",
+    "prompt": "The rendering enclave of this section draws a three-letter word, with glyph pages starting at 0x40000 and the buffer at 0x80000, and the OS's handler logs the faults 0x43000, 0x80000, 0x40000, 0x80000, 0x42000, 0x80000 in that order. Which word was drawn?",
+    "choices": ["DAC", "CAB", "DBC", "ADC"],
+    "answer": "DAC",
+    "explain_correct": "Drop the buffer faults and divide each glyph page's offset from 0x40000 by 0x1000: 0x3000 gives letter 3, D; 0x0 gives letter 0, A; 0x2000 gives letter 2, C. The word is DAC.",
+    "explain_wrong": {
+      "CAB": "This reads the pages as letters 2, 0, 1. The first fault is at 0x43000, which is 3 pages above 0x40000, and A is letter 0, so the first letter is D.",
+      "DBC": "The second glyph fault is at 0x40000 itself, offset 0, which is letter A. B would be at 0x41000 instead.",
+      "ADC": "The order of the faults is the order of the letters. The first glyph fault, 0x43000, is D, and A comes second."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "controlled-channel",
+    "type": "numeric",
+    "prompt": "The OS watches only the 26 glyph pages of the rendering enclave, keeping the last faulting page mapped, and the enclave draws the word BOOKKEEPER. How many page faults does the OS see?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "A fault happens only when the enclave moves to a different glyph page. BOOKKEEPER splits into runs of equal letters, B, OO, KK, EE, P, E, R, so there are 7 faults and the OS reads BOKEPER. Watching the buffer page as well would give one pair of faults per letter and recover the word.",
+    "explain_wrong": "Count runs of equal letters, because a repeated letter reads a page that is still mapped from the previous letter: B, OO, KK, EE, P, E, R gives 7. Counting all 10 letters forgets that repeats cause no fault, and counting distinct letters (6) forgets that E appears in two separate runs."
+  },
+  {
+    "id": "q4",
+    "after_section": "granularity",
+    "type": "numeric",
+    "prompt": "A table of 512 entries of 16 bytes (8 KiB) starts at offset 0x800 of a page. For a uniformly random index, how many bits does one lookup reveal to an attacker who sees only which page it touches?",
+    "answer": 1.5,
+    "tolerance": 0.01,
+    "explain_correct": "The first page holds 0x800 = 2048 bytes of the table, 128 entries; the second holds a full 4096 bytes, 256 entries; the third holds the last 128. The probabilities are 0.25, 0.5 and 0.25, so H = 0.25 × 2 + 0.5 × 1 + 0.25 × 2 = 1.5 bits.",
+    "explain_wrong": "Find how many entries fall on each page: 128 on the first (2048 bytes before the boundary), 256 on the second and 128 on the third. Then H = -(0.25 log2 0.25 + 0.5 log2 0.5 + 0.25 log2 0.25) = 1.5 bits. An aligned 8 KiB table would give exactly 1 bit; the misalignment spreads it over three pages."
+  },
+  {
+    "id": "q5",
+    "after_section": "ad-bits",
+    "type": "mcq",
+    "prompt": "An accessed-bit spy causes no page faults. Why does it still interrupt the enclave from time to time?",
+    "choices": [
+      "The walker sets the A bit only on a TLB miss, and the enclave's TLB is emptied only when it exits",
+      "The A bits of enclave pages can be read only while the enclave is stopped",
+      "The A bits of enclave pages are stored inside the encrypted EPC",
+      "The interrupt is what clears the A bits for the next round"
+    ],
+    "answer": "The walker sets the A bit only on a TLB miss, and the enclave's TLB is emptied only when it exits",
+    "explain_correct": "Once a translation is cached, later accesses to the page do not walk the page table and set nothing, even after the OS has cleared the bit. SGX flushes the TLB at every enclave exit, so an IPI that forces an AEX makes the next access walk again. On a hyperthreaded core a sibling thread can evict the TLB entries instead, and then no exit is needed.",
+    "explain_wrong": {
+      "The A bits of enclave pages can be read only while the enclave is stopped": "The page tables are ordinary OS memory, and a spy on another core reads them while the enclave runs. The interrupt is needed because of the TLB.",
+      "The A bits of enclave pages are stored inside the encrypted EPC": "The page-table entries that map enclave pages belong to the OS and live in ordinary memory outside the EPC, which is why the OS can read and clear them at all.",
+      "The interrupt is what clears the A bits for the next round": "The OS clears the bits with ordinary stores to its page tables. The interrupt matters because the AEX flushes the TLB, so the next access walks the table and sets the bit again."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "An attacker spies on accessed bits and evicts the enclave's TLB entries from the sibling hyperthread, so the enclave never exits. Which defence still protects the secret?",
+    "choices": [
+      "Code whose sequence of pages is the same for every secret",
+      "T-SGX with its limit of 10 aborts per transaction",
+      "Déjà Vu's in-enclave reference clock",
+      "Clearing the low 12 bits of the faulting address"
+    ],
+    "answer": "Code whose sequence of pages is the same for every secret",
+    "explain_correct": "If every secret produces the same pages in the same order, the A bits carry no information, however the attacker reads them. The detection defences rely on exits or slowdown that this attack does not cause.",
+    "explain_wrong": {
+      "T-SGX with its limit of 10 aborts per transaction": "T-SGX counts aborts, which come from faults and interrupts. An attack that causes neither never reaches the limit.",
+      "Déjà Vu's in-enclave reference clock": "Déjà Vu detects the slowdown that frequent exits cause. Evicting TLB entries from a sibling thread causes no exits, so the clock sees nothing unusual.",
+      "Clearing the low 12 bits of the faulting address": "SGX already does this for page faults, and it hides only the offset inside a page. An A-bit spy needs no fault and works at page granularity anyway."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "landscape",
+    "type": "mcq",
+    "prompt": "An enclave's secret-dependent branch has both sides on one code page and touches only one data page, and the two sides execute different numbers of instructions. Which attack can still reveal the branch direction?",
+    "choices": [
+      "Single-stepping with page faults and instruction counting, as in CopyCat",
+      "The controlled channel with page faults alone",
+      "Accessed-bit spying with an IPI per interval",
+      "None: the 4 KiB page limit hides it from every attack"
+    ],
+    "answer": "Single-stepping with page faults and instruction counting, as in CopyCat",
+    "explain_correct": "Interrupting the enclave after every instruction lets the attacker count how many instructions run on each page visit. The two sides differ in length, so the count reveals the direction, although the pages are identical. A branch-free version with equal work on both sides removes this leak too.",
+    "explain_wrong": {
+      "The controlled channel with page faults alone": "Both sides use the same code page and the same data page, so the sequence of faults is the same for either direction.",
+      "Accessed-bit spying with an IPI per interval": "The A bits report the set of pages touched, and the set is the same for both directions.",
+      "None: the 4 KiB page limit hides it from every attack": "The page limit binds page-level observers only. Single-stepping adds an instruction count per page, and cache attacks see 64-byte lines, so the defence of keeping code on one page is not enough on its own."
+    }
+  }
+]

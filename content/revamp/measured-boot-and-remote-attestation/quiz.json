@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pcr-extend",
+    "type": "numeric",
+    "prompt": "Firmware extends one PCR of the SHA-256 bank three times, each time with a 32-byte measurement. How many bytes in total does the TPM feed through SHA-256 for these three extends?",
+    "answer": 192,
+    "tolerance": 0,
+    "explain_correct": "Right. Every extend hashes the 32-byte old value concatenated with the 32-byte measurement, 64 bytes, so three extends hash 192 bytes. The register itself stays 32 bytes long throughout, which is the point of the construction.",
+    "explain_wrong": "Each extend computes H(old || m) where both old and m are 32-byte SHA-256 digests, so each one hashes 64 bytes and three of them hash 192. If you answered 96 you counted only the measurements; the old value goes in every time too."
+  },
+  {
+    "id": "q2",
+    "after_section": "event-log",
+    "type": "mcq",
+    "prompt": "The toy platform measured firmware 3.2 into PCR 0, then bootloader 1.4 and the kernel (release 6.8) into PCR 4, and the TPM reported PCR 4 as `158efafd`. A verifier receives the event log with the two PCR 4 entries in the opposite order. What does its replay of PCR 4 give?",
+    "choices": [
+      "`158efafd`, because the same two digests are extended",
+      "`cbaa5da6`, a value that does not match the TPM, so the log is rejected",
+      "`12e958e7`, the digest of the bootloader entry",
+      "The replay cannot be computed without the TPM's help"
+    ],
+    "answer": "`cbaa5da6`, a value that does not match the TPM, so the log is rejected",
+    "explain_correct": "Right. Extend is order-sensitive: H(H(0 || kernel) || bootloader) differs from H(H(0 || bootloader) || kernel). The replay ends at a different value, the comparison with the signed PCR fails, and the verifier knows the log does not describe this boot.",
+    "explain_wrong": {
+      "`158efafd`, because the same two digests are extended": "Extend is not commutative. The old value is hashed together with the measurement at every step, so swapping two entries changes every value from that point on.",
+      "`12e958e7`, the digest of the bootloader entry": "A PCR never equals a measurement; it equals a hash of the previous value and the measurement. Even the first extend gives H(zeros || digest), which is a different value from the digest.",
+      "The replay cannot be computed without the TPM's help": "Replay needs only the reset value, the extend rule and the log. That is the whole reason the verifier can check the log: it recomputes what the TPM should hold and compares with the signed quote."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "freshness",
+    "type": "mcq",
+    "prompt": "Why does the verifier put a random nonce into the quote's qualifying data?",
+    "choices": [
+      "So that a quote recorded earlier, from this or another machine, cannot be presented as the current state",
+      "To encrypt the PCR values so the operating system cannot read them",
+      "To tell the TPM which PCRs to include in the quote",
+      "To prove that the attestation key belongs to a genuine TPM"
+    ],
+    "answer": "So that a quote recorded earlier, from this or another machine, cannot be presented as the current state",
+    "explain_correct": "Right. The TPM signs the nonce together with the PCR digest, so a quote can only have been produced after the verifier chose that nonce. Without it, one quote from a clean machine could be replayed forever.",
+    "explain_wrong": {
+      "To encrypt the PCR values so the operating system cannot read them": "A quote is signed, not encrypted, and PCR values are not secret; anyone can read them. The nonce establishes when the quote was made and has nothing to do with who can read it.",
+      "To tell the TPM which PCRs to include in the quote": "The PCR selection is a separate input of the quote command and appears in the attested structure as pcrSelect. The nonce goes into extraData and carries no selection.",
+      "To prove that the attestation key belongs to a genuine TPM": "That is the job of the endorsement key's X.509 certificate and the certification of the attestation key, done before any quote. The nonce only shows that this quote is recent."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "freshness",
+    "type": "tf",
+    "prompt": "Because the verifier checks the signature anyway, the attestation key could be an ordinary signing key; it does not need to be a restricted key.",
+    "answer": false,
+    "explain_correct": "Right, the statement is false. With an ordinary key, software could build an attestation structure with any pcrDigest it liked, ask the TPM to sign that blob as plain data, and the signature would verify. A restricted key signs only digests the TPM computed itself, and the TPM issues no ticket for external data that starts with the magic bytes, so the key will not sign such a digest and a signature over a structure beginning with the magic proves the TPM built it.",
+    "explain_wrong": "A signature only proves that the key signed those bytes. If software could get the TPM to sign arbitrary bytes with the attestation key, it would sign a forged structure with a clean pcrDigest and the verifier could not tell. The restricted attribute closes exactly that hole: the key signs only digests the TPM computed and ticketed, and the TPM issues no ticket for external data that begins with the magic bytes."
+  },
+  {
+    "id": "q5",
+    "after_section": "dice",
+    "type": "tf",
+    "prompt": "A device needs a TPM, or an equivalent chip with registers and a command interface, to use DICE.",
+    "answer": false,
+    "explain_correct": "Right, the statement is false. DICE needs a per-device secret in fuses that the ROM can read and latch, a hash and an HMAC; the measurement lives in which key the firmware ends up with, so there are no registers to store or quote. That is what makes it fit a microcontroller.",
+    "explain_wrong": "DICE was designed for devices that cannot carry a TPM. The DICE engine in ROM hashes the first mutable code, derives the compound device identifier from the unique device secret and that hash, and hides the secret. Each layer then derives keys from its CDI. No PCR, no quote command and no separate chip are involved."
+  },
+  {
+    "id": "q6",
+    "after_section": "rats",
+    "type": "mcq",
+    "prompt": "A sensor connects to a cloud service. The service receives the sensor's signed evidence, forwards it to the manufacturer's attestation service, gets back a verdict and decides whether to accept the sensor's data. In RFC 9334 terms, which model is this and which role does the cloud service play?",
+    "choices": [
+      "The background-check model; the cloud service is the Relying Party",
+      "The passport model; the cloud service is the Verifier",
+      "The background-check model; the cloud service is the Verifier",
+      "The passport model; the cloud service is the Relying Party"
+    ],
+    "answer": "The background-check model; the cloud service is the Relying Party",
+    "explain_correct": "Right. Evidence went from the Attester to the party that acts on the result, which forwarded it to a Verifier and received an Attestation Result: that is the background check. The cloud service acts on the result, so it is the Relying Party, and the manufacturer's service is the Verifier.",
+    "explain_wrong": {
+      "The passport model; the cloud service is the Verifier": "In the passport model the Attester itself contacts the Verifier first and later presents the result. Here the sensor sent evidence to the service, which did not appraise it but forwarded it, so the service is a Relying Party.",
+      "The background-check model; the cloud service is the Verifier": "The model is right, but the Verifier is whoever appraises the evidence and produces the result. The cloud service forwarded the evidence and consumed the verdict, which makes it the Relying Party.",
+      "The passport model; the cloud service is the Relying Party": "The role is right, but in the passport model the Attester would have obtained the result from the Verifier itself and presented the result, not the evidence, to the service. Here the service received evidence and forwarded it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "runtime",
+    "type": "mcq",
+    "prompt": "A device has measured boot with a TPM but no signature checks, and a server has just verified a fresh quote whose event log matches its reference values. Which statement is the server entitled to make?",
+    "choices": [
+      "The stages that were measured, up to the kernel, are the ones in the reference table, and this TPM was reset a known number of times",
+      "The kernel running at this moment is unmodified",
+      "The firmware was signed by the vendor and could not have been replaced",
+      "The device is free of exploitable vulnerabilities"
+    ],
+    "answer": "The stages that were measured, up to the kernel, are the ones in the reference table, and this TPM was reset a known number of times",
+    "explain_correct": "Right. A quote proves what was measured at each stage and, through clockInfo, how often the TPM has been reset; the reference match identifies the components. It says nothing about what the code did after it was measured, it involves no signature check on the images, and a known image can still have holes.",
+    "explain_wrong": {
+      "The kernel running at this moment is unmodified": "The measurement is a hash of the kernel image taken before it ran. A memory-corruption exploit after boot changes the running kernel without touching any PCR, so the quote cannot speak for the present moment. Run-time attestation addresses that gap.",
+      "The firmware was signed by the vendor and could not have been replaced": "That is what verified boot checks, and this device has none. Measured boot runs whatever is there and records it; the server knows the firmware's hash matched a reference value, which is a different statement from a signature check, and the firmware could have been replaced by any image the attacker likes, which the record would then show.",
+      "The device is free of exploitable vulnerabilities": "A reference value says that a known build is running. Known builds have known and unknown bugs like any software. Attestation identifies the software; judging it is a separate job for the verifier's policy."
+    }
+  }
+]

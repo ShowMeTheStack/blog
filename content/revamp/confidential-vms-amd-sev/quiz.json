@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "limits-of-sev",
+    "type": "tf",
+    "prompt": "The original SEV (2016) protects the integrity of a guest's memory against the hypervisor: the hypervisor cannot change what the guest reads back from a page.",
+    "answer": false,
+    "explain_correct": "False. The first SEV encrypts memory and nothing more. The hypervisor can overwrite ciphertext, copy an old ciphertext back over a new one (replay), and redirect a guest address at any system page through the nested page tables. SEVered extracted a whole guest this way. Integrity arrived with SEV-SNP's Reverse Map Table.",
+    "explain_wrong": "The first SEV gives confidentiality only. Encryption without integrity lets the hypervisor overwrite, replay or remap guest pages; it cannot choose the resulting plaintext, but SEVered shows that remapping alone extracts the whole guest. Integrity came with SEV-SNP in 2020."
+  },
+  {
+    "id": "q7",
+    "after_section": "sev-es",
+    "type": "mcq",
+    "prompt": "An SEV-ES guest executes CPUID, which the hypervisor must emulate. How do the input registers reach the hypervisor?",
+    "choices": [
+      "The processor saves all registers in plaintext in the control block, as on every exit, and the hypervisor reads them there",
+      "The processor raises a #VC exception in the guest; the guest's handler copies RAX and RCX into the shared GHCB page and executes VMGEXIT",
+      "The hypervisor decrypts the VMSA with the platform key it shares with the AMD Secure Processor",
+      "CPUID never exits under SEV-ES; the guest reads the values directly from the hardware"
+    ],
+    "answer": "The processor raises a #VC exception in the guest; the guest's handler copies RAX and RCX into the shared GHCB page and executes VMGEXIT",
+    "explain_correct": "CPUID is a non-automatic exit. Instead of leaving the guest, the processor raises #VC inside it; the handler decides what to disclose, places RAX, RCX and the exit code in the GHCB (a page with the C-bit clear), marks those fields valid, and calls VMGEXIT. The hypervisor fills in the result registers in the GHCB and the handler copies them back after checking them.",
+    "explain_wrong": {
+      "The processor saves all registers in plaintext in the control block, as on every exit, and the hypervisor reads them there": "That is the pre-ES behaviour that Hetzelt and Buhren exploited. Under SEV-ES the registers go to the encrypted VMSA, and the hypervisor sees only ciphertext.",
+      "The hypervisor decrypts the VMSA with the platform key it shares with the AMD Secure Processor": "No key is shared with the hypervisor. The VMSA is encrypted with the guest's own key, which only the memory controller holds.",
+      "CPUID never exits under SEV-ES; the guest reads the values directly from the hardware": "CPUID values are virtualised and must come from the hypervisor, so the instruction still causes an exit; SEV-ES changes how the data crosses, through the #VC handler and the GHCB."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "snp-rmp",
+    "type": "mcq",
+    "prompt": "Which of these does an RMP entry record for a system physical page?",
+    "choices": [
+      "The guest's encryption key, the page's ciphertext hash and a replay counter",
+      "The system physical address the guest address maps to, as in a nested page table",
+      "Whether the page is assigned, the owning guest's ASID, the guest physical address it must be mapped at, whether the guest has validated it, and per-VMPL permissions",
+      "The measurement of the page and the signature of the firmware that loaded it"
+    ],
+    "answer": "Whether the page is assigned, the owning guest's ASID, the guest physical address it must be mapped at, whether the guest has validated it, and per-VMPL permissions",
+    "explain_correct": "The RMP is indexed by system physical address and stores ownership (Assigned, ASID), placement (the expected gPA), the guest's acceptance (Validated), the page size, the Immutable and VMSA flags and the VMPL permissions. It stores no cryptographic material: integrity in SNP comes from access control rather than from hashes.",
+    "explain_wrong": {
+      "The guest's encryption key, the page's ciphertext hash and a replay counter": "SNP has no per-page hashes or counters; that is how Intel SGX's memory encryption engine works. Keys live in the memory controller, selected by ASID, and the RMP stores none of them.",
+      "The system physical address the guest address maps to, as in a nested page table": "That is the forward mapping, owned by the hypervisor. The RMP is the reverse map: indexed by the system page, it records which guest address that page may appear at.",
+      "The measurement of the page and the signature of the firmware that loaded it": "Measurement goes into the launch digest kept by the Secure Processor; the RMP records ownership and placement only."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "snp-rmp",
+    "type": "numeric",
+    "prompt": "A server has 128 GiB of DRAM. With one 16-byte RMP entry per 4 KiB page, how many MiB does the RMP take? Ignore the 16 KiB bookkeeping header.",
+    "answer": 512,
+    "tolerance": 0,
+    "explain_correct": "128 GiB is 137438953472 bytes, so there are 137438953472 / 4096 = 33554432 pages. At 16 bytes each the table is 536870912 bytes, which is 512 MiB. The general rule is 1/256 of the installed memory.",
+    "explain_wrong": "Count pages first: 128 GiB / 4 KiB = 33554432 pages. Multiply by 16 bytes per entry: 536870912 bytes = 512 MiB. Equivalently, 16/4096 = 1/256 of 128 GiB is 512 MiB."
+  },
+  {
+    "id": "q5",
+    "after_section": "pvalidate",
+    "type": "mcq",
+    "prompt": "Interview question. An SNP guest has validated gPA A, backed by system page X. The hypervisor wants the guest to read attacker-chosen contents at A instead. It assigns a fresh page Y to this guest at gPA A with RMPUPDATE and remaps A to Y. What happens?",
+    "choices": [
+      "The access succeeds, because Y's RMP entry has the right ASID and the right gPA",
+      "The guest's access takes a validation fault because RMPUPDATE left Y's Validated bit clear; a correct guest refuses to validate A a second time and treats it as an attack",
+      "RMPUPDATE fails, because a guest address can be assigned to only one system page at a time",
+      "The hypervisor cannot execute RMPUPDATE on pages while a guest is running"
+    ],
+    "answer": "The guest's access takes a validation fault because RMPUPDATE left Y's Validated bit clear; a correct guest refuses to validate A a second time and treats it as an attack",
+    "explain_correct": "Every RMPUPDATE clears Validated, and after launch only the guest's PVALIDATE sets it. The ASID and gPA checks on Y pass, but the Validated check fails and the guest takes a #VC. Because the guest keeps its own record of validated addresses, it sees that A was already validated and stops rather than accept the swapped page. The gPA field alone would not catch this; the Validated bit does.",
+    "explain_wrong": {
+      "The access succeeds, because Y's RMP entry has the right ASID and the right gPA": "Two of the three checks pass, but RMPUPDATE always clears Validated, so the third fails and the guest is told. Accepting the page would require the guest to run PVALIDATE again, which a correct guest refuses.",
+      "RMPUPDATE fails, because a guest address can be assigned to only one system page at a time": "The RMP enforces one gPA per system page, which is the other direction. The hypervisor may well create two entries with the same gPA; what it cannot do is make either of them validated.",
+      "The hypervisor cannot execute RMPUPDATE on pages while a guest is running": "RMPUPDATE is a normal hypervisor instruction at any time; it is what memory ballooning and page migration use. The protection is in what it is not allowed to do, which includes preserving Validated."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "cipherleaks",
+    "type": "mcq",
+    "prompt": "The hypervisor cannot decrypt a SEV guest's memory. Why does reading the ciphertext of the VMSA still leak the guest's register values?",
+    "choices": [
+      "The address tweak is public, so the hypervisor can strip it and read the plaintext",
+      "AES-128 is too weak for memory encryption and can be brute-forced per block",
+      "The VMSA is a shared page with the C-bit clear, so it is stored in plaintext",
+      "The encryption is deterministic: the same value at the same address always gives the same ciphertext, so equal ciphertexts mean equal values and one known pair labels every later occurrence"
+    ],
+    "answer": "The encryption is deterministic: the same value at the same address always gives the same ciphertext, so equal ciphertexts mean equal values and one known pair labels every later occurrence",
+    "explain_correct": "XEX-style encryption with an address tweak has no nonce or counter: a given 16-byte value at a given physical address always encrypts to the same block for the life of the guest. Watching a register's slot across forced exits reveals when it changes, when it repeats, and, with a dictionary built from known values, what it holds. Ciphertext hiding removes the leak by refusing the hypervisor the ciphertext.",
+    "explain_wrong": {
+      "The address tweak is public, so the hypervisor can strip it and read the plaintext": "Stripping the tweak would still leave AES under the guest's key. The leak needs no decryption at all; it is the equality of ciphertexts over time that gives the values away.",
+      "AES-128 is too weak for memory encryption and can be brute-forced per block": "No key search is involved and AES is not broken; the problem is the mode, which lacks freshness.",
+      "The VMSA is a shared page with the C-bit clear, so it is stored in plaintext": "The VMSA is private and encrypted; that is the point of SEV-ES. The attack works on its ciphertext."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "history",
+    "type": "mcq",
+    "prompt": "Match the defence to the attack. Which change stopped CacheWarp?",
+    "choices": [
+      "The Reverse Map Table's gPA field, which binds each page to one guest address",
+      "A firmware check at boot that probes DRAM for aliased addresses",
+      "A microcode update that makes INVD write dirty lines back, as WBINVD does, while SNP guests are active",
+      "Including the guest physical address of every page in the launch digest"
+    ],
+    "answer": "A microcode update that makes INVD write dirty lines back, as WBINVD does, while SNP guests are active",
+    "explain_correct": "CacheWarp dropped a guest's dirty cache lines with INVD so that memory reverted to stale values; no write to guest memory took place, so the RMP had nothing to refuse. The fix removed the primitive: with the update, INVD writes back before invalidating. The other three choices answer SEVered, BadRAM and undeSErVed trust respectively.",
+    "explain_wrong": {
+      "The Reverse Map Table's gPA field, which binds each page to one guest address": "That answered SEVered's remapping. CacheWarp never changed a mapping or wrote a guest page; it discarded the guest's own pending writes.",
+      "A firmware check at boot that probes DRAM for aliased addresses": "That answered BadRAM's forged memory modules. CacheWarp needs no hardware change and works entirely from the hypervisor.",
+      "Including the guest physical address of every page in the launch digest": "That answered the page-placement weakness of the original launch measurement (undeSErVed trust), a problem of attestation rather than of run-time integrity."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "history",
+    "type": "numeric",
+    "prompt": "A SEVered attacker extracts a guest of 2 GiB by redirecting the served page at one victim page at a time, 4 KiB per redirection. How many redirections are needed?",
+    "answer": 524288,
+    "tolerance": 0,
+    "explain_correct": "2 GiB is 2147483648 bytes and a page is 4096 bytes, so there are 524288 pages, one redirection each. At the paper's 79.4 KB per second this is a matter of hours, which is why the attack was practical.",
+    "explain_wrong": "Divide the guest's memory by the page size: 2147483648 / 4096 = 524288 pages, and the attacker needs one redirection per page."
+  }
+]

@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "requirements",
+  "type": "mcq",
+  "prompt": "An attacker with root on the host replaces the enclave binary on disk with a modified copy before the enclave is created. Which TEE requirement is meant to let a remote party notice this?",
+  "choices": [
+   "Isolated execution",
+   "Verifiable launch",
+   "Sealed storage",
+   "Trusted I/O"
+  ],
+  "answer": "Verifiable launch",
+  "explain_correct": "Verifiable launch covers secure boot, measurement and attestation. The hardware hashes the enclave's initial code and data when it is created and signs that measurement; a remote verifier compares it with the hash of the binary it expected, and a modified copy gives a different hash. Isolation alone would faithfully protect the attacker's modified code.",
+  "explain_wrong": {
+   "Isolated execution": "Isolation keeps outsiders from reading or changing the enclave while it runs. It says nothing about whether the right code was loaded; a modified binary runs just as isolated as the original.",
+   "Sealed storage": "Sealing binds saved secrets to the enclave's identity, so a modified enclave could not decrypt the original's saved data. That limits the damage but does not tell the remote party that the binary changed; only the measurement reported in an attestation does.",
+   "Trusted I/O": "Trusted I/O protects the path between the enclave and a peripheral from the untrusted OS and drivers. It is unrelated to which binary was loaded."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "five-ways",
+  "type": "mcq",
+  "prompt": "A design protects a whole guest operating system and its applications. The hypervisor still schedules the guest and allocates its memory, but cannot read that memory, and a firmware layer between hypervisor and guest enforces this. Which family is it?",
+  "choices": [
+   "Worlds (TrustZone)",
+   "Enclaves inside a process (SGX)",
+   "A machine-mode monitor with PMP (Keystone)",
+   "Confidential virtual machines (SEV-SNP, TDX, CCA)"
+  ],
+  "answer": "Confidential virtual machines (SEV-SNP, TDX, CCA)",
+  "explain_correct": "The protected unit is a whole guest with its OS, the hypervisor is untrusted but keeps its resource-management role, and the trusted layer is vendor firmware (the AMD Secure Processor firmware with the RMP, the TDX module, Arm's RMM). Those three features define the confidential-VM family.",
+  "explain_wrong": {
+   "Worlds (TrustZone)": "TrustZone's protected unit is a second software stack, the Secure world, with its own trusted OS; there is no hypervisor-managed guest and nothing that lets an untrusted hypervisor allocate memory for the trusted side.",
+   "Enclaves inside a process (SGX)": "An SGX enclave is part of one user process and contains no operating system. Here the protected unit includes a whole guest OS.",
+   "A machine-mode monitor with PMP (Keystone)": "Keystone's protected unit is an enclave smaller than a process, managed by an untrusted OS rather than a hypervisor, and the trusted layer is a monitor in machine mode. The description of a guest OS inside the protected unit rules it out."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "enclave-vs-world-vs-vm",
+  "type": "tf",
+  "prompt": "In the enclave model (SGX, Keystone), the enclave's file and network system calls are served by a trusted operating system that runs inside the enclave.",
+  "answer": false,
+  "explain_correct": "Right. An enclave has no OS inside. Every file, socket or clock request leaves the enclave and is served by the untrusted OS, which is why each crossing costs thousands of cycles and why the enclave must check every value the OS returns (an OS that lies in system-call results is an Iago attack). A trusted OS inside the protected unit is the world model (TrustZone's trusted OS) or the confidential-VM model (the guest OS).",
+  "explain_wrong": "This describes the world model or the confidential-VM model. In the enclave model the protected unit is part of one process with no OS inside; system calls leave the enclave to the untrusted OS, and the enclave treats their results as hostile."
+ },
+ {
+  "id": "q4",
+  "after_section": "tcb",
+  "type": "numeric",
+  "prompt": "Keystone's machine-mode component is 10.7 KLoC, of which the security monitor is 1.6 KLoC. What percentage of the machine-mode code is the monitor itself? Give a whole number.",
+  "answer": 15,
+  "tolerance": 0.5,
+  "explain_correct": "1.6 / 10.7 = 0.1495, about 15%. The other 85% is the cryptographic library and the pre-existing boot, trap and utility code, which a measured boot has to trust as well, so the whole 10.7 KLoC counts toward the TCB even though Keystone added only 1.6 KLoC of it.",
+  "explain_wrong": "Divide the monitor's lines by the whole machine-mode component: 1.6 / 10.7 = 0.1495, so about 15%. If you answered 85, you computed the share of everything except the monitor. If you answered 11, you divided 1.6 by the 15 KLoC total enclave TCB, which also includes the enclave runtime."
+ },
+ {
+  "id": "q5",
+  "after_section": "switch-cost",
+  "type": "numeric",
+  "prompt": "A service makes 20,000 enclave entries per second on a 2 GHz core, each costing 8,600 cycles. What percentage of the core's cycles go to the entries? Give one decimal place.",
+  "answer": 8.6,
+  "tolerance": 0.1,
+  "explain_correct": "20,000 entries times 8,600 cycles is 172 million cycles per second. A 2 GHz core supplies 2,000 million cycles per second, so the share is 172 / 2,000 = 8.6%. The requests' own work and any calls out of the enclave come on top.",
+  "explain_wrong": "Multiply the rate by the cost of one entry, 20,000 × 8,600 = 172 million cycles per second, and divide by the core's 2,000 million cycles per second: 8.6%. If you got 17.2, you used a 1 GHz core; if you got 4.3, you used 4 GHz. The clock matters because the cost is fixed in cycles, so a slower core spends a larger share of its time on the same number of crossings."
+ },
+ {
+  "id": "q6",
+  "after_section": "threat-models",
+  "type": "mcq",
+  "prompt": "Which attacker lies outside the stated threat model of every TEE design in this chapter?",
+  "choices": [
+   "The operating system of the platform",
+   "An attacker with physical access to the memory chips",
+   "An attacker who denies the enclave CPU time",
+   "A peripheral that issues its own DMA transactions"
+  ],
+  "answer": "An attacker who denies the enclave CPU time",
+  "explain_correct": "No TEE promises availability. In every family the untrusted side still schedules (the OS, the hypervisor or the application processor that sends messages), so it can refuse to run the enclave, and the designs say so. The Keystone paper states explicitly that denial of service is allowed.",
+  "explain_wrong": {
+   "The operating system of the platform": "The OS is inside the threat model of SGX, Keystone and the world model (the Normal-world OS), and the host OS is untrusted for confidential VMs. Only the OS running inside the protected unit (a trusted OS or a guest OS) is trusted.",
+   "An attacker with physical access to the memory chips": "Physical attacks on memory are in scope for SGX (confidentiality on every part, replay protection only on the parts before Ice Lake), the confidential-VM designs and secure elements. They are out of scope for TrustZone and are optional in Keystone, so this attacker is excluded by some designs but not by all.",
+   "A peripheral that issues its own DMA transactions": "SGX blocks DMA to enclave pages, confidential VMs and secure elements keep peripherals out, and TrustZone can block Non-secure DMA with bus filters. Peripherals are inside the model for most of the designs."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "tee-as-target",
+  "type": "mcq",
+  "prompt": "A team must run an unmodified database server so that the cloud provider cannot read its data, and is choosing between an SGX enclave and a confidential VM. Which statement is correct?",
+  "choices": [
+   "The enclave has the smaller TCB, but the database's file and network calls must leave the enclave and be treated as hostile; the confidential VM runs the database unchanged with its guest OS inside the TCB.",
+   "Both designs keep every operating system out of the TCB, so the choice is only about performance.",
+   "The confidential VM has the smaller TCB, because it excludes the hypervisor while the enclave does not.",
+   "The enclave is immune to cache side channels, while the confidential VM is not."
+  ],
+  "answer": "The enclave has the smaller TCB, but the database's file and network calls must leave the enclave and be treated as hostile; the confidential VM runs the database unchanged with its guest OS inside the TCB.",
+  "explain_correct": "This is the trade-off of the unit of protection. An enclave contains no OS, so its TCB is the processor plus its own code and runtime, but every system call crosses the boundary at thousands of cycles and its results must be validated; porting an unmodified database needs a library OS inside the enclave, which grows the TCB again. A confidential VM runs the guest unchanged, excludes the hypervisor, and accepts the guest OS in the TCB.",
+  "explain_wrong": {
+   "Both designs keep every operating system out of the TCB, so the choice is only about performance.": "The confidential VM trusts the guest OS; a kernel bug inside the guest is inside the TCB. Only the enclave model excludes every OS.",
+   "The confidential VM has the smaller TCB, because it excludes the hypervisor while the enclave does not.": "Both exclude the hypervisor. The confidential VM additionally includes a whole guest OS, which runs to tens of millions of lines, so its TCB is the larger one.",
+   "The enclave is immune to cache side channels, while the confidential VM is not.": "Neither design puts side channels inside its threat model. SGX in particular has been the target of many published cache and transient-execution attacks."
+  }
+ }
+]
