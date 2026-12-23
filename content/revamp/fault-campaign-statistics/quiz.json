@@ -1,0 +1,89 @@
+[
+ {
+  "id": "q1",
+  "after_section": "campaign",
+  "type": "numeric",
+  "prompt": "A guard latches four 16-bit registers for each access, and a workload makes 50 accesses. The fault model is a single bit flip in one register that lasts for one access. How many sites does the fault space have?",
+  "answer": 3200,
+  "tolerance": 0,
+  "explain_correct": "Each site is one register, one bit and one access: 4 registers times 16 bits times 50 accesses is 3200 sites.",
+  "explain_wrong": "Count one site per register, per bit and per access, and multiply the three numbers: 4 times 16 times 50."
+ },
+ {
+  "id": "q2",
+  "after_section": "binomial",
+  "type": "numeric",
+  "prompt": "A random campaign samples injections from a very large fault space whose true wrong-allow rate is 0.1. What is the standard error of the estimated rate for a campaign of 400 injections? Give a decimal.",
+  "answer": 0.015,
+  "tolerance": 0.0005,
+  "explain_correct": "The standard error is the square root of p(1-p)/n, the square root of 0.1 times 0.9 divided by 400, which is 0.015. With a very large space the finite-population factor is close to 1.",
+  "explain_wrong": "Use the square root of p(1-p)/n with p = 0.1 and n = 400. Forgetting the square root gives 0.000225; using p alone in the numerator gives about 0.0158."
+ },
+ {
+  "id": "q3",
+  "after_section": "wald",
+  "type": "tf",
+  "prompt": "A pilot campaign of 50 random injections sees no wrong allow. Its Wald 95% interval is [0, 0], so the wrong-allow rate is shown to be below 1% with 95% confidence.",
+  "answer": false,
+  "explain_correct": "False. With x = 0 the Wald interval has zero width because it puts the estimate 0 into the standard error, and that claims a certainty the data cannot give. The Wilson interval for 0 of 50 reaches about 0.071, so rates up to about 7% are consistent with the data.",
+  "explain_wrong": "The zero width comes from the formula, not from the data: the estimated standard error is 0 whenever x = 0. At p = 0.01 the Wald interval at n = 50 contains the true rate only about 39% of the time. The Wilson interval for 0 of 50 reaches about 0.071."
+ },
+ {
+  "id": "q4",
+  "after_section": "wilson",
+  "type": "numeric",
+  "prompt": "A campaign of 100 random injections into a hardened design finds no wrong allow. What is the upper limit of the 95% Wilson interval? Give a decimal to three places.",
+  "answer": 0.037,
+  "tolerance": 0.0005,
+  "explain_correct": "With x = 0 the Wilson interval is [0, z^2/(n + z^2)], and 3.8415 / 103.8415 is 0.037. The design's wrong-allow rate could still be close to 4% for this fault model.",
+  "explain_wrong": "Set x = 0 in the Wilson formula: the limits become 0 and z^2/(n + z^2) with z = 1.96. The rule of three, 3/n = 0.03, is the one-sided bound and is a little smaller."
+ },
+ {
+  "id": "q5",
+  "after_section": "sample-size",
+  "type": "numeric",
+  "prompt": "How many random injections are needed to estimate a rate to within one percentage point (a margin of 0.01) at 95% confidence, from a fault space far larger than the campaign, when nothing is known about the rate in advance?",
+  "answer": 9604,
+  "tolerance": 1,
+  "explain_correct": "With p = 0.5 as the worst case, n = 1.96^2 times 0.25 divided by 0.01^2, which is 9604.",
+  "explain_wrong": "Use n = z^2 p(1-p) / delta^2 with z = 1.96, p = 0.5 (the largest p(1-p)) and delta = 0.01. Using delta = 1 instead of 0.01, or p(1-p) = 0.5, gives a wrong count."
+ },
+ {
+  "id": "q6",
+  "after_section": "compare",
+  "type": "mcq",
+  "prompt": "The same 1000 sampled faults are injected into design A and into design B. A shows 30 wrong allows and B shows 22. Which numbers decide whether B is better than A?",
+  "choices": [
+   "The counts 30 and 22, in a pooled two-proportion z test",
+   "The faults where A and B disagree, in McNemar's test",
+   "Whether the two Wilson intervals overlap",
+   "The number of detected faults in B"
+  ],
+  "answer": "The faults where A and B disagree, in McNemar's test",
+  "explain_correct": "With the same faults on both designs the data are paired. Faults where both designs fail or both pass carry no information about the difference; McNemar's test compares the two discordant counts and is far more sensitive than an unpaired test.",
+  "explain_wrong": {
+   "The counts 30 and 22, in a pooled two-proportion z test": "That test treats the two campaigns as independent samples. It is valid but throws away the pairing, so it can miss a real difference, as the toy's z = 1.35 against the paired 3.16 showed.",
+   "Whether the two Wilson intervals overlap": "Overlapping 95% intervals do not show that two rates are equal; a proper test of the difference can still be significant, and with paired data it should use the discordant faults.",
+   "The number of detected faults in B": "Detections show what the countermeasure catches and how many harmless faults it turns into alarms; they do not test whether wrong allows fell."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "reproducible",
+  "type": "mcq",
+  "prompt": "A paper reports that an attack succeeded in 0.00% of 100,000 random fault-injection runs on a hardened design. Which reading is correct?",
+  "choices": [
+   "The attack is impossible against the hardened design",
+   "If no run succeeded, the success rate for random faults of that model is below about 0.004% at 95% confidence",
+   "The success rate is exactly 0.004%",
+   "Zero events carry no information about the rate"
+  ],
+  "answer": "If no run succeeded, the success rate for random faults of that model is below about 0.004% at 95% confidence",
+  "explain_correct": "Zero events in 100,000 runs bound the rate: the Wilson upper limit is about 0.0038% and the exact two-sided limit 0.0037%. The bound holds only for the random fault model tested; a printed 0.00% could also hide up to 4 events.",
+  "explain_wrong": {
+   "The attack is impossible against the hardened design": "A finite campaign cannot show a rate of zero, and an attacker who aims faults is outside the random model the campaign measured.",
+   "The success rate is exactly 0.004%": "0.004% is an upper confidence limit, the largest rate the data still allow at 95%. The data do not pin the rate to any single value below it.",
+   "Zero events carry no information about the rate": "Zero events in n runs make large rates unlikely: the upper limit is about 3/n to 4/n, here about 0.004%."
+  }
+ }
+]

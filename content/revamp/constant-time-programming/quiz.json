@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "rules",
+    "type": "mcq",
+    "prompt": "In each line, `k` is a secret byte and `T` is a 256-entry table. Which line follows all three rules?",
+    "choices": [
+      "`if (k & 1) x = y;`",
+      "`v = T[k];`",
+      "`q = n / (k + 1);`",
+      "`v = (k ^ p) + 3 * k;`"
+    ],
+    "answer": "`v = (k ^ p) + 3 * k;`",
+    "explain_correct": "XOR, addition and a multiplication by a constant are instructions whose latency does not depend on their operands on common processors (and on every Zkt core), and the line has no branch and no address computed from `k`.",
+    "explain_wrong": {
+      "`if (k & 1) x = y;`": "This branches on a bit of the secret, which breaks Rule 1: the branch predictor and the instruction count differ for even and odd `k`.",
+      "`v = T[k];`": "The address of the load is `T + k`, so which cache line it touches depends on the secret. This breaks Rule 2.",
+      "`q = n / (k + 1);`": "The divisor depends on the secret, and division takes a data-dependent number of cycles on many processors. This breaks Rule 3."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "select",
+    "type": "mcq",
+    "prompt": "Rewrite `r = bit ? a : b;` without a branch, given `m = -bit` for a 32-bit unsigned `bit` that is 0 or 1. Which expression is correct?",
+    "choices": [
+      "`r = (a & m) | (b & ~m);`",
+      "`r = (a & ~m) | (b & m);`",
+      "`r = a ^ (m & (a ^ b));`",
+      "`r = (a & m) + (b & m);`"
+    ],
+    "answer": "`r = (a & m) | (b & ~m);`",
+    "explain_correct": "For bit 1, `m` is all ones, so `a & m` is `a` and `b & ~m` is 0. For bit 0, `m` is 0, so the first term is 0 and the second is `b`.",
+    "explain_wrong": {
+      "`r = (a & ~m) | (b & m);`": "The masks are swapped: this returns `b` when the bit is 1 and `a` when it is 0.",
+      "`r = a ^ (m & (a ^ b));`": "For bit 1 this gives `a ^ a ^ b`, which is `b`. The XOR form must start from `b`: `b ^ (m & (a ^ b))`.",
+      "`r = (a & m) + (b & m);`": "Both terms use `m`, so for bit 1 the result is `a + b`, and for bit 0 it is 0."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "compare",
+    "type": "mcq",
+    "prompt": "An interviewer asks: is `memcmp` safe for checking a 16-byte authentication tag against the one the client sent?",
+    "choices": [
+      "No: its running time and its result's sign may depend on where the first difference is",
+      "Yes: `memcmp` always reads all 16 bytes because the length is given",
+      "Yes, as long as the program is compiled with `-O0`",
+      "No, but only because `memcmp` is slower than a loop"
+    ],
+    "answer": "No: its running time and its result's sign may depend on where the first difference is",
+    "explain_correct": "The C standard specifies only the result of `memcmp`. Optimised versions compare several bytes at a time and return at the first difference, and the sign of the result tells the attacker whether the guess was too small or too large. Use a function such as `CRYPTO_memcmp` or `timingsafe_bcmp`.",
+    "explain_wrong": {
+      "Yes: `memcmp` always reads all 16 bytes because the length is given": "The length is an upper bound. Nothing in the standard requires `memcmp` to read past the first difference, and library versions stop there.",
+      "Yes, as long as the program is compiled with `-O0`": "The optimisation level of the program does not change the library's `memcmp`, which is already compiled with early exits.",
+      "No, but only because `memcmp` is slower than a loop": "Speed is not the problem. The problem is that its time depends on the data being compared."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lookup",
+    "type": "numeric",
+    "prompt": "The block cipher PRESENT has 31 rounds, and each round applies a 4-bit S-box (a table of 16 entries) to the 16 nibbles of its state. How many table loads does one block need if every S-box lookup is done by scanning the whole table? Count the 31 rounds only and ignore the key schedule.",
+    "answer": 7936,
+    "tolerance": 0,
+    "explain_correct": "There are $16 \\times 31 = 496$ lookups per block, and each scan loads all 16 entries, so $496 \\times 16 = 7936$ loads.",
+    "explain_wrong": "Count the lookups first: 16 per round for 31 rounds is 496. Each scanning lookup loads all 16 entries of the table, so multiply by 16. The key schedule's S-box lookups are not counted here."
+  },
+  {
+    "id": "q5",
+    "after_section": "compilers",
+    "type": "mcq",
+    "prompt": "clang compiled `pick_mask` for RV64GC into a `beqz` but kept `ct_select(bit, a, b)` with an arbitrary `uint32_t bit` branch-free when compiled on its own. Why?",
+    "choices": [
+      "In `pick_mask` it could prove the mask is 0 or all ones, recognised a select, and RV64GC has no conditional move",
+      "clang always turns AND and OR into branches at `-O2`",
+      "`pick_mask` uses signed arithmetic, which forces a branch",
+      "The `beqz` was added to skip a division by zero"
+    ],
+    "answer": "In `pick_mask` it could prove the mask is 0 or all ones, recognised a select, and RV64GC has no conditional move",
+    "explain_correct": "`s & 1` is 0 or 1, so `-(s & 1)` is 0 or all ones and the expression is exactly a select. Without Zicond, RV64GC has no instruction for a branch-free select, so the back end lowers it to a branch. With an arbitrary `bit` the mask can be any value, the expression is not a select, and the AND and OR stay.",
+    "explain_wrong": {
+      "clang always turns AND and OR into branches at `-O2`": "It does not: `pick_barrier` and the arbitrary-bit select stay branch-free. The rewrite needs the knowledge that the mask is 0 or all ones.",
+      "`pick_mask` uses signed arithmetic, which forces a branch": "All values in `pick_mask` are `uint32_t`, and signed arithmetic would not force a branch anyway.",
+      "The `beqz` was added to skip a division by zero": "There is no division in `pick_mask`. The branch tests the low bit of `s`."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "hardware",
+    "type": "tf",
+    "prompt": "On a RISC-V core that implements Zkt, an AES implementation that uses T-table lookups runs in constant time.",
+    "answer": false,
+    "explain_correct": "False. Zkt covers the listed arithmetic, logic, multiply and crypto instructions. It excludes loads and stores, so a T-table lookup at a key-dependent address still selects a key-dependent cache line.",
+    "explain_wrong": "Zkt makes the latency of listed instructions independent of their operand values, but loads and stores are not on the list, and a secret address leaks through the cache whatever the instruction latency is."
+  },
+  {
+    "id": "q7",
+    "after_section": "tools",
+    "type": "mcq",
+    "prompt": "Which check would pass the clang build of `pick_mask` whose `beqz` the RISC-V back end created?",
+    "choices": [
+      "A ct-verif proof on the optimised LLVM intermediate code",
+      "A Valgrind Memcheck run of the RISC-V binary with the secret marked undefined, on a test that calls `pick_mask`",
+      "Reading the disassembly of the binary",
+      "None of these; all three would report it"
+    ],
+    "answer": "A ct-verif proof on the optimised LLVM intermediate code",
+    "explain_correct": "In LLVM's intermediate code `pick_mask` is a select with no branch; the branch appears only when the RISC-V back end lowers the select. A verifier that works on the intermediate code never sees it.",
+    "explain_wrong": {
+      "A Valgrind Memcheck run of the RISC-V binary with the secret marked undefined, on a test that calls `pick_mask`": "Memcheck runs the binary, so it executes the `beqz` on a value derived from the secret and reports a conditional jump that depends on an uninitialised value.",
+      "Reading the disassembly of the binary": "The `beqz` is plainly in the disassembly.",
+      "None of these; all three would report it": "The static proof works on LLVM's intermediate code, which still contains a branch-free select."
+    }
+  }
+]

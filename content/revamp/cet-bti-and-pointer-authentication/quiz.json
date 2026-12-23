@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "ss-tokens",
+    "type": "mcq",
+    "prompt": "With the CET shadow stack enabled, an overflow inside f overwrites f's saved return address on the ordinary stack with 0x2000, the address of f's own first instruction (an ENDBR64). What happens when f executes RET?",
+    "choices": [
+      "RET raises #CP with error code 1 (NEAR-RET)",
+      "RET returns to 0x2000, because that address starts with ENDBR64",
+      "The overflow itself causes a page fault, because the return address lives on a shadow-stack page",
+      "RET raises #CP with error code 3 (ENDBRANCH)"
+    ],
+    "answer": "RET raises #CP with error code 1 (NEAR-RET)",
+    "explain_correct": "Right. RET pops 0x2000 from the ordinary stack and the real return address from the shadow stack, finds them different, and raises the control-protection exception with the NEAR-RET code. Whether the target is a landing pad does not matter for returns.",
+    "explain_wrong": {
+      "RET returns to 0x2000, because that address starts with ENDBR64": "ENDBR64 is checked only after indirect calls and jumps. A return is checked against the shadow stack, which still holds the address the call pushed, so the mismatch is caught.",
+      "The overflow itself causes a page fault, because the return address lives on a shadow-stack page": "The ordinary stack is an ordinary writable page, so the overflow succeeds. Only the copy on the shadow stack is out of reach, and the check happens later, at RET.",
+      "RET raises #CP with error code 3 (ENDBRANCH)": "Error code 3 belongs to indirect branch tracking, for an indirect call or jump that lands on something other than ENDBR64. A return that disagrees with the shadow stack reports code 1, NEAR-RET."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "cet-ibt",
+    "type": "tf",
+    "prompt": "Under Intel IBT, an indirect call through a corrupted function pointer is allowed to reach the first instruction of any function that starts with ENDBR64, even a function the program never calls indirectly.",
+    "answer": true,
+    "explain_correct": "Right. ENDBR64 carries no label or type, so IBT has one class of targets. Every function the compiler marked is a legal target of every indirect call; IBT only stops calls into the middle of functions and to unmarked code.",
+    "explain_wrong": "IBT checks only that the target instruction is ENDBR64. It has no label to match against the call site, unlike a RISC-V lpad with its 20-bit label, so any marked function entry is accepted from any indirect call."
+  },
+  {
+    "id": "q3",
+    "after_section": "arm-bti",
+    "type": "mcq",
+    "prompt": "Code on a guarded page executes BR x5 (an indirect jump through x5) to a target on a guarded page, with SCTLR_ELx.BT = 1. Which first instruction at the target lets the jump proceed?",
+    "choices": ["BTI j", "BTI c", "PACIASP", "BTI"],
+    "answer": "BTI j",
+    "explain_correct": "Right. BR through a register other than x16 or x17, executed from a guarded page, sets BTYPE to 11, a jump. BTI j and BTI jc accept it; BTI c, PACIASP (with BT = 1) and plain BTI do not.",
+    "explain_wrong": {
+      "BTI c": "BTI c accepts calls (BTYPE 10) and jumps through x16 or x17 (BTYPE 01). A jump through x5 from a guarded page sets BTYPE 11, which BTI c rejects with a Branch Target exception.",
+      "PACIASP": "PACIASP acts as an implicit BTI c. With SCTLR_ELx.BT = 1 it rejects BTYPE 11, the value a BR through x5 sets.",
+      "BTI": "Plain BTI accepts no indirect branch at all. It marks a place that must never be reached indirectly."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "pac-bits",
+    "type": "numeric",
+    "prompt": "A system uses 48-bit virtual addresses with top-byte-ignore off. How many bits does a PAC have?",
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "Right. Bits 48 to 54 give 55 - 48 = 7 bits, bit 55 is kept to select the address range, and with TBI off the top byte (bits 56 to 63) adds 8 more: 7 + 8 = 15.",
+    "explain_wrong": "Count the unused bits and skip bit 55, which selects between the lower and upper address range. Bits 48 to 54 are 55 - 48 = 7 bits. With TBI off the hardware does not reserve bits 56 to 63 for a tag, so they hold 8 more PAC bits, for 7 + 8 = 15. With TBI on the answer would be 7."
+  },
+  {
+    "id": "q5",
+    "after_section": "toy-pac",
+    "type": "numeric",
+    "prompt": "In the toy model's configuration (48-bit addresses, TBI on), what is the probability that one random PAC guess for a forged pointer is accepted? Give a decimal to four significant digits.",
+    "answer": 0.0078125,
+    "tolerance": 0.00001,
+    "explain_correct": "Right. The PAC has 55 - 48 = 7 bits, so one guess matches with probability 2^-7 = 1/128 = 0.0078125.",
+    "explain_wrong": "With TBI on, only bits 48 to 54 hold the PAC, which is 7 bits. A guess is right with probability 2^-7 = 1/128 = 0.0078125, about 0.78%."
+  },
+  {
+    "id": "q6",
+    "after_section": "reuse",
+    "type": "tf",
+    "prompt": "With return addresses signed by PACIASP (key IA, stack pointer as modifier), a signed return address copied from function g's frame into function f's frame passes AUTIASP in f if both functions saved it at the same stack pointer value.",
+    "answer": true,
+    "explain_correct": "Right. The code depends only on the address, the key and the modifier. Same key and same stack pointer give a valid code, so the copied return address authenticates. This is the replay that PARTS blocks by adding a per-function identifier to the modifier.",
+    "explain_wrong": "Nothing in the PAC records which function signed it. The inputs are the address, key IA and the stack pointer, and all three match, so the copied pointer authenticates. Preventing this replay needs a modifier that differs between functions, as PARTS's function-id does."
+  },
+  {
+    "id": "q7",
+    "after_section": "pacman",
+    "type": "mcq",
+    "prompt": "Why does a wrong PAC guess in the PACMAN attack not crash the victim?",
+    "choices": [
+      "The AUT and the load that uses its result run in a mispredicted speculative window that is squashed",
+      "The attacker turns off FEAT_FPAC before guessing",
+      "The attacker first reads the key from kernel memory and computes the right PAC",
+      "The kernel's PAC has only 7 bits, so few guesses are wrong"
+    ],
+    "answer": "The AUT and the load that uses its result run in a mispredicted speculative window that is squashed",
+    "explain_correct": "Right. The gadget sits behind a branch the attacker trains to mispredict. A failed authentication produces an invalid address whose speculative use faults silently and is discarded with the rest of the window; only the TLB state differs between a right and a wrong guess.",
+    "explain_wrong": {
+      "The attacker turns off FEAT_FPAC before guessing": "User code cannot change that, and it would not matter: a fault raised inside a squashed speculative window is discarded whether it comes from the AUT or from the load that follows it.",
+      "The attacker first reads the key from kernel memory and computes the right PAC": "The keys live in system registers, not in memory, and PACMAN never learns them. It learns whether one particular guess is right, one guess at a time.",
+      "The kernel's PAC has only 7 bits, so few guesses are wrong": "The attacked kernel used 16-bit PACs, so almost every guess is wrong. What makes the wrong guesses harmless is speculation."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "comparison",
+    "type": "mcq",
+    "prompt": "An interviewer asks what pointer authentication offers that a hardware shadow stack does not. Which answer is right?",
+    "choices": [
+      "It can protect function pointers and data pointers stored anywhere in memory",
+      "It detects every corrupted return address with certainty",
+      "It needs no compiler support at all",
+      "It is immune to speculative-execution attacks"
+    ],
+    "answer": "It can protect function pointers and data pointers stored anywhere in memory",
+    "explain_correct": "Right. A shadow stack only checks returns. A PAC can be attached to any pointer with a suitable key and modifier, which is how PARTS protects function and data pointers too.",
+    "explain_wrong": {
+      "It detects every corrupted return address with certainty": "That is the shadow stack's strength. PAC is probabilistic: a b-bit code is guessed with probability 2^-b, and signed pointers can be replayed where key and modifier repeat.",
+      "It needs no compiler support at all": "The compiler must insert PACIASP and AUTIASP, or the other sign and authenticate instructions. It is the x86 shadow stack that needs no new instructions, since CALL and RET do the work.",
+      "It is immune to speculative-execution attacks": "PACMAN showed the opposite: speculative execution can turn PAC checks into an oracle that tests guesses without crashing."
+    }
+  }
+]

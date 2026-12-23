@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "static-gap",
+    "type": "tf",
+    "prompt": "A device whose firmware hash matched the reference value at boot, and which has just produced a fresh, correctly signed quote, cannot be under a return-oriented programming attack.",
+    "answer": false,
+    "explain_correct": "Right. Return-oriented programming reuses instructions that are already in the measured binary and changes only the order in which they run. The firmware hash, and therefore the quote, stays exactly as it was. Seeing the attack needs evidence about the walk, which is what control-flow attestation adds.",
+    "explain_wrong": "The quote attests the code that was loaded. A return-oriented attack writes no code: it corrupts a return address and chains existing gadgets, so every measured hash is unchanged. Only a record of the path the code took can reveal it."
+  },
+  {
+    "id": "q2",
+    "after_section": "protocol",
+    "type": "mcq",
+    "prompt": "In the report CF_Report = MAC_K(c || binary || CF_Log), why does the MAC cover the executed binary as well as the challenge and the log?",
+    "choices": [
+      "It ties the path to the code that produced it, so the scheme needs no W^X as long as the code cannot change between measurement and run",
+      "It makes the report fresh, so an old report cannot be replayed",
+      "It lets the verifier rebuild the CFG from the report instead of analysing the program offline",
+      "It compresses the log, because the binary is shorter than the path"
+    ],
+    "answer": "It ties the path to the code that produced it, so the scheme needs no W^X as long as the code cannot change between measurement and run",
+    "explain_correct": "Right. A path only means something for a given binary. Attesting the binary inside the same report means injected or modified code shows up, which is the job W^X would otherwise do, provided the attestation is temporally consistent: the code measured is the code that ran.",
+    "explain_wrong": {
+      "It makes the report fresh, so an old report cannot be replayed": "Freshness comes from the challenge c, the verifier's nonce. The binary is the same in every report, so it adds nothing to freshness.",
+      "It lets the verifier rebuild the CFG from the report instead of analysing the program offline": "The report carries a hash of the binary, or the MAC covers it; the verifier still builds the CFG and its reference values offline from its own copy of the program.",
+      "It compresses the log, because the binary is shorter than the path": "Covering the binary with the MAC adds an input; it does not shorten the log. Compression is the job of the measurement method, such as a hash chain or a loop record."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "hash-chain",
+    "type": "mcq",
+    "prompt": "A hash-chain verifier receives a report whose MAC is valid over its fresh nonce, but whose final value matches none of its stored digests. What can it conclude?",
+    "choices": [
+      "The walk was not one of the legal walks, but not which transfer deviated",
+      "The attacker injected new code into the device",
+      "The deviation happened at the last transfer before the report",
+      "The report was replayed from an earlier run"
+    ],
+    "answer": "The walk was not one of the legal walks, but not which transfer deviated",
+    "explain_correct": "Right. A different final value proves that some event differed from every legal walk, and the hash hides where. A valid MAC over the fresh nonce rules out a replay; the binary under the MAC rules out a changed program image.",
+    "explain_wrong": {
+      "The attacker injected new code into the device": "An unknown digest says only that the walk left the legal set. Injected code would do that, and so would a code-reuse walk such as D→B→C that uses only attested code. The digest cannot tell the two apart, so the verifier cannot conclude that code was injected.",
+      "The deviation happened at the last transfer before the report": "A hash chain gives no position. A change in the first event and a change in the last event both produce an unrelated final value.",
+      "The report was replayed from an earlier run": "A replayed report would carry the MAC over an old nonce and fail the MAC check against the fresh one. Here the MAC is valid, so the report is fresh."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "path-explosion",
+    "type": "numeric",
+    "prompt": "A program has four loops in sequence and no other branches. Each loop runs 1 to 6 times depending on the input. How many final digests must a verifier store if it keeps one digest per legal whole walk?",
+    "answer": 1296,
+    "tolerance": 0,
+    "explain_correct": "Right. Each loop independently contributes one of 6 iteration counts, so there are 6 × 6 × 6 × 6 = 1296 walks. Segmented hashing would need only 4 × 6 + 1 = 25 stored digests.",
+    "explain_wrong": "The iteration counts of the loops are independent choices, so the numbers multiply: 6 × 6 × 6 × 6 = 1296. Adding them, 4 × 6 + 1 = 25, is the count for segmented hashing, where each loop is hashed on its own."
+  },
+  {
+    "id": "q5",
+    "after_section": "when",
+    "type": "mcq",
+    "prompt": "A sensor is attested on demand once an hour. Malware takes over its control flow for a few minutes between two challenges and then restores the original behaviour. Which design is meant to catch this?",
+    "choices": [
+      "Continuous reporting with guaranteed delivery of the evidence (runtime auditing)",
+      "A longer nonce in each challenge",
+      "Segmented hashing of the program's loops",
+      "An edge whitelist instead of a hash chain"
+    ],
+    "answer": "Continuous reporting with guaranteed delivery of the evidence (runtime auditing)",
+    "explain_correct": "Right. On-demand attestation covers only the run between a challenge and its report. Continuous reporting records all the time and sends evidence on a timer or when the log fills, and the auditing guarantee stops a compromised prover from simply not sending it.",
+    "explain_wrong": {
+      "A longer nonce in each challenge": "The nonce makes each report fresh. It does nothing about runs that happen outside the measured window.",
+      "Segmented hashing of the program's loops": "Segmenting changes how a measured run is compressed. A run that is never measured is still never reported.",
+      "An edge whitelist instead of a hash chain": "A whitelist changes what the verifier receives about a measured run. When runs are measured stays the same, so the gap between challenges remains."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "cfa-vs-cfi",
+    "type": "mcq",
+    "prompt": "Interview question: a device already enforces control-flow integrity with a shadow stack and landing pads. Why would you also attest its control flow?",
+    "choices": [
+      "CFI stops violations on the device but gives a remote party no evidence; CFA lets a verifier judge the path, including legal but unintended paths that a static policy allows",
+      "CFA blocks attacks earlier than CFI, before the hijacked transfer takes place",
+      "CFA removes the need for a root of trust, because the verifier checks everything",
+      "CFI cannot detect corrupted return addresses, so CFA is needed for returns"
+    ],
+    "answer": "CFI stops violations on the device but gives a remote party no evidence; CFA lets a verifier judge the path, including legal but unintended paths that a static policy allows",
+    "explain_correct": "Right. The two have different goals. CFI is local and immediate; CFA is remote and after the fact, and a lossless log can expose control-flow bending and logic bugs that every transfer-level policy accepts. Running both costs the overhead of both, which is the trade-off to discuss.",
+    "explain_wrong": {
+      "CFA blocks attacks earlier than CFI, before the hijacked transfer takes place": "CFA prevents nothing. The verifier sees the report after the run, when the hijacked code has already executed.",
+      "CFA removes the need for a root of trust, because the verifier checks everything": "CFA depends on a root of trust on the device to keep the measurement and the key intact while the program is compromised. Without it the report could be forged.",
+      "CFI cannot detect corrupted return addresses, so CFA is needed for returns": "A shadow stack detects exactly that: a return whose destination does not match the pushed return point."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "limits",
+    "type": "tf",
+    "prompt": "Under a C-FLAT-style loop record, a set of (body hash, count) pairs, an attacker who swaps the order of two different passes through a loop body changes the record the verifier receives.",
+    "answer": false,
+    "explain_correct": "Right. The record keeps how often each body path ran and drops the order. Swapping two passes leaves every count unchanged, so the record is identical. A full hash chain over the loop would change, at the price of path explosion.",
+    "explain_wrong": "The record is a set of pairs: each distinct body hash with the number of times it occurred. A swap changes the order of the passes but not their counts, so the record is the same and the verifier cannot see the change."
+  }
+]

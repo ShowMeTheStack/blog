@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "which-jumps",
+    "type": "mcq",
+    "prompt": "Landing pads are enabled. Which of these instructions sets ELP to LP_EXPECTED?",
+    "choices": [
+      "jalr ra, 0(t0)",
+      "jalr x0, 0(t2)",
+      "jalr ra, 0(t1)",
+      "jalr x0, 0(ra)"
+    ],
+    "answer": "jalr ra, 0(t1)",
+    "explain_correct": "Right. The rule looks only at rs1. t1 is x6, which is not one of the exempt registers x1, x5 and x7, so the call must land on a pad.",
+    "explain_wrong": {
+      "jalr ra, 0(t0)": "t0 is x5, a link register, so this jump is exempt even though it is a call. That is why a compiler keeps loaded function pointers out of t0.",
+      "jalr x0, 0(t2)": "t2 is x7, the register of software-guarded jumps. The compiler promises to control the target, and the hardware does not check it.",
+      "jalr x0, 0(ra)": "This is a return: rd is x0 and rs1 is x1. Returns are left to the shadow stack of Zicfiss."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lpad",
+    "type": "mcq",
+    "prompt": "What is the 32-bit word of the instruction lpad 0xabc?",
+    "choices": [
+      "0x00abc017",
+      "0x000abc17",
+      "0x00abc037",
+      "0x00abc097"
+    ],
+    "answer": "0x00abc017",
+    "explain_correct": "Right. The label goes to bits 31:12, which gives 0xabc000; rd is x0, so bits 11:7 are zero; the AUIPC opcode 0x17 fills bits 6:0. The word is the sum, 0x00abc017, as for any lpad.",
+    "explain_wrong": {
+      "0x000abc17": "Here the label is shifted by only 8 bits. The 20-bit label occupies bits 31:12, so it is shifted left by 12.",
+      "0x00abc037": "0x37 is the opcode of LUI. lpad uses 0x17, the opcode of AUIPC.",
+      "0x00abc097": "This word has rd = x1 in bits 11:7, so it is auipc ra, 0xabc, an ordinary instruction that writes ra. A landing pad has rd = x0."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "elp",
+    "type": "mcq",
+    "prompt": "Landing pads are enabled in S-mode and nothing is delegated. S-mode code calls through a5, and the instruction at the target is an add instruction rather than an lpad. What happens?",
+    "choices": [
+      "A software-check exception: mcause 18, mtval 2",
+      "An illegal-instruction exception: mcause 2",
+      "The add executes and ELP returns to NO_LP_EXPECTED",
+      "An instruction access fault: mcause 1"
+    ],
+    "answer": "A software-check exception: mcause 18, mtval 2",
+    "explain_correct": "Right. With ELP at LP_EXPECTED, any instruction other than an aligned lpad with an acceptable label raises a software-check exception, exception code 18, and the trap value 2 says it was a landing pad fault. Without delegation the trap goes to M-mode, so the values appear in mcause and mtval.",
+    "explain_wrong": {
+      "An illegal-instruction exception: mcause 2": "The add is a legal instruction. The problem is that it is not a landing pad, which Zicfilp reports as a software-check exception, code 18.",
+      "The add executes and ELP returns to NO_LP_EXPECTED": "That is what happens when landing pads are disabled in the mode. Here they are enabled, so the hart refuses to execute the add.",
+      "An instruction access fault: mcause 1": "The add could be fetched; nothing about memory permissions is wrong. The landing-pad check fails, which is a software-check exception."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "labels",
+    "type": "numeric",
+    "prompt": "In the two-label version of Figure 3, X has one entry point, Z has one, and Y has one entry point for each of the two labels. How many lpad instructions do X, Y and Z contain together?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. X has lpad 1, Z has lpad 2, and Y has two entry points, lpad 1 and lpad 2, each followed by a direct jump to the body of Y: 1 + 2 + 1 = 4.",
+    "explain_wrong": "Count the entry points. X and Z have one each, and Y needs one per label it accepts, so two: 1 + 2 + 1 = 4. The jump from each of Y's entry points to its body is direct and needs no pad."
+  },
+  {
+    "id": "q5",
+    "after_section": "alignment",
+    "type": "tf",
+    "prompt": "A fake landing pad formed by the upper half of one 32-bit instruction and the lower half of the next can never pass the check, because it always starts 2 bytes past a 4-byte boundary.",
+    "answer": false,
+    "explain_correct": "Right. With compressed instructions, the 32-bit instruction itself may start 2 bytes past a boundary, and then the fake pad starts on one. That is why the assembler or linker must move such an instruction to a 4-byte boundary or avoid the byte pattern.",
+    "explain_wrong": "It holds only when the first instruction is 4-byte aligned. After a 16-bit instruction, the 32-bit instruction can start at an address 2 more than a multiple of 4, and the fake pad 2 bytes later is then aligned and passes the check."
+  },
+  {
+    "id": "q6",
+    "after_section": "enables",
+    "type": "mcq",
+    "prompt": "On a hart with M, S and U modes, which bit turns landing-pad checking on for S-mode?",
+    "choices": [
+      "menvcfg.LPE",
+      "senvcfg.LPE",
+      "mseccfg.MLPE",
+      "mstatus.SPELP"
+    ],
+    "answer": "menvcfg.LPE",
+    "explain_correct": "Right. Below M, the enable for a mode lives in a register of a more privileged mode: M-mode controls S-mode through menvcfg.LPE.",
+    "explain_wrong": {
+      "senvcfg.LPE": "senvcfg is written by S-mode and controls U-mode. If S-mode could turn its own checking off, the check would not protect the kernel from itself.",
+      "mseccfg.MLPE": "MLPE enables landing pads in M-mode only.",
+      "mstatus.SPELP": "SPELP is not an enable. It holds the ELP value that a trap into S-mode saved."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "software-check",
+    "type": "mcq",
+    "prompt": "An indirect call targets an address whose page is not executable, and the instruction there is not an lpad either. Which exception does the hart report first?",
+    "choices": [
+      "Instruction access fault or instruction page fault",
+      "Software-check exception, code 18",
+      "Illegal-instruction exception",
+      "Both at once, in mcause and mtval"
+    ],
+    "answer": "Instruction access fault or instruction page fault",
+    "explain_correct": "Right. The landing-pad check ranks below the faults of fetching the instruction. The fetch fault is reported first, with ELP saved in xPELP, and if the handler makes the page available and returns, the landing-pad check then fails at the target.",
+    "explain_wrong": {
+      "Software-check exception, code 18": "The hart cannot judge an instruction it could not fetch. The specification ranks the landing-pad fault below instruction access faults, so the fetch fault comes first.",
+      "Illegal-instruction exception": "Nothing has been decoded. Also, the landing-pad fault outranks an illegal instruction when the target can be fetched.",
+      "Both at once, in mcause and mtval": "A trap reports one exception. mcause holds the fetch fault; the pending landing-pad check survives in xPELP."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "traps",
+    "type": "mcq",
+    "prompt": "A user program makes an indirect call, and a timer interrupt traps to S-mode before the target's first instruction runs. senvcfg.LPE is 1, and the handler returns with sret without touching sstatus. What is ELP right after sret?",
+    "choices": [
+      "LP_EXPECTED, restored from SPELP",
+      "NO_LP_EXPECTED, because every trap clears ELP",
+      "LP_EXPECTED, because the interrupt left ELP alone",
+      "It depends on menvcfg.LPE"
+    ],
+    "answer": "LP_EXPECTED, restored from SPELP",
+    "explain_correct": "Right. The trap copied ELP into SPELP and cleared ELP. sret returns to U-mode, whose enable bit senvcfg.LPE is 1, so ELP becomes SPELP again, and the target must still be a landing pad.",
+    "explain_wrong": {
+      "NO_LP_EXPECTED, because every trap clears ELP": "The trap clears ELP only for the handler. sret restores it from SPELP when landing pads are enabled in the mode it returns to.",
+      "LP_EXPECTED, because the interrupt left ELP alone": "The trap did clear ELP, so that the handler could run without pads. The value came back from SPELP on sret.",
+      "It depends on menvcfg.LPE": "On a hart with S-mode, menvcfg.LPE enables S-mode. The mode returned to here is U-mode, whose bit is senvcfg.LPE."
+    }
+  }
+]

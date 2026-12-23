@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "three-steps",
+  "type": "tf",
+  "prompt": "In Suh et al.'s design, storing a spurious value to memory, or adding it to another value, raises a security exception.",
+  "answer": false,
+  "explain_correct": "Right. Stores and arithmetic only propagate the tag. The checks sit at a few dangerous uses: executing a spurious instruction, jumping to a spurious address and, in the published version, storing through a spurious address. Storing a spurious value through an authentic address is not such a use, so a program may compute freely with input as long as the input never becomes code, a jump target or a store address.",
+  "explain_wrong": "Propagation and checking are separate steps. A store copies the tag of the stored value to memory and an add combines the tags of its operands; neither is a sink. Suh's design raises an exception only when spurious data would be executed as an instruction, used as a jump target or, in the published version, used as a store address. A spurious value is not a spurious address, which is what lets ordinary programs that process input run without alarms."
+ },
+ {
+  "id": "q2",
+  "after_section": "propagation",
+  "type": "mcq",
+  "prompt": "Memory has one tag per byte. The word at 0x200c has byte tags 0, 0, 1, 0, and sp has tag 0. What is the tag of ra after `lw ra, 12(sp)`?",
+  "choices": [
+   "1",
+   "0",
+   "0.25, the fraction of tagged bytes",
+   "It depends on which byte of the word is tagged"
+  ],
+  "answer": "1",
+  "explain_correct": "Right. A word load combines its four byte tags with OR: 0 OR 0 OR 1 OR 0 = 1. One spurious byte is enough to make the whole word unpredictable, so ra is tagged, and a jalr through it would raise the exception.",
+  "explain_wrong": {
+   "0": "Three of the four bytes are authentic, but the load does not take a majority. It combines the byte tags with OR, so one tagged byte makes the loaded word tagged: 0 OR 0 OR 1 OR 0 = 1.",
+   "0.25, the fraction of tagged bytes": "A tag is a single bit, so it cannot be a fraction. The load combines the four byte tags with OR, which gives 1 as soon as any byte is tagged.",
+   "It depends on which byte of the word is tagged": "The rule is symmetric in the four bytes: an OR of the four byte tags. Any tagged byte, whichever position it holds, gives the word tag 1."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "policies",
+  "type": "mcq",
+  "prompt": "Under a policy that tracks computation and load addresses with plain OR, the jump-table program (input word, then `andi t0, a0, 12`, a table load and `jalr`) raised an exception. Which change makes it run while still tracking computation?",
+  "choices": [
+   "Make AND with a constant give an authentic result unless both operands are spurious",
+   "Stop tracking store-address dependencies",
+   "Also check store addresses",
+   "Give the register written by jalr the tag of rs1"
+  ],
+  "answer": "Make AND with a constant give an authentic result unless both operands are spurious",
+  "explain_correct": "Right. This is the rule of Suh's Policy 2. An AND with a constant can only produce a few values, so it acts as a bounds check: the offset t0 becomes authentic, the table load is no longer through a tainted address, and the handler address keeps tag 0.",
+  "explain_wrong": {
+   "Stop tracking store-address dependencies": "The program has no store, so this changes nothing: the offset from the andi is still tainted, the table load still passes the taint to the handler address, and the jump still raises the alarm.",
+   "Also check store addresses": "The program has no store, and adding a check can only add exceptions. The false alarm comes from the tainted offset, which needs a propagation rule that recognises the AND as a bounds check.",
+   "Give the register written by jalr the tag of rs1": "The register written by jalr holds the return address, which the processor computes; its tag is 0 by design. The exception happens because the jump target itself is tagged, through the andi and the load address."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "policies",
+  "type": "tf",
+  "prompt": "A DIFT policy that tracks copy and computation dependencies and checks jump targets stops the overflow that overwrites the authenticated flag in the login loop.",
+  "answer": false,
+  "explain_correct": "Right. The overflow does tag the flag, but the flag is only used as a branch condition. A branch is not a sink and does not propagate the tag, so the program takes the authenticated path and no tagged value ever reaches the PC.",
+  "explain_wrong": "The overflow tags the flag, but tagging is not detection: the policy raises an exception only when a tagged value is used as a jump target. The flag is used only by a conditional branch, which moves no data and is not checked, so the attack succeeds. Catching it needs a check on branch conditions or a different defence such as data-flow integrity."
+ },
+ {
+  "id": "q5",
+  "after_section": "cost",
+  "type": "numeric",
+  "prompt": "A core tags its data memory with one bit per byte, as D-RI5CY does. How many KiB of tag RAM does a 64 KiB data RAM need?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Right. One tag bit per 8 data bits is one eighth of the data size: 64 / 8 = 8 KiB, the same 12.5% that D-RI5CY pays for its 32 KiB RAM.",
+  "explain_wrong": "Each byte of data needs one bit of tag, so the tag RAM is one eighth of the data RAM. 64 KiB of data needs 64 / 8 = 8 KiB of tags, an overhead of 12.5%."
+ },
+ {
+  "id": "q6",
+  "after_section": "glift",
+  "type": "mcq",
+  "prompt": "A 2-input AND gate has a = 1 (authentic) and b = 0 (tainted). What output taint does the GLIFT shadow logic give?",
+  "choices": [
+   "1, because with a = 1 the output equals b",
+   "0, because the output value is 0",
+   "0, because a is authentic",
+   "1, but only because the conservative rule is used"
+  ],
+  "answer": "1, because with a = 1 the output equals b",
+  "explain_correct": "Right. The term a AND bt is 1. With a = 1, flipping the tainted b would flip the output, so the output carries information from b and is tainted.",
+  "explain_wrong": {
+   "0, because the output value is 0": "The taint does not depend on the output value alone. It asks whether changing the tainted input could change the output; with a = 1 it could, because the output equals b.",
+   "0, because a is authentic": "An authentic input clears the taint only when it forces the output, which for an AND gate means a = 0. Here a = 1 lets b through, so the output is tainted.",
+   "1, but only because the conservative rule is used": "The precise rule also gives 1 here. The two rules differ only in rows where an authentic 0 forces the output of the AND gate."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "cellift",
+  "type": "mcq",
+  "prompt": "A 4-bit adder computes 0011 + 0001, and only bit 0 of A is tainted. Using the CellIFT adder rule, which output bits are tainted?",
+  "choices": [
+   "0111",
+   "0001",
+   "1111",
+   "0011"
+  ],
+  "answer": "0111",
+  "explain_correct": "Right. With the tainted bit at 0 the sum is 0010 + 0001 = 0011; at 1 it is 0011 + 0001 = 0100. The two sums differ in 0111, and OR with the input taint 0001 gives 0111. Bit 3 cannot change, because no setting of bit 0 makes the carry reach it.",
+  "explain_wrong": {
+   "0001": "Bit 0 is tainted, but its carry can reach higher bits. Setting the tainted bit to 1 turns the sum 0011 into 0100, so bits 1 and 2 change too.",
+   "1111": "That is the word-level rule. The two extreme sums are 0011 and 0100, which agree in bit 3, so bit 3 stays authentic.",
+   "0011": "Compare the two extreme sums: 0011 (tainted bit 0) and 0100 (tainted bit 1). They differ in bits 0, 1 and 2, which gives 0111."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "verification",
+  "type": "mcq",
+  "prompt": "An interviewer asks how DIFT as a run-time defence differs from information-flow tracking used to verify RTL. Which answer is correct?",
+  "choices": [
+   "DIFT raises an exception at a sink on the shipped chip; verification IFT runs in simulation before tape-out and reports flows, paying in simulation time instead of area",
+   "Verification IFT proves that no flow from a source to a sink exists for any input",
+   "DIFT must track every signal of the design, while verification IFT tracks only the registers",
+   "Both need a reaching-definitions analysis of the program"
+  ],
+  "answer": "DIFT raises an exception at a sink on the shipped chip; verification IFT runs in simulation before tape-out and reports flows, paying in simulation time instead of area",
+  "explain_correct": "Right. The mechanism is the same, tags plus propagation, but the defence acts on values at run time and must avoid false alarms, while the verification flow tags every signal of a design in simulation and hands its findings to an engineer.",
+  "explain_wrong": {
+   "Verification IFT proves that no flow from a source to a sink exists for any input": "Dynamic IFT sees only the flows that the simulated test programs exercise. It can show that a flow exists; it cannot prove that none exists for inputs nobody simulated.",
+   "DIFT must track every signal of the design, while verification IFT tracks only the registers": "It is the other way round. A DIFT core tags registers, the PC and memory; the verification flow puts a shadow beside every cell, so every signal is tracked.",
+   "Both need a reaching-definitions analysis of the program": "Reaching definitions belong to data-flow integrity, which asks who wrote a value. DIFT asks where the information came from and needs no analysis of the program."
+  }
+ }
+]

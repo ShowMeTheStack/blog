@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "transfers",
+    "type": "mcq",
+    "prompt": "Which of these RISC-V instructions has a target that a memory bug can redirect at run time, so that CFI must check it?",
+    "choices": [
+      "beq a0, a1, loop",
+      "jal ra, helper",
+      "jalr ra, 0(a5)",
+      "jal x0, done"
+    ],
+    "answer": "jalr ra, 0(a5)",
+    "explain_correct": "Right. jalr jumps to the value in a register, here a5, which was loaded from memory. If a bug overwrote that memory, the call goes wherever the attacker chose. This form writes ra, so it is an indirect call, a forward edge.",
+    "explain_wrong": {
+      "beq a0, a1, loop": "A conditional branch encodes its target as an offset inside the instruction. The data decides only whether the branch is taken, and code is not writable, so a memory bug cannot send it anywhere else.",
+      "jal ra, helper": "jal is a direct call: the offset to helper is part of the instruction. It always goes to helper.",
+      "jal x0, done": "This is a direct jump, the encoding of the pseudo-instruction j done. Its target is fixed in the instruction."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "policies",
+    "type": "numeric",
+    "prompt": "Change the toy: it also defines a function mul of type int (int, int) and stores its address in a second table that is used elsewhere and never reaches run. Under the type-based policy, how many targets may call site C1 reach?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. The type-based policy allows every address-taken function whose type matches the pointer at C1, int (int, int): add, sub, max and now mul. The fine policy still allows only add and sub, because mul never flows to C1.",
+    "explain_wrong": "List the address-taken functions of type int (int, int). Before the change there were three: add, sub and max (max is in the set even though only C3 uses it). Taking the address of mul adds a fourth. The type-based policy does not ask where a pointer can flow, only whether the types match, so C1 may reach all four."
+  },
+  {
+    "id": "q3",
+    "after_section": "labels",
+    "type": "mcq",
+    "prompt": "In a program, site A may call f or g, site B may call g or h, and site C may call h or k. CFI uses one label per destination, as in the scheme of Abadi et al. Which targets does site A accept?",
+    "choices": [
+      "only f",
+      "f and g",
+      "f, g and h",
+      "f, g, h and k"
+    ],
+    "answer": "f, g, h and k",
+    "explain_correct": "Right. A and B share g, so f, g and h need one label; B and C share h, so k joins the same class. All four functions carry one label, and every one of the three sites accepts all four.",
+    "explain_wrong": {
+      "only f": "A's points-to set is f and g, and even that set is not what A accepts once labels are merged. A label check accepts every destination that carries the label A expects.",
+      "f and g": "That would be the fine policy, but g can carry only one label. Because B also reaches g, g's label must match h's as well, and the merging continues through h to k.",
+      "f, g and h": "This stops one step too early. h is shared by B and C, so k must carry the same label as h, and A accepts k too."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "shadow-stacks",
+    "type": "tf",
+    "prompt": "A shadow stack also stops an attack that overwrites a function pointer and then calls through it.",
+    "answer": false,
+    "explain_correct": "Right. A shadow stack holds copies of return addresses and checks only returns, the backward edges. A call through a corrupted function pointer is a forward edge; it needs landing pads, labels or type checks.",
+    "explain_wrong": "The shadow stack is pushed at calls and compared at returns, so it protects only backward edges. An indirect call through an overwritten function pointer never consults it. Forward edges need their own mechanism, such as labels, type-based checks or landing pads."
+  },
+  {
+    "id": "q5",
+    "after_section": "traps",
+    "type": "mcq",
+    "prompt": "An indirect call in U-mode sets ELP, and an interrupt traps to S-mode before the target's first instruction. The handler enables interrupts before saving SPELP, and a second interrupt arrives. What is the effect?",
+    "choices": [
+      "The second trap faults because ELP is still set",
+      "SPELP is overwritten with 0, so after the returns the target is never checked for a landing pad",
+      "Nothing: sepc still holds the target, so the check happens anyway",
+      "The hart raises a software-check exception in the handler"
+    ],
+    "answer": "SPELP is overwritten with 0, so after the returns the target is never checked for a landing pad",
+    "explain_correct": "Right. The first trap moved ELP = 1 into SPELP and cleared ELP. The second trap copies the handler's ELP, which is 0, into SPELP. Each sret restores ELP from SPELP, so the program resumes with ELP = 0 and the target's first instruction is not checked.",
+    "explain_wrong": {
+      "The second trap faults because ELP is still set": "ELP is not set at that moment: the first trap cleared it, so the handler runs without landing pads. The trap is taken normally.",
+      "Nothing: sepc still holds the target, so the check happens anyway": "sepc holds where to resume, but whether a landing pad is required there comes from ELP, which sret takes from SPELP. Once SPELP is overwritten with 0, the requirement is gone.",
+      "The hart raises a software-check exception in the handler": "The handler's own code was never reached through an unchecked indirect jump, so there is no landing-pad fault. The problem is silent: a check is lost."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "evaluation",
+    "type": "numeric",
+    "prompt": "A RISC-V program has 2 MiB of code with compressed instructions, so an instruction may start at every 2-byte boundary. A CFI scheme for it reports an AIR of 99.9 percent. How many targets does an indirect transfer still allow on average?",
+    "answer": 1049,
+    "tolerance": 1,
+    "explain_correct": "Right. S = 2 MiB / 2 = 1,048,576 possible targets. An AIR of 99.9 percent means the average allowed set is 0.1 percent of S, about 1,049 targets, enough to find gadgets for most attacks.",
+    "explain_wrong": "Start from S, the number of possible targets: 2 MiB is 2,097,152 bytes, and with a target every 2 bytes S = 1,048,576. AIR = 1 - mean(|T|)/S, so mean(|T|) = (1 - 0.999) x S = 0.001 x 1,048,576, which is about 1,049."
+  },
+  {
+    "id": "q7",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "An interviewer asks why coarse-grained CFI is considered weak, even though it removes almost every address in the program as a target. Which answer is best?",
+    "choices": [
+      "Every site may still reach every function entry or return site in its one large class, and that set is big enough to build an attack from",
+      "It cannot be implemented in hardware",
+      "It only works when the source code is available",
+      "Its run-time overhead is too high to deploy"
+    ],
+    "answer": "Every site may still reach every function entry or return site in its one large class, and that set is big enough to build an attack from",
+    "explain_correct": "Right. Coarse CFI has one or a few classes, so each call may reach any address-taken function and each return any call site. Published attacks chained exactly such targets, and a high AIR hides this because the remaining set is small only relative to the code size.",
+    "explain_wrong": {
+      "It cannot be implemented in hardware": "Hardware implements it easily: Intel's ENDBR and landing pads with a zero label give exactly one class. Ease of implementation is its strength; precision is its weakness.",
+      "It only works when the source code is available": "The opposite: coarse policies need no analysis and work on binaries without source, which is why binary rewriters use them.",
+      "Its run-time overhead is too high to deploy": "Coarse checks are among the cheapest; CFGuard measured 2.3 percent on SPEC CPU2006. Its problem is the size of the target sets."
+    }
+  }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lock-and-key",
+  "type": "tf",
+  "prompt": "With 16-byte granules and a random tag per chunk, a program asks malloc for 40 bytes and then writes to byte 44 of the object. The write raises a tag check fault.",
+  "answer": false,
+  "explain_correct": "Right. The allocator rounds 40 bytes up to three granules, bytes 0 to 47, and gives all three the chunk's tag. Byte 44 lies in the third granule, so the pointer's tag matches and the overflow goes unnoticed. Tagging only sees an overflow once it leaves the chunk's last granule.",
+  "explain_wrong": "The check compares tags per granule, and the whole chunk carries one tag. A 40-byte request occupies three granules, bytes 0 to 47, so byte 44 is still inside the chunk's own tagged memory. The first byte that would fault is byte 48, in the next chunk."
+ },
+ {
+  "id": "q2",
+  "after_section": "mte",
+  "type": "numeric",
+  "prompt": "A server with 64 GiB of DRAM supports MTE, with a 4-bit tag for every 16-byte granule. How many GiB of storage does it need for allocation tags?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Right. Four bits per 128 bits of data is 1/32 of memory, and 64 GiB / 32 = 2 GiB.",
+  "explain_wrong": "Compare the tag with the data it covers: 4 bits of tag per 16 bytes, that is per 128 bits, is 4/128 = 1/32 of memory, or 3.125%. For 64 GiB that is 64 / 32 = 2 GiB."
+ },
+ {
+  "id": "q3",
+  "after_section": "probability",
+  "type": "numeric",
+  "prompt": "An allocator draws tags uniformly from all 16 values. An attacker needs one bad access to meet a matching tag; each failure crashes the process, which restarts with fresh tags. What is the probability, in percent, that at least one of 8 attempts succeeds? Give one decimal.",
+  "answer": 40.3,
+  "tolerance": 0.1,
+  "explain_correct": "Right. Each attempt fails with probability 15/16, so all 8 fail with probability (15/16)^8, about 0.597, and at least one succeeds with probability about 0.403, or 40.3%.",
+  "explain_wrong": "Work with failures: one attempt fails with probability 15/16, and independent attempts multiply, so all 8 fail with probability (15/16)^8, about 0.597. The attacker succeeds at least once with probability 1 - 0.597, about 40.3%. Adding 1/16 eight times gives 50%, which overcounts the runs with more than one success."
+ },
+ {
+  "id": "q4",
+  "after_section": "probability",
+  "type": "mcq",
+  "prompt": "An allocator switches from uniformly random tags to the odd-even policy (even tags on even positions, odd tags on odd positions). Which statement is true?",
+  "choices": [
+   "An overflow into the neighbour is always caught, but a chunk two away matches with probability 1/8 instead of 1/16",
+   "Every overflow into another chunk is now caught",
+   "Nothing changes, because the tags are still random",
+   "A use after free is now always caught, whatever the reuse"
+  ],
+  "answer": "An overflow into the neighbour is always caught, but a chunk two away matches with probability 1/8 instead of 1/16",
+  "explain_correct": "Right. Neighbours always differ in parity, so their tags differ. A chunk two away has the same parity, so its tag is one of only 8 values and matches the pointer's tag with probability 1/8. The deterministic case is paid for with weaker protection elsewhere.",
+  "explain_wrong": {
+   "Every overflow into another chunk is now caught": "Only neighbours are guaranteed to differ. A chunk two positions away has the same parity, and its tag matches with probability 1/8; the simulation measured about 0.874 caught.",
+   "Nothing changes, because the tags are still random": "The tags are random within a parity class, and that constraint matters: neighbours can no longer match, and chunks of the same parity match more often, 1/8 instead of 1/16.",
+   "A use after free is now always caught, whatever the reuse": "A reused chunk keeps its position and so its parity, so the new tag matches the stale one with probability 1/8. Only a rule that excludes the old tag on reuse makes the first reuse certain."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "check-modes",
+  "type": "mcq",
+  "prompt": "An exploit needs one out-of-bounds store that overwrites a function pointer, which the program calls before its next system call. In which tag check modes does the corrupting store never take effect?",
+  "choices": [
+   "Sync only",
+   "Sync and asymm",
+   "Async and asymm",
+   "All three modes"
+  ],
+  "answer": "Sync only",
+  "explain_correct": "Right. Only sync mode stops a mismatched store before it is performed. Async mode records the mismatch and reports it at the next kernel entry, and asymm mode treats stores the same way, so in both the function pointer is overwritten and called before any signal arrives.",
+  "explain_wrong": {
+   "Sync and asymm": "Asymm mode is sync for loads but async for stores. The bad store completes and is only reported at the next kernel entry, after the call.",
+   "Async and asymm": "These are the two modes in which the store does take effect. Async and asymm both report a mismatched store only at the next kernel entry.",
+   "All three modes": "Async mode, and asymm mode for stores, perform the access and report it later, so the overwrite happens before the signal."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "adi",
+  "type": "numeric",
+  "prompt": "On SPARC ADI, every tagged object must start on its own 64-byte block. A program allocates 1000 objects of 20 bytes each. How many bytes of heap do they occupy?",
+  "answer": 64000,
+  "tolerance": 0,
+  "explain_correct": "Right. Each 20-byte object takes a whole 64-byte block, so 1000 objects take 64000 bytes. With MTE's 16-byte granules each would take 32 bytes, half as much.",
+  "explain_wrong": "Round each object up to the tag granule: 20 bytes becomes one 64-byte block, so 1000 objects need 1000 × 64 = 64000 bytes. The 44 wasted bytes per object are the alignment cost that made Arm choose 16-byte granules."
+ },
+ {
+  "id": "q7",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "Why can a TikTag-style attacker test tag guesses without crashing the protected process?",
+  "choices": [
+   "The tag check runs on a speculative path that is later discarded, so a mismatch never faults, while its effect on the cache remains",
+   "Tag check faults are disabled while a branch is being predicted",
+   "The attacker reads the allocation tags directly with ordinary loads",
+   "The process runs in async mode, so faults are never reported"
+  ],
+  "answer": "The tag check runs on a speculative path that is later discarded, so a mismatch never faults, while its effect on the cache remains",
+  "explain_correct": "Right. The load with the guessed tag executes only speculatively. When the branch resolves, the work is squashed and no exception is raised, but whether a probe line was brought into the cache depends on the check result, and a timing measurement reveals it.",
+  "explain_wrong": {
+   "Tag check faults are disabled while a branch is being predicted": "Nothing is disabled. The speculative load is checked, but a fault on a discarded path is never delivered, because the instruction never retires.",
+   "The attacker reads the allocation tags directly with ordinary loads": "Ordinary loads cannot read allocation tags; only dedicated instructions such as LDG can, and the attacker does not control code that uses them. The leak goes through the cache.",
+   "The process runs in async mode, so faults are never reported": "Async mode still reports a mismatch at the next kernel entry, which would kill the process. TikTag works in sync mode too, because the mismatch happens only speculatively."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "vs-cheri",
+  "type": "mcq",
+  "prompt": "Which guarantee does CHERI give that Arm MTE cannot give?",
+  "choices": [
+   "A pointer's authority cannot be created by writing bits into it",
+   "Overflows into a neighbouring object are detected",
+   "A use after free can be detected at all",
+   "Unmodified binaries are protected without recompiling"
+  ],
+  "answer": "A pointer's authority cannot be created by writing bits into it",
+  "explain_correct": "Right. A CHERI capability is valid only if its hidden tag is set, and only capability instructions that narrow an existing capability can produce one. An MTE tag is ordinary pointer bits, so anyone who can write a pointer and knows the target's tag can forge a matching key.",
+  "explain_wrong": {
+   "Overflows into a neighbouring object are detected": "MTE detects these too, with probability 15/16 for random tags and always with an odd-even policy.",
+   "A use after free can be detected at all": "MTE detects a use after free whenever the reused memory has a different tag, with probability 15/16 for random tags, or always on the first reuse if the old tag is excluded.",
+   "Unmodified binaries are protected without recompiling": "That is MTE's advantage: heap tagging needs only a new allocator. Pure-capability CHERI code must be recompiled."
+  }
+ }
+]

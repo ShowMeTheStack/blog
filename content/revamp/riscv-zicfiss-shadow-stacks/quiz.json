@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "push-pop",
+  "type": "mcq",
+  "prompt": "A function's epilogue ends with ld t0, 24(sp), then sspopchk t0, then jr t0. What does sspopchk t0 compare?",
+  "choices": [
+   "The value in t0 with the address of the instruction after the call",
+   "The value in ssp with the value in sp",
+   "The value stored at the address in ssp with the value in t0",
+   "The value at the address in ssp with the value at the address in sp"
+  ],
+  "answer": "The value stored at the address in ssp with the value in t0",
+  "explain_correct": "Right. sspopchk loads the top entry of the shadow stack, the copy that sspush stored in the prologue, and compares it with the register, which holds the return address just reloaded from the regular stack. If they match, ssp moves up by one entry; if not, the hart raises a software-check exception with xtval = 3.",
+  "explain_wrong": {
+   "The value in t0 with the address of the instruction after the call": "The hart does not know which call site was used. It compares with the copy that the prologue's sspush stored on the shadow stack.",
+   "The value in ssp with the value in sp": "The two stack pointers are unrelated addresses in different memory. sspopchk compares a stored return address with a register.",
+   "The value at the address in ssp with the value at the address in sp": "sspopchk reads only one memory location, the top of the shadow stack. The other operand is the register named in the instruction, here t0, which the ld just loaded from the regular stack."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "push-pop",
+  "type": "numeric",
+  "prompt": "On RV64, main calls f, f calls g, and g calls h. The functions main, f and g are non-leaf functions compiled with shadow-stack code, and h is a leaf. While h runs, how many bytes below its value at the start of main is ssp?",
+  "answer": 24,
+  "tolerance": 0,
+  "explain_correct": "Right. Each of main, f and g runs sspush once in its prologue, and each push moves ssp down by XLEN/8 = 8 bytes, so ssp is 3 × 8 = 24 bytes lower. The leaf h keeps its return address in ra and pushes nothing.",
+  "explain_wrong": "Count one sspush for each non-leaf function on the call chain: main, f and g. A leaf such as h keeps ra in the register and pushes nothing. Each entry is XLEN/8 = 8 bytes on RV64, so the answer is 3 × 8 = 24."
+ },
+ {
+  "id": "q3",
+  "after_section": "ss-pages",
+  "type": "mcq",
+  "prompt": "menvcfg.SSE = 1. An ordinary sd in S-mode writes to a page whose page-table entry has R = 0, W = 1, X = 0. What happens?",
+  "choices": [
+   "A store/AMO page fault, cause 15",
+   "A store/AMO access fault, cause 7",
+   "A software-check exception, cause 18",
+   "The store succeeds, because W = 1"
+  ],
+  "answer": "A store/AMO access fault, cause 7",
+  "explain_correct": "Right. The page is a shadow-stack page, and only sspush, c.sspush and ssamoswap may write it. Other stores raise an access fault, which the kernel can treat as fatal without decoding the instruction; the QEMU run shows cause 7 for exactly this store.",
+  "explain_wrong": {
+   "A store/AMO page fault, cause 15": "A page fault would suggest that the kernel can fix the problem and retry. That is what the same store raises while menvcfg.SSE = 0, when the encoding is still reserved. With SSE = 1 the store is an attempt to forge a shadow-stack entry, and the specification makes it an access fault.",
+   "A software-check exception, cause 18": "Cause 18 with xtval = 3 comes from sspopchk finding a mismatch. A store to a shadow-stack page is stopped earlier, by the page-type check, as an access fault.",
+   "The store succeeds, because W = 1": "With SSE = 1, W without R no longer means a writable page. It marks a shadow-stack page, which only the shadow-stack instructions may write."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ss-pages",
+  "type": "tf",
+  "prompt": "If sspopchk reads from a shadow stack whose page has been marked read-only for copy-on-write, the hart reports a load page fault, cause 13, because sspopchk only reads memory.",
+  "answer": false,
+  "explain_correct": "Right. Faults from shadow-stack instructions are always reported as store/AMO faults, here a store/AMO page fault, cause 15. A kernel could otherwise mistake a shadow-stack access to a truly read-only page for a recoverable load fault and retry it forever.",
+  "explain_wrong": "Every fault from a shadow-stack instruction is reported as a store/AMO fault, even for sspopchk, which only reads. On a read-only page that is a store/AMO page fault, cause 15, which also lets the kernel handle copy-on-write of shadow-stack pages."
+ },
+ {
+  "id": "q5",
+  "after_section": "enables",
+  "type": "mcq",
+  "prompt": "A microcontroller implements only M-mode and U-mode, together with Zimop and Zicfiss. Which statement is true?",
+  "choices": [
+   "Setting menvcfg.SSE activates shadow stacks for U-mode",
+   "Setting a bit in mseccfg activates shadow stacks for M-mode",
+   "Shadow stacks are always active in U-mode",
+   "Shadow stacks cannot be active in either mode"
+  ],
+  "answer": "Shadow stacks cannot be active in either mode",
+  "explain_correct": "Right. xSSE is always 0 in M-mode, and on a hart without S-mode it is 0 in U-mode too. The sspush and sspopchk instructions in its firmware behave as may-be-operations, so a backward-edge check on such a core needs a non-standard mechanism or a future extension.",
+  "explain_wrong": {
+   "Setting menvcfg.SSE activates shadow stacks for U-mode": "menvcfg.SSE enables shadow stacks for S-mode, and senvcfg.SSE for U-mode. Without S-mode there is no senvcfg, and the specification says that xSSE is 0 in both M and U.",
+   "Setting a bit in mseccfg activates shadow stacks for M-mode": "That is how Zicfilp turns landing pads on in M-mode (mseccfg.MLPE). Zicfiss has no such bit: shadow stacks are never active in M-mode.",
+   "Shadow stacks are always active in U-mode": "Nothing in Zicfiss is on by default. Activation needs an SSE bit, and on a hart without S-mode no bit can activate it for U-mode."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "switching",
+  "type": "mcq",
+  "prompt": "The stack-switch sequence uses ssamoswap.d ra, x0, (a0) to read the checkpoint on the new shadow stack. Why does it swap the checkpoint with 0 instead of only loading it?",
+  "choices": [
+   "Because ordinary loads cannot read a shadow-stack page",
+   "Because a zero in the top slot tells ssrdp that the stack is empty",
+   "So that a checkpoint can be used only once, and two threads cannot both resume the same shadow stack",
+   "To clear the slot before the page is freed"
+  ],
+  "answer": "So that a checkpoint can be used only once, and two threads cannot both resume the same shadow stack",
+  "explain_correct": "Right. The load and the store happen in one atomic step, so only one switch can see the checkpoint. The QEMU run shows the second switch to the same stack finding 0 and stopping at unimp.",
+  "explain_wrong": {
+   "Because ordinary loads cannot read a shadow-stack page": "Ordinary loads may read shadow-stack pages; the QEMU run reads a slot with ld. The swap is there to consume the checkpoint atomically.",
+   "Because a zero in the top slot tells ssrdp that the stack is empty": "ssrdp only copies ssp; it never reads the shadow stack. It returns 0 only when Zicfiss is not active.",
+   "To clear the slot before the page is freed": "The stack stays in use. Writing 0 consumes the checkpoint, so that a second switch to the same stack, by another thread or by an attacker replaying the switch, fails the check."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "cet",
+  "type": "mcq",
+  "prompt": "Interview question: what is the main difference between the shadow stack of RISC-V Zicfiss and that of Intel CET?",
+  "choices": [
+   "CET protects only forward edges, while Zicfiss protects returns",
+   "CET's CALL and RET push and check the shadow stack on every call, while Zicfiss relies on sspush and sspopchk that the compiler places in non-leaf functions",
+   "Zicfiss keeps the shadow stack in a register file inside the core, while CET keeps it in memory",
+   "A Zicfiss mismatch raises a control-protection exception, while CET raises a software-check exception"
+  ],
+  "answer": "CET's CALL and RET push and check the shadow stack on every call, while Zicfiss relies on sspush and sspopchk that the compiler places in non-leaf functions",
+  "explain_correct": "Right. CET's shadow stack is implicit in the call and return instructions. Zicfiss is explicit: the compiler adds the push and the check, only where ra is spilled, which keeps the hardware simple and spares leaf functions, but trusts the compiler.",
+  "explain_wrong": {
+   "CET protects only forward edges, while Zicfiss protects returns": "CET has both: its shadow stack protects returns and indirect branch tracking (ENDBR) protects forward edges. Both shadow stacks protect returns.",
+   "Zicfiss keeps the shadow stack in a register file inside the core, while CET keeps it in memory": "Both keep the shadow stack in memory, on pages that the page tables mark as shadow-stack pages.",
+   "A Zicfiss mismatch raises a control-protection exception, while CET raises a software-check exception": "It is the other way round: Zicfiss raises a software-check exception (cause 18, xtval = 3) and CET raises a control-protection exception (#CP)."
+  }
+ }
+]

@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "two-attackers",
+    "type": "mcq",
+    "prompt": "A glitch makes a PIN check skip its comparison branch, and a monitor raises its flag three instructions later. What kind of guarantee does that monitor give?",
+    "choices": [
+      "Prevention, because the flag comes before the function returns",
+      "Detection: the instructions in the window, including a store that grants access, may already have run",
+      "Neither, because a skipped instruction leaves no trace for any monitor",
+      "Prevention, as long as the core also has a shadow stack"
+    ],
+    "answer": "Detection: the instructions in the window, including a store that grants access, may already have run",
+    "explain_correct": "Right. Prevention means no instruction at the bad target can change observable state before the check fails. A flag three instructions late is detection; whether it is enough depends on what those three instructions did and on how fast the system responds.",
+    "explain_wrong": {
+      "Prevention, because the flag comes before the function returns": "Returning is not the point. The granting instructions run before the flag, and if one of them stores the result or writes a peripheral, the damage is done before the check fails.",
+      "Neither, because a skipped instruction leaves no trace for any monitor": "A skipped branch changes what the core reports: the branch count in the trace, or the address of the next packet. That is how the trace verifier catches it, late but reliably in this case.",
+      "Prevention, as long as the core also has a shadow stack": "A shadow stack checks returns. It does nothing about a skipped conditional branch, and adding it does not move this monitor's flag earlier."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "trace-encoder",
+    "type": "mcq",
+    "prompt": "Which of these instructions makes the RISC-V E-Trace encoder report an address, because the decoder cannot work out its target from the program image?",
+    "choices": [
+      "bne t1, t2, 0x214",
+      "jal ra, verify",
+      "jalr x0, 0(ra), the return",
+      "addi a0, x0, 1"
+    ],
+    "answer": "jalr x0, 0(ra), the return",
+    "explain_correct": "Right. A jalr takes its target from a register, so the decoder cannot infer it from the code. Returns, indirect calls and indirect jumps are uninferable discontinuities and need an address in the trace.",
+    "explain_wrong": {
+      "bne t1, t2, 0x214": "The branch target is an offset in the instruction. The decoder only needs to know whether the branch was taken, which costs one bit in the branch map.",
+      "jal ra, verify": "A jal's target is an offset in the instruction, so the decoder infers it from the program image. No address is needed.",
+      "addi a0, x0, 1": "An ordinary instruction does not change the flow; the next address is simply the following instruction."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "trace-verifier",
+    "type": "numeric",
+    "prompt": "A program has 240 discontinuity instructions. How many bytes of metadata does a trace verifier need at one 96-bit record per discontinuity?",
+    "answer": 2880,
+    "tolerance": 0,
+    "explain_correct": "Right. A record is 96 bits, which is 12 bytes, and 240 times 12 is 2880 bytes.",
+    "explain_wrong": "Each record holds a 32-bit address, a 32-bit instruction word and two 16-bit indexes: 96 bits, or 12 bytes. Multiply by the 240 discontinuities to get 2880 bytes."
+  },
+  {
+    "id": "q4",
+    "after_section": "trace-costs",
+    "type": "mcq",
+    "prompt": "In the toy PIN check with the wrong PIN, which fault passes the standard trace verifier but is caught by TV for CFI at the faulted instruction itself?",
+    "choices": [
+      "Skipping the bne",
+      "Changing the bne into a beq",
+      "Flipping bit 4 of the return address",
+      "Skipping the call to verify"
+    ],
+    "answer": "Changing the bne into a beq",
+    "explain_correct": "Right. The beq falls through, and 'not taken' is a legal edge, so the walk over the branch map ends at the expected address. Only the instruction word, which TV for CFI compares with the stored one, shows the change.",
+    "explain_wrong": {
+      "Skipping the bne": "The standard verifier catches this one: the packet at ret reports no branch where the walk needs one. TV for CFI catches it at the next discontinuity, the j, two instructions after the fault.",
+      "Flipping bit 4 of the return address": "Both verifiers catch it at the ret, because the reported target differs from the one on the verifier's LIFO.",
+      "Skipping the call to verify": "Both verifiers catch it, but only at the ecall, after the store has written the grant. Neither catches it at the faulted instruction."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "hafix",
+    "type": "mcq",
+    "prompt": "In the chain main -> foo -> vuln, which corrupted return from vuln does HAFIX's active-set check allow while a shadow stack refuses it?",
+    "choices": [
+      "A return to foo's call site 0",
+      "A return to main's call site 1, past foo",
+      "A return to a call site in log, which is not running",
+      "A return to a call site inside vuln itself"
+    ],
+    "answer": "A return to main's call site 1, past foo",
+    "explain_correct": "Right. main's label is still in the active set, so CFIRET at main's call site passes. The shadow stack expects foo's call site 0 and refuses. This return-to-active-function attack skips foo's validation.",
+    "explain_wrong": {
+      "A return to foo's call site 0": "That is the legal return. Both HAFIX and a shadow stack allow it.",
+      "A return to a call site in log, which is not running": "log's label is not in the active set, so CFIRET fails. HAFIX refuses this one too.",
+      "A return to a call site inside vuln itself": "vuln removed its own label with CFIDEL before returning, so HAFIX refuses it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "encrypted-code",
+    "type": "tf",
+    "prompt": "In SOFIA, a fault that makes a conditional branch go the wrong way because its comparison was disturbed is caught, because the instruction after the branch decrypts to garbage.",
+    "answer": false,
+    "explain_correct": "Right. Both successors of a branch are legal edges, and each is encrypted for its edge from the branch. A wrong but legal edge decrypts correctly. SOFIA catches edges that are not in the CFG.",
+    "explain_wrong": "The not-taken and the taken successor are both legal edges of the CFG, encrypted under counters that include the branch's address. If a faulted comparison picks the other successor, that instruction still decrypts correctly. Such faults need redundancy, such as computing the comparison twice."
+  },
+  {
+    "id": "q7",
+    "after_section": "scramble-cfi",
+    "type": "mcq",
+    "prompt": "What does SCRAMBLE-CFI bind the decryption of an instruction to, and which manipulation does it therefore stop?",
+    "choices": [
+      "The function that contains it, through that function's tweak; it stops control from leaving the call graph (CFM1)",
+      "The address of the previous instruction; it stops every illegal edge (CFM1 to CFM3)",
+      "The return address on a shadow stack; it stops corrupted returns only",
+      "The outcome of the last branch; it stops flipped branches (CFM2)"
+    ],
+    "answer": "The function that contains it, through that function's tweak; it stops control from leaving the call graph (CFM1)",
+    "explain_correct": "Right. Each function is encrypted under its own tweak, and the active tweak changes only at calls and returns. Entering another function without the switch fetches garbage. Inside a function every block shares the tweak, so CFM2 and CFM3 pass.",
+    "explain_wrong": {
+      "The address of the previous instruction; it stops every illegal edge (CFM1 to CFM3)": "That is SOFIA, which encrypts each instruction under the pair of addresses on its incoming edge. SCRAMBLE-CFI works per function.",
+      "The return address on a shadow stack; it stops corrupted returns only": "SCRAMBLE-CFI has no shadow stack. A corrupted return that leaves the call graph is caught because the target function is encrypted under another tweak.",
+      "The outcome of the last branch; it stops flipped branches (CFM2)": "Flipped branches stay inside one function and one tweak, so SCRAMBLE-CFI cannot see them."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "comparison",
+    "type": "mcq",
+    "prompt": "An interviewer asks why a CFI monitor would be attached to a core's trace port. Which answer is right?",
+    "choices": [
+      "The trace already compresses the executed path into branch bits and target addresses, so a monitor can check it with no change to the core, the compiler or the program, at the cost of seeing each edge only after it has retired",
+      "The trace port sees instructions before they execute, so a monitor there can prevent bad edges without changing the core",
+      "The trace port carries the register values, so the monitor can check data-flow integrity as well",
+      "The trace port is the only place where indirect calls with many targets can be checked"
+    ],
+    "answer": "The trace already compresses the executed path into branch bits and target addresses, so a monitor can check it with no change to the core, the compiler or the program, at the cost of seeing each edge only after it has retired",
+    "explain_correct": "Right. The encoder exists for debugging and already reports exactly what a CFG check needs. The price is latency: the monitor detects after retirement, so the system needs a fast response or must hold sensitive actions until the monitor catches up.",
+    "explain_wrong": {
+      "The trace port sees instructions before they execute, so a monitor there can prevent bad edges without changing the core": "The trace reports retired instructions. A monitor on it is always behind the core and detects, which is the main weakness of the approach.",
+      "The trace port carries the register values, so the monitor can check data-flow integrity as well": "An instruction trace carries branch outcomes and some addresses; data values are absent from it. Data-flow integrity needs other mechanisms.",
+      "The trace port is the only place where indirect calls with many targets can be checked": "The trace verifier's two-successor records cannot even describe such a call. Landing pads or label checks in the pipeline handle indirect calls better."
+    }
+  }
+]

@@ -1,0 +1,97 @@
+[
+ {
+  "id": "q1",
+  "after_section": "welch",
+  "type": "numeric",
+  "prompt": "The fixed class has 100 measurements with mean 250 cycles and sample variance 900. The random class has 100 measurements with mean 246 cycles and sample variance 1600. What is Welch's t (fixed minus random)?",
+  "answer": 0.8,
+  "tolerance": 0.01,
+  "explain_correct": "The squared standard errors are 900/100 = 9 and 1600/100 = 16. Their sum is 25, so the standard error is 5 and t = (250 - 246)/5 = 0.8. A gap of 4 cycles is less than one standard error, so these measurements show nothing.",
+  "explain_wrong": "Divide each variance by its class size (9 and 16), add them (25) and take the square root (5). Then t = (250 - 246)/5 = 0.8. Using the variances without dividing by n, or adding standard deviations instead of variances, gives the wrong denominator."
+ },
+ {
+  "id": "q2",
+  "after_section": "threshold",
+  "type": "mcq",
+  "prompt": "Why do timing leak tests use the threshold |t| > 4.5 instead of the textbook 1.96?",
+  "choices": [
+   "A test runs many statistics and is checked many times, and 1.96 would then raise false alarms on most constant-time code",
+   "Timing data are not normally distributed, so 1.96 does not apply at all",
+   "4.5 makes the test detect small leaks with fewer measurements",
+   "4.5 is the number of degrees of freedom of a typical test"
+  ],
+  "answer": "A test runs many statistics and is checked many times, and 1.96 would then raise false alarms on most constant-time code",
+  "explain_correct": "At 1.96 one test raises a false alarm 5% of the time. dudect runs 102 tests and reports the largest, TVLA tests thousands of time points, and testers look again and again while measurements accumulate. In the chapter's simulation, watching 100 looks at 1.96 condemned 37.3% of leak-free experiments; at 4.5 none.",
+  "explain_wrong": {
+   "Timing data are not normally distributed, so 1.96 does not apply at all": "The t statistic of a mean is close to normal for large samples even when single timings are skewed. The threshold is raised because of the number of tests and looks, not because 1.96 is meaningless.",
+   "4.5 makes the test detect small leaks with fewer measurements": "It is the other way round. A higher threshold needs a larger t, so a small leak needs more measurements to cross it. That loss of power is the price of fewer false alarms.",
+   "4.5 is the number of degrees of freedom of a typical test": "Leak tests use thousands of measurements, so the degrees of freedom are in the thousands. The 4.5 is a cut-off on |t| chosen for a very low false-alarm rate."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "dudect",
+  "type": "mcq",
+  "prompt": "After 50000 measurements the released dudect tool finds a largest |t| of 7. What does it report?",
+  "choices": [
+   "For the moment, maybe constant time",
+   "Probably not constant time",
+   "Definitely not constant time",
+   "Not enough measurements yet"
+  ],
+  "answer": "For the moment, maybe constant time",
+  "explain_correct": "The tool's thresholds are 10 and 500, and 7 is below 10. Note that 7 is above the paper's 4.5, so the same data would fail the test as the paper states it. A tester who sees 7 should keep measuring rather than call the code safe.",
+  "explain_wrong": {
+   "Probably not constant time": "The tool says this only above 10. A |t| of 7 is above the paper's 4.5 but below the tool's more lenient threshold.",
+   "Definitely not constant time": "That verdict needs |t| above 500.",
+   "Not enough measurements yet": "The tool waits for 10000 measurements, and 50000 is past that point."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "cropping",
+  "type": "tf",
+  "prompt": "Cropping each class at its own 90th percentile is an acceptable replacement for dudect's cropping at a percentile of the pooled measurements.",
+  "answer": false,
+  "explain_correct": "False. The cut must be the same for both classes. If the leak makes some random-class calls slower, a per-class cut removes exactly those calls and can hide the leak; when the classes differ only in their slow tails, a per-class cut throws exactly that difference away.",
+  "explain_wrong": "A per-class cut treats the two classes differently, and the test then compares two differently filtered sets. dudect computes its cut-offs from the first batch of pooled measurements so both classes lose calls by the same rule."
+ },
+ {
+  "id": "q5",
+  "after_section": "higher-order",
+  "type": "mcq",
+  "prompt": "The fixed class always takes 100 cycles plus noise, and the random class takes 92 or 108 cycles plus the same noise, each half of the time. Which test detects the difference?",
+  "choices": [
+   "Welch's test on the squared distances from each class mean",
+   "Welch's test on the raw times",
+   "Neither: equal means mean no leak",
+   "Only a test that knows the secret"
+  ],
+  "answer": "Welch's test on the squared distances from each class mean",
+  "explain_correct": "The means are equal, so the raw test finds nothing. The squared distance from the class mean has the class variance as its mean, 25 for the fixed class and 89 for the random class, and a t-test on it detects the difference quickly: 6.79 at 200 calls in the chapter's simulation.",
+  "explain_wrong": {
+   "Welch's test on the raw times": "Both classes have a mean of 100 cycles, so the raw test has nothing to find; in the simulation it stayed at or below 1.15.",
+   "Neither: equal means mean no leak": "The spread of the times depends on the input, and that is a leak. A second-order test, or a Kolmogorov-Smirnov test, can see it.",
+   "Only a test that knows the secret": "Fixed versus random needs no knowledge of the secret here; the spread differs between the classes, and the second-order test sees that."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "samples",
+  "type": "numeric",
+  "prompt": "A leak makes the fixed class 2 cycles slower under noise with a standard deviation of 20 cycles in both classes. About how many measurements per class does a test need for |t| to reach the threshold 4.5 on average, that is, to detect the leak half of the time?",
+  "answer": 4050,
+  "tolerance": 60,
+  "explain_correct": "The effect size is d = 2/20 = 0.1. The expected t is d times the square root of n/2, which equals 4.5 when n = 2 × (4.5/0.1)^2 = 4050 per class.",
+  "explain_wrong": "Set d × sqrt(n/2) = 4.5 with d = 0.1: sqrt(n/2) = 45, so n/2 = 2025 and n = 4050. Forgetting the factor 2 gives 2025; using d = 0.2 gives a quarter of the answer."
+ },
+ {
+  "id": "q7",
+  "after_section": "pass",
+  "type": "tf",
+  "prompt": "A function that passes a dudect-style test after 10 million measurements runs in constant time.",
+  "answer": false,
+  "explain_correct": "False. A pass means no evidence of a leak at that size, on that machine, for those input classes and statistics. A smaller leak, a leak for untried inputs, a different processor or compiler, or a leak through cache state or power can all remain.",
+  "explain_wrong": "A leak test gives statistical evidence up to a number of measurements. It cannot rule out leaks below its power, leaks on other platforms (the Curve25519 code that was verified for x86 leaked on an ARM7TDMI) or leaks it does not observe."
+ }
+]

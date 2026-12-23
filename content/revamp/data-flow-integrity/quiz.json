@@ -1,0 +1,96 @@
+[
+  {
+    "id": "q1",
+    "after_section": "flag-overwrite",
+    "type": "tf",
+    "prompt": "A CFI policy with a perfectly precise control-flow graph stops the 17-byte packet attack on the login loop.",
+    "answer": false,
+    "explain_correct": "Right. Every control transfer in the attack (the loop exit from line 4 to line 10 and the call to process) is one a normal login also makes, so even a perfect CFG accepts them. Only the origin of the flag's value changed.",
+    "explain_wrong": "CFI checks that each indirect jump goes to an allowed target. The attack changes no jump target: it overwrites authenticated, and the program's own branches do the rest. Those branches are in every CFG of the program, however precise."
+  },
+  {
+    "id": "q2",
+    "after_section": "reaching-definitions",
+    "type": "mcq",
+    "prompt": "Line 1 sets x to 0. Line 2 sets x to 5, but only when c is true. Line 3 reads x. Line 4 sets x to 7. Line 5 reads x. All of x is written each time. What are the reaching sets of the reads at lines 3 and 5?",
+    "choices": ["Line 3: {1, 2}; line 5: {4}", "Line 3: {2}; line 5: {4}", "Line 3: {1, 2}; line 5: {1, 2, 4}", "Line 3: {1}; line 5: {2, 4}"],
+    "answer": "Line 3: {1, 2}; line 5: {4}",
+    "explain_correct": "Right. When c is false the definition at line 1 reaches line 3 untouched, and when c is true line 2 kills it, so line 3 can see either. Line 4 overwrites all of x on every path, so it kills both earlier definitions and is the only one that reaches line 5.",
+    "explain_wrong": {
+      "Line 3: {2}; line 5: {4}": "Line 2 runs only when c is true. On the path where c is false, the value written at line 1 reaches line 3, so the analysis must include 1. Leaving it out would raise a false alarm on a correct run.",
+      "Line 3: {1, 2}; line 5: {1, 2, 4}": "Line 4 writes all of x on every path to line 5, so it kills the definitions at lines 1 and 2. They cannot reach line 5. Only a partial write, such as a write to one array element, leaves earlier definitions alive.",
+      "Line 3: {1}; line 5: {2, 4}": "Line 2 does reach line 3 when c is true, and it cannot reach line 5 because line 4 overwrites x first. Trace both paths through the branch."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "runtime-check",
+    "type": "numeric",
+    "prompt": "Castro's DFI keeps a 2-byte identifier for every 4-byte word. How many MiB of runtime definitions table does a program need for 600 MiB of instrumented memory?",
+    "answer": 300,
+    "tolerance": 0,
+    "explain_correct": "Right. 600 MiB is 600/4 = 150 Mi words, and each needs 2 bytes, so the table takes 300 MiB, half of the memory it describes: the 50% space overhead the paper measured.",
+    "explain_wrong": "Count words, then bytes: 600 MiB holds 600 / 4 = 150 Mi four-byte words, and each has a 2-byte entry, so the table is 150 × 2 = 300 MiB. A per-byte table would need 1200 MiB."
+  },
+  {
+    "id": "q4",
+    "after_section": "dfi-limits",
+    "type": "tf",
+    "prompt": "Software DFI with a conservative reaching-definitions analysis stops every data-only attack.",
+    "answer": false,
+    "explain_correct": "Right. DFI stops a corrupting write only when its instruction is outside the allowed set of the next read. An overflow into a neighbouring field of the same structure comes from an allowed instruction under a field-insensitive analysis, and a legal writer given an attacker-chosen value is never caught, because DFI checks writers and never values.",
+    "explain_wrong": "Conservative means the sets contain every definition that can really reach a use, plus perhaps more. The extra members are the gaps: a write by any instruction in the set is accepted. A field-insensitive analysis lets an overflow inside a structure through, and DFI never looks at the value a legal writer stores."
+  },
+  {
+    "id": "q5",
+    "after_section": "hdfi",
+    "type": "mcq",
+    "prompt": "A return address saved with sdset1 is later overwritten by an ordinary sd that writes exactly the same value. What happens at the ldchk1 that reloads it?",
+    "choices": ["A memory exception, because the ordinary store set the tag to 0", "The load succeeds, because the value is unchanged", "The load succeeds, because ordinary stores leave the tag alone", "The sd itself traps, because the word is tagged"],
+    "answer": "A memory exception, because the ordinary store set the tag to 0",
+    "explain_correct": "Right. Every ordinary store sets the tag of the word it writes to 0, whatever the value. ldchk1 checks the tag, finds 0 and raises the exception, just as the toy model did when strcpy's terminating zero rewrote a byte that was already zero.",
+    "explain_wrong": {
+      "The load succeeds, because the value is unchanged": "HDFI never compares values. The tag records whether the last writer was a trusted sdset1, and here it was an ordinary sd.",
+      "The load succeeds, because ordinary stores leave the tag alone": "Ordinary stores are how a tag becomes 0: HDFI has no explicit set-to-0 instruction, so every regular store clears the tag. Ordinary loads are the ones that ignore it.",
+      "The sd itself traps, because the word is tagged": "Stores are never checked in HDFI. Any store may write any word; the check happens when the protected value is loaded with ldchk1."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "hdfi-hardware",
+    "type": "numeric",
+    "prompt": "A system with 2 GiB of memory uses HDFI's tag table: one tag bit per 64-bit word. How many MiB does the tag table take?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "Right. One bit per 64 bits is 1/64 of memory, and 2048 MiB / 64 = 32 MiB. The prototype's 512 MiB needed 8 MiB by the same ratio.",
+    "explain_wrong": "The ratio is tag bits over data bits: 1/64. Apply it to 2 GiB = 2048 MiB: 2048 / 64 = 32 MiB. Dividing by 8 instead would give a tag bit per byte, which is eight times HDFI's cost."
+  },
+  {
+    "id": "q7",
+    "after_section": "wider-tags",
+    "type": "mcq",
+    "prompt": "A design keeps a 4-bit tag for every 32-bit word. How does its tag memory overhead compare with TMDFI's 8-bit tag per 64-bit word?",
+    "choices": ["The same, 12.5%", "Half of TMDFI's, 6.25%", "Twice TMDFI's, 25%", "It cannot be compared without benchmark runs"],
+    "answer": "The same, 12.5%",
+    "explain_correct": "Right. Memory overhead is tag bits over the bits each tag covers: 4/32 = 8/64 = 12.5%. Narrower tags on smaller units can cost exactly as much as wider tags on larger ones.",
+    "explain_wrong": {
+      "Half of TMDFI's, 6.25%": "Halving the tag width alone would halve the cost, but the unit covered is halved as well: 4/32 equals 8/64, which is 12.5%.",
+      "Twice TMDFI's, 25%": "25% is 16/64, RVDFI's ratio. Here the tag is 4 bits over 32 bits, which is 12.5%, the same as TMDFI.",
+      "It cannot be compared without benchmark runs": "Runtime overhead needs benchmarks; tag memory overhead is a ratio fixed by the design: tag bits over covered bits, 4/32 = 12.5%."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "dfi-vs-cfi",
+    "type": "mcq",
+    "prompt": "An interviewer asks: why do DFI and HDFI both protect return addresses and other control data first, even when the goal is to protect a non-control flag?",
+    "choices": ["A hijacked jump could skip the checks, so the data checks only mean something if control flow stays legal", "Control data is the only data that reaching-definitions analysis can handle", "Non-control data cannot be tagged in hardware", "Return addresses are read more often than any other data, so protecting them is cheapest"],
+    "answer": "A hijacked jump could skip the checks, so the data checks only mean something if control flow stays legal",
+    "explain_correct": "Right. The checks are instructions in the program. An attacker who redirects control flow can jump past a CHECKDEF, or run a trusted sdset1 in the wrong context, so both designs make control-flow integrity part of their own protection.",
+    "explain_wrong": {
+      "Control data is the only data that reaching-definitions analysis can handle": "The analysis handles any variable; the login loop's flag is ordinary data. Control data comes first because it protects the checks themselves.",
+      "Non-control data cannot be tagged in hardware": "HDFI tags any word, including heap metadata and a kernel user id. The reason is that a control-flow hijack could bypass every data check.",
+      "Return addresses are read more often than any other data, so protecting them is cheapest": "Cost is not the reason. If an attacker can redirect control flow, they can jump around CHECKDEFs or misuse trusted stores, so the data checks are worthless without control-flow protection."
+    }
+  }
+]
