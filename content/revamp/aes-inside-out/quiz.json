@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sbox",
+    "type": "mcq",
+    "prompt": "What is S(0x00), the S-box output for the byte 0x00?",
+    "choices": [
+      "0x00",
+      "0x63",
+      "0x01",
+      "0x7c"
+    ],
+    "answer": "0x63",
+    "explain_correct": "The inverse step maps 0 to 0 by convention, and the affine map of 0 is just its constant, so S(0x00) = 0x63 and the S-box has no fixed point at 0.",
+    "explain_wrong": {
+      "0x00": "The inverse step maps 0 to 0, but the affine map then XORs in the constant 0x63, so the output is 0x63 and the S-box has no fixed points.",
+      "0x01": "0x01 is its own inverse in the field, but 0x00 has no inverse. It is mapped to 0, and the affine map then adds the constant 0x63 to give the output.",
+      "0x7c": "0x7c is S(0x01): the inverse of 0x01 is 0x01, and the affine map gives 0x7c, while for 0x00 the inverse step gives 0 and the affine map turns that into 0x63 as output."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "mixcolumns",
+    "type": "tf",
+    "prompt": "In AES-128, MixColumns is applied in all 10 rounds.",
+    "answer": false,
+    "explain_correct": "False. Rounds 1 to 9 apply MixColumns, and the last round leaves it out. A final MixColumns would be linear and keyless, so anyone holding the ciphertext could undo it.",
+    "explain_wrong": "The last round has SubBytes, ShiftRows and AddRoundKey only. Since MC(x) XOR K equals MC(x XOR MC^-1(K)), a final MixColumns would add no security."
+  },
+  {
+    "id": "q3",
+    "after_section": "key-schedule",
+    "type": "mcq",
+    "prompt": "A side-channel attack on the last round of an AES-128 device recovers all 16 bytes of round key 10. Why is that as good as recovering the key?",
+    "choices": [
+      "The AES-128 key schedule is invertible: from the four words of any round key, the earlier words follow one at a time down to the key",
+      "Round key 10 is equal to the key XORed with a known round constant",
+      "The device must store round key 10 next to the key, so a second attack on the key becomes easy",
+      "It is not: the attacker still needs round key 9 to reach the key"
+    ],
+    "answer": "The AES-128 key schedule is invertible: from the four words of any round key, the earlier words follow one at a time down to the key",
+    "explain_correct": "Each step of the schedule can be undone: the word four places back equals the current word XOR a function of the previous word. For AES-128 the schedule state is exactly 4 words, so one round key is enough.",
+    "explain_wrong": {
+      "Round key 10 is equal to the key XORed with a known round constant": "Round key 10 depends on the key through ten SubWord steps of the schedule, so it is not a simple XOR of the key. Each step can be undone, which is why it gives the key.",
+      "The device must store round key 10 next to the key, so a second attack on the key becomes easy": "No second attack is needed. The attacker computes the key from round key 10 by running the key schedule backwards.",
+      "It is not: the attacker still needs round key 9 to reach the key": "Needing a second, neighbouring round key is true for AES-256, whose schedule state is 8 words: round key 14 alone is not enough, and round key 13 is also needed. For AES-128 the state is 4 words, so one round key determines everything."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "first-round",
+    "type": "numeric",
+    "prompt": "An attacker tests key guesses for the first-round intermediate v_i = S(p_i XOR k_i) one key byte at a time. How many key guesses does recovering the whole AES-128 key take in total?",
+    "answer": 4096,
+    "tolerance": 0,
+    "explain_correct": "Each v_i depends on one key byte, so each byte needs 256 guesses, and 16 bytes need 16 × 256 = 4096 guesses instead of 2^128.",
+    "explain_wrong": "Count per byte: a key byte has 2^8 = 256 values, and the 16 bytes are attacked separately, so the total is 16 × 256 = 4096."
+  },
+  {
+    "id": "q5",
+    "after_section": "ttables",
+    "type": "mcq",
+    "prompt": "A T-table of 256 four-byte entries starts at a 64-byte cache line boundary. The first-round index p XOR k is 0xa7 (decimal 167). Which line of the table does the lookup touch, counting from line 0?",
+    "choices": [
+      "Line 10",
+      "Line 7",
+      "Line 41",
+      "Line 2"
+    ],
+    "answer": "Line 10",
+    "explain_correct": "Entry 0xa7 (167) sits at byte offset 4 × 167 = 668, and 668 / 64 rounds down to 10. With 16 entries per line, the line number is the upper 4 bits of the index, 0xa in hex, which is 10.",
+    "explain_wrong": {
+      "Line 7": "7 is the lower 4 bits of the index, which select the entry inside the line. The line is given by the upper 4 bits, 0xa = 10.",
+      "Line 41": "That divides the index by 4. Each entry is 4 bytes, so the offset is 4 × 167 = 668 bytes, and a 64-byte line holds 16 entries: 668 / 64 rounds down to 10.",
+      "Line 2": "That would hold for a table of single bytes with 64-byte lines (167 / 64). T-table entries are 4 bytes, so a line holds 16 of them and the line is 167 / 16, rounded down: 10."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "ttables",
+    "type": "numeric",
+    "prompt": "On a processor with 32-byte cache lines, how many bits of each key byte does the first-round cache-line leak of a 1 KiB T-table reveal, when the table starts at a line boundary?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "A 32-byte line holds 8 four-byte entries, so the 1024-byte table spans 32 lines. The line number is log2(32) = 5 bits of the index p XOR k, hence 5 bits of the key byte.",
+    "explain_wrong": "Count the lines: 1024 / 32 = 32 lines, and naming one of 32 lines takes log2(32) = 5 bits. With 64-byte lines it would be 16 lines and 4 bits."
+  },
+  {
+    "id": "q7",
+    "after_section": "bitsliced",
+    "type": "tf",
+    "prompt": "A bitsliced AES, with no table lookups and no secret-dependent branches, is protected against power analysis as well as against cache attacks.",
+    "answer": false,
+    "explain_correct": "False. Bitslicing removes secret-dependent addresses and timing, but every register still holds secret bits, and the power drawn depends on their Hamming weights. Power analysis still needs masking.",
+    "explain_wrong": "Constant time means the instruction sequence and the addresses do not depend on secrets. The values in the registers still do, and power consumption follows those values, so power analysis still works."
+  }
+]

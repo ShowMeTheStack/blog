@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "square-and-multiply",
+  "type": "mcq",
+  "prompt": "Left-to-right square-and-multiply, starting from r = 1, computes m^13 (13 is 1101 in binary). Which operation sequence does it perform?",
+  "choices": [
+   "S M S M S S M",
+   "S M S S M S M",
+   "S M S M S M S",
+   "M S M S S M S"
+  ],
+  "answer": "S M S M S S M",
+  "explain_correct": "Every bit costs a squaring and every 1 bit adds a multiplication right after it. The bits 1, 1, 0, 1 give S M, S M, S, S M. The exponent held in r goes 0, 1, 2, 3, 6, 12, 13.",
+  "explain_wrong": {
+   "S M S S M S M": "This is the sequence for 1011, which is 11. Reading it back gives S M, S, S M, S M, so the second bit would be 0.",
+   "S M S M S M S": "A sequence that ends with a lone S means the last bit is 0, which would make the exponent even. 13 is odd, so the sequence must end with S M.",
+   "M S M S S M S": "The multiplication comes after the squaring for the same bit. Multiplying first and squaring afterwards would double the added 1 as well and give a different exponent."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "crt",
+  "type": "numeric",
+  "prompt": "Use the schoolbook cost model, in which one exponentiation with k-bit numbers and a k-bit exponent costs about a constant times k^3. A coprocessor has two identical engines and computes m_p and m_q at the same time. About how many times shorter is CRT decryption than one full-size exponentiation on one engine? Ignore the recombination.",
+  "answer": 8,
+  "tolerance": 0.5,
+  "explain_correct": "Each half has numbers and an exponent of k/2 bits, so it costs (1/2)^3 = 1/8 of a full exponentiation. Run one after the other, the halves give the usual factor of 4; run in parallel, the latency is that of one half, a factor of 8.",
+  "explain_wrong": "Each half costs (1/2)^3 = 1/8 of the full exponentiation: half the bits per multiplication squared, times half as many multiplications. Two halves one after the other give a factor of 4; running them at the same time gives 8."
+ },
+ {
+  "id": "q3",
+  "after_section": "final-subtraction",
+  "type": "numeric",
+  "prompt": "With N = 97, R = 100 and N' = 67, compute REDC(6750), the Montgomery reduction of T = 6750, including the final subtraction if it is needed.",
+  "answer": 19,
+  "tolerance": 0,
+  "explain_correct": "T mod R = 50, so m = 50 * 67 mod 100 = 50. Then T + mN = 6750 + 4850 = 11600 and t = 116. Since 116 is at least 97, the final subtraction runs and gives 19. This input takes the slower path.",
+  "explain_wrong": "Follow the three steps: m = (T mod 100) * 67 mod 100 = 50; t = (6750 + 50 * 97) / 100 = 116; and since 116 is at least 97, subtract once to get 19. Forgetting the subtraction gives 116, which is not below N."
+ },
+ {
+  "id": "q4",
+  "after_section": "windows",
+  "type": "mcq",
+  "prompt": "Which exponentiation method gives an operation sequence that is the same for every exponent of a given length, but still needs care because a secret decides which memory location is read?",
+  "choices": [
+   "Left-to-right binary square-and-multiply",
+   "Right-to-left binary square-and-multiply",
+   "Fixed window, multiplying for every digit (by 1 for a zero digit)",
+   "Left-to-right sliding window"
+  ],
+  "answer": "Fixed window, multiplying for every digit (by 1 for a zero digit)",
+  "explain_correct": "Every digit costs w squarings and one multiplication, so the sequence carries no information. The table entry used is the secret digit, so the read address leaks unless the code reads every entry and selects with masks.",
+  "explain_wrong": {
+   "Left-to-right binary square-and-multiply": "Its sequence contains a multiplication only for 1 bits, so the sequence itself spells the exponent.",
+   "Right-to-left binary square-and-multiply": "It also multiplies only for 1 bits; the direction of the scan does not remove the branch.",
+   "Left-to-right sliding window": "Windows are placed around 1 bits and zero runs cost only squarings, so the sequence depends on the exponent. Bernstein et al. showed in 2017 that this pattern is enough to recover RSA-1024 keys."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "ecc",
+  "type": "mcq",
+  "prompt": "Double-and-add computes 22P, where 22 is 10110 in binary, starting from P for the leading 1 bit. Which sequence of doublings (D) and additions (A) does it perform?",
+  "choices": [
+   "D D A D A D",
+   "D A D D A D",
+   "D D A D A D A",
+   "A D A D A D A D"
+  ],
+  "answer": "D D A D A D",
+  "explain_correct": "After the leading 1 the bits are 0, 1, 1, 0. Each bit costs a doubling and each 1 bit adds P: D, D A, D A, D. The multiples held are 2, 4, 5, 10, 11, 22.",
+  "explain_wrong": {
+   "D A D D A D": "This corresponds to the bits 1, 0, 1, 0 after the leading 1, which is 11010 = 26.",
+   "D D A D A D A": "The final A would mean the last bit is 1, which would make the scalar odd. 22 is even.",
+   "A D A D A D A D": "This is the regular pattern of a ladder with four steps. Double-and-add performs an addition only for 1 bits."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ladder",
+  "type": "tf",
+  "prompt": "Because the Montgomery ladder performs one addition and one doubling for every bit, any implementation of it hides the scalar from every side channel.",
+  "answer": false,
+  "explain_correct": "False. The ladder fixes the operation sequence only. Branching on the bit, or using it to choose a register address, leaks through the predictor, the cache or the power; a loop that skips leading zeros leaks the scalar's length, which is how Brumley and Tuveri recovered an ECDSA key in 2011; and the register values can still be read by statistical power analysis. Constant-time swaps, a fixed length and randomisation are needed as well.",
+  "explain_wrong": "The regular sequence stops simple power analysis that reads S and M, but it says nothing about addresses, branches, loop length or the data values. Brumley and Tuveri recovered an ECDSA key from a ladder whose loop length depended on the nonce."
+ },
+ {
+  "id": "q7",
+  "after_section": "ecdsa",
+  "type": "mcq",
+  "prompt": "An interviewer shows you two ECDSA signatures from the same key with the same r value, made on different messages. What can an attacker compute from public information alone?",
+  "choices": [
+   "Nothing, since r is public in every signature anyway",
+   "The nonce k, but not the private key",
+   "The nonce k, and from it the private key d",
+   "Only the fact that both messages had the same hash"
+  ],
+  "answer": "The nonce k, and from it the private key d",
+  "explain_correct": "Equal r means equal k. Subtracting the two equations s = k^(-1)(h + rd) cancels rd and gives k = (h1 - h2)/(s1 - s2) mod n. Then d = r^(-1)(s k - h) mod n from either signature.",
+  "explain_wrong": {
+   "Nothing, since r is public in every signature anyway": "r alone is harmless, but two signatures that share it share the nonce, and their s values then differ only through the hashes, which lets anyone solve for k.",
+   "The nonce k, but not the private key": "Once k is known, the equation s k = h + r d is linear in d, so d = r^(-1)(s k - h) mod n follows immediately.",
+   "Only the fact that both messages had the same hash": "The messages differ, and so do their hashes. Equal r comes from the equal nonce, which is exactly what makes the key recoverable."
+  }
+ }
+]

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "what-it-costs",
+  "type": "numeric",
+  "prompt": "A packet filter handles 360 packets per second without a defence and 300 packets per second with it, with the processor fully busy in both cases. What is the overhead of the defence, in percent?",
+  "answer": 20,
+  "tolerance": 0.1,
+  "explain_correct": "The time per packet grows from 1/360 s to 1/300 s, a ratio of 360/300 = 1.2, so the overhead is 20%. The throughput fell by only 60/360, about 16.7%, which is the figure people often report by mistake.",
+  "explain_wrong": "Overhead compares times. Throughput is work per unit time, so the time ratio is the baseline throughput divided by the protected throughput: 360/300 = 1.2, an overhead of 20%. The 16.7% drop in throughput understates it."
+ },
+ {
+  "id": "q2",
+  "after_section": "label-check",
+  "type": "numeric",
+  "prompt": "A program makes one indirect call every 60 instructions. The label check of this section adds 3 instructions to every call. What is the instruction overhead, in percent?",
+  "answer": 5,
+  "tolerance": 0.01,
+  "explain_correct": "The overhead is the extra instructions per call divided by the instructions per call: 3/60 = 0.05, or 5%. It sits between the 15% of the call-heavy profile and the 1.5% of the light one.",
+  "explain_wrong": "Each call brings 60 instructions of baseline work and 3 instructions of check, so the ratio is 63/60 = 1.05 and the overhead 5%. Dividing by the protected count (3/63) or by the check alone gives the wrong base."
+ },
+ {
+  "id": "q3",
+  "after_section": "protocol",
+  "type": "mcq",
+  "prompt": "A student measures a defence under QEMU's RISC-V user-mode emulator by reading the cycle counter before and after each benchmark. Why are the numbers not cycle counts of a RISC-V core?",
+  "choices": [
+   "QEMU fills the counters from a clock of the host machine and models no core timing",
+   "QEMU's cycle counter is correct, but it runs at the host's clock frequency",
+   "The emulator counts cycles correctly only for compressed instructions",
+   "User-mode programs may never read the cycle counter"
+  ],
+  "answer": "QEMU fills the counters from a clock of the host machine and models no core timing",
+  "explain_correct": "QEMU translates RISC-V instructions into host code and runs them as fast as it can. In user mode it answers cycle, instret and time from a tick counter of the host, so the differences measure host time, including translation, and change from run to run.",
+  "explain_wrong": {
+   "QEMU's cycle counter is correct, but it runs at the host's clock frequency": "No pipeline, cache or stall of a RISC-V core is modelled, so there are no core cycles to count at any frequency. The values are host ticks.",
+   "The emulator counts cycles correctly only for compressed instructions": "The encoding of the instructions plays no part. QEMU has no timing model for any instruction.",
+   "User-mode programs may never read the cycle counter": "Whether user code may read the counter is a choice of the privileged software, and under QEMU's user-mode emulator the read succeeds. The problem is what the value means."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "protocol",
+  "type": "tf",
+  "prompt": "If the 95% confidence intervals of the baseline mean and of the protected mean overlap, the measurement has shown that the defence has no overhead.",
+  "answer": false,
+  "explain_correct": "Overlapping intervals only mean that this experiment could not resolve a difference. Two means can differ significantly even when their separate intervals overlap a little, and the right test is an interval for the difference itself. More runs, or a less noisy platform, may still reveal a real overhead.",
+  "explain_wrong": "Failing to detect a difference is not evidence that it is zero. Compute the confidence interval of the difference of the means; if it contains zero, report that the overhead is too small to measure with these runs, and give the interval."
+ },
+ {
+  "id": "q5",
+  "after_section": "suites",
+  "type": "numeric",
+  "prompt": "A core scores about 3 CoreMark/MHz and runs at 50 MHz. Using the CoreMark porting guide's estimate, at least how many iterations does a reportable run need?",
+  "answer": 1500,
+  "tolerance": 0,
+  "explain_correct": "A reportable run must last at least 10 s, and the core does 3 x 50 = 150 iterations per second, so it needs at least 150 x 10 = 1500 iterations.",
+  "explain_wrong": "Multiply CoreMark/MHz by the clock in MHz to get iterations per second (150), then by the 10 s minimum run time: 1500 iterations."
+ },
+ {
+  "id": "q6",
+  "after_section": "means",
+  "type": "numeric",
+  "prompt": "A defence has overheads of 0%, 0%, 0% and 100% on four benchmarks. What is the geometric mean overhead, in percent, to one decimal place?",
+  "answer": 18.9,
+  "tolerance": 0.1,
+  "explain_correct": "The ratios are 1, 1, 1 and 2. Their geometric mean is the fourth root of 2, about 1.189, so the geometric mean overhead is 18.9%. The arithmetic mean of the overheads would be 25%.",
+  "explain_wrong": "Average the ratios, not the percentages: the product of 1, 1, 1 and 2 is 2, its fourth root is about 1.189, and subtracting 1 gives 18.9%. A geometric mean of the percentages themselves would be 0, because three of them are 0."
+ },
+ {
+  "id": "q7",
+  "after_section": "crimes",
+  "type": "mcq",
+  "prompt": "A paper reports that its kernel defence lowers a web server's throughput by only 2%, measured while the server's processor was about 30% busy. Which flaw is this?",
+  "choices": [
+   "B2: a throughput drop read as the overhead",
+   "B5: incorrect averaging across benchmarks",
+   "C3: the same data set for calibration and validation",
+   "D2: comparing only against the authors' own work"
+  ],
+  "answer": "B2: a throughput drop read as the overhead",
+  "explain_correct": "With the processor mostly idle, the defence's extra work runs in time that would otherwise be idle, so throughput barely moves while the processor does much more work. The cost should be measured with the processor saturated, or as processor time per request.",
+  "explain_wrong": {
+   "B5: incorrect averaging across benchmarks": "No average over several benchmarks is involved; there is one workload. The problem is that throughput on an idle machine hides the extra processor work.",
+   "C3: the same data set for calibration and validation": "C3 concerns systems tuned on the data they are tested on, such as profile-guided defences. Here the issue is the idle processor absorbing the cost.",
+   "D2: comparing only against the authors' own work": "The report compares against an unprotected baseline, which is fine. The flaw is in what was measured: throughput on a lightly loaded processor."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "crimes",
+  "type": "mcq",
+  "prompt": "An interviewer asks why benchmark suites such as SPEC CPU and Embench summarise per-program ratios with the geometric mean. Which answer is right?",
+  "choices": [
+   "Its result does not depend on which system is chosen as the reference",
+   "It always gives the smallest overhead, which makes results look better",
+   "It weights each program by its run time, like the ratio of total times",
+   "It equals the median ratio when there are more than ten programs"
+  ],
+  "answer": "Its result does not depend on which system is chosen as the reference",
+  "explain_correct": "The geometric mean of ratios equals the ratio of the geometric means, so normalising to A or to B gives consistent answers, and a doubling and a halving cancel. The arithmetic mean of ratios can make each of two systems look slower than the other.",
+  "explain_wrong": {
+   "It always gives the smallest overhead, which makes results look better": "The geometric mean is at most the arithmetic mean, but it is not always the smallest summary: in this chapter's example the ratio of total cycles was smaller. It is chosen for consistency.",
+   "It weights each program by its run time, like the ratio of total times": "That describes the ratio of total times. The geometric mean gives every program the same weight, whatever its length.",
+   "It equals the median ratio when there are more than ten programs": "No such rule holds; the geometric mean and the median differ in general. The reason is independence from the reference system."
+  }
+ }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "rv64-aes",
+    "type": "numeric",
+    "prompt": "On an RV64 core with Zkne, how many aes64esm instructions does one middle round of AES take for a single 16-byte block?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. Each aes64esm writes one 64-bit register, half of the new state: columns 0 and 1 from (rs1, rs2), columns 2 and 3 from the same instruction with the operands swapped. Two XORs then add the round key.",
+    "explain_wrong": "A 64-bit destination holds only two of the four new columns, so one instruction produces half of the round. The second aes64esm, with its source registers swapped, produces the other two columns; the round key is added by two separate XORs."
+  },
+  {
+    "id": "q2",
+    "after_section": "keys-decryption",
+    "type": "mcq",
+    "prompt": "Decryption with aes64dsm needs the middle round keys passed through aes64im first. Why?",
+    "choices": [
+      "aes64dsm applies InvMixColumns before the round key is XORed, and InvMixColumns is linear, so the key added afterwards must be InvMixColumns of the round key",
+      "aes64im undoes the round constants that aes64ks1i added during encryption",
+      "The decryption round keys are the encryption round keys in reverse byte order, and aes64im reverses the bytes",
+      "aes64im masks the round keys so that decryption does not leak power"
+    ],
+    "answer": "aes64dsm applies InvMixColumns before the round key is XORed, and InvMixColumns is linear, so the key added afterwards must be InvMixColumns of the round key",
+    "explain_correct": "The standard inverse round adds the key and then applies InvMixColumns. Since IMC(x XOR k) = IMC(x) XOR IMC(k), the same result comes from applying IMC first and adding IMC(k), which is the equivalent inverse cipher of FIPS 197.",
+    "explain_wrong": {
+      "aes64im undoes the round constants that aes64ks1i added during encryption": "The round constants are part of the key schedule and stay in the round keys. aes64im applies InvMixColumns to two columns; it exists because aes64dsm adds the round key after InvMixColumns.",
+      "The decryption round keys are the encryption round keys in reverse byte order, and aes64im reverses the bytes": "Decryption uses the round keys in reverse round order, and their bytes stay in place. aes64im computes InvMixColumns, which is what the equivalent inverse cipher needs.",
+      "aes64im masks the round keys so that decryption does not leak power": "The scalar instructions do no masking. aes64im is plain InvMixColumns, needed because aes64dsm swaps the order of InvMixColumns and AddRoundKey."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "helpers",
+    "type": "mcq",
+    "prompt": "What does a read of the Zkr seed CSR give software?",
+    "choices": [
+      "Up to 16 bits of entropy-source output per read with a status field, to be conditioned and used to seed a deterministic random bit generator",
+      "A 64-bit random number that software may use directly as a key",
+      "The next output of a hardware AES-CTR generator inside the core",
+      "A hash of the current cycle counter, which is unpredictable to other harts"
+    ],
+    "answer": "Up to 16 bits of entropy-source output per read with a status field, to be conditioned and used to seed a deterministic random bit generator",
+    "explain_correct": "The seed CSR returns a status (BIST, WAIT, ES16 or DEAD) and, in state ES16, 16 bits of health-tested entropy-source output. Software conditions these bits and feeds them into a DRBG, which produces the random numbers that keys and nonces use.",
+    "explain_wrong": {
+      "A 64-bit random number that software may use directly as a key": "A read gives at most 16 bits of entropy-source output, which software feeds into a DRBG before using any of it as a key.",
+      "The next output of a hardware AES-CTR generator inside the core": "Zkr defines no generator. It exposes an entropy source, and the DRBG that expands the entropy runs in software.",
+      "A hash of the current cycle counter, which is unpredictable to other harts": "A cycle counter is predictable and is no entropy source. The seed CSR reads a physical noise source with health tests behind it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "vector",
+    "type": "numeric",
+    "prompt": "A core has VLEN = 256. With SEW = 32 and LMUL = 1, how many AES blocks does one vaesem.vv instruction process?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "One register holds 256/32 = 8 elements, and an AES element group is 4 elements of 32 bits, 128 bits, so the register holds 8/4 = 2 blocks.",
+    "explain_wrong": "Count element groups: each AES block is one element group of four 32-bit elements, 128 bits. A 256-bit register with LMUL = 1 holds two of them."
+  },
+  {
+    "id": "q5",
+    "after_section": "x86-arm",
+    "type": "mcq",
+    "prompt": "Where do x86 AESENC and Arm AESE add the round key?",
+    "choices": [
+      "AESENC adds it at the end of the round; AESE adds it at the start, before SubBytes",
+      "Both add it at the end of the round",
+      "Both add it at the start of the round",
+      "Neither: both leave AddRoundKey to a separate XOR instruction"
+    ],
+    "answer": "AESENC adds it at the end of the round; AESE adds it at the start, before SubBytes",
+    "explain_correct": "AESENC is ShiftRows, SubBytes, MixColumns and then the XOR with the key. AESE is the XOR with the key, then SubBytes and ShiftRows, and AESMC adds MixColumns. So Arm needs a final XOR for the last round key, and x86 an initial one for the first.",
+    "explain_wrong": {
+      "Both add it at the end of the round": "That is true of AESENC only. AESE XORs its key operand before SubBytes, which is why an Arm AES-128 ends with a separate XOR of round key 10.",
+      "Both add it at the start of the round": "That is true of AESE only. AESENC ends with the XOR, which is why x86 code starts with a separate XOR of round key 0.",
+      "Neither: both leave AddRoundKey to a separate XOR instruction": "That describes the RV64 scalar instructions, which compute half a round without the key. AESENC and AESE both include an XOR with the round key, at opposite ends."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "dit-doit",
+    "type": "tf",
+    "prompt": "Because AES-NI runs in data-independent time and uses no tables, an AES-NI implementation does not leak its key through power consumption.",
+    "answer": false,
+    "explain_correct": "False. Constant latency and no tables close the timing and cache channels, but the energy an instruction draws still depends on its data. PLATYPUS recovered AES-NI keys by correlation power analysis on energy counters.",
+    "explain_wrong": "The promise covers timing only. PLATYPUS recovered AES-NI keys from an SGX enclave and a kernel module through RAPL energy readings, and Intel's DOIT guidance itself says power and frequency may depend on data."
+  },
+  {
+    "id": "q7",
+    "after_section": "accelerators",
+    "type": "numeric",
+    "prompt": "An AES peripheral costs 360 cycles of setup per request and then 2 cycles per byte. The in-core instructions take 5 cycles per byte. Above how many bytes is the peripheral faster?",
+    "answer": 120,
+    "tolerance": 0,
+    "explain_correct": "The times are equal when 5n = 360 + 2n, so 3n = 360 and n = 120 bytes. Longer messages are faster on the peripheral.",
+    "explain_wrong": "Set the two times equal: 5n for the core and 360 + 2n for the peripheral. Then 3n = 360, so n = 120 bytes."
+  }
+]

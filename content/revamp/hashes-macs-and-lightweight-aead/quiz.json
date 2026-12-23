@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "merkle-damgard",
+  "type": "numeric",
+  "prompt": "How many 512-bit blocks does SHA-256 compress for a message of 184 bytes?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The padding adds at least 9 bytes (the byte 0x80 and an 8-byte length), so the padded message needs at least 193 bytes. Three blocks hold only 192, so SHA-256 uses 4 blocks.",
+  "explain_wrong": "Use the formula ceil((L + 9) / 64). With L = 184 that is ceil(193 / 64) = 4. The tempting answer 3 forgets that three blocks would leave only 8 bytes for the padding, one short of the 9 it needs."
+ },
+ {
+  "id": "q2",
+  "after_section": "length-extension",
+  "type": "mcq",
+  "prompt": "A server tags requests with a 128-bit secret key K. For which of these tags can an attacker who sees one message and its tag compute a valid tag for a longer message without learning K?",
+  "choices": [
+   "SHA-256(K || M)",
+   "HMAC-SHA-256(K, M)",
+   "SHA-512/256(K || M)",
+   "Ascon-Hash256(K || M)"
+  ],
+  "answer": "SHA-256(K || M)",
+  "explain_correct": "The SHA-256 digest is its whole final chaining value. Loading it into the compression function and hashing a suffix gives the tag of M followed by the original padding and the suffix.",
+  "explain_wrong": {
+   "HMAC-SHA-256(K, M)": "Extending the HMAC tag gives an outer hash over a key block, a digest and extra data, which is not the HMAC of any message. The inner digest, which could be extended, is never published.",
+   "SHA-512/256(K || M)": "SHA-512/256 outputs only 256 of its 512 state bits. An attacker would have to guess the other 256 bits to continue the chain.",
+   "Ascon-Hash256(K || M)": "Ascon-Hash256 is a sponge and never outputs its 256-bit capacity, so the attacker cannot rebuild the state needed to continue."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "hmac",
+  "type": "mcq",
+  "prompt": "Interview question: why is HMAC immune to length extension when its hash, SHA-256, is not?",
+  "choices": [
+   "The outer hash always reads exactly one key block and one inner digest, and the inner digest is never revealed.",
+   "The constants ipad and opad are secret.",
+   "SHA-256 is collision resistant.",
+   "HMAC truncates its output to half the digest length."
+  ],
+  "answer": 0,
+  "explain_correct": "An extension of the published tag would make the outer hash read extra data after the inner digest, which no genuine HMAC computation does. The value that could be extended, the inner digest, stays inside the device.",
+  "explain_wrong": {
+   "The constants ipad and opad are secret.": "ipad (0x36 repeated) and opad (0x5C repeated) are public constants fixed by the standard. Only the key is secret.",
+   "SHA-256 is collision resistant.": "Collision resistance does not stop length extension: SHA-256(K || M) is extendable although SHA-256 is collision resistant. HMAC's security proof does not even need collision resistance.",
+   "HMAC truncates its output to half the digest length.": "HMAC-SHA-256 outputs all 256 bits unless an application chooses to truncate. The immunity comes from the nested structure."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "carter-wegman",
+  "type": "numeric",
+  "prompt": "Bernstein's bound for Poly1305 is 8 ceil(L/16) / 2^106 per forgery attempt for messages of at most L bytes. For a 64-byte cache line the bound equals 2^(-x). What is x?",
+  "answer": 101,
+  "tolerance": 0,
+  "explain_correct": "A 64-byte line is 4 blocks, so the numerator is 8 x 4 = 32 = 2^5, and 2^5 / 2^106 = 2^(-101).",
+  "explain_wrong": "Count the 16-byte blocks first, then write the numerator as a power of two and subtract its exponent from 106."
+ },
+ {
+  "id": "q5",
+  "after_section": "carter-wegman",
+  "type": "tf",
+  "prompt": "True or false: a Carter-Wegman MAC stays secure if the same nonce, and therefore the same pad, is used for two different messages, as long as the hash key r stays secret.",
+  "answer": false,
+  "explain_correct": "False. Subtracting the two tags cancels the pad and leaves h_r(M) - h_r(M'), a known polynomial in r. Its roots reveal r, and with r the attacker can forge tags. This is the nonce-reuse attack on GCM.",
+  "explain_wrong": "The pad is what hides the linear hash. If it repeats, the difference of the two tags is a polynomial equation in r whose roots give the hash key, so the secrecy of r does not survive."
+ },
+ {
+  "id": "q6",
+  "after_section": "tag-truncation",
+  "type": "numeric",
+  "prompt": "A memory engine uses 56-bit tags. An attacker gets 2^20 forgery attempts before the key changes. Using the bound q x 2^(-t), what is the chance of a successful forgery, in units of 10^-11?",
+  "answer": 1.455,
+  "tolerance": 0.01,
+  "explain_correct": "q x 2^(-t) = 2^20 x 2^(-56) = 2^(-36), which is about 1.455 x 10^-11.",
+  "explain_wrong": "Multiply the number of attempts by the per-attempt probability, which adds the exponents. Forging gets no birthday square root, because every guess must be checked by the device."
+ },
+ {
+  "id": "q7",
+  "after_section": "ascon",
+  "type": "tf",
+  "prompt": "True or false: Ascon is a block cipher whose 320-bit permutation is keyed by the 128-bit key.",
+  "answer": false,
+  "explain_correct": "False. The Ascon permutation has no key: anyone can compute it and its inverse. Ascon-AEAD128 becomes keyed through its mode, which loads K into the initial state and XORs it in after initialisation and before and after finalisation.",
+  "explain_wrong": "A block cipher is a family of permutations indexed by a key. Ascon uses one fixed public permutation inside a duplex sponge, and the key enters only through the state."
+ },
+ {
+  "id": "q8",
+  "after_section": "ascon",
+  "type": "mcq",
+  "prompt": "Ascon-Hash256 has a 320-bit state with a 64-bit rate. Which quantity sets its generic security of 128 bits?",
+  "choices": [
+   "Half of the 256-bit capacity",
+   "The 64-bit rate",
+   "The number of permutation rounds",
+   "The full 320-bit state"
+  ],
+  "answer": "Half of the 256-bit capacity",
+  "explain_correct": "Generic attacks on a sponge cost about 2^(c/2) permutation calls, where c is the capacity. With c = 256 that is 2^128.",
+  "explain_wrong": {
+   "The 64-bit rate": "The rate sets the speed, the number of input bits absorbed per permutation call. A larger rate means a smaller capacity and less security.",
+   "The number of permutation rounds": "The rounds make the permutation behave like a random one. Generic attacks treat it as ideal, and their cost depends on the capacity.",
+   "The full 320-bit state": "The rate part is visible to the attacker, who can set it freely, so only the hidden capacity counts."
+  }
+ }
+]

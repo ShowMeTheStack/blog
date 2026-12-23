@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "gate-equivalents",
+    "type": "numeric",
+    "prompt": "In FreePDK45, a D flip-flop with an asynchronous reset (DFFR_X1) measures 5.320 µm² and the NAND2_X1 cell measures 0.798 µm². How many GE (NAND gate equivalents) is the flip-flop? Give two decimals.",
+    "answer": 6.67,
+    "tolerance": 0.01,
+    "explain_correct": "Right. GE is the cell area divided by the NAND2 area: $5.320 / 0.798 = 6.67$ GE, one GE more than the 5.67 GE of the flip-flop without a reset.",
+    "explain_wrong": "Divide the cell's area by the area of the reference NAND2 cell of the same library: $5.320 / 0.798 = 6.67$. Multiplying instead, or dividing by the inverter's 0.532 µm², gives a number with no meaning as GE."
+  },
+  {
+    "id": "q2",
+    "after_section": "scaling",
+    "type": "numeric",
+    "prompt": "The fit through the three Yosys runs is GE(N) = 3 + 891.4 N. Extrapolate the bounds checker to N = 32 regions. How many kGE is that? Give one decimal.",
+    "answer": 28.5,
+    "tolerance": 0.1,
+    "explain_correct": "Right. $3 + 891.4 \\times 32 = 28\\,528$ GE, or 28.5 kGE. Treat it as a lower bound: at 32 regions the OR tree is deeper, and a tool working to a clock target would use larger cells.",
+    "explain_wrong": "Put N = 32 into the line: $3 + 891.4 \\times 32 = 28\\,528$ GE, which is 28.5 kGE. Doubling the 16-region result, 14.3 kGE, gives nearly the same answer because the intercept is close to zero."
+  },
+  {
+    "id": "q3",
+    "after_section": "system-overhead",
+    "type": "numeric",
+    "prompt": "In the Earl Grey example the chip is about 4122 kGE-equivalent (logic plus memories of the same size). By what percentage of the chip would our 8-region bounds checker of 7.1 kGE increase it? Give two decimals.",
+    "answer": 0.17,
+    "tolerance": 0.01,
+    "explain_correct": "Right. $7.1 / 4122 = 0.0017$, about 0.17% of the chip, while the same block is $7.1 / 57.3 = 12.4\\%$ of the baseline Ibex core.",
+    "explain_wrong": "Divide the added area by the whole chip, memories included: $7.1 / 4122 = 0.17\\%$. Dividing by the logic alone (2061 kGE) gives 0.34%, and dividing by the core gives 12.4%, which answer other questions."
+  },
+  {
+    "id": "q4",
+    "after_section": "reading-overheads",
+    "type": "mcq",
+    "prompt": "Paper A reports a lockstep core at ×2.29 the area of its baseline. Paper B reports a PMP core at +42%. Which statement is correct?",
+    "choices": [
+      "Paper A's overhead is +129%, and the two numbers can be compared only if both papers use the same baseline core, library and flow.",
+      "Paper A's overhead is +229%, three times worse than paper B's.",
+      "The two numbers are directly comparable because both are relative.",
+      "A ratio of ×2.29 means the defence adds 2.29 kGE."
+    ],
+    "answer": "Paper A's overhead is +129%, and the two numbers can be compared only if both papers use the same baseline core, library and flow.",
+    "explain_correct": "Right. A ratio $r$ is an overhead of $(r - 1) \\times 100\\%$, so ×2.29 is +129%. Relative numbers still depend on the baseline: the same PMP is ×2.07 in one Ibex paper and ×1.42 in another.",
+    "explain_wrong": {
+      "Paper A's overhead is +229%, three times worse than paper B's.": "×2.29 means the protected design is 2.29 times the baseline, so it adds 1.29 baselines: +129%. Reading the ratio as the overhead is a common slip.",
+      "The two numbers are directly comparable because both are relative.": "A percentage depends on its baseline, library and flow. The two Ibex papers give ×2.07 and ×1.42 for a 16-region PMP because their baseline cores and processes differ.",
+      "A ratio of ×2.29 means the defence adds 2.29 kGE.": "A ratio has no unit. ×2.29 says the design is 2.29 times its baseline, whatever the baseline's size in kGE."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "fpga-fabric",
+    "type": "tf",
+    "prompt": "True or false: since our bounds checker uses 373 LUTs on a 7-series FPGA and 7.1 kGE in FreePDK45, a design that needs 746 LUTs will need about 14.2 kGE as an ASIC.",
+    "answer": false,
+    "explain_correct": "Right, it is false. A LUT can hold one of the logic gates or a large function, carry chains and flip-flops are separate resources, and the mix differs from design to design, so there is no fixed factor between LUTs and GE.",
+    "explain_wrong": "It is false. The ratio of 373 LUTs to 7.1 kGE belongs to this one design. A design of the same LUT count with wide logic functions packed into each LUT, or with more registers, has a very different area in GE, and LUT4 and LUT6 families differ again."
+  },
+  {
+    "id": "q6",
+    "after_section": "bitstream-security",
+    "type": "mcq",
+    "prompt": "Interview question: why is bitstream encryption a security feature of an FPGA, and not only a way to protect a vendor's intellectual property?",
+    "choices": [
+      "The bitstream is the hardware: encryption keeps it from being read and, with authentication, from being changed, so an attacker who copies the flash can neither clone the design nor insert a Trojan or remove a check.",
+      "Encryption makes the bitstream smaller, so it loads before an attacker can interfere.",
+      "Encryption stops side-channel attacks on the logic once the design runs.",
+      "An encrypted bitstream cannot be loaded over JTAG, which closes the debug port."
+    ],
+    "answer": "The bitstream is the hardware: encryption keeps it from being read and, with authentication, from being changed, so an attacker who copies the flash can neither clone the design nor insert a Trojan or remove a check.",
+    "explain_correct": "Right. The bitstream defines all the logic gates and wires of the running design and sits outside the chip, so confidentiality protects any secrets and logic in it, and integrity protects what the hardware does.",
+    "explain_wrong": {
+      "Encryption makes the bitstream smaller, so it loads before an attacker can interfere.": "Encryption does not compress anything; the bitstream has the same size, and compression is a separate option.",
+      "Encryption stops side-channel attacks on the logic once the design runs.": "After configuration the design runs in plain form inside the chip. Side channels of the running logic need their own countermeasures.",
+      "An encrypted bitstream cannot be loaded over JTAG, which closes the debug port.": "Encrypted bitstreams load over JTAG and other configuration ports; Starbleed used exactly that path."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "starbleed",
+    "type": "mcq",
+    "prompt": "Which design decision, if made differently, would have stopped Starbleed's decryption attack on its own?",
+    "choices": [
+      "Authenticating the encrypted stream before the configuration logic acts on any decrypted command.",
+      "Using AES-128 instead of AES-256.",
+      "Storing the AES key in eFUSEs instead of battery-backed RAM.",
+      "Making the bitstream larger, so that the attack takes longer."
+    ],
+    "answer": "Authenticating the encrypted stream before the configuration logic acts on any decrypted command.",
+    "explain_correct": "Right. The attack changes a command by CBC malleability and relies on that command running before the HMAC fails. If nothing is interpreted before the stream is authenticated, the modified length is rejected and WBSTAR never receives a decrypted word.",
+    "explain_wrong": {
+      "Using AES-128 instead of AES-256.": "The attack never searches for the key; the FPGA decrypts for the attacker. The key length does not matter.",
+      "Storing the AES key in eFUSEs instead of battery-backed RAM.": "Both kinds of key storage were vulnerable, because the attack uses the key where it is, inside the device.",
+      "Making the bitstream larger, so that the attack takes longer.": "Time grows linearly with size, from minutes to about a day for the largest devices, which delays the attack but does not stop it."
+    }
+  }
+]

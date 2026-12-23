@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "strength",
+  "type": "mcq",
+  "prompt": "According to NIST SP 800-57, which RSA modulus size gives about the same security strength as AES-128?",
+  "choices": [
+   "1024 bits",
+   "2048 bits",
+   "3072 bits",
+   "15360 bits"
+  ],
+  "answer": "3072 bits",
+  "explain_correct": "AES-128 sits in the 128-bit row of the strength table, and the RSA modulus in that row is 3072 bits. Factoring has sub-exponential algorithms, so RSA needs a much larger key than AES for the same strength.",
+  "explain_wrong": {
+   "1024 bits": "RSA-1024 gives at most 80 bits of strength and may no longer be used to apply protection.",
+   "2048 bits": "RSA-2048 is in the 112-bit row. It is a common misconception that it matches AES-128; it falls 16 bits short.",
+   "15360 bits": "A 15360-bit modulus matches AES-256, the 256-bit row."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "strength",
+  "type": "numeric",
+  "prompt": "A chip encrypts memory with AES-256 under a data key drawn from a TRNG with full 256-bit entropy. The data key is delivered to the chip wrapped under an RSA-2048 key. What is the effective security strength of the data, in bits?",
+  "answer": 112,
+  "tolerance": 0,
+  "explain_correct": "The weakest link sets the strength. Whoever breaks the RSA-2048 wrapping learns the data key, and RSA-2048 provides 112 bits, so the data is protected at 112 bits however strong AES-256 is.",
+  "explain_wrong": "Take the minimum over every process the key passes through: 256 bits for the TRNG, 256 for AES-256 and 112 for RSA-2048. The answer is 112."
+ },
+ {
+  "id": "q3",
+  "after_section": "birthday",
+  "type": "numeric",
+  "prompt": "A device draws 2³² random 64-bit nonces under one key. What is the probability that at least two of them are equal? Give three decimals.",
+  "answer": 0.393,
+  "tolerance": 0.002,
+  "explain_correct": "With q = 2³² draws from N = 2⁶⁴ values, q(q-1)/(2N) is about 2⁶⁴ / 2⁶⁵ = 1/2, so the probability is 1 - e^(-1/2), about 0.393.",
+  "explain_wrong": "Use 1 - exp(-q(q-1)/(2N)). Here q^2 = 2⁶⁴ and 2N = 2⁶⁵, so the exponent is about 1/2 and the answer is 1 - e^(-0.5), about 0.393. The tempting 0.5 comes from treating 2^(n/2) as the exact 50% point; that point is about 1.18 times 2^(n/2)."
+ },
+ {
+  "id": "q4",
+  "after_section": "nonces",
+  "type": "mcq",
+  "prompt": "A device keeps the counter for its CTR-mode encryption in SRAM, which starts at zero after every power-up, and keeps its key in fuses. What goes wrong?",
+  "choices": [
+   "After each boot the same counter blocks are used again under the same key, so the keystream repeats and C1 XOR C2 = P1 XOR P2 leaks plaintext",
+   "Nothing, because a counter is a valid nonce",
+   "The counter value reveals the key",
+   "Encryption stays secure but decryption fails after a reboot"
+  ],
+  "answer": 0,
+  "explain_correct": "A nonce must be unique for the key's whole life, across reboots. Restarting at zero reuses every counter block of the previous boot, and the keystream cancels in the XOR of two ciphertexts. The fixes are a monotonic counter in non-volatile storage or a fresh key per boot.",
+  "explain_wrong": {
+   "Nothing, because a counter is a valid nonce": "A counter is a valid nonce only while it never repeats under the same key. A reset to zero with an unchanged key makes it repeat.",
+   "The counter value reveals the key": "The counter is public anyway; counter mode does not need it secret. The harm is keystream reuse, which reveals plaintext.",
+   "Encryption stays secure but decryption fails after a reboot": "Decryption works whenever the receiver uses the same counter block, which is stored or sent with the data. The failure is a loss of confidentiality."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "ind-cpa",
+  "type": "mcq",
+  "prompt": "An interviewer asks: AES is a strong block cipher, so why does AES in ECB mode, applied to single 16-byte messages, fail to be IND-CPA secure?",
+  "choices": [
+   "Because it is deterministic: the adversary asks the encryption oracle for E(k, m0) and compares it with the challenge",
+   "Because AES-128 has only 128 bits of security",
+   "Because ECB leaks the message length",
+   "Because ECB cannot be decrypted without an IV"
+  ],
+  "answer": 0,
+  "explain_correct": "Any scheme in which the same message always gives the same ciphertext loses the IND-CPA game with advantage 1/2: one oracle query on m0 tells the adversary which message was encrypted. IND-CPA security needs randomness or state, which is what a nonce or IV provides.",
+  "explain_wrong": {
+   "Because AES-128 has only 128 bits of security": "128 bits is far beyond any brute-force search. The weakness is structural and needs no key search at all.",
+   "Because ECB leaks the message length": "The game requires m0 and m1 of equal length, so leaking the length cannot help the adversary win it.",
+   "Because ECB cannot be decrypted without an IV": "ECB takes no IV and decrypts fine. Its lack of an IV is exactly what makes it deterministic."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "integrity",
+  "type": "tf",
+  "prompt": "If every nonce is unique, counter-mode encryption also stops an attacker from changing the encrypted data without being detected.",
+  "answer": false,
+  "explain_correct": "Counter mode is malleable: XORing a chosen difference into the ciphertext XORs the same difference into the plaintext, and decryption raises no error. Integrity needs a MAC over the ciphertext (encrypt-then-MAC) or an AEAD mode.",
+  "explain_wrong": "Unique nonces give confidentiality (IND-CPA) only. Flipping ciphertext bits flips the same plaintext bits, as the role=user to role=root example showed, and nothing in decryption notices."
+ },
+ {
+  "id": "q7",
+  "after_section": "kerckhoffs",
+  "type": "numeric",
+  "prompt": "Power measurements let an attacker test each of the 16 key bytes of AES-128 on its own. In the worst case, how many key-byte guesses does recovering the whole key take?",
+  "answer": 4096,
+  "tolerance": 0,
+  "explain_correct": "Each byte has 256 values and the bytes are attacked one at a time, so the attacker needs 16 × 256 = 4096 guesses, instead of a search over 2¹²⁸ keys.",
+  "explain_wrong": "Divide and conquer adds the work of the bytes instead of multiplying it: 16 bytes × 256 guesses = 4096. Multiplying, 256¹⁶ = 2¹²⁸, is the brute-force cost that leakage avoids."
+ },
+ {
+  "id": "q8",
+  "after_section": "lifecycle",
+  "type": "mcq",
+  "prompt": "Which step of a key's life depends most directly on a true random number generator?",
+  "choices": [
+   "Generating the key on the device",
+   "Blowing the key into fuses",
+   "Zeroising the key on tamper",
+   "Verifying a signature with a public key"
+  ],
+  "answer": "Generating the key on the device",
+  "explain_correct": "A key is only as strong as the entropy that went into it, and on-chip generation draws that entropy from a TRNG, usually through a DRBG seeded by it. Random nonces and masks during use need it too.",
+  "explain_wrong": {
+   "Blowing the key into fuses": "Fuses store a key that already exists; programming them needs no randomness.",
+   "Zeroising the key on tamper": "Zeroisation overwrites the key and checks the overwrite. It needs reliable logic and power and uses no randomness.",
+   "Verifying a signature with a public key": "Signature verification is deterministic. Some signing schemes need randomness, but verifying needs none."
+  }
+ }
+]

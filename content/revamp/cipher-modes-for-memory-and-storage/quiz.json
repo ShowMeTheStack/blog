@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "ecb",
+  "type": "numeric",
+  "prompt": "A 4096-byte page filled with zeros is encrypted with AES in ECB mode under one key. How many distinct ciphertext blocks does the encrypted page contain?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "The page is 256 blocks of 16 zero bytes. ECB maps every equal plaintext block to the same ciphertext block, so all 256 ciphertext blocks are equal, and an observer recognises a zero page at a glance.",
+  "explain_wrong": "ECB encrypts each 16-byte block on its own with the same key, so equal plaintext blocks give equal ciphertext blocks. All 256 blocks of the page are equal, so there is only one distinct ciphertext block."
+ },
+ {
+  "id": "q2",
+  "after_section": "ctr",
+  "type": "mcq",
+  "prompt": "Why can a counter-mode memory engine hide most of the AES latency when the CPU reads a line from DRAM?",
+  "choices": [
+   "The pad depends only on the key and the counter block, so AES can run while the DRAM read is in flight",
+   "Counter mode uses fewer AES rounds than ECB",
+   "The pad is the ciphertext of the previous line, which is already in the cache",
+   "Decryption in counter mode needs no AES call at all"
+  ],
+  "answer": "The pad depends only on the key and the counter block, so AES can run while the DRAM read is in flight",
+  "explain_correct": "The counter block comes from the address and the line's version, both known before the data arrives. The engine computes the pad in parallel with the memory access, and only one XOR remains when the ciphertext arrives.",
+  "explain_wrong": {
+   "Counter mode uses fewer AES rounds than ECB": "The mode does not change the cipher. AES-128 has 10 rounds in every mode; counter mode only changes what is fed into it.",
+   "The pad is the ciphertext of the previous line, which is already in the cache": "That would be a chaining mode. In counter mode each pad is the encryption of its own counter block and does not depend on other lines.",
+   "Decryption in counter mode needs no AES call at all": "Decryption needs the same AES call as encryption, on the counter block. The point is that it can be made before the data arrives."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "ctr-reuse",
+  "type": "mcq",
+  "prompt": "A buggy engine encrypts two different lines with AES-CTR under the same key and the same counter block. An attacker reads both ciphertexts from DRAM. What does it learn without any plaintext?",
+  "choices": [
+   "The XOR of the two plaintexts",
+   "The AES key",
+   "Nothing, because AES is a secure block cipher",
+   "Only whether the two lines are equal"
+  ],
+  "answer": "The XOR of the two plaintexts",
+  "explain_correct": "Both ciphertexts contain the same pad, so their XOR equals P1 XOR P2. That shows where and how the lines differ, and one known or guessed plaintext reveals the other.",
+  "explain_wrong": {
+   "The AES key": "The key stays secret: the attacker learns at most the pad for that one counter block. That is still enough to read every block encrypted with it once one plaintext is known.",
+   "Nothing, because AES is a secure block cipher": "AES is not attacked at all. The pad cancels in C1 XOR C2, which leaves P1 XOR P2.",
+   "Only whether the two lines are equal": "It learns more than equality: the XOR of the ciphertexts is P1 XOR P2, which shows exactly which bits differ."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "xts",
+  "type": "mcq",
+  "prompt": "An XTS tweak has byte 0 equal to 0x01, byte 15 equal to 0x80 and all other bytes zero (little-endian order, as in XTS). What is byte 0 after one multiplication by α?",
+  "choices": [
+   "0x02",
+   "0x85",
+   "0x87",
+   "0x03"
+  ],
+  "answer": "0x85",
+  "explain_correct": "The shift turns byte 0 from 0x01 into 0x02, and the top bit of byte 15 falls off. The reduction adds it back as 0x87 XORed into byte 0, and 0x02 XOR 0x87 gives 0x85 in byte 0.",
+  "explain_wrong": {
+   "0x02": "This is the shift alone. The top bit of byte 15 is set, so the bit that falls off must be reduced back in by XORing 0x87 into byte 0.",
+   "0x87": "This is the reduction constant alone. Byte 0 itself also shifts, from 0x01 to 0x02, and the two are XORed, giving 0x85 in byte 0.",
+   "0x03": "Multiplying by α is a shift by one bit, not adding 1, and the carry out of byte 15 brings in 0x87 as well."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "xts-limits",
+  "type": "tf",
+  "prompt": "True or false: a memory engine that uses XTS detects when an attacker overwrites a line in DRAM with an older ciphertext of the same line.",
+  "answer": false,
+  "explain_correct": "False. XTS has no tag and its tweak depends only on the address, so an old ciphertext of the same line decrypts correctly to the old value. Detecting this replay needs a MAC over a version kept where the attacker cannot roll it back.",
+  "explain_wrong": "XTS provides confidentiality only. An old ciphertext at the same address was produced with the same key and tweak, so it decrypts to the old plaintext without any error."
+ },
+ {
+  "id": "q6",
+  "after_section": "tag-length",
+  "type": "numeric",
+  "prompt": "A GCM packet has 256 bytes of ciphertext, no associated data and a 32-bit tag. Using the estimate n/2^t for one targeted forgery attempt, with n counting the length block, what is the success probability in units of 10⁻⁹?",
+  "answer": 3.96,
+  "tolerance": 0.01,
+  "explain_correct": "The ciphertext is 256/16 = 16 blocks, and the length block makes n = 17. The estimate is 17 divided by 2³², about 3.96 × 10⁻⁹, seventeen times a blind guess.",
+  "explain_wrong": "Count the GHASH input: 16 ciphertext blocks plus 1 length block gives n = 17, and 17 divided by 2³² is about 3.96 × 10⁻⁹."
+ },
+ {
+  "id": "q7",
+  "after_section": "gcm-reuse",
+  "type": "mcq",
+  "prompt": "An attacker sees two one-block GCM messages encrypted under the same key and the same IV, with their tags. What can it compute from them alone?",
+  "choices": [
+   "The hash subkey H, and from it valid tags for other messages under that IV",
+   "The AES key K",
+   "Only C1 XOR C2, which is useless without a plaintext",
+   "Nothing, because the tag is masked by the encryption of J0"
+  ],
+  "answer": "The hash subkey H, and from it valid tags for other messages under that IV",
+  "explain_correct": "The mask E_K(J0) and the length term cancel in T1 XOR T2, leaving (C1 XOR C2)·H^2. Dividing and taking the unique square root gives H, and then T1 XOR GHASH(C1) gives the mask, so tags can be forged.",
+  "explain_wrong": {
+   "The AES key K": "The attack never touches AES itself. It recovers H = E_K(0), which is one output of AES; the key itself stays secret.",
+   "Only C1 XOR C2, which is useless without a plaintext": "The tags carry more: their XOR is (C1 XOR C2)·H^2, from which H follows by one division and a square root.",
+   "Nothing, because the tag is masked by the encryption of J0": "The mask depends only on the key and the IV, so it is the same in both tags and cancels when they are XORed."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "mode-choice",
+  "type": "mcq",
+  "prompt": "Interview question: why do memory encryption engines use XTS or CTR rather than CBC?",
+  "choices": [
+   "CBC encrypts a line serially, needs a stored unpredictable IV per line, and still gives no integrity",
+   "CBC needs a longer AES key than XTS or CTR",
+   "CBC cannot encrypt data whose length is a multiple of 16 bytes",
+   "CBC leaks the XOR of two lines whenever they are written"
+  ],
+  "answer": "CBC encrypts a line serially, needs a stored unpredictable IV per line, and still gives no integrity",
+  "explain_correct": "Each CBC block depends on the previous ciphertext block, so encryption cannot be parallel, a write to one block changes every later block, and the IV is metadata that must be stored. XTS needs no metadata and CTR can precompute its pads, and CBC offers no integrity that would make up for its cost.",
+  "explain_wrong": {
+   "CBC needs a longer AES key than XTS or CTR": "All three use the same AES keys; XTS-AES-128 actually uses two 128-bit keys. The objection to CBC is its serial chaining and stored IV.",
+   "CBC cannot encrypt data whose length is a multiple of 16 bytes": "Whole blocks are exactly what CBC handles best. A 64-byte line is four blocks.",
+   "CBC leaks the XOR of two lines whenever they are written": "That is the failure of counter mode with a repeated counter block. CBC chains blocks and has no such pad."
+  }
+ }
+]

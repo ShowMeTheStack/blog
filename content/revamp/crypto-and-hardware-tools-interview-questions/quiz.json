@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "essentials",
+    "type": "numeric",
+    "prompt": "A memory engine draws random 64-bit nonces. Using the birthday approximation, what is the probability that at least two of $2^{30}$ nonces are equal? Give a decimal to three places.",
+    "answer": 0.031,
+    "tolerance": 0.002,
+    "explain_correct": "The exponent is $q^2/(2N) = 2^{60}/2^{65} = 1/32$, so the probability is $1 - e^{-1/32} \\approx 0.031$. A design that needs fewer than one repeat in a thousand cannot use random 64-bit nonces even for a billion messages.",
+    "explain_wrong": "Use $1 - e^{-q^2/(2N)}$ with $q = 2^{30}$ and $N = 2^{64}$. The exponent is $2^{60}/2^{65} = 1/32$, which gives about 0.031. A common slip is to forget the factor 2 in the denominator, which gives about 0.061."
+  },
+  {
+    "id": "q2",
+    "after_section": "aes",
+    "type": "mcq",
+    "prompt": "A table-based cipher implementation uses one 2 KiB table of 256 entries of 8 bytes, aligned to a cache line, indexed by $p \\oplus k$ in the first round. A spy learns which 64-byte line each lookup touches. How many key bits per byte does it learn?",
+    "choices": ["3", "4", "5", "6"],
+    "answer": "5",
+    "explain_correct": "A 64-byte line holds 8 entries of 8 bytes, so the table spans $2048/64 = 32$ lines, and the line number gives $\\log_2 32 = 5$ bits of the index.",
+    "explain_wrong": {
+      "3": "Three bits would mean 8 lines, which needs lines of 256 bytes for this table. Here a line holds 8 entries, so the table spans 32 lines.",
+      "4": "Four bits is the answer for 4-byte entries and a 1 KiB table, as in AES T-tables. With 8-byte entries the table spans twice as many lines, 32, which gives 5 bits.",
+      "6": "Six bits would need 64 lines, that is 4 entries per line. A 64-byte line holds 8 entries of 8 bytes, so there are 32 lines and 5 bits."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "public-key",
+    "type": "numeric",
+    "prompt": "Left-to-right square-and-multiply starts from 1 and, for each exponent bit from the top, squares and then multiplies if the bit is 1. A trace shows S M S S S M S M. What is the exponent in decimal?",
+    "answer": 19,
+    "tolerance": 0,
+    "explain_correct": "Split the trace into SM, S, S, SM, SM: the bits are 1, 0, 0, 1, 1, so the exponent is 0b10011 = 19. Following the accumulator's exponent gives 0, 1, 2, 4, 8, 9, 18, 19.",
+    "explain_wrong": "Every bit begins with S; an S followed by M is a 1 bit and a lone S is a 0 bit. The groups SM, S, S, SM, SM give the bits 1, 0, 0, 1, 1, which is 19."
+  },
+  {
+    "id": "q4",
+    "after_section": "public-key",
+    "type": "tf",
+    "prompt": "True or false: double-and-add-always resists fault attacks as well as the Montgomery ladder, because both perform an addition and a doubling for every bit.",
+    "answer": false,
+    "explain_correct": "False. Double-and-add-always discards the addition made for a 0 bit. A fault in that dummy addition leaves the output correct, so an attacker who checks whether the output changed learns the bit (a safe-error attack). The ladder uses every result, so any fault corrupts the output.",
+    "explain_wrong": "Both are regular in their sequence of operations, which defeats simple power analysis, but only the ladder uses every operation it performs. In double-and-add-always a fault in a dummy addition is harmless, and that harmlessness itself reveals a 0 bit."
+  },
+  {
+    "id": "q5",
+    "after_section": "modes",
+    "type": "mcq",
+    "prompt": "A memory engine encrypts each 16-byte block with AES-XTS, using the block's physical address as the tweak. Which statement is true?",
+    "choices": [
+      "It detects a modified ciphertext block when the block is read.",
+      "Writing the same value twice to one address gives two different ciphertexts.",
+      "A ciphertext block copied to another address does not decrypt to the original plaintext.",
+      "It stops an attacker from replaying an old ciphertext at the same address."
+    ],
+    "answer": "A ciphertext block copied to another address does not decrypt to the original plaintext.",
+    "explain_correct": "The tweak depends on the address, so the copied block decrypts under a different tweak to garbage. XTS gives confidentiality and stops relocation, but it has no tag, is deterministic per address, and cannot detect replay.",
+    "explain_wrong": {
+      "It detects a modified ciphertext block when the block is read.": "XTS adds no tag. A modified block decrypts to unpredictable bytes and nothing reports it; detection needs a MAC.",
+      "Writing the same value twice to one address gives two different ciphertexts.": "XTS is deterministic for a fixed key and tweak, so the same value at the same address always gives the same ciphertext. That determinism is the basis of ciphertext side channels.",
+      "It stops an attacker from replaying an old ciphertext at the same address.": "An old ciphertext at its own address decrypts correctly to the old value. Stopping replay needs a version per line and integrity protection for the versions."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "macs",
+    "type": "numeric",
+    "prompt": "A memory MAC has 48-bit tags, and an attacker gets $2^{16}$ forgery attempts. By the union bound, the success probability is at most $2^x$. What is $x$?",
+    "answer": -32,
+    "tolerance": 0,
+    "explain_correct": "The bound is $q \\cdot 2^{-t} = 2^{16} \\cdot 2^{-48} = 2^{-32}$, so $x = -32$, about one chance in four billion.",
+    "explain_wrong": "Each attempt succeeds with probability $2^{-48}$, and $2^{16}$ attempts multiply that by $2^{16}$, giving $2^{16 - 48} = 2^{-32}$."
+  },
+  {
+    "id": "q7",
+    "after_section": "rtl",
+    "type": "mcq",
+    "prompt": "In a four-state simulator, the block `if (sel) y = a; else y = b;` runs while `sel` is X. What is `y`?",
+    "choices": ["a", "b", "X", "The simulator stops with an error"],
+    "answer": "b",
+    "explain_correct": "An `if` treats an X condition as false and takes the else branch, so `y` gets `b`. This X-optimism can make a test pass in simulation that real hardware fails.",
+    "explain_wrong": {
+      "a": "The then-branch runs only when the condition is 1. With X the simulator takes the else branch.",
+      "X": "The conditional operator `sel ? a : b` merges the inputs to X where they differ, but an `if` statement does not: it takes the else branch.",
+      "The simulator stops with an error": "Simulators accept an X condition silently; that silence is the danger. An assertion such as `!$isunknown(sel)` is needed to catch it."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "A defence slows two benchmarks by factors of 1.10 and 1.40. What overhead, in percent to one decimal place, does the geometric mean of the ratios give?",
+    "answer": 24.1,
+    "tolerance": 0.1,
+    "explain_correct": "The geometric mean is $\\sqrt{1.10 \\times 1.40} = \\sqrt{1.54} \\approx 1.241$, an overhead of 24.1%. The arithmetic mean of the percentages, 25%, is slightly higher.",
+    "explain_wrong": "Multiply the ratios, $1.10 \\times 1.40 = 1.54$, take the square root, about 1.241, and subtract 1: 24.1%. Averaging the percentages 10 and 40 gives 25%, which is the arithmetic mean."
+  }
+]

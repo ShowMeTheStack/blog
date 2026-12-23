@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "verilator-flow",
+    "type": "mcq",
+    "prompt": "You run `verilator --cc --exe -Wall lockctr.sv tb.cpp` and forget `--build`. What do you get?",
+    "choices": [
+      "The C++ model and a makefile in obj_dir, but no executable until you run make yourself",
+      "An executable that simulates without waveform support",
+      "Only the lint warnings, because Verilator stops after checking the design",
+      "An executable whose main() Verilator wrote, ignoring tb.cpp"
+    ],
+    "answer": "The C++ model and a makefile in obj_dir, but no executable until you run make yourself",
+    "explain_correct": "Verilating writes the C++ files and a makefile; --build only adds the step that calls make and the C++ compiler for you.",
+    "explain_wrong": {
+      "An executable that simulates without waveform support": "Waveform support depends on --trace. Without --build no executable is compiled at all.",
+      "Only the lint warnings, because Verilator stops after checking the design": "That describes --lint-only. With --cc Verilator still writes the C++ model.",
+      "An executable whose main() Verilator wrote, ignoring tb.cpp": "Verilator writes main() only with --main (which --binary implies), and even then --build is what compiles it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "eval-loop",
+    "type": "mcq",
+    "prompt": "After a rising edge, the testbench runs `poke.rootp->lockctr__DOT__lock ^= 1;` and immediately prints `poke.locked` without calling eval(). The lock was 1. What does it print?",
+    "choices": [
+      "1",
+      "0",
+      "x",
+      "It depends on +verilator+rand+reset"
+    ],
+    "answer": "1",
+    "explain_correct": "The output locked is combinational logic computed during the last eval(). Changing the stored bit does not recompute it, so the old value 1 is still there until the next eval().",
+    "explain_wrong": {
+      "0": "That is what it prints after eval(). Without the call, the output still holds the value from before the poke.",
+      "x": "Verilator is a two-state simulator; it never prints x.",
+      "It depends on +verilator+rand+reset": "That option only chooses initial values at start-up. Here the stale output comes from skipping eval()."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "two-state",
+    "type": "mcq",
+    "prompt": "Before any reset, Icarus Verilog prints `locked=x` for the buggy design while Verilator prints `locked=0`. Why does Verilator show no X?",
+    "choices": [
+      "Verilator is a two-state simulator: every bit is 0 or 1, and a variable that nothing initialises gets a value chosen at start-up, zeros by default",
+      "Verilator applies the reset before simulation time starts",
+      "The model holds an X internally and only the display routine prints it as 0",
+      "Verilator reads the reset value from the always_ff block and uses it as the initial value"
+    ],
+    "answer": "Verilator is a two-state simulator: every bit is 0 or 1, and a variable that nothing initialises gets a value chosen at start-up, zeros by default",
+    "explain_correct": "Verilator has no X value. Uninitialised variables are filled by the --x-initial policy, and with the default runtime setting that fill is zeros; `+verilator+rand+reset+1` fills ones and `+verilator+rand+reset+2` random bits.",
+    "explain_wrong": {
+      "Verilator applies the reset before simulation time starts": "No reset happens before the testbench asserts one. With `+verilator+rand+reset+1` the same line prints `locked=1`, which shows the value is a start-up fill.",
+      "The model holds an X internally and only the display routine prints it as 0": "Every bit of a Verilated model really is 0 or 1; that is also why a comparison with X such as `x === 1'bx` is always false there.",
+      "Verilator reads the reset value from the always_ff block and uses it as the initial value": "The buggy design has no reset value for the lock at all, yet Verilator still prints `locked=0`. The value comes from the start-up fill."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "two-state",
+    "type": "tf",
+    "prompt": "A Verilator test with the default settings shows every security register at its reset value after reset. This proves that every one of those registers has a reset.",
+    "answer": false,
+    "explain_correct": "False. With the defaults every uninitialised variable starts at 0, so a register whose reset value is 0 looks reset even when the reset is missing. Running again with `+verilator+rand+reset+1` and with random seeds exposes it, and so does a four-state simulator, which shows X.",
+    "explain_wrong": "The buggy lockctr shows exactly this: its lock has no reset, yet the default Verilator run prints locked=0 after reset because the variable started at 0. Only runs with other initial values reveal the bug."
+  },
+  {
+    "id": "q5",
+    "after_section": "waveforms",
+    "type": "mcq",
+    "prompt": "In a VCD file, a line `#85` is followed by `b0000 *`. What does this say?",
+    "choices": [
+      "At time 85 the vector whose identifier code is * changed to 0000",
+      "The signal * has held 0000 for 85 time units",
+      "At time 85 the signal * was sampled and every other signal was unchanged since the start",
+      "Signal number 85 has the value 0000"
+    ],
+    "answer": "At time 85 the vector whose identifier code is * changed to 0000",
+    "explain_correct": "A line starting with # is a time stamp in the units of $timescale, and each following line gives a new value for the signal with that identifier code. Only changes are stored.",
+    "explain_wrong": {
+      "The signal * has held 0000 for 85 time units": "The time stamp says when the change happened. How long the value lasts is read from the next change of the same signal.",
+      "At time 85 the signal * was sampled and every other signal was unchanged since the start": "Other signals may have changed at earlier time stamps; a VCD lists each change at the time it happened.",
+      "Signal number 85 has the value 0000": "Signals are named by short identifier codes declared in $var lines; # always marks a time."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "campaign",
+    "type": "numeric",
+    "prompt": "In the saboteur run, the lock is flipped at cycle 7. At which cycle does the counter cnt in the faulty models first differ from the golden model?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "At cycle 7 only locked differs; cnt is 8 in every model. At cycle 8 the write of 0 is accepted because the lock is clear, and cnt drops to 0 while the golden model keeps 8.",
+    "explain_wrong": "Look at the cnt column of the output. The fault at cycle 7 changes only the lock; the counter changes when the next write arrives, one cycle later."
+  },
+  {
+    "id": "q7",
+    "after_section": "campaign",
+    "type": "numeric",
+    "prompt": "A PMP unit with 4 configuration bytes (32 flip-flops) is simulated over a 100-cycle window in which firmware writes the configuration. How many runs does an exhaustive single-flip campaign over those flip-flops and cycles need?",
+    "answer": 3200,
+    "tolerance": 0,
+    "explain_correct": "Each run flips one flip-flop at one cycle, so the count is 32 × 100 = 3200.",
+    "explain_wrong": "Multiply the number of flip-flops by the number of cycles at which each can be flipped: 32 × 100."
+  },
+  {
+    "id": "q8",
+    "after_section": "mutants",
+    "type": "mcq",
+    "prompt": "An interviewer asks how a mutant differs from a saboteur. Which answer is right?",
+    "choices": [
+      "A mutant is a permanent change to the design source that tests the tests; a saboteur corrupts a correct design at run time to test its fault tolerance",
+      "A mutant is a random bit flip; a saboteur is a deliberate one",
+      "A mutant works only in four-state simulators and a saboteur only in Verilator",
+      "They are two names for the same thing"
+    ],
+    "answer": "A mutant is a permanent change to the design source that tests the tests; a saboteur corrupts a correct design at run time to test its fault tolerance",
+    "explain_correct": "BUG_WRAP is a mutant: the design itself is wrong, and the question is whether the golden-model vectors notice. The sab input is a saboteur: the design is right, and the question is whether it survives a transient fault.",
+    "explain_wrong": {
+      "A mutant is a random bit flip; a saboteur is a deliberate one": "Both are deliberate. A mutant edits the design's logic for good, while a saboteur flips or forces a signal at a chosen moment of one run.",
+      "A mutant works only in four-state simulators and a saboteur only in Verilator": "Both work in any simulator. Only the poke through rootp is specific to Verilator.",
+      "They are two names for the same thing": "They answer different questions: whether the tests catch a design bug, and whether the hardware withstands a fault."
+    }
+  }
+]

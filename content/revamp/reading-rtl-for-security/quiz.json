@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "sv-constructs",
+  "type": "mcq",
+  "prompt": "Which of these does `always_comb` guarantee that `always @(*)` does not?",
+  "choices": [
+   "It runs once at time zero, so its outputs are computed even if no input ever changes.",
+   "It can never become a latch, whatever branches the code leaves out.",
+   "It makes the simulator treat an unknown condition as 0.",
+   "It makes synthesis honour delays written inside it."
+  ],
+  "answer": "It runs once at time zero, so its outputs are computed even if no input ever changes.",
+  "explain_correct": "The standard runs every `always_comb` block once at time zero, makes it sensitive to everything it reads (including inside called functions), and forbids other processes from writing its variables. A plain `always @(*)` waits for its first input change.",
+  "explain_wrong": {
+   "It can never become a latch, whatever branches the code leaves out.": "The keyword states the intent and asks tools to check it. The code can still leave a path unassigned: Icarus Verilog accepts such a block silently, while a linter warns and Yosys refuses to synthesise it.",
+   "It makes the simulator treat an unknown condition as 0.": "An `if` with an unknown condition takes its `else` branch in any procedural block. That is X-optimism, a property of `if` and `case`, and `always_comb` does not change it.",
+   "It makes synthesis honour delays written inside it.": "Synthesis ignores `#` delays everywhere, and design code should contain none."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sv-constructs",
+  "type": "numeric",
+  "prompt": "Ibex's PMP generate loops run over `PMPNumChan` channels, which the core sets to 3, and `PMPNumRegions` regions. An integrator sets `PMPNumRegions` to 16. How many copies of the `always_comb` match block does the PMP contain?",
+  "choices": [],
+  "answer": 48,
+  "tolerance": 0,
+  "explain_correct": "The block sits inside both loops, so it exists once per channel and region: 3 × 16 = 48 copies, each a separate piece of hardware.",
+  "explain_wrong": "Count the loop nest: the outer loop makes 3 copies of the inner loop, and the inner loop makes 16 copies of its body, so 3 × 16 = 48."
+ },
+ {
+  "id": "q3",
+  "after_section": "sim-vs-synth",
+  "type": "tf",
+  "prompt": "A synthesis tool honours `#5 q = d;` by building a 5-unit delay in front of the register.",
+  "choices": [
+   "True",
+   "False"
+  ],
+  "answer": false,
+  "explain_correct": "Synthesis ignores `#` delays. A design that relies on them for the order of events works only in simulation, which is why style guides forbid them in design code.",
+  "explain_wrong": "Delays are a simulation construct. Synthesis drops them, so the simulated timing and the chip's timing can differ."
+ },
+ {
+  "id": "q4",
+  "after_section": "x-optimism",
+  "type": "mcq",
+  "prompt": "In a four-state simulation, `sel` is x and `a` and `b` are both 1. An `always_comb` block runs `case (sel)` with items `1'b0: y = a;` and `1'b1: y = b;` and a `default` that sets `y` to 0. What does the simulator show for `y`?",
+  "choices": [
+   "0",
+   "1",
+   "x",
+   "z"
+  ],
+  "answer": "0",
+  "explain_correct": "An x expression matches neither 1'b0 nor 1'b1, so the case falls to `default` and the simulator shows 0. The hardware is a multiplexer with both inputs at 1, which outputs 1 whatever `sel` is: X-optimism made the simulation wrong in the other direction.",
+  "explain_wrong": {
+   "1": "That is what the silicon does, since both inputs are 1. The simulator instead matches no item and takes the `default` branch.",
+   "x": "The conditional operator `sel ? b : a` would merge the two results, and since both are 1 it would even show 1. A `case` statement does not merge: it falls to `default`.",
+   "z": "Nothing in the block leaves `y` undriven. The `default` item assigns it."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "fault-levels",
+  "type": "mcq",
+  "prompt": "Which fault can a campaign on the synthesised netlist express that a campaign on the RTL's named signals cannot?",
+  "choices": [
+   "A one-cycle pulse on the output of one XOR gate inside a parity tree",
+   "A flip of bit 3 of data_q at cycle 7",
+   "Forcing a named input port to 0 for one cycle",
+   "A flip of the stored parity bit"
+  ],
+  "answer": "A one-cycle pulse on the output of one XOR gate inside a parity tree",
+  "explain_correct": "The inside of an XOR tree has no name in the RTL. Only the netlist has a net there, so only a netlist campaign can place a single-event transient on it.",
+  "explain_wrong": {
+   "A flip of bit 3 of data_q at cycle 7": "`data_q` is a named register, so an RTL campaign can flip any of its bits at any cycle.",
+   "Forcing a named input port to 0 for one cycle": "Ports are named signals in the RTL, and forcing them is the basic RTL fault model.",
+   "A flip of the stored parity bit": "`par_q` is a named register in the RTL, so an RTL campaign can flip it directly."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "parity",
+  "type": "numeric",
+  "prompt": "A register stores 16 data bits and one even-parity bit. Over all non-empty sets of flipped stored bits, how many does the parity check miss?",
+  "choices": [],
+  "answer": 65535,
+  "tolerance": 0,
+  "explain_correct": "The parity check misses exactly the sets of even size. Among the 17 stored bits, half of the 2^17 subsets have even size, 2^16 = 65536, and removing the empty set leaves 65535.",
+  "explain_wrong": "Parity misses every even number of flips. Count the even-size subsets of 17 bits (half of all subsets, 2^16) and leave out the empty set."
+ },
+ {
+  "id": "q7",
+  "after_section": "ibex-shadow",
+  "type": "mcq",
+  "prompt": "Why does Ibex's shadow CSR store the complement of each write instead of a plain copy?",
+  "choices": [
+   "A plain copy can be merged with the main register by synthesis, and a fault that forces both copies to the same value would go unseen",
+   "Storing the complement needs fewer flip-flops",
+   "Software reads the complement when it reads the CSR",
+   "The complement cannot become x in simulation"
+  ],
+  "answer": "A plain copy can be merged with the main register by synthesis, and a fault that forces both copies to the same value would go unseen",
+  "explain_correct": "Two registers with the same inputs are merged by synthesis, as the Yosys runs show, and a common-mode fault such as all zeros would leave two plain copies equal. With the complement, Yosys keeps both registers and an all-zeros fault makes them disagree; stronger sequential optimisers can still relate the two, so designers also mark such registers to be kept.",
+  "explain_wrong": {
+   "Storing the complement needs fewer flip-flops": "The shadow needs as many flip-flops as the register it protects, plus inverters and a comparator.",
+   "Software reads the complement when it reads the CSR": "Software reads `rdata_q`. The shadow only feeds the comparison that drives `rd_error_o`.",
+   "The complement cannot become x in simulation": "An unreset or unknown write makes the complement x as well. The `ASSERT_KNOWN` line is what guards against unknown write enables."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "ibex-shadow",
+  "type": "tf",
+  "prompt": "In the Ibex version this course pins, setting the top-level parameter `SecureIbex` to 1 turns on the shadow copies of the CSRs.",
+  "choices": [
+   "True",
+   "False"
+  ],
+  "answer": false,
+  "explain_correct": "The core declares `ShadowCSR` as a local parameter fixed at 0 and passes it to the CSR file, so every `gen_shadow` block is compiled out. `SecureIbex` turns on other protections, such as the lockstep copy of the core.",
+  "explain_wrong": "Follow the parameter to the top: the core fixes `ShadowCSR` at 0 whatever `SecureIbex` says, so the generate `if` in `ibex_csr` never builds the shadow."
+ }
+]
