@@ -1,0 +1,106 @@
+[
+ {
+  "id": "q1",
+  "after_section": "properties",
+  "type": "mcq",
+  "prompt": "The lock register decodes only address bit 2, so CFG also answers at offset 0x8 as well as at 0x0, its documented address. Which requirement, checked in every cycle, catches this bug whatever offset the attacker uses?",
+  "choices": [
+   "After the lock is set, a write to offset 0x0 leaves cfg unchanged.",
+   "While locked is 1, cfg keeps its value at the next clock edge.",
+   "After reset, cfg reads as zero.",
+   "A write to offset 0x4 with data bit 0 set makes locked equal to 1."
+  ],
+  "answer": "While locked is 1, cfg keeps its value at the next clock edge.",
+  "explain_correct": "This property is about the asset, the cfg register, and names no address. Any path that changes cfg while the lock is set breaks it, including the aliased write to offset 0x8 and any other path nobody thought of.",
+  "explain_wrong": {
+   "After the lock is set, a write to offset 0x0 leaves cfg unchanged.": "This is a test of one address. The buggy design refuses the write to 0x0 and passes, while the write to 0x8 still changes cfg.",
+   "After reset, cfg reads as zero.": "This is a reset property. It is useful against uncleared registers, but it says nothing about writes after the lock is set.",
+   "A write to offset 0x4 with data bit 0 set makes locked equal to 1.": "This checks that the lock can be set, which the buggy design does correctly. It does not check that the lock protects anything."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sva",
+  "type": "mcq",
+  "prompt": "A testbench for the buggy lock register writes random values to every word offset but never writes to offset 0x4, so the lock is never set. What does the assertion p_cfg_frozen (locked |=> $stable(cfg)) report?",
+  "choices": [
+   "It fails at the first write to offset 0x8 in the run.",
+   "It passes in every cycle without checking anything, because its left side is never true.",
+   "It reports an error, because a property whose left side is never true is illegal.",
+   "It fails at the first write to offset 0x0 in the run."
+  ],
+  "answer": "It passes in every cycle without checking anything, because its left side is never true.",
+  "explain_correct": "An implication holds whenever its left side is false, so with locked always 0 the assertion passes vacuously. The run looks clean and proves nothing. A cover property on locked (or on a write while locked) would show that the interesting case never happened.",
+  "explain_wrong": {
+   "It fails at the first write to offset 0x8 in the run.": "Without the lock, a write to 0x8 is allowed to change cfg, and the property only constrains cycles that follow a sampled locked = 1.",
+   "It reports an error, because a property whose left side is never true is illegal.": "Simulators accept it and report success. That silence is exactly the danger, which is why each implication needs a cover on its left side.",
+   "It fails at the first write to offset 0x0 in the run.": "Writes to 0x0 while the lock is clear are the normal way to configure the register, and the property does not apply to those cycles."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "formal-run",
+  "type": "mcq",
+  "prompt": "A formal tool reports that the base case holds for 20 cycles from reset, but the induction step fails at every length up to 20, starting from a state in which the lock is 0 and an internal sequence counter holds a value the design never reaches. What can you conclude?",
+  "choices": [
+   "The design has a bug that appears after 21 cycles.",
+   "No run of up to 20 cycles from reset breaks the property; the property may still hold forever, and a helper property that rules out the unreachable states may let the induction succeed.",
+   "The property is proved, because the base case holds.",
+   "The assumptions contradict each other."
+  ],
+  "answer": "No run of up to 20 cycles from reset breaks the property; the property may still hold forever, and a helper property that rules out the unreachable states may let the induction succeed.",
+  "explain_correct": "The base case is a bounded check: it covers every input sequence of up to 20 cycles. The induction step starts from arbitrary states, so a failure that begins in an unreachable state is not a real bug. Strengthening the induction with an invariant about the counter, or a longer length, is the usual remedy.",
+  "explain_wrong": {
+   "The design has a bug that appears after 21 cycles.": "A step failure is not a trace from reset. Only a base-case failure, which starts at reset, is a real counterexample.",
+   "The property is proved, because the base case holds.": "Without a successful induction step, the result is only bounded: nothing is known about cycle 21 and later.",
+   "The assumptions contradict each other.": "Contradictory assumptions make everything pass, including the step. Here the step fails, so the assumptions still allow some behaviour."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "noninterference",
+  "type": "numeric",
+  "prompt": "The early-exit password unit is widened to a 4-byte key and still compares one byte per cycle, stopping at the first wrong byte. An attacker who can see in which cycle done rises recovers the key one byte at a time. At most how many attempts are needed?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "Each byte takes at most 256 attempts: the right value is the one that delays done by a cycle. Four bytes take at most 4 × 256 = 1024 attempts, against up to 2^32 for a constant-time unit.",
+  "explain_wrong": "The timing leak lets the attacker work on one byte at a time, so the counts add instead of multiply: 4 bytes × 256 values = 1024. If you answered 2^32 (4294967296), that is the cost of a constant-time unit. If you answered 768, that is the 3-byte unit of the chapter."
+ },
+ {
+  "id": "q5",
+  "after_section": "noninterference",
+  "type": "tf",
+  "prompt": "The early-exit password unit satisfies its functional property, proved by induction. True or false: a design whose functional properties all hold, each checked on single runs, cannot leak its key through timing.",
+  "answer": false,
+  "explain_correct": "False. A leak is a difference between runs with different keys, and every run of the leaky early-exit unit, taken alone, looks like a run of some correct design. Secrecy is a property of pairs of runs (a hyperproperty), checked by self-composition or by information-flow tracking. A single-run rule such as a fixed latency can rule out this one leak, but only because it names the channel in advance; the requirement itself compares runs.",
+  "explain_wrong": "The early-exit unit satisfies its functional property, which was proved, and still leaks how many leading bytes are right. A property that compares two runs, such as the miter's done_a == done_b, catches it without anyone naming the leaking channel first."
+ },
+ {
+  "id": "q6",
+  "after_section": "fuzzing",
+  "type": "mcq",
+  "prompt": "A peripheral clears its lock when a 32-bit value written to a test register equals a fixed constant, compared in a single cycle. You have a coverage-guided RTL fuzzer with toggle coverage and a formal model checker. Which is most likely to find this back door, and why?",
+  "choices": [
+   "The fuzzer, because it runs far more tests per second than the formal tool.",
+   "The formal model checker, because it solves for the 32-bit value directly, while no coverage point rewards a partly correct guess.",
+   "Neither, because the bug needs a value from a space of 2^32.",
+   "The fuzzer, because toggle coverage rewards each correct bit of the guess."
+  ],
+  "answer": "The formal model checker, because it solves for the 32-bit value directly, while no coverage point rewards a partly correct guess.",
+  "explain_correct": "A single-cycle comparison has no intermediate state, so every wrong guess gives the same coverage and the fuzzer is reduced to random guessing with odds of 1 in 2^32 per write. A SAT solver treats the written value as a variable and finds the constant immediately, as it found the three magic bytes in 5 cycles.",
+  "explain_wrong": {
+   "The fuzzer, because it runs far more tests per second than the formal tool.": "Speed does not help against odds of 1 in 2^32 per attempt when nothing guides the search.",
+   "Neither, because the bug needs a value from a space of 2^32.": "The size of the space stops random search, but a solver does not enumerate the space; it reasons about the comparator logic.",
+   "The fuzzer, because toggle coverage rewards each correct bit of the guess.": "Toggle coverage looks at stored bits. The comparison result is one bit that stays 0 until the whole value is right, so partial matches toggle nothing new."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "coverage",
+  "type": "tf",
+  "prompt": "A simulation regression that reaches 100% toggle coverage of a design shows that the design's security properties hold.",
+  "answer": false,
+  "explain_correct": "False. Coverage says which signals the tests exercised. It does not say what was checked. Without assertions or a reference model as an oracle, a regression with full coverage can pass both planted bugs of this chapter. Security coverage also asks whether every asset has a property, whether the properties are non-vacuous, and whether planted bugs are caught.",
+  "explain_wrong": "Coverage measures stimulus, and an oracle is what decides whether a run is wrong. Full toggle coverage with no assertion catching anything only shows that every bit moved."
+ }
+]

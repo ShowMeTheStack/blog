@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "physical",
+  "type": "mcq",
+  "prompt": "A cold-boot image of a DDR3 machine looks like random noise. Which statement explains why that is no protection?",
+  "choices": [
+   "The scrambler XORs data with a short, repeating, unkeyed stream, and zero pages reveal that stream",
+   "DDR3 cells decay too slowly for the noise to matter",
+   "The noise is the ground-state pattern, which the attacker subtracts",
+   "The scrambler uses AES with a key stored in the module's SPD chip"
+  ],
+  "answer": "The scrambler XORs data with a short, repeating, unkeyed stream, and zero pages reveal that stream",
+  "explain_correct": "A scrambler is built for signal integrity. Its linear stream repeats over a short distance, and every zero page stores a copy of it, so a little known plaintext descrambles the whole image.",
+  "explain_wrong": {
+   "DDR3 cells decay too slowly for the noise to matter": "Decay speed is a separate question; DDR3 actually decays faster than older memory. The random look comes from the scrambler.",
+   "The noise is the ground-state pattern, which the attacker subtracts": "A decayed module shows a regular striped pattern, which does not look random. The noise here is the scrambler's stream.",
+   "The scrambler uses AES with a key stored in the module's SPD chip": "Memory scramblers use linear-feedback shift registers with a seed chosen at power-up, without a cipher. A keyed cipher with a key that dies at reset is the fix."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "engines",
+  "type": "numeric",
+  "prompt": "DRAM latency 120 cycles, AES latency 40 cycles, final XOR 1 cycle. The counter cache hits on 75% of misses. What is the average read-miss latency of the counter-mode engine, in cycles?",
+  "answer": 131,
+  "tolerance": 0,
+  "explain_correct": "A hit costs $\\max(120, 40) + 1 = 121$ cycles and a miss $120 + 40 + 1 = 161$, so the average is $0.75 \\times 121 + 0.25 \\times 161 = 131$ cycles, against 160 for XTS.",
+  "explain_wrong": "Weigh the two cases: with the version on chip the pad is ready when the data arrives (121 cycles); with a version miss the pad starts only after the data (161 cycles). $0.75 \\times 121 + 0.25 \\times 161 = 131$."
+ },
+ {
+  "id": "q3",
+  "after_section": "integrity",
+  "type": "tf",
+  "prompt": "True or false: a 64-bit MAC over address, version and ciphertext, stored in DRAM together with the version, stops replay of an old line.",
+  "answer": false,
+  "explain_correct": "False. The attacker rolls back ciphertext, tag and version together, and that triple is one the engine itself produced, so the MAC checks. Only a version the attacker cannot roll back, on chip or under a tree with an on-chip root, stops replay.",
+  "explain_wrong": "The MAC proves that the triple is authentic, and it cannot prove that the triple is current. When the version comes from DRAM, the old triple verifies. A tree over the versions or on-chip versions is needed."
+ },
+ {
+  "id": "q4",
+  "after_section": "small-socs",
+  "type": "numeric",
+  "prompt": "A microcontroller protects 256 KiB of external PSRAM in 64-byte lines with split counters: one 64-byte counter block per group of 64 lines, kept on chip. How many KiB of SRAM do the counters take?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "256 KiB holds 4096 lines, which form 64 groups of 64 lines; 64 counter blocks of 64 bytes are 4096 bytes, 4 KiB, one byte per line.",
+  "explain_wrong": "Count lines first: $2^{18}/64 = 4096$. A split-counter block of 64 bytes covers 64 lines, so the counters cost 1 byte per line, 4096 bytes in all, 4 KiB."
+ },
+ {
+  "id": "q5",
+  "after_section": "trojans",
+  "type": "numeric",
+  "prompt": "A Trojan fires when a 20-bit field equals one value. To two decimal places, what is the probability that 1,000,000 uniformly random test vectors all miss it?",
+  "answer": 0.39,
+  "tolerance": 0.005,
+  "explain_correct": "Each vector hits with $p = 2^{-20}$, so all miss with $(1 - p)^{10^6} \\approx e^{-0.954} \\approx 0.39$, because $10^6 / 2^{20} = 0.954$.",
+  "explain_wrong": "Use $(1 - p)^N \\approx e^{-Np}$ with $p = 2^{-20}$ and $N = 10^6$: $Np = 0.954$ and $e^{-0.954} \\approx 0.39$. A common slip is $1 - Np$, which is only valid when $Np$ is small."
+ },
+ {
+  "id": "q6",
+  "after_section": "locking",
+  "type": "mcq",
+  "prompt": "Why does a point-function lock with a 64-bit key resist the oracle-guided SAT attack?",
+  "choices": [
+   "Each distinguishing input pattern rules out only one wrong key, so about 2^64 iterations are needed",
+   "The SAT solver cannot handle XOR gates",
+   "The oracle chip refuses to answer queries",
+   "Its key-controlled logic gates corrupt 50% of the outputs for every wrong key"
+  ],
+  "answer": "Each distinguishing input pattern rules out only one wrong key, so about 2^64 iterations are needed",
+  "explain_correct": "A wrong key is wrong on a single input, the one equal to it, so each DIP removes one key. The price is low corruptibility: a wrong key gives an almost correct chip.",
+  "explain_wrong": {
+   "The SAT solver cannot handle XOR gates": "SAT solvers handle XOR logic gates easily; the XOR-locked toy circuit fell to three DIPs.",
+   "The oracle chip refuses to answer queries": "The attack assumes a working chip bought on the market, which answers any input; the defence lies in the lock's structure.",
+   "Its key-controlled logic gates corrupt 50% of the outputs for every wrong key": "High corruption is what XOR locking aims for, and it makes the SAT attack fast. A point function corrupts very few outputs."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "pufs",
+  "type": "mcq",
+  "prompt": "Four arbiter PUFs are XORed into one response. Compared with a single arbiter PUF, what happens?",
+  "choices": [
+   "A linear model can no longer learn it, but its responses become less reliable",
+   "It becomes both harder to model and more reliable",
+   "Its inter-chip Hamming distance falls towards 0%",
+   "Nothing changes, because XOR is linear"
+  ],
+  "answer": "A linear model can no longer learn it, but its responses become less reliable",
+  "explain_correct": "The response is the parity of four linear classifiers, which logistic regression on the parity features cannot fit, but a flip in any arbiter flips the output: in the simulation the intra-chip distance rose from 1.88% to 7.58%.",
+  "explain_wrong": {
+   "It becomes both harder to model and more reliable": "Reliability gets worse: each arbiter's errors pass through the XOR, so the error rate is roughly four times higher.",
+   "Its inter-chip Hamming distance falls towards 0%": "Uniqueness stays near the ideal 50%; the simulation gave 50.1%.",
+   "Nothing changes, because XOR is linear": "XOR is linear over bits, but the response of each arbiter is the sign of a sum, and the XOR of four signs is not a linear threshold function of the challenge features."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "trngs",
+  "type": "numeric",
+  "prompt": "A noise source is assessed at H = 0.25 bits of min-entropy per sample. With a false-positive probability of $2^{-20}$, what is the SP 800-90B repetition count test cutoff C?",
+  "answer": 81,
+  "tolerance": 0,
+  "explain_correct": "$C = 1 + \\lceil 20 / 0.25 \\rceil = 81$: a run of 81 identical samples has probability at most $2^{-0.25 \\times 80} = 2^{-20}$ for a healthy source.",
+  "explain_wrong": "Apply $C = 1 + \\lceil -\\log_2 \\alpha / H \\rceil$ with $-\\log_2 \\alpha = 20$ and $H = 0.25$: $1 + 80 = 81$. Forgetting the 1 gives 80."
+ }
+]

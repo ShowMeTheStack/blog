@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "min-entropy",
+    "type": "numeric",
+    "prompt": "A bit is 1 with probability 0.75 and 0 otherwise. What is its min-entropy in bits? Give three decimal places.",
+    "answer": 0.415,
+    "tolerance": 0.001,
+    "explain_correct": "The most likely value is 1, with probability 0.75, so the min-entropy is -log2(0.75) = 0.415 bits. An attacker who always guesses 1 is right three times in four.",
+    "explain_wrong": "Min-entropy uses only the most likely value: -log2 of its probability. Shannon entropy, about 0.811 bits for this bit, averages over both values and is larger."
+  },
+  {
+    "id": "q2",
+    "after_section": "min-entropy",
+    "type": "mcq",
+    "prompt": "An 8-bit sample is 0 with probability 0.5 and otherwise uniform over the other 255 values. Its designer reports 4.997 bits of entropy per sample. Why would an evaluator reject that figure for key generation?",
+    "choices": [
+      "An 8-bit sample can never carry more than 1 bit of entropy",
+      "4.997 bits is the Shannon entropy; the min-entropy is 1 bit, because the guess 0 is right half the time",
+      "Shannon entropy is always smaller than min-entropy, so the true value is higher",
+      "The figure is correct only for samples of 16 bits"
+    ],
+    "answer": "4.997 bits is the Shannon entropy; the min-entropy is 1 bit, because the guess 0 is right half the time",
+    "explain_correct": "Shannon entropy averages over all outcomes, while an attacker's best guess succeeds with probability 0.5. Key generation is rated in min-entropy, here 1 bit per sample.",
+    "explain_wrong": {
+      "An 8-bit sample can never carry more than 1 bit of entropy": "A uniform 8-bit sample has 8 bits of min-entropy. This sample has 1 bit because one value is far more likely than the others.",
+      "Shannon entropy is always smaller than min-entropy, so the true value is higher": "It is the other way round: min-entropy is never larger than Shannon entropy.",
+      "The figure is correct only for samples of 16 bits": "The sample size is 8 bits. The figure is wrong because it measures the average, and an attacker exploits the single most likely value."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "ring-oscillator",
+    "type": "tf",
+    "prompt": "Sampling a ring oscillator half as often, so that twice as many ring periods pass between samples, doubles the standard deviation of the accumulated jitter.",
+    "answer": false,
+    "explain_correct": "Independent jitters add in variance. Twice as many periods double the variance, so the standard deviation grows by the square root of 2, about 1.41.",
+    "explain_wrong": "The phase is a random walk: after n periods the standard deviation is sigma times the square root of n. Doubling n multiplies it by about 1.41, and the min-entropy gain comes from the Gaussian factor in the bias."
+  },
+  {
+    "id": "q4",
+    "after_section": "health-tests",
+    "type": "numeric",
+    "prompt": "A binary noise source is assessed at H = 0.4 bits of min-entropy per sample. With a false-alarm probability of 2^-20, what is the cutoff C of the repetition count test?",
+    "answer": 51,
+    "tolerance": 0,
+    "explain_correct": "C = 1 + ceil(20 / 0.4) = 1 + 50 = 51. A run of 51 identical bits occurs with probability at most 2^(-0.4 x 50) = 2^-20 in a healthy source.",
+    "explain_wrong": "Use C = 1 + ceil(-log2(alpha) / H). Here -log2(alpha) = 20 and H = 0.4, so the ceiling is 50 and C is one more."
+  },
+  {
+    "id": "q5",
+    "after_section": "frequency-injection",
+    "type": "mcq",
+    "prompt": "A ring oscillator locked by frequency injection outputs 1001 1001 1001 and so on. It passes the repetition count, adaptive proportion and Markov tests. Which addition to the entropy source detects this failure?",
+    "choices": [
+      "The same repetition count test with a smaller false-alarm probability",
+      "A larger window for the adaptive proportion test",
+      "A test that measures the ring's jitter directly, for example the variation in ring periods counted between samples",
+      "Conditioning the output with SHA-256 before the health tests"
+    ],
+    "answer": "A test that measures the ring's jitter directly, for example the variation in ring periods counted between samples",
+    "explain_correct": "Locking removes the jitter the source relies on. A test built from the stochastic model checks that the jitter is still there, and a locked ring fails it at once.",
+    "explain_wrong": {
+      "The same repetition count test with a smaller false-alarm probability": "The stream never repeats a bit more than twice in a row. A smaller alpha raises the cutoff and makes the test even less sensitive.",
+      "A larger window for the adaptive proportion test": "Every window of the periodic stream holds exactly half ones, whatever its size.",
+      "Conditioning the output with SHA-256 before the health tests": "Health tests must run on raw samples. A hash would make the periodic stream look random and hide the failure completely."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "conditioning",
+    "type": "numeric",
+    "prompt": "Firmware hashes raw noise samples with SHA-256, a vetted conditioner, and wants each 256-bit output to count as full entropy under SP 800-90C. At least how many bits of min-entropy must the input to each hash contain?",
+    "answer": 320,
+    "tolerance": 0,
+    "explain_correct": "SP 800-90C extracts s bits of full entropy from at least s + 64 bits of fresh entropy: 256 + 64 = 320. The program shows a shortfall of only 7.82e-20 bits at that point.",
+    "explain_wrong": "With exactly 256 bits of input entropy the output is credited with 255 bits, one short of full. The standard asks for 64 extra bits."
+  },
+  {
+    "id": "q7",
+    "after_section": "drbg",
+    "type": "mcq",
+    "prompt": "An attacker reads the complete state K and V of an HMAC_DRBG at time T. The generator is never reseeded afterwards, and no request carries additional input. Which outputs can the attacker compute?",
+    "choices": [
+      "Every output, before and after T",
+      "Every output before T, and none after T",
+      "Every output after T, and none of the outputs before T",
+      "No output, because HMAC cannot be inverted"
+    ],
+    "answer": "Every output after T, and none of the outputs before T",
+    "explain_correct": "Backtracking resistance protects the past: the update after each request replaced the state with HMAC outputs that cannot be undone. The future is predictable until fresh entropy arrives, which is what prediction resistance by reseeding prevents.",
+    "explain_wrong": {
+      "Every output, before and after T": "The one-way update protects outputs produced before T.",
+      "Every output before T, and none after T": "The update after every generate call makes earlier states unrecoverable, so the past is the part that stays secret.",
+      "No output, because HMAC cannot be inverted": "The attacker does not need to invert anything for the future: running the generator forward from K and V produces the same outputs the device produces."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "seed-csr",
+    "type": "mcq",
+    "prompt": "Firmware polls the RISC-V seed CSR with csrrw and reads OPST = 11. What should it do?",
+    "choices": [
+      "Stop using the source and report an unrecoverable failure",
+      "Retry the poll, because entropy is not ready yet",
+      "Log a non-fatal alarm and keep polling",
+      "Use bits 15:0 as 16 bits of entropy"
+    ],
+    "answer": "Stop using the source and report an unrecoverable failure",
+    "explain_correct": "OPST = 11 is DEAD, an unrecoverable self-test failure. The entropy field reads 0 and the source will not recover, so firmware must not seed anything from it.",
+    "explain_wrong": {
+      "Retry the poll, because entropy is not ready yet": "Retrying is right for WAIT (01), which only means that entropy is not ready yet.",
+      "Log a non-fatal alarm and keep polling": "A non-fatal alarm is signalled by a return to BIST (00).",
+      "Use bits 15:0 as 16 bits of entropy": "Bits 15:0 hold entropy only in ES16 (10). In every other state they read 0."
+    }
+  }
+]

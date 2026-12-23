@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "corruption",
+    "type": "numeric",
+    "prompt": "A 3-input AND, y = a AND b AND c, is locked with an XOR gate on input a, so the locked circuit computes y = (a XOR k) AND b AND c, and the correct key is k = 0. With the wrong key k = 1, on how many of the 8 inputs is y wrong?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "With k = 1 the circuit computes (NOT a) AND b AND c. Whenever b = 0 or c = 0 both circuits give 0. When b = c = 1 the correct output is a and the locked output is NOT a, so both of those inputs are wrong: 2 of 8, a corruption of 25 percent.",
+    "explain_wrong": "When b = 0 or c = 0, both circuits output 0 whatever a is, so only inputs with b = c = 1 can differ. On those, one circuit outputs a and the other NOT a. Count the inputs with b = c = 1."
+  },
+  {
+    "id": "q2",
+    "after_section": "sensitization",
+    "type": "tf",
+    "prompt": "In the comparator locked with all four key inputs, the input abcd = 0000 reveals k4 directly, as it does when k4 is the only key bit.",
+    "answer": false,
+    "explain_correct": "False. At abcd = 0000 the locked comparator computes y = (NOT k1) OR ((NOT k2 AND NOT k3) XOR k4), which depends on all four key bits. The OR gate passes n4 only when k1 = 1, and the attacker does not know k1.",
+    "explain_wrong": "With only the XOR gate on n4, the input 0000 gives n1 = 0 and y = k4. With the XNOR gate on n1 as well, n1 at 0000 equals NOT k1, so whether the OR gate passes n4 depends on k1. The program found no input on which y depends on one key bit alone."
+  },
+  {
+    "id": "q3",
+    "after_section": "sat-attack",
+    "type": "mcq",
+    "prompt": "The SAT attack stops when the solver finds no distinguishing input between two keys that agree with all of the chip's answers. What does it return then?",
+    "choices": [
+      "The exact key stored in the chip's tamper-proof memory",
+      "A key equivalent to the correct key: it gives the right output on every input",
+      "A key that matches the queried inputs but may be wrong on others",
+      "The original netlist with the key inputs removed"
+    ],
+    "answer": 1,
+    "explain_correct": "When no DIP exists, every key consistent with the answers gives the same output on every input, and the correct key is among them, so any key the solver returns computes the original function. It may differ bit by bit from the stored key if several keys are equivalent.",
+    "explain_wrong": {
+      "The exact key stored in the chip's tamper-proof memory": "The attack never reads the memory. If several keys are equivalent, it returns one of them, which need not be the stored one; all of them compute the original function.",
+      "A key that matches the queried inputs but may be wrong on others": "That would be true of a key found after arbitrary queries. The stopping rule is stronger: no two surviving keys disagree on any input, so the returned key is right everywhere.",
+      "The original netlist with the key inputs removed": "The attack returns a key. With it, the attacker can fix the key inputs and simplify the netlist, but the attack itself outputs a key value."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "point-functions",
+    "type": "numeric",
+    "prompt": "A circuit is locked with SARLock alone and a 10-bit key. Each distinguishing input removes exactly one wrong key. How many DIPs does the SAT attack need?",
+    "answer": 1023,
+    "tolerance": 0,
+    "explain_correct": "There are 2¹⁰ = 1024 keys, one correct and 1023 wrong. Each query removes one wrong key, so the attack needs 1023 DIPs, one for every wrong key.",
+    "explain_wrong": "Count the wrong keys: 2¹⁰ keys minus the correct one. Each DIP removes exactly one of them."
+  },
+  {
+    "id": "q5",
+    "after_section": "point-functions",
+    "type": "numeric",
+    "prompt": "A 4-input AND tree is locked as y = (x1 XOR k1) AND (x2 XOR k2) AND (x3 XOR k3) AND (x4 XOR k4). The attacker queries x = 0000 and the chip answers y = 0. How many of the 16 keys does this answer rule out?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "A key K predicts y = 1 at x = 0000 only if every xi XOR ki is 1, that is K = 1111. Every other key predicts 0, which agrees with the chip, so the query rules out one key.",
+    "explain_wrong": "The locked AND tree outputs 1 on exactly one input, the complement of the key. At x = 0000, only the key whose complement is 0000 predicts 1 and disagrees with the chip."
+  },
+  {
+    "id": "q6",
+    "after_section": "sfll",
+    "type": "numeric",
+    "prompt": "SFLL-HD with k = 16 key bits and Hamming distance h = 1 is (k - ceil(log2 C(k, h)))-secure against the SAT attack. What is the security level?",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "C(16, 1) = 16 protected patterns, log2 16 = 4, so the level is 16 - 4 = 12. Protecting more patterns raises corruption and lowers the level.",
+    "explain_wrong": "With h = 1 there are C(16, 1) = 16 protected patterns. Their base-2 logarithm is 4; subtract it from k = 16."
+  },
+  {
+    "id": "q7",
+    "after_section": "sfll",
+    "type": "mcq",
+    "prompt": "Cutting the SARLock block out of a locked netlist gives a pirate a working design. Why does cutting the restore unit out of a TTLock or SFLL design not do the same?",
+    "choices": [
+      "The restore unit is hidden by camouflaged cells",
+      "The remaining stripped circuit is itself wrong on the protected inputs",
+      "The restore unit cannot be found in the netlist",
+      "Without the restore unit the chip fails its manufacturing test"
+    ],
+    "answer": 1,
+    "explain_correct": "In TTLock and SFLL the designer modified the circuit so that it errs on the protected inputs; only the restore unit with the right key flips those outputs back. Removing the restore unit leaves the stripped circuit and its errors.",
+    "explain_wrong": {
+      "The restore unit is hidden by camouflaged cells": "SFLL does not rely on camouflaging. Its protection against removal comes from what remains after the cut.",
+      "The restore unit cannot be found in the netlist": "The SFLL paper assumes the attacker can locate the restore unit, since its flip signal is heavily skewed. Finding it does not help, because the circuit left behind is still wrong.",
+      "Without the restore unit the chip fails its manufacturing test": "The pirate works on the netlist and is not trying to pass the designer's test. The reason is functional: the stripped circuit computes the wrong output on the protected inputs."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "camouflaging",
+    "type": "tf",
+    "prompt": "Dummy-contact camouflaging protects a design against an untrusted foundry.",
+    "answer": false,
+    "explain_correct": "False. The foundry made the masks and knows which contacts are real, so camouflaging hides nothing from it. Camouflaging targets someone who reverse-engineers a bought chip, and even there a working chip lets the SAT attack resolve the cells.",
+    "explain_wrong": "Ask who knows which contacts are real. The foundry built them from the masks, so only an attacker who reverse-engineers a finished chip faces the ambiguity."
+  }
+]

@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "uses",
+    "type": "mcq",
+    "prompt": "A chip uses the start-up values of 4 KiB of SRAM to generate its root key. Which statement is correct?",
+    "choices": [
+      "It is a weak PUF, so its responses must never leave the chip.",
+      "It is a strong PUF, because it has 32,768 response bits.",
+      "It is a weak PUF, which means its bits are of low quality.",
+      "It is a strong PUF, because every power-up is a fresh challenge."
+    ],
+    "answer": "It is a weak PUF, so its responses must never leave the chip.",
+    "explain_correct": "The only challenge is an address, so the number of CRPs grows linearly with the memory and anyone with access to the interface could read them all. Such a weak PUF is safe only while its responses stay inside the chip, which is why it is used for keys.",
+    "explain_wrong": {
+      "It is a strong PUF, because it has 32,768 response bits.": "Strong and weak refer to how the number of challenges grows with the circuit. Here it grows linearly (one per cell), so an attacker with the interface could read every bit; a strong PUF has exponentially many challenges.",
+      "It is a weak PUF, which means its bits are of low quality.": "Weak describes the small number of challenges. SRAM start-up bits can be highly unique and reasonably reliable; the word says nothing about their quality.",
+      "It is a strong PUF, because every power-up is a fresh challenge.": "A power-up applies no challenge at all: each cell gives the same nominal value every time, up to noise. The response set is fixed and small."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "delay-model",
+    "type": "numeric",
+    "prompt": "Use the three-stage arbiter PUF of the chapter, with straight-stage differences (2, -3, 1) ps and crossed-stage differences (-1, 1, 4) ps. What is the final delay difference (top minus bottom, in ps) for the challenge 101?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Stage 1 is crossed: the difference starts at 0, so it becomes -1. Stage 2 is straight: -1 + (-3) = -4. Stage 3 is crossed: 4 + 4 = 8. The weights (1.5, -1.5, -2.5, 2.5) with parity features (1, -1, -1, 1) give 1.5 + 1.5 + 2.5 + 2.5 = 8 as well. The top edge is late, so the response is 0.",
+    "explain_wrong": "Apply the recurrence one stage at a time: a straight stage adds its straight difference; a crossed stage first negates the running difference and then adds its crossed difference. A challenge bit of 1 means crossed, so the first and last stages are crossed here."
+  },
+  {
+    "id": "q3",
+    "after_section": "ro-puf",
+    "type": "numeric",
+    "prompt": "A ring-oscillator PUF has 16 oscillators and may compare any pair. At most how many independent bits can it produce? Give one decimal.",
+    "answer": 44.3,
+    "tolerance": 0.1,
+    "explain_correct": "All the information is in the order of the 16 frequencies. There are 16! orders, so at most log2(16!) = 44.3 bits, although there are 120 pairs.",
+    "explain_wrong": "Counting pairs (16 x 15 / 2 = 120) overcounts, because comparisons are transitive. Count the possible orders of the frequencies instead: 16! of them, which is log2(16!) bits."
+  },
+  {
+    "id": "q4",
+    "after_section": "metrics",
+    "type": "tf",
+    "prompt": "True or false: an ideal PUF has an inter-chip Hamming distance of 100%, since every chip should disagree with every other chip in every response bit.",
+    "answer": false,
+    "explain_correct": "False. If chip B always disagreed with chip A, B's response would be A's complement and perfectly predictable from it. The ideal is 50%: the bits of different chips behave like independent coin flips.",
+    "explain_wrong": "A distance of 100% would make one chip's response the exact complement of another's, which is as predictable as an exact copy. Independent fair bits disagree in half the positions, so the ideal is 50%."
+  },
+  {
+    "id": "q5",
+    "after_section": "bias",
+    "type": "numeric",
+    "prompt": "A fuzzy extractor uses a repetition code of length 3 with majority decoding. Each PUF bit flips independently with probability 0.1. What is the probability that a block decodes to the wrong secret bit? Give three decimals.",
+    "answer": 0.028,
+    "tolerance": 0.001,
+    "explain_correct": "A block of 3 fails when 2 or 3 bits flip: 3 x 0.1^2 x 0.9 + 0.1^3 = 0.027 + 0.001 = 0.028.",
+    "explain_wrong": "Majority decoding of 3 copies survives one flip and fails with two or three. Add the binomial terms: 3 x 0.1^2 x 0.9 for exactly two flips and 0.1^3 for three."
+  },
+  {
+    "id": "q6",
+    "after_section": "modelling",
+    "type": "numeric",
+    "prompt": "In the logistic-regression run on five simulated 64-stage arbiter PUFs, what is the smallest number of training CRPs in the table for which even the worst of the five PUFs is predicted with at least 95% accuracy?",
+    "answer": 800,
+    "tolerance": 0,
+    "explain_correct": "At 400 CRPs the worst PUF is predicted with 91.3% accuracy; at 800 CRPs the worst is 95.0% and the mean 95.6%. A few hundred CRPs are enough to clone a 64-stage arbiter PUF.",
+    "explain_wrong": "Read the worst-of-five column, not the mean: the first row where it reaches 95% is the answer. The point is the scale: hundreds of CRPs, far fewer than the 2^64 challenges the PUF has."
+  },
+  {
+    "id": "q7",
+    "after_section": "xor",
+    "type": "numeric",
+    "prompt": "Each chain of a 4-XOR arbiter PUF flips its response with probability 0.05 between two readings, independently of the others. With what probability does the XOR response flip? Give three decimals.",
+    "answer": 0.172,
+    "tolerance": 0.001,
+    "explain_correct": "The XOR flips when an odd number of chains flip: (1 - (1 - 2 x 0.05)^4) / 2 = (1 - 0.9^4) / 2 = (1 - 0.6561) / 2, about 0.172.",
+    "explain_wrong": "Adding the four chains' rates (0.2) counts the cases where two flips cancel as errors. Use p_k = (1 - (1 - 2p)^k) / 2 with p = 0.05 and k = 4."
+  },
+  {
+    "id": "q8",
+    "after_section": "xor",
+    "type": "mcq",
+    "prompt": "An interviewer asks why XORing several arbiter chains makes a modelling attack harder, and what that costs. Which answer is right?",
+    "choices": [
+      "The response is no longer a linear threshold of the parity features, so the attacker must fit a product of k delay models with many more CRPs; the cost is a noisier response.",
+      "The XOR hides the challenge from the attacker, so no CRPs can be collected; the cost is extra area.",
+      "Each chain is a different length, so the additive delay model no longer applies; the cost is a slower response.",
+      "The XOR makes the PUF physically clonable but not learnable; the cost is lower uniqueness."
+    ],
+    "answer": "The response is no longer a linear threshold of the parity features, so the attacker must fit a product of k delay models with many more CRPs; the cost is a noisier response.",
+    "explain_correct": "Each chain is still linear in the parity features, but the XOR of k chains is the sign of a product of k linear forms. Fitting that needs more CRPs and many random starts, and the XOR adds every chain's noise, so reliability drops. Reliability-based attacks can still learn the chains one at a time.",
+    "explain_wrong": {
+      "The XOR hides the challenge from the attacker, so no CRPs can be collected; the cost is extra area.": "All chains receive the challenge in the clear and the XOR output is the response, so CRPs are collected exactly as before. Hashing the challenge and response is what a controlled PUF adds.",
+      "Each chain is a different length, so the additive delay model no longer applies; the cost is a slower response.": "Every chain is an ordinary arbiter chain, and the additive delay model holds for each of them. What changes is how the chains are combined.",
+      "The XOR makes the PUF physically clonable but not learnable; the cost is lower uniqueness.": "XOR does not change physical clonability, and uniqueness stays near 50%. The XOR raises the learning cost and lowers reliability."
+    }
+  }
+]

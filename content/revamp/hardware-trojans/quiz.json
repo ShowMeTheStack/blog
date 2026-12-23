@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "taxonomy",
+  "type": "mcq",
+  "prompt": "Which party can add a Trojan that the design team's RTL review, RTL simulation and equivalence checking of the netlist can never see?",
+  "choices": [
+   "A third-party IP vendor",
+   "A rogue engineer at the design house",
+   "The synthesis tool",
+   "The foundry"
+  ],
+  "answer": "The foundry",
+  "explain_correct": "Right. The foundry receives only the layout, after every check on the RTL and the netlist is finished. Anything it adds exists only in the masks and the chips, so only methods that examine chips, or monitors that run in the field, can find it.",
+  "explain_wrong": {
+   "A third-party IP vendor": "The vendor's Trojan is inside the block's RTL or netlist, which the design team integrates and can review and simulate. It may be hard to find, but it is in the material the team checks.",
+   "A rogue engineer at the design house": "An insider's Trojan is written into the team's own RTL, which reviews and verification examine. The difficulty is noticing it among many lines, but it is visible in principle.",
+   "The synthesis tool": "A change made during synthesis appears in the netlist, and equivalence checking compares the netlist with the RTL, so it would report the difference."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "triggers-payloads",
+  "type": "mcq",
+  "prompt": "A modified voltage regulator raises the stress on every transistor from the moment the chip is powered, so that parts wear out and fail a few years early in the field. How is this Trojan classified?",
+  "choices": [
+   "Always-on trigger, degrade payload",
+   "Sequential trigger (a time bomb), deny-service payload",
+   "Analog trigger, change-function payload",
+   "Combinational trigger, leak payload"
+  ],
+  "answer": "Always-on trigger, degrade payload",
+  "explain_correct": "Right. Nothing has to happen before it acts, so it has no trigger and is always-on, and its effect is a loss of reliability, the degrade class. Its effect is slow and spread over the whole chip, which is what makes it hard to see in a test.",
+  "explain_wrong": {
+   "Sequential trigger (a time bomb), deny-service payload": "A time bomb counts towards a moment and then acts. This Trojan acts from power-on, and the late failure comes from accumulated wear with no counter involved.",
+   "Analog trigger, change-function payload": "An analog trigger waits for a physical condition such as fast toggling or a temperature. Here there is no condition, and the logic still computes correct results until the parts wear out.",
+   "Combinational trigger, leak payload": "No value has to appear on any signal, and nothing is sent anywhere. The Trojan shortens the chip's life."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "rare-triggers",
+  "type": "numeric",
+  "prompt": "A block hides a 32-bit comparator trigger. A verification team applies one billion vectors that put uniformly random values on the compared bits. What is the probability that at least one vector fires the trigger? Give a decimal to two places.",
+  "answer": 0.21,
+  "tolerance": 0.01,
+  "explain_correct": "Right. The chance that every one of N vectors misses is about e^(-N/2^32); for N of one billion that is e^(-0.233), about 0.79, so the chance of a hit is about 0.21. A billion random vectors leave the Trojan hidden more often than not.",
+  "explain_wrong": "Each vector misses with probability 1 - 2^-32, so all N vectors miss with probability (1 - 2^-32)^N, about e^(-0.233) = 0.79 for one billion vectors. At least one hits with probability about 0.21. Multiplying N by 2^-32 gives 0.233, slightly too high, because it counts runs with two or more hits more than once."
+ },
+ {
+  "id": "q4",
+  "after_section": "pre-silicon",
+  "type": "tf",
+  "prompt": "FANCI would still flag the watchdog's trigger logic even if the verification team's random test had, by luck, included one kick with the trigger value.",
+  "answer": true,
+  "explain_correct": "Right. FANCI measures the control value of each input from the Boolean function itself, by sampling input combinations, so it does not depend on which tests ran. Each input of the 16-bit comparator has a control value of 2^-15 whatever the tests were. UCI is different: if a test had armed the mute and then let the counter expire, bark would no longer always equal cnt == 0, and UCI would not flag that logic.",
+  "explain_wrong": "FANCI never looks at the test suite. The control value of an input is the fraction of all input combinations in which flipping it changes the output, a property of the logic, so the comparator's inputs stay at 2^-15 and are flagged. A test-based method such as UCI is the one that a lucky test would affect."
+ },
+ {
+  "id": "q5",
+  "after_section": "post-silicon",
+  "type": "mcq",
+  "prompt": "In the fingerprinting simulation, a Trojan of size 0.01 is missed by the total-power test but flagged on every Trojan chip by the residual test. Why?",
+  "choices": [
+   "Its extra energy is small compared with the chip-to-chip spread from process variation, but its time pattern lies largely outside the few directions in which process variation moves the traces",
+   "The Trojan is dormant, so it draws no current while the traces are measured",
+   "The total-power test was given fewer golden chips than the residual test",
+   "Measurement noise is larger than the Trojan's current in every sample, and the residual test averages it away"
+  ],
+  "answer": "Its extra energy is small compared with the chip-to-chip spread from process variation, but its time pattern lies largely outside the few directions in which process variation moves the traces",
+  "explain_correct": "Right. The Trojan adds 0.25% to a chip's total energy, a twentieth of the 5% process spread, so the total is hopeless. Process variation, however, moves traces only along three shapes; removing those leaves the Trojan's pattern standing well above the remaining noise.",
+  "explain_wrong": {
+   "The Trojan is dormant, so it draws no current while the traces are measured": "The model's Trojan draws current in every fourth sample. A Trojan that draws nothing could not be found by either test.",
+   "The total-power test was given fewer golden chips than the residual test": "Both tests set their thresholds on the same 30 calibration chips. The difference lies in what each test measures.",
+   "Measurement noise is larger than the Trojan's current in every sample, and the residual test averages it away": "The measurement noise in each sample has a standard deviation of 0.002, smaller than the Trojan's 0.01. The obstacle is process variation, which the residual test removes by projection."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "a2",
+  "type": "mcq",
+  "prompt": "Which defence would most likely have stopped A2's privilege escalation on the fabricated chips?",
+  "choices": [
+   "Comparing each chip's supply current with that of golden chips",
+   "A run-time monitor that raises an alarm when the supervisor bit becomes 1 without a trap",
+   "Running the MiBench benchmarks on every chip as a post-fabrication test",
+   "Split manufacturing that sends the upper metal layers to a trusted foundry"
+  ],
+  "answer": "A run-time monitor that raises an alarm when the supervisor bit becomes 1 without a trap",
+  "explain_correct": "Right. Whatever charges the capacitor, the payload has to change the supervisor bit by an illegal path, and a monitor in the digital domain sees that. This is the defence the A2 authors recommended.",
+  "explain_wrong": {
+   "Comparing each chip's supply current with that of golden chips": "The trigger draws nanowatts to half a microwatt, while the processor's power varies by milliwatts between programs. The Trojan is buried in that variation.",
+   "Running the MiBench benchmarks on every chip as a post-fabrication test": "The authors ran five MiBench programs at six temperatures, and none fired the trigger. Ordinary code does not reach the toggle rate.",
+   "Split manufacturing that sends the upper metal layers to a trusted foundry": "A2 needs one wire and one flip-flop in the lowest layers, which the untrusted foundry still builds."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "runtime-and-design",
+  "type": "numeric",
+  "prompt": "A time bomb counts clock cycles in a 40-bit counter at 1 GHz and fires when the counter wraps. After how many minutes of uninterrupted running does it fire? Give one decimal place.",
+  "answer": 18.3,
+  "tolerance": 0.1,
+  "explain_correct": "Right. The counter wraps after 2^40 cycles, about 1.1 trillion; at one billion cycles per second that takes about 1,100 seconds, or 18.3 minutes. Under the power-reset defence, resetting the block every few minutes keeps this counter from ever firing, provided validation has tested runs longer than the reset interval.",
+  "explain_wrong": "The counter fires after 2^40 cycles, about 1.1 trillion. At 1 GHz, one billion cycles per second, that is about 1,100 seconds, and dividing by 60 gives about 18.3 minutes."
+ }
+]

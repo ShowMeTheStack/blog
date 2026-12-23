@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "soc",
+  "type": "tf",
+  "prompt": "The meter's card puts opening the package out of scope. A claim made under this card therefore says that the keys are safe from an attacker who opens the package.",
+  "answer": false,
+  "explain_correct": "Right. Out of scope means the claim says nothing about that attacker. A decapping attacker may well read the fuses; the card records a decision that the meter's likely attackers lack that capability, and anyone who relies on the claim can see the decision.",
+  "explain_wrong": "Out of scope is a statement about the claim's coverage, and it makes no statement about the attack's chance of success. The card excludes package opening because the meter's likely attackers do not have that capability, so the claim is silent about it."
+ },
+ {
+  "id": "q2",
+  "after_section": "threat-to-experiment",
+  "type": "mcq",
+  "prompt": "An experiment reads every word of the secret region with U-mode loads and reports 0 successful reads. What must be added before this result supports the claim that PMP protects the region?",
+  "choices": [
+   "A positive control: the same sweep must show permitted reads succeeding, for example the stack's own RAM or firmware reading the secret",
+   "A second run with a different random seed",
+   "A larger region, so that the sweep covers more addresses",
+   "A formal proof of the PMP specification"
+  ],
+  "answer": "A positive control: the same sweep must show permitted reads succeeding, for example the stack's own RAM or firmware reading the secret",
+  "explain_correct": "Right. A result of 0 is meaningful only if the experiment could have observed a success. If the model never mapped the region, or the sweep never issued the reads, it would also report 0. The control rules that out.",
+  "explain_wrong": {
+   "A second run with a different random seed": "The sweep is exhaustive and deterministic, so a second seed changes nothing. Repeating a blind experiment gives the same blind answer.",
+   "A larger region, so that the sweep covers more addresses": "The sweep already covers every word of the region. The weakness is that a 0 does not show the experiment can see a success.",
+   "A formal proof of the PMP specification": "A proof about the specification says nothing about whether this experiment observed anything. The missing piece is a run that must succeed, so that the 0 can be trusted."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "levels",
+  "type": "mcq",
+  "prompt": "A designer wants to know which single bit flips in the core's decode-stage registers, during the boot code's PMP writes, leave the secret region open. Which level of evidence fits best?",
+  "choices": [
+   "RTL simulation with saboteurs on those registers, flipping every bit in every cycle of the boot window",
+   "An architectural model of the PMP registers in QEMU",
+   "A clock-glitch campaign on an FPGA prototype",
+   "Counting how many PMP entries the firmware uses"
+  ],
+  "answer": "RTL simulation with saboteurs on those registers, flipping every bit in every cycle of the boot window",
+  "explain_correct": "Right. The question names a fault model (single bit flips) and a location (decode-stage registers) that exist only in the RTL. Saboteurs apply the fault model exhaustively and show what each flip does; how often a real glitch causes such a flip is a separate question for a hardware campaign.",
+  "explain_wrong": {
+   "An architectural model of the PMP registers in QEMU": "QEMU has no decode-stage registers. It can flip bits of the architectural PMP registers, a different and coarser fault model.",
+   "A clock-glitch campaign on an FPGA prototype": "A campaign shows what glitches do on one board, but it cannot target each bit of a chosen register one by one, so it cannot answer the question for every flip.",
+   "Counting how many PMP entries the firmware uses": "Counting says nothing about what a fault does to the hardware."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "dma-sweep",
+  "type": "numeric",
+  "prompt": "Suppose the meter's secret region were 8 KiB instead of 4 KiB, with everything else unchanged. How many secret words would experiment E2, the reads through the unguarded DMA engine, return?",
+  "answer": 2048,
+  "tolerance": 0,
+  "explain_correct": "Right. The DMA engine checks nothing, so every word of the region comes back: 8 KiB is 8,192 bytes, and 8,192 / 4 = 2,048 words.",
+  "explain_wrong": "Without a guard, the DMA engine returns every word of the region. Divide the region's size in bytes, 8,192, by the 4 bytes of a word to get 2,048."
+ },
+ {
+  "id": "q5",
+  "after_section": "replay",
+  "type": "numeric",
+  "prompt": "Using the first four rules of Pinto et al., how many World IDs does a system with 3 harts, each running M, S and U without virtualisation, and 12 ANMs need?",
+  "answer": 21,
+  "tolerance": 0,
+  "explain_correct": "Right. 12 IDs for the ANMs, 3 for M-mode (one per hart), and 3 times 2 for the S and U levels: 12 + 3 + 6 = 21.",
+  "explain_wrong": "Add one ID per ANM (12), one M-mode ID per physical hart (3), and one ID per hart for each of S and U (6): 12 + 3 + 6 = 21."
+ },
+ {
+  "id": "q6",
+  "after_section": "scopes",
+  "type": "mcq",
+  "prompt": "In the CVA6 study, 4,267 of 1,970,001 glitch settings let the program write the region protected by a locked PMP entry. Which statement does this number support?",
+  "choices": [
+   "About 0.22% of the settings in that uniform grid opened the write, on that board and FPGA build",
+   "An attacker needs about 462 attempts to write the region",
+   "A CVA6 chip in a product fails about 0.22% of clock glitches",
+   "The Hamming-code filters would stop 68% of these attacks on any chip"
+  ],
+  "answer": "About 0.22% of the settings in that uniform grid opened the write, on that board and FPGA build",
+  "explain_correct": "Right. The number is a fraction of grid settings on one setup. Effects cluster in zones of the grid, so an attacker who searches does better than the grid average, and a product's clock, trigger and silicon differ from the board's.",
+  "explain_wrong": {
+   "An attacker needs about 462 attempts to write the region": "That reads a grid average as an attacker's effort. The authors report zones where effects concentrate, so an attacker who searches needs a different number, which the grid does not give.",
+   "A CVA6 chip in a product fails about 0.22% of clock glitches": "The study used one FPGA build with the clock supplied by the attack equipment and a trigger from the victim. A chip's timing paths and clocking differ.",
+   "The Hamming-code filters would stop 68% of these attacks on any chip": "The 68% compares two campaigns on two FPGA builds, in which crashes also changed. It describes those two campaigns and says nothing about other chips."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "checklist",
+  "type": "mcq",
+  "prompt": "An abstract says: \"Our countermeasure stops fault attacks on PMP: in an emulator, none of 10,000 random single bit flips in the PMP registers opened the protected region.\" Which hidden assumption matters most for the claim as written?",
+  "choices": [
+   "That single bit flips in the architectural PMP registers, injected in an emulator, stand for all fault attacks on PMP",
+   "That the emulator runs at the same clock rate as the chip",
+   "That ASLR was enabled during the experiment",
+   "That the protected region is aligned to its size"
+  ],
+  "answer": "That single bit flips in the architectural PMP registers, injected in an emulator, stand for all fault attacks on PMP",
+  "explain_correct": "Right. The claim is about fault attacks in general, but the evidence covers one fault model in one place at one level. Instruction skips, multi-bit effects, faults during the configuration writes and faults in the pipeline are outside it, and the emulator has no fault surface of its own (checklist items 3 and 8).",
+  "explain_wrong": {
+   "That the emulator runs at the same clock rate as the chip": "An emulator's speed does not change which faults it injects. The gap is between one injected fault model and fault attacks in general.",
+   "That ASLR was enabled during the experiment": "ASLR concerns memory layout for software attacks and has no bearing on bit flips in PMP registers.",
+   "That the protected region is aligned to its size": "Alignment matters for how the region is encoded. The claim's weakness lies elsewhere: its evidence covers one fault model at one level."
+  }
+ }
+]
