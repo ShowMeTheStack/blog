@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "core-classes",
+  "type": "mcq",
+  "prompt": "Which of these open cores executes instructions out of order and commits them through a reorder buffer?",
+  "choices": [
+   "Ibex",
+   "CVA6",
+   "Rocket",
+   "BOOM"
+  ],
+  "answer": "BOOM",
+  "explain_correct": "BOOM is the Berkeley Out-of-Order Machine: instructions issue when their operands are ready and commit in program order from the reorder buffer, which is what gives it long transient windows.",
+  "explain_wrong": {
+   "Ibex": "Ibex is a two-stage in-order microcontroller core; an instruction that needs more than one cycle stalls the stage it is in.",
+   "CVA6": "CVA6 issues in order and commits in order. Its scoreboard lets functional units write back out of order, which is a much smaller step than out-of-order issue.",
+   "Rocket": "Rocket is a 5-stage in-order scalar core. Its sibling in the same generator, BOOM, is the out-of-order one."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "reading-a-core",
+  "type": "tf",
+  "prompt": "An Ibex built with every top-level parameter at its default value checks user-mode loads against 4 PMP regions.",
+  "answer": false,
+  "explain_correct": "PMPEnable defaults to 0, so a default Ibex has no PMP unit at all and its PMP registers read as zero. The 4 is the default number of regions used once PMP is enabled.",
+  "explain_wrong": "The parameter list sets PMPEnable to 0 by default. PMPNumRegions = 4 matters only after PMPEnable is set to 1, so a paper that says \"Ibex with PMP\" has changed a default and should say how many regions it used."
+ },
+ {
+  "id": "q3",
+  "after_section": "ibex-security",
+  "type": "mcq",
+  "prompt": "Which SecureIbex feature is aimed at timing side channels rather than at detecting injected faults?",
+  "choices": [
+   "Data-independent timing",
+   "Dual-core lockstep",
+   "Hardened PC",
+   "Shadow CSRs"
+  ],
+  "answer": "Data-independent timing",
+  "explain_correct": "Data-independent timing makes taken and not-taken branches take the same time and removes the early finish of multiply by 0 or 1 and of divide by zero, so the execution time stops depending on the data.",
+  "explain_wrong": {
+   "Dual-core lockstep": "Lockstep runs a delayed shadow copy of the core and raises an alert when the outputs differ. It detects faults; it does nothing about timing.",
+   "Hardened PC": "The hardened PC checks that each fetch address follows from the previous one. It detects faults that make the program counter skip.",
+   "Shadow CSRs": "Shadow CSRs keep inverted copies of security-critical CSRs and compare them all the time. They detect glitches on those registers."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "picorv32",
+  "type": "mcq",
+  "prompt": "Why is PicoRV32 a good core for an interrupt-latency lab?",
+  "choices": [
+   "Each instruction's cycle count is fixed by the state machine (by its type, and for a shift its amount), with no cache, predictor or pipeline hazard in between, so every cycle of latency can be traced to a cause",
+   "It has the shortest interrupt latency of any open RISC-V core",
+   "Its PMP can protect the interrupt handler from user code",
+   "It executes out of order, so the latency varies widely and is easy to see"
+  ],
+  "answer": "Each instruction's cycle count is fixed by the state machine (by its type, and for a shift its amount), with no cache, predictor or pipeline hazard in between, so every cycle of latency can be traced to a cause",
+  "explain_correct": "The state machine gives each instruction a fixed number of cycles set by its type (3 for an ALU instruction, 5 for a load) and, in the default build without a barrel shifter, a shift 4 to 14 cycles by its amount. The delay until the handler starts therefore depends only on which instruction was running, how far it had got and, for a shift, its amount.",
+  "explain_wrong": {
+   "It has the shortest interrupt latency of any open RISC-V core": "PicoRV32 is slow, at about 4 cycles per instruction. The lab values latency that can be explained, which matters more than latency that is short.",
+   "Its PMP can protect the interrupt handler from user code": "PicoRV32 has no PMP and no privilege modes at all.",
+   "It executes out of order, so the latency varies widely and is easy to see": "PicoRV32 runs one instruction at a time through a state machine, with no pipeline at all."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "same-loop",
+  "type": "numeric",
+  "prompt": "CV32E40S runs the 5-instruction loop of this section for 10 iterations with data-independent timing switched on. How many cycles does the loop take?",
+  "answer": 80,
+  "tolerance": 0,
+  "explain_correct": "With data-independent timing a not-taken branch costs 3 cycles, the same as a taken one, so every iteration, including the last, costs 1 + 2 + 1 + 1 + 3 = 8 cycles: 10 x 8 = 80.",
+  "explain_wrong": "Without data-independent timing the last iteration's branch falls through in 1 cycle, giving 9 x 8 + 6 = 78. If you answered 78, you used the default setting. If you answered 70, you left out the load-use cycle of the add, which CV32E40S charges because the add uses the loaded value at once."
+ },
+ {
+  "id": "q6",
+  "after_section": "rocket-cva6",
+  "type": "mcq",
+  "prompt": "Firmware protects one secret 4-byte word with a single NA4 PMP region on a default Ibex built with PMP. What happens when the same PMP setup is ported to CVA6?",
+  "choices": [
+   "It works unchanged, because PMP is defined by the privileged specification",
+   "It cannot be expressed: CVA6 supports only an 8-byte grain, so NA4 cannot be selected",
+   "It works only if Smepmp is enabled",
+   "It works only on the 32-bit build of CVA6"
+  ],
+  "answer": "It cannot be expressed: CVA6 supports only an 8-byte grain, so NA4 cannot be selected",
+  "explain_correct": "CVA6 implements only granularity G = 1, a minimum region of 8 bytes, so a 4-byte NA4 region does not exist there. The firmware must protect at least 8 bytes, which may cover a neighbouring word too. A default Ibex has G = 0 and allows NA4.",
+  "explain_wrong": {
+   "It works unchanged, because PMP is defined by the privileged specification": "The specification lets an implementation choose its granularity. CVA6 chose G = 1, so the NA4 mode is not available.",
+   "It works only if Smepmp is enabled": "Smepmp changes how machine mode is restricted; it does not change the minimum region size.",
+   "It works only on the 32-bit build of CVA6": "The 8-byte grain holds for every CVA6 configuration."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "boom-xiangshan",
+  "type": "mcq",
+  "prompt": "Why is BOOM, rather than Rocket or CVA6, the usual open core for Spectre-style research?",
+  "choices": [
+   "Its reorder buffer lets many wrong-path instructions execute, including loads that fill the cache, before a mispredicted branch resolves",
+   "It is the only open core with a branch predictor",
+   "It is written in Chisel",
+   "It is the only open core that runs Linux"
+  ],
+  "answer": "Its reorder buffer lets many wrong-path instructions execute, including loads that fill the cache, before a mispredicted branch resolves",
+  "explain_correct": "A Spectre attack needs a transient window long enough for a wrong-path load to leave a trace in the cache. BOOM's out-of-order engine provides that, and its RTL shows the trace cycle by cycle.",
+  "explain_wrong": {
+   "It is the only open core with a branch predictor": "Rocket and CVA6 predict branches too. The difference is how far wrong-path instructions get before the branch resolves.",
+   "It is written in Chisel": "Rocket and XiangShan are written in Chisel as well; the language does not create a transient window.",
+   "It is the only open core that runs Linux": "Rocket and CVA6 run Linux too."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "choosing",
+  "type": "numeric",
+  "prompt": "On the simulated PicoRV32 the firmware measured 192 cycles for 10 iterations and 382 for 20. How many cycles would the same measurement report for 30 iterations?",
+  "answer": 572,
+  "tolerance": 0,
+  "explain_correct": "Each extra taken iteration costs (382 - 192) / 10 = 19 cycles, and the fixed costs stay the same, so 30 iterations give 192 + 20 x 19 = 572 cycles.",
+  "explain_wrong": "The two runs differ by 190 cycles for 10 iterations, 19 per iteration. If you answered 570, you multiplied 30 by 19 and lost the fixed cost of the counter reads and the last iteration. If you answered 576, you scaled 192 by 3, which counts the fixed cost three times."
+ }
+]

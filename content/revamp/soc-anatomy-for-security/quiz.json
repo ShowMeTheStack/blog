@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "memory-map",
+    "type": "numeric",
+    "prompt": "A 64 KiB SRAM is selected whenever bits 31 to 24 of the address equal 0x20, and the SRAM uses only the low 16 address bits. How many times does the SRAM appear in the 16 MiB slice from 0x2000_0000 to 0x20FF_FFFF?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "Right. The decoder ignores bits 23 to 16, so the 64 KiB SRAM repeats through the 16 MiB slice: 16 MiB divided by 64 KiB is 256 copies. Every copy after the first is an alias that a check on 0x2000_0000 to 0x2000_FFFF alone does not cover.",
+    "explain_wrong": "The decoder ignores bits 23 to 16, and each of the 256 values of those 8 bits selects the same SRAM. Equivalently, 16 MiB divided by 64 KiB is 256."
+  },
+  {
+    "id": "q2",
+    "after_section": "initiators",
+    "type": "mcq",
+    "prompt": "Which of these blocks is only ever a target on the bus?",
+    "choices": [
+      "The UART's register block",
+      "The DMA controller",
+      "The debug module",
+      "A crypto engine with its own DMA port"
+    ],
+    "answer": "The UART's register block",
+    "explain_correct": "Right. The UART only answers loads and stores to its registers; it never starts a transaction. The other three can all start transactions of their own.",
+    "explain_wrong": {
+      "The DMA controller": "The DMA controller is a target when software writes its registers, but it is an initiator when it performs the copy. That second role is what makes it a security concern.",
+      "The debug module": "The debug module can read and write memory on behalf of a debugger, so it starts transactions: it is an initiator.",
+      "A crypto engine with its own DMA port": "A DMA port means the engine fetches and stores data itself. It is an initiator as well as a target for its registers."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "amba",
+    "type": "numeric",
+    "prompt": "An unprivileged program in Arm's normal (non-secure) world fetches an instruction over AXI. What value does ARPROT carry, written as a decimal number from 0 to 7?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. Bit 0 is 0 (unprivileged), bit 1 is 1 (non-secure) and bit 2 is 1 (instruction), so ARPROT = 0b110 = 6.",
+    "explain_wrong": "Set the bits one at a time: bit 0 = 0 for unprivileged, bit 1 = 1 for non-secure (1 means non-secure, a common slip), bit 2 = 1 for an instruction. That is 0b110, which is 6."
+  },
+  {
+    "id": "q4",
+    "after_section": "tilelink",
+    "type": "tf",
+    "prompt": "A peripheral that speaks TL-UL must implement all five TileLink channels, A to E.",
+    "answer": false,
+    "explain_correct": "Right. TL-UL and TL-UH use only channel A for requests and channel D for responses. Channels B, C and E exist only in TL-C, for agents that cache data.",
+    "explain_wrong": "Only TL-C uses five channels. A TL-UL device needs channel A (requests such as Get and PutFullData) and channel D (AccessAck and AccessAckData), which is why OpenTitan's peripherals use it."
+  },
+  {
+    "id": "q5",
+    "after_section": "trace",
+    "type": "numeric",
+    "prompt": "Using the chapter's latencies (one cycle each for the core's issue, the crossbar, the firewall, the APB setup phase, the APB access phase and the response), how many cycles does the U-mode store take with the firewall on and a UART that holds PREADY low for 3 cycles?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Right. Issue, crossbar, firewall and setup take cycles 1 to 4; the access phase takes 1 + 3 = 4 cycles, 5 to 8; the response arrives in cycle 9.",
+    "explain_wrong": "Add the steps: 1 (issue) + 1 (crossbar) + 1 (firewall) + 1 (setup) + 4 (access phase stretched by 3 wait states) + 1 (response) = 9 cycles."
+  },
+  {
+    "id": "q6",
+    "after_section": "who-checks",
+    "type": "mcq",
+    "prompt": "On the ESP32-C6, the DMA engine reads HP SRAM. Which protection unit checks that read?",
+    "choices": [
+      "The HP CPU's PMP",
+      "The APM unit only",
+      "The PMP first, then the APM unit",
+      "Nothing checks it"
+    ],
+    "answer": "The APM unit only",
+    "explain_correct": "Right. The manual's table gives APM as the only check for other initiators such as the DMA engine on HP SRAM. PMP sits inside the HP CPU and sees only the CPU's own accesses.",
+    "explain_wrong": {
+      "The HP CPU's PMP": "PMP is in the HP CPU's load-store path. The DMA engine's request enters the interconnect through its own port and never passes it.",
+      "The PMP first, then the APM unit": "That order applies to the HP CPU's accesses to LP SRAM and peripherals. The DMA engine has no PMP on its path.",
+      "Nothing checks it": "The APM unit checks it. At power-up the DMA engine is in mode REE2, and APM refuses its requests until TEE software opens a range."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "pma",
+    "type": "mcq",
+    "prompt": "No PMP entries are configured, and the chip's PMAs mark the UART's register window as I/O that cannot be executed. M-mode code jumps into that window. What happens?",
+    "choices": [
+      "The UART's bytes are executed as instructions, because M-mode may do anything when no PMP entry matches",
+      "An instruction access fault, because the region's PMAs forbid execution",
+      "An illegal-instruction exception, because UART data is not a valid opcode",
+      "A load access fault, because the UART is an I/O region"
+    ],
+    "answer": "An instruction access fault, because the region's PMAs forbid execution",
+    "explain_correct": "Right. PMP would allow the fetch, but PMAs are checked on every access in every mode, and this chip's PMAs mark the UART window as not executable. The fetch raises an instruction access fault, cause 1.",
+    "explain_wrong": {
+      "The UART's bytes are executed as instructions, because M-mode may do anything when no PMP entry matches": "That is true of PMP alone. PMAs describe what the hardware at an address can do and are checked as well; here they forbid executing the UART window, so the fetch faults.",
+      "An illegal-instruction exception, because UART data is not a valid opcode": "That happens only on a platform whose PMAs let the region be executed, such as QEMU's virt board. Here the PMA check refuses the fetch itself, so no instruction is ever decoded; the result is an access fault.",
+      "A load access fault, because the UART is an I/O region": "The failing access is an instruction fetch, so the cause is an instruction access fault (cause 1). A load access fault (cause 5) belongs to loads."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "An interviewer asks: on a microcontroller with a correctly configured PMP, how can a peripheral leak a key that the U-mode application cannot read?",
+    "choices": [
+      "A peripheral with DMA, or the DMA engine, is a separate initiator; its reads never pass the core's PMP, so unless a unit at the initiator or the target checks it, it can copy the key to memory the application can read",
+      "The peripheral reads the key through the core's cache, which PMP does not check",
+      "Peripherals run in M-mode, and PMP never restricts M-mode",
+      "It cannot: PMP checks every access to physical memory on the chip"
+    ],
+    "answer": "A peripheral with DMA, or the DMA engine, is a separate initiator; its reads never pass the core's PMP, so unless a unit at the initiator or the target checks it, it can copy the key to memory the application can read",
+    "explain_correct": "Right. PMP sits in the core's load-store path and checks only the core. A DMA-capable block sends its own requests through the interconnect, so an IOPMP or IOMMU at the initiator, or a firewall at the target, is needed to stop it.",
+    "explain_wrong": {
+      "The peripheral reads the key through the core's cache, which PMP does not check": "PMP checks the core's accesses whether or not they hit in a cache, and a peripheral never reads through the core's cache: its requests leave through its own port on the interconnect. That separate path is the leak, and no cache is involved.",
+      "Peripherals run in M-mode, and PMP never restricts M-mode": "Privilege modes belong to harts; peripherals have none. A peripheral's requests carry no RISC-V mode; the point is that they bypass the core altogether.",
+      "It cannot: PMP checks every access to physical memory on the chip": "This is the classic misconception. PMP checks only the accesses of the hart it belongs to. Other initiators need their own checks."
+    }
+  }
+]

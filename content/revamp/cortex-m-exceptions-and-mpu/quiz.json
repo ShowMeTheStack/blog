@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "modes",
+    "type": "mcq",
+    "prompt": "An RTOS task runs unprivileged in Thread mode on PSP when the SysTick interrupt arrives. On which stack does the SysTick handler run, and with which privilege?",
+    "choices": [
+      "On MSP, privileged",
+      "On PSP, privileged",
+      "On PSP, unprivileged",
+      "On MSP, unprivileged"
+    ],
+    "answer": "On MSP, privileged",
+    "explain_correct": "Right. Handler mode always uses the main stack and is always privileged, whatever the interrupted task was doing. The task's own state is saved on its PSP stack, and the handler works on MSP.",
+    "explain_wrong": {
+      "On PSP, privileged": "The hardware pushes the task's registers onto PSP, but the handler itself then runs on MSP: Handler mode always uses the main stack.",
+      "On PSP, unprivileged": "Neither part holds. Handler mode cannot be unprivileged, and it always uses MSP. Only Thread mode can run unprivileged or on PSP.",
+      "On MSP, unprivileged": "The stack is right, but Handler mode is always privileged. That is why an unprivileged task can regain privilege only by taking an exception."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "vector-table",
+    "type": "numeric",
+    "prompt": "A Cortex-M device raises external interrupt 7 (IRQn 7). At which byte offset from the address in VTOR does the core read the handler's address? Give the offset in decimal.",
+    "answer": 92,
+    "tolerance": 0,
+    "explain_correct": "Right. External interrupt 7 is exception 16 + 7 = 23, and word 23 of the table sits at byte offset 4 × 23 = 92 (0x5C).",
+    "explain_wrong": "Add 16 first: device interrupts start at exception 16, so external interrupt 7 is exception 23. Each entry is a 4-byte word, so the offset is 4 × 23 = 92. Forgetting the 16 gives 28, which is the slot of exception 7, SecureFault."
+  },
+  {
+    "id": "q3",
+    "after_section": "stacking",
+    "type": "mcq",
+    "prompt": "A handler on an Armv7-M core finds 0xFFFFFFE9 in LR. What does the value say about the code it interrupted?",
+    "choices": [
+      "It ran in Thread mode on MSP, and the stacked frame includes floating-point registers",
+      "It ran in Thread mode on PSP, and the stacked frame is the basic eight-word frame",
+      "It was another handler, and the stacked frame includes floating-point registers",
+      "Nothing: the value is a return address in the system region, and BX LR would fault"
+    ],
+    "answer": "It ran in Thread mode on MSP, and the stacked frame includes floating-point registers",
+    "explain_correct": "Right. The low byte 0xE9 is 1110 1001. Bit 4 is 0, so the frame has floating-point registers; bit 3 is 1, so the core returns to Thread mode; bit 2 is 0, so it restores from MSP.",
+    "explain_wrong": {
+      "It ran in Thread mode on PSP, and the stacked frame is the basic eight-word frame": "That is 0xFFFFFFFD. In 0xE9 bit 2 is 0 (MSP) and bit 4 is 0 (a frame with floating-point registers).",
+      "It was another handler, and the stacked frame includes floating-point registers": "A return to Handler mode has bit 3 clear, as in 0xFFFFFFE1. In 0xE9 bit 3 is 1, so the core returns to Thread mode.",
+      "Nothing: the value is a return address in the system region, and BX LR would fault": "The value is an EXC_RETURN code. Its top byte is 0xFF, and the core treats a branch to such a value in Handler mode as an exception return, which unstacks the frame."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "nvic",
+    "type": "numeric",
+    "prompt": "A Cortex-M4 implements 3 priority bits. Software sets an interrupt's priority to 5 through CMSIS, which shifts the value into place. Which byte, in decimal, does the interrupt's priority register then hold?",
+    "answer": 160,
+    "tolerance": 0,
+    "explain_correct": "Right. The 3 implemented bits are the top bits of the byte, so the value is shifted left by 8 − 3 = 5: 5 × 32 = 160, which is 0xA0.",
+    "explain_wrong": "The implemented bits are the most significant bits of the 8-bit field, and the low 5 bits read as zero. CMSIS therefore shifts the value left by 8 − 3 = 5 places: 5 × 32 = 160 (0xA0). Storing 5 itself would land in bits the core does not implement, and the priority would read back as 0."
+  },
+  {
+    "id": "q5",
+    "after_section": "timeline",
+    "type": "numeric",
+    "prompt": "On a Cortex-M4 with zero-wait-state memory, a handler returns to Thread mode while another interrupt is pending that may run there. How many cycles does tail-chaining save compared with unstacking to Thread mode and then taking the pending interrupt from scratch?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "Right. Without tail-chaining the core spends 10 cycles unstacking and 12 stacking again, 22 cycles in all. Tail-chaining takes 6, so it saves 22 − 6 = 16 cycles.",
+    "explain_wrong": "Compare the two paths. Unstacking takes 10 cycles and a fresh entry 12, so the long path costs 22 cycles. A tail-chain costs 6. The saving is 22 − 6 = 16 cycles, as in the worked timeline, where C starts at cycle 100 instead of 116."
+  },
+  {
+    "id": "q6",
+    "after_section": "pmsav7",
+    "type": "mcq",
+    "prompt": "An Armv8-M MPU has region 1 over 0x2000_0000 to 0x2000_7FFF and region 3 over 0x2000_4000 to 0x2000_4FFF, both enabled, with PRIVDEFENA = 1. Privileged code reads 0x2000_4100. What happens?",
+    "choices": [
+      "A MemManage fault, because the address falls in two regions",
+      "Region 3 decides, because the highest-numbered region wins",
+      "Region 1 decides, because the lowest-numbered region wins",
+      "The default memory map applies, because the access is privileged"
+    ],
+    "answer": "A MemManage fault, because the address falls in two regions",
+    "explain_correct": "Right. On Armv8-M an access must fall in exactly one enabled region. An address in two regions raises a MemManage fault, whoever makes the access.",
+    "explain_wrong": {
+      "Region 3 decides, because the highest-numbered region wins": "That is the Armv7-M rule. Armv8-M dropped region priority: overlapping regions are not allowed, and an access to the overlap faults.",
+      "Region 1 decides, because the lowest-numbered region wins": "The lowest-numbered match decides in RISC-V PMP. The Armv8-M MPU has no priority among regions, and an address in two regions faults.",
+      "The default memory map applies, because the access is privileged": "PRIVDEFENA applies only when no region matches. Here two regions match, which is a fault."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "mpu-vs-pmp",
+    "type": "mcq",
+    "prompt": "Interview question. A RISC-V PMP policy has entry 0 (a 4 KiB kernel window, no rights) inside entry 1 (32 KiB of SRAM, read/write); the kernel runs in M-mode. You port it to an Armv8-M MPU with the kernel privileged. Which configuration gives the task and the kernel the same view of SRAM?",
+    "choices": [
+      "Two regions for the SRAM below and above the window, read/write for all, no region over the window, and PRIVDEFENA = 1",
+      "The 32 KiB as region 0 with read/write for all and the window as region 1 with privileged-only access",
+      "One 32 KiB region with read/write for all, and the subregion that covers the window disabled",
+      "The 32 KiB region with read/write for all and PRIVDEFENA = 0, so the window needs no region"
+    ],
+    "answer": "Two regions for the SRAM below and above the window, read/write for all, no region over the window, and PRIVDEFENA = 1",
+    "explain_correct": "Right. Armv8-M forbids overlap, so the SRAM is split around the window. The task faults in the window because no region matches, and the kernel reaches it through the background region, just as M-mode passes PMP entries without L.",
+    "explain_wrong": {
+      "The 32 KiB as region 0 with read/write for all and the window as region 1 with privileged-only access": "This is the Armv7-M layout. On Armv8-M the window lies in two regions, so every access to it faults, the kernel's included.",
+      "One 32 KiB region with read/write for all, and the subregion that covers the window disabled": "That works on an Armv7-M MPU, where a 32 KiB region has eight 4 KiB subregions. PMSAv8 has no subregions.",
+      "The 32 KiB region with read/write for all and PRIVDEFENA = 0, so the window needs no region": "The window lies inside the 32 KiB region, so the task could write it. PRIVDEFENA only matters for addresses no region covers."
+    }
+  }
+]

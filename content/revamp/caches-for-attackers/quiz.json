@@ -1,0 +1,112 @@
+[
+  {
+    "id": "q1",
+    "after_section": "geometry",
+    "type": "numeric",
+    "prompt": "An L1d has 64 sets, 8 ways and 64-byte lines. Which set does the address 0x5ec0 map to?",
+    "answer": 59,
+    "tolerance": 0,
+    "explain_correct": "The index is bits 11 to 6. 0x5ec0 is 24256, the block number is 24256 / 64 = 379, and 379 mod 64 = 59.",
+    "explain_wrong": "Drop the 6 offset bits first (divide by 64), then keep the next 6 bits (the remainder modulo 64). 24256 / 64 = 379 and 379 mod 64 = 59."
+  },
+  {
+    "id": "q2",
+    "after_section": "page-offset",
+    "type": "mcq",
+    "prompt": "With 4 KiB pages, which L1d (64-byte lines) can be virtually indexed and physically tagged without any synonym problem?",
+    "choices": ["48 KiB, 12 ways", "64 KiB, 4 ways", "32 KiB, 4 ways", "16 KiB, 2 ways"],
+    "answer": "48 KiB, 12 ways",
+    "explain_correct": "One way of 48 KiB / 12 is 4 KiB, so index and offset fit in the page offset and the virtual and physical index agree.",
+    "explain_wrong": {
+      "64 KiB, 4 ways": "One way is 64 KiB / 4 = 16 KiB, so two index bits lie above the page offset and two virtual aliases can index different sets.",
+      "32 KiB, 4 ways": "One way is 32 KiB / 4 = 8 KiB, so one index bit comes from the page number. The size is fine; the associativity is too low for it.",
+      "16 KiB, 2 ways": "One way is 16 KiB / 2 = 8 KiB, one bit more than a 4 KiB page offset covers."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "replacement",
+    "type": "numeric",
+    "prompt": "A set has 8 ways and tree-PLRU replacement, in an unknown state. How many pairwise distinct accesses to lines congruent with the victim's line are always enough to be sure it is evicted?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The worst case for tree-PLRU is W/2 log2 W + 1 = 4 x 3 + 1 = 13 distinct accesses, against 8 for true LRU.",
+    "explain_wrong": "Eight accesses would be enough under true LRU. Tree-PLRU can keep an old line while hits on other lines redirect its bits, and the worst case is W/2 log2 W + 1 = 13 for W = 8."
+  },
+  {
+    "id": "q4",
+    "after_section": "inclusion",
+    "type": "mcq",
+    "prompt": "Why did the first cross-core LLC attacks need an inclusive LLC, and what plays that role on Intel's non-inclusive Skylake server cores?",
+    "choices": [
+      "Back-invalidation lets an eviction in the shared LLC remove the line from the victim's private cache; on Skylake server cores the directory, which is inclusive of the private caches, does this",
+      "An inclusive LLC is faster, which widens the hit-miss gap; on Skylake server cores the larger L2 widens it instead",
+      "An inclusive LLC lets the attacker read the victim's L1 directly; on Skylake server cores the attacker uses the ring bus instead",
+      "Only inclusive LLCs are split into slices; Skylake server cores have one undivided LLC"
+    ],
+    "answer": 0,
+    "explain_correct": "The attacker cannot touch another core's L1, so it needs a shared structure whose evictions reach into private caches. Yan and co-authors (2019) showed that the directory of the non-inclusive Skylake server parts is such a structure.",
+    "explain_wrong": {
+      "An inclusive LLC is faster, which widens the hit-miss gap; on Skylake server cores the larger L2 widens it instead": "Inclusion is about which lines each level must hold, and its use to the attacker is back-invalidation. Latency differences exist with or without it.",
+      "An inclusive LLC lets the attacker read the victim's L1 directly; on Skylake server cores the attacker uses the ring bus instead": "No cache attack reads another core's cache contents. It only changes which lines are cached and times its own loads.",
+      "Only inclusive LLCs are split into slices; Skylake server cores have one undivided LLC": "Slicing and inclusion are independent; Skylake server LLCs are both sliced and non-inclusive."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "slices",
+    "type": "numeric",
+    "prompt": "On a four-core processor with the hash functions o0 and o1 of this section, which slice (2 o1 + o0) holds the physical address 0xa0c0?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "0xa0c0 has bits 6, 7, 13 and 15 set. o0 uses bit 6 of these, so o0 = 1; o1 uses bits 7, 13 and 15, so o1 = 1. The slice is 2 x 1 + 1 = 3.",
+    "explain_wrong": "Write 0xa0c0 in binary: bits 6, 7, 13 and 15 are 1. Count how many of them each function uses: one for o0 (bit 6) and three for o1 (bits 7, 13, 15). Odd counts give 1, so the slice is 2 x 1 + 1 = 3."
+  },
+  {
+    "id": "q6",
+    "after_section": "flush",
+    "type": "tf",
+    "prompt": "On x86, clflush needs write permission to the page that holds the line.",
+    "answer": false,
+    "explain_correct": "False. Intel's manual subjects clflush to the permission checks of a byte load, so a read-only mapping, such as a shared library, is enough. That is what makes Flush+Reload on shared read-only pages possible.",
+    "explain_wrong": "clflush is checked like a byte load, so read permission suffices. Yarom and Falkner proposed adding a write check as a defence, which shows it is not there."
+  },
+  {
+    "id": "q7",
+    "after_section": "flush",
+    "type": "mcq",
+    "prompt": "On a RISC-V system with S-mode, what must hold for a U-mode program to execute cbo.flush without a trap?",
+    "choices": [
+      "menvcfg.CBCFE and senvcfg.CBCFE are both 1",
+      "senvcfg.CBCFE is 1; menvcfg does not matter for U-mode",
+      "menvcfg.CBIE is 11",
+      "Nothing: cbo.flush is allowed in every mode, like clflush"
+    ],
+    "answer": 0,
+    "explain_correct": "M-mode enables the instruction below M with menvcfg.CBCFE, and S-mode additionally enables it for U-mode with senvcfg.CBCFE. With either bit clear the instruction raises an illegal-instruction exception.",
+    "explain_wrong": {
+      "senvcfg.CBCFE is 1; menvcfg does not matter for U-mode": "A clear menvcfg.CBCFE makes cbo.flush trap in every mode below M, including U-mode.",
+      "menvcfg.CBIE is 11": "CBIE controls cbo.inval, not cbo.flush; cbo.clean and cbo.flush are controlled by CBCFE.",
+      "Nothing: cbo.flush is allowed in every mode, like clflush": "Zicbom lets M-mode and S-mode switch the instructions off for lower modes, which x86 does not offer for clflush."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "coherence",
+    "type": "mcq",
+    "prompt": "In the timer-free attack of Thomas and Schwarz, what tells the attacker whether its code line was still in the instruction cache?",
+    "choices": [
+      "Which version of an overwritten instruction ran, visible as a register value",
+      "How long the jump to its code page took, read with a coarse timer",
+      "Whether the store to its code page raised a page fault",
+      "A performance counter of instruction-cache misses"
+    ],
+    "answer": 0,
+    "explain_correct": "The attacker overwrites an instruction through the data path and jumps to it. A stale cached line runs the old instruction, a refetched line runs the new one, and the two leave different values in a register.",
+    "explain_wrong": {
+      "How long the jump to its code page took, read with a coarse timer": "The point of the attack is that it needs no timer: the outcome is architectural.",
+      "Whether the store to its code page raised a page fault": "The page is mapped writable and executable, so the store succeeds in both cases.",
+      "A performance counter of instruction-cache misses": "The attacker is unprivileged and uses no counters; the register value is the signal."
+    }
+  }
+]

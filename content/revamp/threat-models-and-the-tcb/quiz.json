@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "parts",
+  "type": "mcq",
+  "prompt": "An abstract reads: \"X protects enclave code and data on RISC-V microcontrollers from a malicious operating system that controls interrupts and DMA. Physical attacks are out of scope. We show that no access from outside an enclave to enclave memory succeeds.\" Which part of a threat model does it leave out?",
+  "choices": [
+   "Assets",
+   "Capabilities",
+   "Trust assumptions",
+   "Out of scope"
+  ],
+  "answer": "Trust assumptions",
+  "explain_correct": "The abstract never says what X relies on: the security monitor, the boot ROM, M-mode firmware, the core and its PMP. Without that list a reader cannot tell what must be correct for the claim to hold, which is exactly what the trust assumptions (the TCB) supply.",
+  "explain_wrong": {
+   "Assets": "The assets are named: enclave code and data.",
+   "Capabilities": "The capabilities are named: a malicious operating system that controls interrupts and DMA.",
+   "Out of scope": "The exclusion is stated: physical attacks are out of scope."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "ladder",
+  "type": "mcq",
+  "prompt": "Which list orders these attackers from least to most access to the hardware, as on the capability ladder?",
+  "choices": [
+   "remote network, unprivileged code on the device, malicious OS, physical non-invasive, physical invasive",
+   "unprivileged code on the device, remote network, malicious OS, physical invasive, physical non-invasive",
+   "remote network, malicious OS, unprivileged code on the device, physical non-invasive, physical invasive",
+   "physical non-invasive, remote network, unprivileged code on the device, malicious OS, physical invasive"
+  ],
+  "answer": "remote network, unprivileged code on the device, malicious OS, physical non-invasive, physical invasive",
+  "explain_correct": "A remote attacker only controls messages; unprivileged code runs beside the victim; a malicious OS adds page tables, interrupts, DMA and voltage control; a non-invasive physical attacker holds the device and measures it; an invasive one opens the package. Remember that the ladder is only a convenient order: capabilities are sets, and a physical attacker who cannot run code is not stronger than a malicious OS in every respect.",
+  "explain_wrong": {
+   "unprivileged code on the device, remote network, malicious OS, physical invasive, physical non-invasive": "Code running on the device has more access than an attacker who only controls the network, and invasive work (opening the package) needs more than measuring power from outside.",
+   "remote network, malicious OS, unprivileged code on the device, physical non-invasive, physical invasive": "A malicious OS has everything unprivileged code has, plus page tables, interrupts and devices, so it comes after unprivileged code.",
+   "physical non-invasive, remote network, unprivileged code on the device, malicious OS, physical invasive": "Holding the device and measuring its power needs physical access, which the remote and software attackers lack; it sits above the malicious OS on the ladder."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "tcb",
+  "type": "mcq",
+  "prompt": "For the policy \"the enclave's secrets stay hidden from all other software\", which of these is outside the TCB of an Intel SGX enclave?",
+  "choices": [
+   "The CPU's microcode",
+   "The enclave's own code",
+   "The operating system kernel",
+   "Intel's architectural enclaves used for attestation"
+  ],
+  "answer": "The operating system kernel",
+  "explain_correct": "SGX is built so that the OS, the hypervisor and the BIOS can be malicious without breaking the enclave's confidentiality and integrity. They are outside the TCB, which is why enclave memory is protected from them by the CPU.",
+  "explain_wrong": {
+   "The CPU's microcode": "Microcode implements the SGX instructions and runs inside the CPU; a microcode bug can break every enclave, so it is in the TCB. Plundervolt showed that even the CPU's behaviour at every voltage the OS can choose was part of it.",
+   "The enclave's own code": "A bug in the enclave, such as a buffer overflow, can leak its secrets however strong the hardware boundary is, so the enclave's code is in its own TCB.",
+   "Intel's architectural enclaves used for attestation": "These Intel-signed enclaves produce the attestation reports that remote parties rely on; if they are wrong, the attestation claim fails, so they are in the TCB."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "tcb-size",
+  "type": "numeric",
+  "prompt": "With the illustrative density of one security-relevant bug per 1,000 lines, independent bugs and the Poisson model, what is the probability that a 2,000-line TCB has no bug? Give three decimals.",
+  "answer": 0.135,
+  "tolerance": 0.002,
+  "explain_correct": "The expected number of bugs is 2000/1000 = 2, and the probability of none is e^-2, about 0.135.",
+  "explain_wrong": "First compute the expected count, 2000/1000 = 2. The Poisson probability of zero bugs is e to the minus that count, e^-2, about 0.135. Using the density itself, 1/1000, as a probability gives a very different and wrong answer."
+ },
+ {
+  "id": "q5",
+  "after_section": "property",
+  "type": "numeric",
+  "prompt": "A 6-digit PIN is checked with the early-exit comparison, and the attacker recovers it one digit at a time by timing, trying the ten values of each digit in turn. At most how many guesses does the attack need?",
+  "answer": 60,
+  "tolerance": 0,
+  "explain_correct": "Each of the 6 digits needs at most 10 guesses, so the attack needs at most 60 in all, against a million for blind guessing.",
+  "explain_wrong": "The timing leak lets the attacker fix one digit before moving on to the next, so the guesses add up across the digits instead of multiplying."
+ },
+ {
+  "id": "q6",
+  "after_section": "attack-trees",
+  "type": "numeric",
+  "prompt": "In the chapter's attack tree, the debug port is locked (that leaf has probability 0) and the PIN check is made constant-time, so the leaf \"resolve 4 cycles\" also gets probability 0. What is the probability at the root? Give three decimals.",
+  "answer": 0.03,
+  "tolerance": 0.0005,
+  "explain_correct": "Both the timing path and the debug path now have probability 0, so only the software exploit remains, with probability 0.3 × 0.1 = 0.030, and the root has that probability too. Its cheapest cost is now 50 days.",
+  "explain_wrong": "An AND node with a leaf of probability 0 has probability 0. Only the software exploit is left, with probability 0.3 × 0.1 = 0.030. The value 0.117 is the root with only the debug port locked."
+ },
+ {
+  "id": "q7",
+  "after_section": "pmp",
+  "type": "mcq",
+  "prompt": "A hart has one PMP entry: entry 0 covers region R with R and W set, X clear and L clear. Which access does the PMP stop?",
+  "choices": [
+   "An M-mode instruction fetch from R",
+   "A DMA engine writing into R",
+   "A U-mode instruction fetch from R",
+   "An M-mode store just outside R"
+  ],
+  "answer": "A U-mode instruction fetch from R",
+  "explain_correct": "U-mode accesses are always checked. The fetch matches entry 0, whose X bit is clear, so it raises an instruction access fault.",
+  "explain_wrong": {
+   "An M-mode instruction fetch from R": "With L clear, a matching M-mode access succeeds whatever R, W and X say. Only a locked entry binds M-mode.",
+   "A DMA engine writing into R": "PMP sits inside the hart and checks only the hart's own accesses. A DMA engine reaches the bus without passing through it, so it needs an IOPMP or a check at the target.",
+   "An M-mode store just outside R": "No entry matches, and an M-mode access that matches no entry succeeds."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "papers",
+  "type": "mcq",
+  "prompt": "A PMP-based enclave paper states: \"All software outside the enclave and the security monitor is malicious; physical attacks are out of scope.\" Which attack is inside this model?",
+  "choices": [
+   "A voltage glitch on the core during enclave entry",
+   "The OS programs a DMA engine to read enclave memory",
+   "Opening the package and probing the memory bus",
+   "A foundry adds a hidden circuit to the core"
+  ],
+  "answer": "The OS programs a DMA engine to read enclave memory",
+  "explain_correct": "A malicious OS controls the devices it can program, DMA engines included, so a DMA read of enclave memory is a software attack inside the model. Since a hart's PMP does not see DMA, the design must add an IOPMP or another check, or the paper's claim does not hold. This is the gap interviewers like to probe.",
+  "explain_wrong": {
+   "A voltage glitch on the core during enclave entry": "A glitch needs physical access to the supply or clock, which the model excludes. A software-controlled undervolting interface, as in Plundervolt, would be a different matter.",
+   "Opening the package and probing the memory bus": "This is an invasive physical attack, excluded by the model.",
+   "A foundry adds a hidden circuit to the core": "A malicious foundry is a supply-chain attacker; the model trusts the hardware and does not consider it."
+  }
+ }
+]

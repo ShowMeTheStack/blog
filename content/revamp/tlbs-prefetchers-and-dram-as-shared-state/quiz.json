@@ -1,0 +1,89 @@
+[
+ {
+  "id": "q1",
+  "after_section": "tlb",
+  "type": "numeric",
+  "prompt": "A Skylake-like STLB has 128 sets and uses the XOR-7 hash: the set is (v mod 128) XOR (floor(v / 128) mod 128), where v is the virtual page number. Which set does page 300 of thread 0 use?",
+  "answer": 46,
+  "tolerance": 0,
+  "explain_correct": "300 = 2 × 128 + 44, so v mod 128 = 44 and floor(v / 128) mod 128 = 2. In binary, 44 is 0101100 and 2 is 0000010, and their XOR is 0101110, which is 46.",
+  "explain_wrong": "Split the page number into its low 7 bits and the next 7 bits: 300 = 2 × 128 + 44, so the two parts are 44 and 2. If you answered 44, you used plain modulo indexing, which is how the L1 dTLB works but not the STLB. If you answered 42, you subtracted 2 instead of XORing it; XOR flips bit 1 of 44, which is 0, so it adds 2 here."
+ },
+ {
+  "id": "q2",
+  "after_section": "walk-caches",
+  "type": "tf",
+  "prompt": "True or false: the page-table entries a hardware page walker reads can end up in the ordinary L1 data cache, where a cache attack can observe them.",
+  "answer": true,
+  "explain_correct": "True. The walker reads PTEs with loads that use the same path as the core's own loads, so the 64-byte lines holding the PTEs are filled into the data caches like any other data. That is the footprint AnC measures.",
+  "explain_wrong": "The TLB and the page-walk caches hold translations, but the PTEs the walker fetches from memory travel through the data cache hierarchy like ordinary loads. After a walk, the lines that held the PTEs sit in the L1 data cache and in the last-level cache, which is exactly what makes AnC possible."
+ },
+ {
+  "id": "q3",
+  "after_section": "anc",
+  "type": "numeric",
+  "prompt": "At one level of an x86-64 page walk the 9-bit index is 345. Page-table entries are 8 bytes and cache lines 64 bytes. Which line of the 64 lines of the table page holds the entry?",
+  "answer": 43,
+  "tolerance": 0,
+  "explain_correct": "A line holds 64 / 8 = 8 entries, so the line is floor(345 / 8) = 43 and the slot is 345 mod 8 = 1. The line number is the top 6 bits of the index, which is what a cache attack on the walk reveals.",
+  "explain_wrong": "Each 64-byte line holds 8 entries of 8 bytes, so divide the index by 8 and drop the remainder: 345 = 43 × 8 + 1. If you answered 2760, you computed the entry's byte offset in the page (345 × 8), which is the line number times 64 plus the slot times 8. If you answered 1, you found the slot within the line, the 3 bits AnC needs sliding to recover."
+ },
+ {
+  "id": "q4",
+  "after_section": "prefetchers",
+  "type": "mcq",
+  "prompt": "A Flush+Reload receiver reloads the 256 slots of its probe array in the order (167 i + 13) mod 256 instead of 0, 1, 2, and so on. Why?",
+  "choices": [
+   "So that a stride prefetcher cannot predict the next slot from earlier reloads and fetch it before it is timed",
+   "So that every slot maps to a different cache set",
+   "So that the victim cannot predict which slot will be reloaded first",
+   "Because reloading in address order would evict the secret's slot from the cache"
+  ],
+  "answer": "So that a stride prefetcher cannot predict the next slot from earlier reloads and fetch it before it is timed",
+  "explain_correct": "In address order the reload of slot k teaches the stride prefetcher a constant stride, so it fetches slot k + 1 before it is timed and that slot looks hot. In the mixed order consecutive reloads are 167 or −89 slots apart. A −89 step sometimes repeats, but a jump that large leaves the page and, with Spectre's 512-byte slots, is far beyond the 2 KiB strides the prefetcher handles; after two −89 steps the predicted slot even lies below the start of the array. No slot is fetched ahead of its reload, so only the victim's slot reloads fast.",
+  "explain_wrong": {
+   "So that every slot maps to a different cache set": "The cache set of a slot is fixed by its address, and the order in which slots are reloaded cannot change it. The order only changes what the prefetchers see.",
+   "So that the victim cannot predict which slot will be reloaded first": "The victim has already run when the receiver reloads; nothing the victim does depends on the reload order. The mixed order is there to defeat the stride prefetcher.",
+   "Because reloading in address order would evict the secret's slot from the cache": "Reloading 256 slots does not need to evict the one hot slot, and the order would not change that. The problem with address order is false positives from prefetching, which make slots the victim never touched look hot."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "row-buffer",
+  "type": "numeric",
+  "prompt": "In the chapter's DRAM model (60 ns of path plus 15 ns each for CL, RCD and RP, open-page policy, all banks empty at the start), a program reads A, B, B, A, where A = 0x00000 and B = 0x22000 are in the same bank but different rows. What is the total latency in ns?",
+  "answer": 375,
+  "tolerance": 0,
+  "explain_correct": "A finds the bank empty: 90 ns. B conflicts with A's open row: 105 ns. The second B hits: 75 ns. The last A conflicts with B's row: 105 ns. The total is 90 + 105 + 75 + 105 = 375 ns.",
+  "explain_wrong": "Classify each access by what the bank holds just before it. The first access finds the bank empty (90), the second must close A's row (105), the third finds B's row open (75), and the fourth must close B's row again (105). If you got 360, you treated the first access as a hit; if you got 405, you treated the repeated B as a conflict."
+ },
+ {
+  "id": "q6",
+  "after_section": "mapping",
+  "type": "numeric",
+  "prompt": "With the Sandy Bridge mapping BA0 = a13 XOR a17, BA1 = a14 XOR a18, BA2 = a15 XOR a19, which bank number (BA2 BA1 BA0 read as a binary number) does physical address 0x6A000 use? Its bits a19 down to a13 are 0, 1, 1, 0, 1, 0, 1.",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "BA0 = a13 XOR a17 = 1 XOR 1 = 0, BA1 = a14 XOR a18 = 0 XOR 1 = 1, BA2 = a15 XOR a19 = 1 XOR 0 = 1. Read as BA2 BA1 BA0 that is 110 in binary, bank 6.",
+  "explain_wrong": "Pair each low bank bit with the row bit four places above it and XOR them. If you answered 5, you read bits 15, 14 and 13 (1, 0, 1) directly as the bank and forgot the XOR with the row bits, which is exactly the mistake that hides same-bank conflicts. If you answered 3, you read the three bits in the wrong order."
+ },
+ {
+  "id": "q7",
+  "after_section": "mapping",
+  "type": "mcq",
+  "prompt": "A cloud provider partitions the last-level cache between tenants with Intel CAT and wants to stop a TLBleed-style attack by one tenant on another. Which measure does that?",
+  "choices": [
+   "Never scheduling two tenants on the two hyperthreads of the same core",
+   "Giving each tenant more LLC ways",
+   "Switching the DRAM controller to a closed-page policy",
+   "Reloading probe arrays in a permuted order"
+  ],
+  "answer": "Never scheduling two tenants on the two hyperthreads of the same core",
+  "explain_correct": "TLBleed observes the L1 dTLB and STLB, which the two hyperthreads of a core share and which CAT does not partition. Keeping distrusting tenants off sibling hyperthreads, by disabling SMT or by core scheduling, removes the shared TLB, at the cost of the throughput SMT provides. Flushing the TLB when the core changes tenant covers time-sliced sharing as well.",
+  "explain_wrong": {
+   "Giving each tenant more LLC ways": "CAT partitions cache ways only. The TLBs are a separate structure that CAT does not touch, so a larger cache partition changes nothing about TLB sharing.",
+   "Switching the DRAM controller to a closed-page policy": "A closed-page policy weakens the row-buffer channel that DRAMA uses, but the TLB sits in the core, long before any access reaches DRAM.",
+   "Reloading probe arrays in a permuted order": "That is a technique attackers use against prefetcher noise; it is not a defence and has nothing to do with the TLB."
+  }
+ }
+]

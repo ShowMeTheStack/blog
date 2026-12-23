@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "why-different",
+  "type": "mcq",
+  "prompt": "A vendor learns of a flaw in a processor that has already shipped. Which of these changes can it make to chips already in the field with a microcode update?",
+  "choices": [
+   "Make an existing instruction also clear an internal buffer",
+   "Rewire the vector store unit so that it uses address translation",
+   "Reduce the electrical coupling between neighbouring DRAM cells",
+   "Make every bit flip in a register draw the same current"
+  ],
+  "answer": "Make an existing instruction also clear an internal buffer",
+  "explain_correct": "Microcode defines how many instructions run on complex processors, so an update can give an instruction a new side effect. The mitigation for microarchitectural data sampling works this way: after the update, VERW also clears internal CPU buffers.",
+  "explain_wrong": {
+   "Rewire the vector store unit so that it uses address translation": "The datapath of the vector unit is wiring, which no update reaches. This is why GhostWrite could only be mitigated by switching the vector extension off.",
+   "Reduce the electrical coupling between neighbouring DRAM cells": "Cell coupling is a property of the DRAM's physical design, and the memory is not even part of the processor. Rowhammer defences therefore change how rows are refreshed or accessed and leave the cells as they are.",
+   "Make every bit flip in a register draw the same current": "Power drawn per transition comes from the transistors themselves. Equalising it needs a different circuit style, such as dual-rail logic, built into a new chip."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "assets",
+  "type": "mcq",
+  "prompt": "An attacker with a probe on the memory bus records an encrypted, authenticated block of memory and writes it back an hour later. The device decrypts it and the authentication tag checks out. Which property did the attack break?",
+  "choices": [
+   "Confidentiality",
+   "Authenticity",
+   "Freshness",
+   "Availability"
+  ],
+  "answer": "Freshness",
+  "explain_correct": "The block is genuine, so its tag verifies, but it is an old version. Accepting an old genuine value is a failure of freshness, which is why memory-encryption designs add version counters and integrity trees.",
+  "explain_wrong": {
+   "Confidentiality": "The attacker never learns the plaintext; it only replays ciphertext it recorded.",
+   "Authenticity": "The block really was produced by the device with the right key, so its authenticity holds. What is wrong is its age.",
+   "Availability": "The device keeps working. It works on stale data, which is a different property."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "taxonomy",
+  "type": "mcq",
+  "prompt": "An unprivileged process on one core repeatedly flushes a line of a shared library from the cache and times how long it takes to load it again. A process on another core uses that library to sign messages. Which class of attack is this?",
+  "choices": [
+   "Logic bug or misconfiguration",
+   "Microarchitectural side channel",
+   "Physical side channel",
+   "Fault injection"
+  ],
+  "answer": "Microarchitectural side channel",
+  "explain_correct": "This is Flush+Reload: the shared cache is the state, and the reload time reveals whether the victim used the line. It needs only local unprivileged code and works across cores through the last-level cache.",
+  "explain_wrong": {
+   "Logic bug or misconfiguration": "Every component behaves as specified and as configured. The leak comes from the time a load takes, which the specification of a load does not constrain.",
+   "Physical side channel": "The attacker measures time with its own instructions on the same machine and needs no probe or physical access, so this is a microarchitectural channel.",
+   "Fault injection": "Nothing is disturbed: the victim computes correctly and the attacker only observes."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "taxonomy",
+  "type": "tf",
+  "prompt": "A side channel can exist only if the hardware or the software has a bug.",
+  "answer": false,
+  "explain_correct": "A side channel exists in a correct implementation of a correct specification. A traditional specification fixes results and leaves timing and power open, so a design can meet it exactly and still let a secret change how long an operation takes.",
+  "explain_wrong": "A cache that serves a reused line faster is working as designed, and code whose memory accesses depend on a key is still functionally correct. Closing the channel needs a new requirement, such as constant-time execution, that the original specification did not contain."
+ },
+ {
+  "id": "q5",
+  "after_section": "logical-vs-physical",
+  "type": "mcq",
+  "prompt": "Which of these attacks, as first published, required physical access to the target device?",
+  "choices": [
+   "Flush+Reload",
+   "Rowhammer",
+   "Plundervolt",
+   "Differential power analysis"
+  ],
+  "answer": "Differential power analysis",
+  "explain_correct": "Kocher, Jaffe and Jun measured the power trace with a probe on the device's supply. The other three ran as software on the target from the start. Later attacks read power-dependent energy counters from software, which is one way the boundary between logical and physical attacks blurs.",
+  "explain_wrong": {
+   "Flush+Reload": "Flush+Reload is an unprivileged program timing its own loads; it needs local code execution only.",
+   "Rowhammer": "Rowhammer is a user program that activates DRAM rows over and over. It causes a physical effect without physical access.",
+   "Plundervolt": "Plundervolt uses a software interface that controls the processor's voltage, so privileged software on the machine is enough."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "invasive",
+  "type": "mcq",
+  "prompt": "An evaluator removes the plastic from a microcontroller, leaves the passivation layer in place and places a small electromagnetic probe directly on the bare die to inject faults. How does Skorobogatov's classification label this attack?",
+  "choices": [
+   "Non-invasive",
+   "Semi-invasive",
+   "Invasive",
+   "It is not a physical attack"
+  ],
+  "answer": "Semi-invasive",
+  "explain_correct": "The package is opened, but the passivation is intact and nothing makes electrical contact with the circuit. That is exactly the semi-invasive class.",
+  "explain_wrong": {
+   "Non-invasive": "Non-invasive attacks leave the package closed. Here it was removed to bring the probe close to the die.",
+   "Invasive": "Invasive attacks touch or edit the circuit, for example with probe needles or a focused ion beam. A probe resting on the passivation makes no contact.",
+   "It is not a physical attack": "The attacker handles and opens the device, which is a physical attack by any definition."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "root-of-trust",
+  "type": "mcq",
+  "prompt": "An interviewer asks: a Rowhammer flip changes one bit of a page-table entry, and a process gains write access to its own page table. Which hardware assumption failed first?",
+  "choices": [
+   "Instructions and privilege checks behave as specified",
+   "Memory holds what was written",
+   "The first code to run is the intended code",
+   "Secrets in caches cannot be observed"
+  ],
+  "answer": "Memory holds what was written",
+  "explain_correct": "The page table changed although nobody wrote to it. Every later check works correctly on the corrupted entry, so the failure is in memory integrity, and the privilege escalation follows from it.",
+  "explain_wrong": {
+   "Instructions and privilege checks behave as specified": "The MMU checks the entry it finds exactly as specified. The entry itself is wrong.",
+   "The first code to run is the intended code": "Booting is not involved; the attack happens while the system runs.",
+   "Secrets in caches cannot be observed": "Nothing is observed in this attack. A bit is changed."
+  }
+ }
+]

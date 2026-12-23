@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "root",
+  "type": "mcq",
+  "prompt": "A login service answers in 3 µs when the user name does not exist and in 8 µs when the user name exists but the password is wrong. Which statement is right?",
+  "choices": [
+   "It is a timing side channel: the time reveals which user names exist",
+   "It leaks nothing, because the password itself is never revealed",
+   "It leaks nothing, because network noise hides a 5 µs difference",
+   "Only a cache attack could exploit it"
+  ],
+  "answer": "It is a timing side channel: the time reveals which user names exist",
+  "explain_correct": "Whether an account exists is a secret the service should keep, and the run time depends on it, so an attacker who can send names and time the answers learns it. The 5 µs gap is the signal.",
+  "explain_wrong": {
+   "It leaks nothing, because the password itself is never revealed": "A side channel leaks whatever the time depends on. Here that is the existence of the account, which helps an attacker even without the password.",
+   "It leaks nothing, because network noise hides a 5 µs difference": "Noise only raises the number of measurements needed. Timing many requests and taking the median recovers a difference far smaller than the noise of one request.",
+   "Only a cache attack could exploit it": "The difference comes from the code taking a different path, so a stopwatch around each request is enough. Cache attacks are one source of timing differences among several."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "variable-latency",
+  "type": "tf",
+  "prompt": "On a RISC-V core that implements Zkt, `div` takes the same time whatever its operands.",
+  "answer": false,
+  "explain_correct": "Zkt lists the instructions it covers, and division and remainder are deliberately left out, because cryptographic code already treats division as variable time. A Zkt core may still finish a division early, for example for a zero divisor as Ibex does.",
+  "explain_wrong": "Zkt covers the integer arithmetic and logic instructions, the shifts, the multiplications and the cryptography instructions, but not div, divu, rem or remu. Loads, stores and branches are also outside its promise."
+ },
+ {
+  "id": "q3",
+  "after_section": "pin",
+  "type": "numeric",
+  "prompt": "An 8-character password over the 26 lowercase letters is compared with an early exit, and every position's comparison leaks through time. The attack times every one of the 26 letters at each position before moving on. How many guesses does it time in total?",
+  "answer": 208,
+  "tolerance": 0,
+  "explain_correct": "Each position takes 26 timed guesses, one per letter, and the positions are found one after another: 8 × 26 = 208, against 26^8 for a blind search.",
+  "explain_wrong": "The timing attack fixes one position at a time, so the counts add instead of multiplying: 26 guesses for each of the 8 positions, 8 × 26 = 208. Multiplying them, 26^8, is the blind search the leak avoids."
+ },
+ {
+  "id": "q4",
+  "after_section": "reading-time",
+  "type": "mcq",
+  "prompt": "An operating-system kernel running in S-mode wants user programs to stop reading `cycle`, while the kernel itself keeps reading it. What should the kernel do?",
+  "choices": [
+   "Clear the CY bit of scounteren",
+   "Clear the CY bit of mcounteren",
+   "Clear the TM bit of scounteren",
+   "Set the CY bit of mcountinhibit"
+  ],
+  "answer": "Clear the CY bit of scounteren",
+  "explain_correct": "scounteren is the supervisor's control over user access, one bit per counter. With CY clear, rdcycle in U-mode raises an illegal-instruction exception, while S-mode access, which mcounteren controls, is unchanged.",
+  "explain_wrong": {
+   "Clear the CY bit of mcounteren": "mcounteren belongs to machine mode, so the kernel cannot write it, and a clear bit there would also stop the kernel's own reads in S-mode.",
+   "Clear the TM bit of scounteren": "TM controls the time counter. User programs could still read cycle.",
+   "Set the CY bit of mcountinhibit": "mcountinhibit is a machine-mode CSR that stops the counter from counting at all. It does not control who may read it, and the kernel would lose its cycle counts too."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "reading-time",
+  "type": "tf",
+  "prompt": "`rdtime` measures intervals with the resolution of one core clock cycle on every RISC-V platform.",
+  "answer": false,
+  "explain_correct": "time counts ticks of the platform's real-time clock, whose period the platform reports and which is usually much longer than a core cycle. The specification even allows a clock that reports 1 GHz ticks but updates in steps of 10.",
+  "explain_wrong": "cycle counts core cycles; time counts ticks of a constant-rate platform clock, typically far slower than the core. On some simple platforms the two may return the same value, but that is an implementation choice and not a guarantee."
+ },
+ {
+  "id": "q6",
+  "after_section": "coarse-timers",
+  "type": "numeric",
+  "prompt": "Two operations differ by 40 cycles on a 2 GHz core, and the only timer available ticks every 1 µs. How many back-to-back repetitions of the operation inside one timed region make the total difference equal to one tick?",
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "40 cycles at 2 GHz last 40 / (2 × 10^9) s = 20 ns. One tick of 1 µs is 1000 ns, so 1000 / 20 = 50 repetitions make the difference one full tick. More repetitions, or clock-edge interpolation, make it several ticks.",
+  "explain_wrong": "Convert the difference to time first: 40 cycles at 2 GHz is 20 ns. A 1 µs tick holds 1000 ns, and 1000 / 20 = 50. Dividing 1000 by 40 forgets that a cycle lasts half a nanosecond at 2 GHz."
+ },
+ {
+  "id": "q7",
+  "after_section": "coarse-timers",
+  "type": "mcq",
+  "prompt": "A browser moves every edge of its coarse timer by a random amount. Which way of timing a 40 ns difference still works?",
+  "choices": [
+   "A counting thread that increments a shared variable",
+   "Clock-edge interpolation against the coarse timer",
+   "Edge thresholding against the coarse timer",
+   "Reading the coarse timer once before and once after"
+  ],
+  "answer": "A counting thread that increments a shared variable",
+  "explain_correct": "A counting thread never reads the coarse timer, so moving its edges changes nothing. Its resolution is one increment, a few nanoseconds, which is why browsers withhold shared memory from pages that are not cross-origin isolated.",
+  "explain_wrong": {
+   "Clock-edge interpolation against the coarse timer": "Interpolation assumes that the time between two edges is always one tick. Random edges break that assumption, and the estimates spread over tens of microseconds.",
+   "Edge thresholding against the coarse timer": "Edge thresholding needs the padded fast operation to stay just below an edge and the slow one to cross it, which only works when edges come at fixed times.",
+   "Reading the coarse timer once before and once after": "A 40 ns difference is far below one tick of a 5 µs or 100 µs timer, and the jitter makes the readings even less informative."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "noise",
+  "type": "numeric",
+  "prompt": "A fast path takes 300 cycles and a slow path 330, each with Gaussian noise of standard deviation 15 cycles and no interrupts. A single run is called slow when it is above 315. What percentage of fast runs is misread as slow? Give one decimal.",
+  "answer": 15.9,
+  "tolerance": 0.1,
+  "explain_correct": "The threshold is 15 cycles above the fast mean, one standard deviation, so the error is Q(1) = 0.1587, about 15.9%. The slow path has the same error rate by symmetry.",
+  "explain_wrong": "The threshold sits (315 − 300) / 15 = 1 standard deviation above the fast path, so the probability of crossing it is Q(1) = 0.1587, or 15.9%. Answers near 2.3% use two standard deviations, the full 30-cycle gap, instead of half of it."
+ }
+]

@@ -1,0 +1,97 @@
+[
+ {
+  "id": "q1",
+  "after_section": "state",
+  "type": "mcq",
+  "prompt": "A branch was mispredicted, the wrong path ran for a while, and the core has just squashed it. Which of these can still differ from a machine that never fetched the wrong path?",
+  "choices": [
+   "The value of register t1",
+   "The rename table entry for t1",
+   "Whether a line of table B is in the cache",
+   "The contents of memory"
+  ],
+  "answer": "Whether a line of table B is in the cache",
+  "explain_correct": "Cache contents are microarchitectural state that the squash keeps. A wrong-path load that touched table B leaves its line cached, and a later timing measurement can find it.",
+  "explain_wrong": {
+   "The value of register t1": "Registers are architectural state. The squash restores the rename table, so t1 again names the physical register that held its value before the wrong path.",
+   "The rename table entry for t1": "The rename table is microarchitectural, but the recovery logic restores it from the branch's checkpoint, because the architectural registers depend on it.",
+   "The contents of memory": "A store changes memory only after it commits. Wrong-path stores are discarded from the store queue, so memory is as the correct path left it."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "renaming",
+  "type": "numeric",
+  "prompt": "A core has 128 integer physical registers, of which 32 hold the committed values of its 32 architectural integer registers, and a 192-entry ROB. A cache-missing load is followed by a long run of independent integer additions, each writing a register. At most how many register-writing instructions, the load included, can be in flight at once?",
+  "answer": 96,
+  "tolerance": 0,
+  "explain_correct": "Each in-flight writer holds one physical register beyond the 32 that hold committed state, so at most 128 - 32 = 96 writers fit. The free list runs out long before the 192 ROB entries are used.",
+  "explain_wrong": "The ROB is not the binding limit here. Rename stops when the free list is empty, and the free list starts with 128 - 32 registers. If you answered 192 or 191, you counted ROB entries; if you answered 128, you forgot that 32 physical registers hold the committed values."
+ },
+ {
+  "id": "q3",
+  "after_section": "squash",
+  "type": "tf",
+  "prompt": "A load that executes on a mispredicted path and is squashed before its data returns leaves no trace in the cache.",
+  "answer": false,
+  "explain_correct": "False. The miss has already left for memory, and a squash does not cancel it. In the chapter's trace the line requested by the squashed I7 arrives six cycles after the squash and is installed.",
+  "explain_wrong": "The squash discards the load's ROB entry and its destination register, but the request it sent to memory keeps going. When the line arrives, the cache installs it, so a later timing measurement finds it."
+ },
+ {
+  "id": "q4",
+  "after_section": "window",
+  "type": "numeric",
+  "prompt": "A core renames 6 instructions per cycle and has a 320-entry ROB. A conditional branch enters the ROB with 20 older instructions already in it, none of which can commit before the branch resolves, and waits 100 cycles for its operand. Ignoring dependences and every other limit, at most how many wrong-path instructions can enter the window behind the branch?",
+  "answer": 299,
+  "tolerance": 0,
+  "explain_correct": "Time allows 6 x 100 = 600 instructions, but space allows only 320 - 20 - 1 = 299, since the 20 older instructions and the branch itself hold entries. The smaller limit wins.",
+  "explain_wrong": "Compute both limits and take the smaller. The front end could deliver 6 x 100 = 600 instructions in the time, which is more than the ROB has room for. The room behind the branch is the ROB size minus the older entries minus the branch's own entry. Answering 300 forgets the branch, and 320 forgets the older instructions too."
+ },
+ {
+  "id": "q5",
+  "after_section": "window",
+  "type": "mcq",
+  "prompt": "An interviewer asks why attacks on a bounds check first evict the bound from the cache. Which answer is right?",
+  "choices": [
+   "A cached bound lets the branch resolve within a few cycles, before the dependent loads run; a bound fetched from memory keeps the branch open for hundreds of cycles, enough to fill the ROB",
+   "Evicting the bound makes the branch predictor guess that the index is in bounds",
+   "The transient load can read the bound only if the bound is not cached",
+   "A miss on the bound prevents the squash, so the transient results commit"
+  ],
+  "answer": "A cached bound lets the branch resolve within a few cycles, before the dependent loads run; a bound fetched from memory keeps the branch open for hundreds of cycles, enough to fill the ROB",
+  "explain_correct": "The window lasts until the branch resolves, and the branch waits for its operand. With the bound in the L1 cache the squash comes after a few cycles, as in the chapter's model, where it arrives two cycles before the telling load would issue. A miss to memory stretches the wait to hundreds of cycles, and then the ROB size is the limit.",
+  "explain_wrong": {
+   "Evicting the bound makes the branch predictor guess that the index is in bounds": "The prediction comes from the predictor's state, which the attacker sets by training. Evicting the bound changes only how long the guess stays unchecked.",
+   "The transient load can read the bound only if the bound is not cached": "The transient path does not need the bound at all; the branch does. Making the bound slow delays the check, which is the point.",
+   "A miss on the bound prevents the squash, so the transient results commit": "The squash always comes once the branch resolves; a miss only delays it. Transient results never commit."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "faults",
+  "type": "tf",
+  "prompt": "Every out-of-order core passes the data of a load that fails its permission check to dependent instructions before the fault is taken.",
+  "answer": false,
+  "explain_correct": "False. Taking the fault at retirement is universal, but forwarding the data meanwhile is an implementation choice. Intel cores of 2018 forwarded it; AMD stated that its cores do not, and among Arm's own designs only the Cortex-A75 was listed as affected.",
+  "explain_wrong": "All out-of-order cores take the fault only when the load reaches the head of the ROB, and dependents may execute before that. What they receive is up to the design: the real value, or a harmless value such as zero, or nothing at all. Only the first case leaks the protected data."
+ },
+ {
+  "id": "q7",
+  "after_section": "needs",
+  "type": "mcq",
+  "prompt": "InvisiSpec keeps the lines that transient loads bring in out of the cache until the loads commit. Which of the four requirements of a transient-execution attack does it remove?",
+  "choices": [
+   "A doomed instruction stream",
+   "A long enough window",
+   "A state change the squash keeps",
+   "A receiver"
+  ],
+  "answer": "A state change the squash keeps",
+  "explain_correct": "The core still mispredicts, still runs transient loads for as long as before, and the attacker can still time loads. What changes is that a squashed load leaves no line behind, so the channel through the cache carries nothing.",
+  "explain_wrong": {
+   "A doomed instruction stream": "Prediction and faults work as before, so transient instructions still execute.",
+   "A long enough window": "The window is as long as before; the loads in it simply do not change the cache until commit.",
+   "A receiver": "The attacker can still time its own loads. There is just nothing transient left to find in the cache."
+  }
+ }
+]

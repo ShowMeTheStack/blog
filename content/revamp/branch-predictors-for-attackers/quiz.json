@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "four-guesses",
+  "type": "tf",
+  "prompt": "The pattern history table (PHT) stores the target address of each taken conditional branch, so poisoning it redirects a branch to an attacker-chosen address.",
+  "answer": false,
+  "explain_correct": "Right. A PHT entry is a 2-bit counter that says only taken or not taken. Targets live in the branch target buffer and, for returns and indirect branches, in the return stack buffer and the indirect predictor. Poisoning the PHT can make a conditional branch go the wrong way between its two fixed successors; sending execution to a chosen address requires the BTB or the indirect predictor.",
+  "explain_wrong": "This mixes up direction and target. The PHT holds saturating counters with no address in them; the address of a taken branch's destination comes from the BTB (and from the instruction itself once it is decoded, for a direct branch). An attack on the PHT, like Spectre v1, chooses between the two paths that already follow the branch."
+ },
+ {
+  "id": "q2",
+  "after_section": "pht-channel",
+  "type": "numeric",
+  "prompt": "A gshare predictor has 16 counters and 4 bits of global history, and computes index = (PC / 4 XOR GHR) mod 16. A branch at address 0x5C is reached with history 0110. Which counter does it use? Give the index as a decimal number.",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "0x5C / 4 = 0x17 = 10111 in binary, whose low four bits are 0111. Then 0111 XOR 0110 = 0001, so the branch uses counter 1.",
+  "explain_wrong": "Divide the address by 4 first (drop the two low zero bits): 0x5C / 4 = 0x17, low four bits 0111. XOR that with the history 0110, bit by bit: 0001, which is 1. An answer of 6 or 7 skips the XOR and uses only the history or only the address bits; an answer of 10 uses the low bits of 0x5C without dividing by 4 (1100 XOR 0110 = 1010)."
+ },
+ {
+  "id": "q3",
+  "after_section": "jump-over-aslr",
+  "type": "mcq",
+  "prompt": "In the chapter's toy BTB (index = PC bits 13 to 2, tag = PC bits 21 to 14, higher bits ignored), a kernel branch at 0xFFFFFFFF8173B2C8 is looked up. Which user address shares its BTB entry?",
+  "choices": [
+   "0x33B2C8",
+   "0x13B2C8",
+   "0x33B2CC",
+   "0x3B2C8"
+  ],
+  "answer": "0x33B2C8",
+  "explain_correct": "Two branches share an entry when bits 21 to 2 are equal, that is, when the addresses are equal modulo 4 MiB (0x400000). The kernel address modulo 0x400000 is 0x33B2C8, so the user branch at 0x33B2C8 has the same index and tag.",
+  "explain_wrong": {
+   "0x13B2C8": "This address differs from the kernel branch in bit 21, which is part of the tag (bits 21 to 14). The index matches, so the two branches compete for the same set, but the tag check tells them apart.",
+   "0x33B2CC": "This address differs in bit 2, the lowest index bit, so it maps to the next set. Sharing an entry needs every bit from 2 to 21 to match.",
+   "0x3B2C8": "This keeps only the low 18 bits of the kernel address. Bits 21 and 20 of the kernel branch are 1 and 1 (0x33B2C8 has 0x3 in bits 21 to 20), and they are tag bits, so this address has a different tag."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "rsb",
+  "type": "mcq",
+  "prompt": "On a Skylake-generation Intel core, a return instruction executes when the return stack buffer is empty, for example after a call chain deeper than the RSB. What does Intel say the core may use to predict the return?",
+  "choices": [
+   "The indirect branch predictor, the same machinery that predicts indirect jumps",
+   "The oldest RSB entry again, because the pointer wraps around",
+   "Nothing: fetch stalls until the return address is loaded from the stack",
+   "The instruction after the return, as for a not-taken branch"
+  ],
+  "answer": "The indirect branch predictor, the same machinery that predicts indirect jumps",
+  "explain_correct": "Intel's retpoline guidance warns that on Skylake-generation processors a RET with an empty RSB may speculate based on the indirect branch predictor. That makes an underflowing return as exposed to branch target injection as an indirect jump, and it is why RSB refilling accompanies retpoline on those cores.",
+  "explain_wrong": {
+   "The oldest RSB entry again, because the pointer wraps around": "A simple circular RSB does pop stale slots, and the chapter's model shows that policy, but Intel documents a different behaviour for Skylake-generation cores: the fallback to the indirect predictor.",
+   "Nothing: fetch stalls until the return address is loaded from the stack": "Stalling would be safe but slow, and no fast core does it. The whole point of the RSB and of its fallback is to keep fetching before the real return address is known.",
+   "The instruction after the return, as for a not-taken branch": "A return is always taken; it has no fall-through successor to predict. The question is only where it goes."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "indirect",
+  "type": "mcq",
+  "prompt": "Enhanced IBRS tags indirect-predictor entries with the privilege mode, so user code cannot create entries that the kernel uses. Why could Branch History Injection still steer a kernel indirect branch?",
+  "choices": [
+   "User code chose the branch history that selects which kernel-mode entry the kernel's branch reads",
+   "User code wrote kernel-mode entries directly by running at the same virtual address",
+   "The kernel turned enhanced IBRS off during system calls",
+   "The return stack buffer overflowed and fell back to user entries"
+  ],
+  "answer": "User code chose the branch history that selects which kernel-mode entry the kernel's branch reads",
+  "explain_correct": "Every entry the kernel's branch used had been written by the kernel itself, so the mode tag was respected. The history that picks the entry was not isolated: the taken branches executed in user mode just before the system call were still in the BHB, so user code could make the kernel's branch read an entry that the kernel had trained elsewhere, pointing at a gadget. Clearing the BHB on entry or setting BHI_DIS_S removes that choice.",
+  "explain_wrong": {
+   "User code wrote kernel-mode entries directly by running at the same virtual address": "That is classic cross-privilege branch target injection, which the mode tag of enhanced IBRS prevents: an entry written in user mode does not match a kernel-mode lookup.",
+   "The kernel turned enhanced IBRS off during system calls": "Enhanced IBRS is set once at boot and stays on; the attack worked with it enabled, which is what made it notable.",
+   "The return stack buffer overflowed and fell back to user entries": "BHI concerns indirect jumps and calls and the history buffer that selects their predictions. Returns and the RSB play no part in it."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "training",
+  "type": "numeric",
+  "prompt": "A victim's conditional branch uses a 2-bit counter that is now at 3 (strongly taken). The attacker has a congruent branch that reaches the same counter. What is the smallest number of not-taken executions of the attacker's branch after which the victim's branch will be predicted not taken?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Each not-taken outcome moves the counter one step down: 3 to 2 (still predicts taken), then 2 to 1, which predicts not taken. Two runs suffice. BranchScope primes with three runs so that the counter reaches 0 from any starting state.",
+  "explain_wrong": "The prediction flips when the counter crosses from 2 to 1, and each run moves it by one. Answering 1 treats it like a 1-bit predictor, which flips on a single surprise; answering 3 counts the run that takes the counter from 1 to 0, which changes the confidence but not the prediction."
+ },
+ {
+  "id": "q7",
+  "after_section": "sharing",
+  "type": "mcq",
+  "prompt": "Spectre variant 2, branch target injection, makes a victim's indirect branch speculatively jump to an attacker-chosen gadget. Which predictor state does the attacker poison?",
+  "choices": [
+   "The BTB and indirect-predictor entries that supply targets",
+   "The PHT counters that supply directions",
+   "The return stack buffer only",
+   "The L1 data cache"
+  ],
+  "answer": "The BTB and indirect-predictor entries that supply targets",
+  "explain_correct": "An indirect branch's target comes from the BTB and the indirect predictor until the real target register is read. The attacker trains a congruent branch (or a history) so that the entry the victim's branch reads points to the gadget. IBPB, STIBP and enhanced IBRS all act on exactly this target state.",
+  "explain_wrong": {
+   "The PHT counters that supply directions": "PHT counters choose between taken and not taken for conditional branches; that is Spectre v1. They hold no addresses and cannot send a branch to a gadget.",
+   "The return stack buffer only": "Poisoning the RSB is a related family (SpectreRSB, ret2spec) that targets returns. Spectre v2 targets indirect jumps and calls, although an underflowing return on Skylake-generation cores also falls back to the same indirect predictor.",
+   "The L1 data cache": "The cache is where a Spectre gadget leaves its footprint for the receiver; it is not the predictor state that redirects the branch."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "sharing",
+  "type": "mcq",
+  "prompt": "Interview question: a kernel could defeat all cross-process predictor attacks by flushing every predictor on every context switch. Why is that not done by default?",
+  "choices": [
+   "Predictor state must then be relearned after every switch, and the mispredictions this causes grow with the branch working set and the switch rate",
+   "Flushing is impossible because predictors have no architectural flush command",
+   "A flush would leak the kernel's own branch history to the next process",
+   "Predictors are per process already, so flushing changes nothing"
+  ],
+  "answer": "Predictor state must then be relearned after every switch, and the mispredictions this causes grow with the branch working set and the switch rate",
+  "explain_correct": "Predictors are valuable because they remember. After a flush, branches in the working set mispredict until they are relearned, and history-indexed entries take longer to rebuild. In the chapter's worked problem, 2000 branches at 13 cycles each, 1000 switches per second, cost about 0.87% of a 3 GHz core as an estimate; IBPB is therefore issued selectively, for switches between domains that must not influence each other.",
+  "explain_wrong": {
+   "Flushing is impossible because predictors have no architectural flush command": "x86 provides IBPB, a barrier that makes earlier indirect branches unable to influence later predictions, and Arm and older cores have invalidation operations. Flushing is possible; the obstacle is its cost.",
+   "A flush would leak the kernel's own branch history to the next process": "A flush removes state; it cannot leak it. The concern with flushing is the lost prediction accuracy.",
+   "Predictors are per process already, so flushing changes nothing": "Predictors belong to a physical core and are shared by everything that runs on it unless the hardware separates domains, which is the whole subject of the sharing table."
+  }
+ }
+]

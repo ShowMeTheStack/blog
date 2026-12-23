@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "tcb",
+    "type": "numeric",
+    "prompt": "With the same illustrative density of one security-relevant bug per 1,000 lines, independent bugs and the Poisson model, what is the probability that a 3,000-line security monitor has no such bug? Give three decimals.",
+    "answer": 0.05,
+    "tolerance": 0.001,
+    "explain_correct": "The monitor holds λ = 3000/1000 = 3 bugs on average, and the chance of none is e^(-3) ≈ 0.050.",
+    "explain_wrong": "Use λ = L/1000 = 3 and P(no bug) = e^(-λ). The answer is e^(-3) ≈ 0.050, about one chance in twenty."
+  },
+  {
+    "id": "q2",
+    "after_section": "who-checks",
+    "type": "mcq",
+    "prompt": "On a microcontroller with no IOPMP, the only target-side unit is a firewall in front of the peripherals, and the key sits in SRAM behind no firewall. U-mode code may program the DMA engine. Which unit sees the DMA engine's read of the key?",
+    "choices": [
+      "The core's PMP, because the core issued the DMA programming writes",
+      "The peripheral firewall, because the DMA engine is a peripheral",
+      "No unit: the read goes from the DMA engine through the interconnect straight to the SRAM",
+      "The MMU, because the DMA engine uses virtual addresses"
+    ],
+    "answer": "No unit: the read goes from the DMA engine through the interconnect straight to the SRAM",
+    "explain_correct": "PMP sees only the core's own accesses, and the firewall guards only the peripherals. The DMA engine's read of SRAM passes neither, which is why the key leaks.",
+    "explain_wrong": {
+      "The core's PMP, because the core issued the DMA programming writes": "PMP checked the writes to the DMA engine's registers, which were allowed. The read of the key is issued later by the DMA engine itself and never passes through the core.",
+      "The peripheral firewall, because the DMA engine is a peripheral": "A firewall checks requests that reach the targets behind it. The DMA engine here is the initiator, and the SRAM it reads has no firewall in front of it.",
+      "The MMU, because the DMA engine uses virtual addresses": "A microcontroller DMA engine issues physical addresses, and the core's MMU (if there were one) translates only the core's own accesses. Translating device addresses is the job of an IOMMU."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "axprot",
+    "type": "numeric",
+    "prompt": "An unprivileged program in Arm's normal world writes data over AXI. What value from 0 to 7 does AWPROT carry?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Bit 0 is 0 (unprivileged), bit 1 is 1 (non-secure) and bit 2 is 0 (data), so AWPROT = 0b010 = 2.",
+    "explain_wrong": "Add the bits: privileged is bit 0 (here 0), non-secure is bit 1 (here 1, worth 2), instruction is bit 2 (here 0). The value is 2."
+  },
+  {
+    "id": "q4",
+    "after_section": "mpu-pmp",
+    "type": "mcq",
+    "prompt": "The PMP policy of Question 10 is copied entry for entry onto an Armv7-M MPU: region 0 is the kernel window with privileged-only access and region 1 is the whole SRAM with full access. What can an unprivileged task do in the window?",
+    "choices": [
+      "Nothing: region 0 matches first and denies it",
+      "Read and write it, because the higher-numbered region 1 wins on overlap",
+      "Nothing: overlapping regions raise a MemManage fault",
+      "Read it only, because overlapping permissions are intersected"
+    ],
+    "answer": "Read and write it, because the higher-numbered region 1 wins on overlap",
+    "explain_correct": "On the Armv7-M MPU the highest-numbered matching region decides, so region 1's full access applies inside the window. The window must have the higher number, the opposite of PMP.",
+    "explain_wrong": {
+      "Nothing: region 0 matches first and denies it": "Lowest number first is the PMP rule. The Armv7-M MPU lets the highest-numbered region win.",
+      "Nothing: overlapping regions raise a MemManage fault": "That is the Armv8-M rule for an address in two enabled regions. The Armv7-M MPU allows overlap and lets the higher-numbered region decide.",
+      "Read it only, because overlapping permissions are intersected": "No MPU or PMP intersects permissions. One region or entry decides alone."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "tail-chain",
+    "type": "numeric",
+    "prompt": "On the same Cortex-M4 (12 cycles to enter, 10 to return, 6 to tail-chain), three interrupts of equal priority become pending together while Thread code runs. How many cycles does tail-chaining save compared with taking each one from Thread mode?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "With tail-chaining: 12 + 2 × 6 + 10 = 34 cycles. Without: 3 × (12 + 10) = 66 cycles. The saving is 32 cycles.",
+    "explain_wrong": "Count one entry, two tail-chains and one return (34 cycles) against three full entries and returns (66 cycles). The difference is 32 cycles."
+  },
+  {
+    "id": "q6",
+    "after_section": "window",
+    "type": "numeric",
+    "prompt": "A core with a 512-entry ROB renames 6 instructions per cycle. The two oldest instructions in the ROB are a load that hits in the L2 cache after 40 cycles and a branch whose condition needs the loaded value. At most how many younger instructions can enter the window before the branch resolves?",
+    "answer": 240,
+    "tolerance": 0,
+    "explain_correct": "N ≤ min(R − 2, w·T) = min(510, 6 × 40) = 240. Here the front end, not the ROB, limits the window.",
+    "explain_wrong": "Compare the ROB entries left after the load and the branch, 510, with what the front end delivers before resolution, 6 × 40 = 240. The smaller one, 240, is the bound."
+  },
+  {
+    "id": "q7",
+    "after_section": "store-buffer",
+    "type": "tf",
+    "prompt": "A store to address A is in the store buffer. A younger load from A + 4096 receives the stored value architecturally, because the low 12 bits of the two addresses match.",
+    "answer": false,
+    "explain_correct": "Architectural forwarding needs the full address to match. A partial match on the low 12 bits causes at most a false-dependence delay (4K aliasing), and the load returns the value at A + 4096.",
+    "explain_wrong": "The architectural result never depends on a partial match: the load returns memory at A + 4096. The 12-bit match only delays it on some cores, and transient forwarding from it is what Fallout exploited."
+  },
+  {
+    "id": "q8",
+    "after_section": "smt",
+    "type": "mcq",
+    "prompt": "A provider keeps SMT on but must stop a tenant's thread from sharing a core's L1 cache and ports with another tenant at the same moment. Which defence does that?",
+    "choices": [
+      "Flushing the L1 data cache on every VM entry",
+      "Core scheduling, so siblings only run tasks of one trust group",
+      "Issuing IBPB on every context switch",
+      "Withholding the cycle counter from guests"
+    ],
+    "answer": "Core scheduling, so siblings only run tasks of one trust group",
+    "explain_correct": "Core scheduling never puts two distrusting tenants on sibling threads at the same time, so the simultaneous channels through the L1 and the ports disappear while SMT stays on.",
+    "explain_wrong": {
+      "Flushing the L1 data cache on every VM entry": "A flush clears state between tenants that take turns. It does nothing while two tenants run on the siblings at once.",
+      "Issuing IBPB on every context switch": "IBPB isolates indirect-branch predictions across time on one thread. It touches neither the L1 nor the ports.",
+      "Withholding the cycle counter from guests": "Without a counter the attacker builds another clock, for example a counting thread. The shared structures remain shared."
+    }
+  }
+]

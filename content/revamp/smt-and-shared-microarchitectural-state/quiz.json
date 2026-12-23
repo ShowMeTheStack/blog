@@ -1,0 +1,87 @@
+[
+  {
+    "id": "q1",
+    "after_section": "three-kinds",
+    "type": "mcq",
+    "prompt": "On the first Hyper-Threading core, which of these structures did each hardware thread have its own copy of?",
+    "choices": ["The register alias table", "The L1 data cache", "The global history array of the branch predictor", "The uop schedulers"],
+    "answer": "The register alias table",
+    "explain_correct": "Each thread renames its own architectural registers, so the core kept two register alias tables. The physical registers behind them came from one shared pool.",
+    "explain_wrong": {
+      "The L1 data cache": "All three cache levels were shared: both threads could use every entry, whichever thread brought the line in.",
+      "The global history array of the branch predictor": "The large global history array was one shared structure whose entries were tagged with the thread's ID. Only the small branch history used to index it was kept per thread.",
+      "The uop schedulers": "The schedulers were shared and picked uops by readiness alone, without looking at which thread a uop came from. Each thread was only limited in how many entries it could hold."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "three-kinds",
+    "type": "numeric",
+    "prompt": "On Zen 4 the retire queue holds 320 operations and is statically partitioned when both threads are active. A thread whose sibling is active allocates 4 operations per cycle when a load at the head of its share misses in every cache; at that moment the load is the only operation in its share. After how many cycles is the thread's share full?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "Each thread gets 320 / 2 = 160 entries. The load holds one, so 159 fill at 4 per cycle, which takes ceil(159 / 4) = 40 cycles.",
+    "explain_wrong": "Start from the thread's share, half of 320, subtract the entry the load holds, and divide by 4 operations per cycle, rounding up."
+  },
+  {
+    "id": "q3",
+    "after_section": "port-leak",
+    "type": "tf",
+    "prompt": "A port-contention spy can still learn which port the victim used a few microseconds after the victim stopped running, provided nothing has flushed the core.",
+    "answer": false,
+    "explain_correct": "Contention leaves no state. As soon as the victim stops using the port, the spy's blocks are fast again, so the spy has to run at the same time as the victim, which means on its sibling thread.",
+    "explain_wrong": "Port contention is a contention channel: it measures how busy the port is at this moment and leaves nothing behind. Residue channels such as the cache work after the victim has stopped; this one does not."
+  },
+  {
+    "id": "q4",
+    "after_section": "map",
+    "type": "mcq",
+    "prompt": "SMT is disabled on every core of a chip. Which structure can still carry a channel between two programs that run at the same time on different cores of that chip?",
+    "choices": ["The last-level cache", "The L1 data cache", "Execution port 5", "The fill buffers"],
+    "answer": "The last-level cache",
+    "explain_correct": "The last-level cache is shared by all the cores of a socket, so a program on one core can observe lines that a program on another core used or evicted.",
+    "explain_wrong": {
+      "The L1 data cache": "Each core has its own L1. Without SMT only a later program on the same core can see its residue.",
+      "Execution port 5": "Each core has its own ports. With SMT off, no other program executes on them while the victim runs.",
+      "The fill buffers": "Fill buffers belong to one core and are shared only with its sibling thread, which no longer exists when SMT is off."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "isolation",
+    "type": "mcq",
+    "prompt": "What does core scheduling prevent?",
+    "choices": ["Two tasks with different cookies running at the same time on sibling threads", "A later task on the same core reading residue that an earlier task left in the L1 data cache", "A task on another core of the socket probing the last-level cache", "User code on one sibling attacking kernel code running on the other sibling"],
+    "answer": "Two tasks with different cookies running at the same time on sibling threads",
+    "explain_correct": "Core scheduling lets two tasks share a core at the same time only when their cookies match, and leaves the sibling idle when no matching task is ready.",
+    "explain_wrong": {
+      "A later task on the same core reading residue that an earlier task left in the L1 data cache": "That is sequential sharing. Core scheduling controls who runs simultaneously; clearing residue between tasks is the job of flushes on domain switches.",
+      "A task on another core of the socket probing the last-level cache": "The last-level cache is shared across cores, and core scheduling only controls the two threads of one core. Cross-core rows need partitioning or no shared memory.",
+      "User code on one sibling attacking kernel code running on the other sibling": "The kernel documentation states that core scheduling does not protect kernel contexts on sibling threads from each other."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "isolation",
+    "type": "numeric",
+    "prompt": "A host has 2 threads per core. Ten tenants buy 5 vCPUs each and ten tenants buy 4 vCPUs each. How many more cores does the host use when each core may serve only one tenant than when any two vCPUs may share a core?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Sharing allowed: 10 x 5 + 10 x 4 = 90 vCPUs need 45 cores. One tenant per core: a 5-vCPU tenant needs 3 cores and a 4-vCPU tenant needs 2, so 10 x 3 + 10 x 2 = 50 cores. The difference is 5 cores, one idle thread for each odd-sized tenant.",
+    "explain_wrong": "Round each tenant up to whole cores (ceil(vCPUs / 2)) for the isolated case, and divide the total vCPU count by 2 for the shared case; then subtract."
+  },
+  {
+    "id": "q7",
+    "after_section": "isolation",
+    "type": "mcq",
+    "prompt": "A hypervisor clears the CPU buffers and flushes the L1 data cache on every entry into a guest. Why do cloud providers still keep two different tenants off the two threads of one core?",
+    "choices": ["A sibling runs at the same time as the victim, so it can use ports, buffers and caches while they hold the victim's activity, and no flush at a switch can reach that", "Sibling threads share their architectural registers, so one tenant could read the other's registers", "Buffer clearing and L1 flushing cannot be used at all on cores that have SMT enabled", "The last-level cache is shared only between the two threads of a core"],
+    "answer": "A sibling runs at the same time as the victim, so it can use ports, buffers and caches while they hold the victim's activity, and no flush at a switch can reach that",
+    "explain_correct": "Flushes close the sequential, same-core-later column of the map. A sibling observes contention and live buffer contents while the victim runs, so the only complete fix is not to let another tenant run there, which is why providers give each tenant whole cores.",
+    "explain_wrong": {
+      "Sibling threads share their architectural registers, so one tenant could read the other's registers": "Architectural registers are replicated: every hardware thread has its own set.",
+      "Buffer clearing and L1 flushing cannot be used at all on cores that have SMT enabled": "The flushes work on SMT cores; they just cannot protect against a sibling that refills or watches the structures while the victim runs.",
+      "The last-level cache is shared only between the two threads of a core": "The last-level cache is shared by all the cores of a socket. Keeping tenants off a core's sibling does not change that row."
+    }
+  }
+]

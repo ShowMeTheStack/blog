@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "stages",
+    "type": "tf",
+    "prompt": "A RISC-V specification that has reached the Freeze phase can no longer change, so a security result built on it is as stable as one built on a ratified extension.",
+    "answer": false,
+    "explain_correct": "Right. Freeze makes changes highly unlikely and sets a high threshold for them, but only ratification forbids change. A result built on a frozen or pre-release document, such as IOPMP version 0.9, holds for that version.",
+    "explain_wrong": "Only the Ratified stage forbids change. In Freeze, changes are unlikely and need a high threshold, but they can still happen, so a result built on a frozen document binds to that version."
+  },
+  {
+    "id": "q2",
+    "after_section": "cfi",
+    "type": "mcq",
+    "prompt": "An attacker overflows a stack buffer and overwrites a saved return address to start a ROP chain. Which extension, enabled for the program, stops the chain at the first corrupted return?",
+    "choices": [
+      "Zicfilp",
+      "Smepmp",
+      "Zicfiss",
+      "Pointer masking (Ssnpm)"
+    ],
+    "answer": "Zicfiss",
+    "explain_correct": "Right. With Zicfiss the function pushed its return address on the shadow stack, and sspopchk compares that copy with x1 before the return. The overwritten address differs, so the hart raises a software-check exception with code 3.",
+    "explain_wrong": {
+      "Zicfilp": "Zicfilp checks forward edges: the target of an indirect jump or call must be a landing pad. A return through x1 is not checked by Zicfilp; Zicfiss protects returns.",
+      "Smepmp": "Smepmp restricts what M-mode may read, write and execute in physical memory. A ROP chain reuses code that is legitimately executable, so memory permissions do not stop it; the shadow stack of Zicfiss does.",
+      "Pointer masking (Ssnpm)": "Pointer masking only makes the hardware ignore the top bits of data addresses. It checks nothing and does not touch return addresses; Zicfiss does."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "pointer-masking",
+    "type": "numeric",
+    "prompt": "Pointer masking is enabled with PMLEN = 16 for U-mode on RV64, and the address is virtual. Which bit of the effective address is copied into the 16 masked bits?",
+    "answer": 47,
+    "tolerance": 0,
+    "explain_correct": "Right. For a virtual address the masked bits are replaced by copies of bit 63 - PMLEN, which is bit 47 for PMLEN = 16. The result is the sign-extended 48-bit address that Sv48 expects.",
+    "explain_wrong": "The masked bits are bits 63 down to 64 - PMLEN, and they take the value of the highest bit that stays, bit 63 - PMLEN. With PMLEN = 16 that is bit 47, which makes the address a valid sign-extended Sv48 address."
+  },
+  {
+    "id": "q4",
+    "after_section": "zkt",
+    "type": "mcq",
+    "prompt": "An AES implementation uses T-table lookups indexed by key-dependent bytes. It runs on a core that claims Zkt. What does Zkt guarantee about its timing?",
+    "choices": [
+      "The whole cipher runs in constant time, because the core claims Zkt",
+      "The loads take constant time as long as the table fits in the cache",
+      "Zkt makes the lookups constant time only when the scalar AES instructions are also present",
+      "Nothing about the lookups: loads are excluded from Zkt, and their cache behaviour can still leak the key"
+    ],
+    "answer": "Nothing about the lookups: loads are excluded from Zkt, and their cache behaviour can still leak the key",
+    "explain_correct": "Right. Zkt covers listed arithmetic, logic, multiply, bit-manipulation and cryptographic instructions. Loads, stores and branches are excluded, and caches are outside Zkt's scope, so a table lookup with a secret index leaks through the cache as on any other processor.",
+    "explain_wrong": {
+      "The whole cipher runs in constant time, because the core claims Zkt": "Zkt is a promise about listed instructions only. Loads with secret-dependent addresses are not on the list, and the cache makes their timing depend on the address.",
+      "The loads take constant time as long as the table fits in the cache": "Zkt says nothing about loads or caches. Even a table that fits can be evicted by another program, which is how cache attacks recover AES keys.",
+      "Zkt makes the lookups constant time only when the scalar AES instructions are also present": "The AES instructions are themselves on the Zkt list, but they replace the table lookups. A T-table implementation still issues secret-indexed loads, which Zkt never covers."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "switches",
+    "type": "mcq",
+    "prompt": "A probe in M-mode writes 1 to mseccfg.USEED and gets an illegal-instruction exception. It then writes 1 to menvcfg.SSE and reads back 0. What does the hart have?",
+    "choices": [
+      "Smepmp but not Zkr, because USEED belongs to Zkr",
+      "No mseccfg register at all, so none of Smepmp, Zkr, Zicfilp or Smmpm, and no Zicfiss",
+      "Zicfiss, which is simply switched off",
+      "Zkr, because the seed CSR exists whenever mseccfg traps"
+    ],
+    "answer": "No mseccfg register at all, so none of Smepmp, Zkr, Zicfilp or Smmpm, and no Zicfiss",
+    "explain_correct": "Right. The exception means mseccfg does not exist, which happens only when none of the extensions that add fields to it is present. menvcfg exists on every hart that implements U-mode (privileged architecture 1.12 and later), so a WARL field that reads back 0 means that Zicfiss is absent.",
+    "explain_wrong": {
+      "Smepmp but not Zkr, because USEED belongs to Zkr": "With Smepmp the hart would have mseccfg, and writing USEED would be ignored rather than trap. An exception means the register itself is missing.",
+      "Zicfiss, which is simply switched off": "SSE is the switch. On a hart with Zicfiss, writing 1 to menvcfg.SSE sticks. Reading back 0 after the write means the field is not implemented.",
+      "Zkr, because the seed CSR exists whenever mseccfg traps": "Zkr adds the USEED and SSEED fields to mseccfg, so a hart with Zkr has mseccfg. The trap shows that Zkr is absent."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "checklist",
+    "type": "tf",
+    "prompt": "Smepmp is a ratified RISC-V extension.",
+    "answer": true,
+    "explain_correct": "Right. Smepmp 1.0 was ratified in November 2021 and appears as ratified in the privileged manual. Papers that say ePMP often mean an earlier draft of it.",
+    "explain_wrong": "Smepmp 1.0 was ratified in November 2021. The confusion comes from the early name ePMP and from the many security specifications around it, such as IOPMP and Worlds, that were not ratified."
+  },
+  {
+    "id": "q7",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "An M-mode monitor protects an enclave on a chip that also has a DMA engine. Which set of mechanisms must it configure so that neither the S-mode kernel nor the DMA engine can read enclave memory?",
+    "choices": [
+      "PMP entries alone, because PMP checks every access to physical memory",
+      "Zicfilp and Zicfiss, so that the kernel cannot jump into enclave code",
+      "PMP entries (with Smepmp for the monitor itself) and an IOPMP or IOMMU rule for the DMA engine",
+      "Pointer masking and Zkt, so that enclave addresses and timing stay hidden"
+    ],
+    "answer": "PMP entries (with Smepmp for the monitor itself) and an IOPMP or IOMMU rule for the DMA engine",
+    "explain_correct": "Right. PMP keeps the kernel's loads and stores out, Smepmp keeps the monitor from executing or reading memory it should not, and a system-level filter is needed for the DMA engine, which PMP never sees.",
+    "explain_wrong": {
+      "PMP entries alone, because PMP checks every access to physical memory": "PMP checks only the accesses of its own hart. A DMA engine is a separate initiator on the bus, so its reads need an IOPMP, an IOMMU or a world-ID filter.",
+      "Pointer masking and Zkt, so that enclave addresses and timing stay hidden": "Neither is an access control. Pointer masking ignores tag bits and Zkt is a timing promise for listed instructions; neither stops a read.",
+      "Zicfilp and Zicfiss, so that the kernel cannot jump into enclave code": "CFI protects a program's own control flow. It does not stop the kernel or a device from reading enclave memory; access control does."
+    }
+  }
+]

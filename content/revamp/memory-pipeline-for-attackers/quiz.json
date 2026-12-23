@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lsq",
+  "type": "tf",
+  "prompt": "True or false: when a store instruction retires, its value has already been written into the L1 data cache.",
+  "answer": false,
+  "explain_correct": "Retirement only makes the store committed. Its value still waits in the store buffer and drains into the L1 later (in program order on x86), once its cache line is present in a writable state. A committed store whose line misses can stay in the buffer for hundreds of cycles, which is why loads must search the buffer.",
+  "explain_wrong": "A store cannot write the cache before it retires, because a squash could not undo the write, but retiring does not write it either. After retirement the store is committed and waits in the store buffer until it drains into the L1. Loads that run in the meantime receive its value by forwarding."
+ },
+ {
+  "id": "q2",
+  "after_section": "forwarding",
+  "type": "mcq",
+  "prompt": "The store buffer holds three older stores, oldest first: 5 to 0x1040, 6 to 0x1080, and 9 to 0x1040, all 8 bytes wide with known addresses and ready data. What does a younger 8-byte load from 0x1040 receive?",
+  "choices": [
+   "5, forwarded from the oldest store to 0x1040",
+   "the value in the L1, because stores have not drained",
+   "9, forwarded from the youngest older store to 0x1040",
+   "nothing yet: it waits until all three stores drain"
+  ],
+  "answer": "9, forwarded from the youngest older store to 0x1040",
+  "explain_correct": "The load searches the older stores from the youngest and takes the first that overlaps its bytes. The store of 9 is the most recent write to 0x1040 in program order, it covers all 8 bytes and its data is ready, so the load receives 9 by forwarding.",
+  "explain_wrong": {
+   "5, forwarded from the oldest store to 0x1040": "The store of 5 was overwritten in program order by the later store of 9 to the same address. Forwarding must give the load the value of the most recent older store, so the search starts from the youngest.",
+   "the value in the L1, because stores have not drained": "Reading the L1 would return a stale value: neither store to 0x1040 has reached the cache. The point of searching the store buffer is that a load sees older stores that have not drained.",
+   "nothing yet: it waits until all three stores drain": "Waiting is needed only when the matching store covers part of the load's bytes or its data is not ready. Here the youngest matching store covers all 8 bytes, so forwarding serves the load without any wait."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "aliasing",
+  "type": "tf",
+  "prompt": "True or false: on a correct, non-faulting load, a load from address A + 4096 receives forwarded data from an older store to address A, because the two addresses have the same page offset.",
+  "answer": false,
+  "explain_correct": "The page offsets match, so the loose check on bits 11:0 reports a possible dependence and the load is delayed. The full comparison then finds two different addresses, and the load reads its own value from the cache. This is 4K aliasing, which delays the load and forwards nothing. Only a load whose translation fails has been reported to receive data on a page-offset match alone (Write Transient Forwarding).",
+  "explain_wrong": "Forwarding in the architectural case needs the full addresses to overlap. Matching page offsets only make the load wait while the core checks the rest of the address, which is the 4K-aliasing delay; the load then reads the cache at A + 4096. The offset-only forwarding exploited by Fallout happens to faulting loads, which are squashed anyway."
+ },
+ {
+  "id": "q4",
+  "after_section": "aliasing",
+  "type": "numeric",
+  "prompt": "Spoiler found that a load is delayed much longer when the low 20 bits of its physical address match those of an older store. Pages are 4 KiB, and user programs already know a page offset. How many bits of the physical address, beyond what a user program knows, can this timing reveal?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "A 4 KiB page has a 12-bit offset, bits 11:0, which translation leaves unchanged and the program already knows. The comparison covers bits 19:0, so the new information is bits 19 to 12: 20 - 12 = 8 bits of the physical page number.",
+  "explain_wrong": "Subtract the bits the program already knows. The page offset of a 4 KiB page is 12 bits, identical in the virtual and the physical address. Of the 20 compared bits, the remaining 20 - 12 = 8 belong to the physical page number, which the operating system normally hides. Answering 20 counts the offset; answering 12 counts only the offset."
+ },
+ {
+  "id": "q5",
+  "after_section": "disambiguation",
+  "type": "mcq",
+  "prompt": "Which event makes an out-of-order core squash a load because of memory ordering?",
+  "choices": [
+   "a younger load hits a line that an older load missed",
+   "an older store's address resolves and overlaps a younger load that has already executed",
+   "a load's page offset matches that of an older store whose full address differs",
+   "a store retires while a younger load to another address is still in the load queue"
+  ],
+  "answer": "an older store's address resolves and overlaps a younger load that has already executed",
+  "explain_correct": "That load read its value before the store it depends on was known, so it may hold a stale value. The core squashes it and every younger instruction and executes them again, and a dependence predictor learns to make the load wait next time. On x86, a second trigger is another core invalidating the line of a load that executed early.",
+  "explain_wrong": {
+   "a younger load hits a line that an older load missed": "Loads may complete out of order with respect to each other on a single core; a hit overtaking a miss is what a nonblocking cache is for. Nothing has been read incorrectly, so there is no squash.",
+   "a load's page offset matches that of an older store whose full address differs": "That is 4K aliasing. The load is delayed and re-issued while the core finishes the address comparison, but it has not used a wrong value, so nothing younger is squashed.",
+   "a store retires while a younger load to another address is still in the load queue": "Retirement in program order is the normal flow, and a load to a different address does not depend on the store. A squash is needed only when a load has already used a value that an older store should have changed."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "fill-buffers",
+  "type": "mcq",
+  "prompt": "An interviewer asks what lives in a line fill buffer on an Intel core and why it matters for microarchitectural data sampling. Which answer is right?",
+  "choices": [
+   "the most recent committed stores of the current thread, waiting to drain; they matter because loads forward from them",
+   "copies of L1 lines evicted for capacity; they matter because they make Flush+Reload faster",
+   "translations from the TLB; they matter because they reveal physical addresses",
+   "lines in flight to and from memory, plus non-temporal and uncacheable traffic; freed entries keep stale bytes that faulting loads, including the sibling thread's, can receive"
+  ],
+  "answer": "lines in flight to and from memory, plus non-temporal and uncacheable traffic; freed entries keep stale bytes that faulting loads, including the sibling thread's, can receive",
+  "explain_correct": "The fill buffer entries are the L1's MSHRs with room for a whole line. They also carry non-temporal stores, write combining and uncacheable accesses. A freed entry is not erased, and a load that faults or needs an assist can transiently receive an entry's bytes without an address check. Because the fill buffer is shared by both hyperthreads, RIDL and ZombieLoad could sample data from other processes, the kernel, enclaves and the sibling thread.",
+  "explain_wrong": {
+   "the most recent committed stores of the current thread, waiting to drain; they matter because loads forward from them": "That describes the store buffer. Its leak through faulting loads is MSBDS (Fallout), a related member of the MDS family, but the fill buffer holds lines in flight to and from the rest of memory.",
+   "copies of L1 lines evicted for capacity; they matter because they make Flush+Reload faster": "Evicted lines go to the next cache level, or to a victim cache in some designs. The fill buffer tracks lines being fetched, and its security role is the stale data it can serve to faulting loads.",
+   "translations from the TLB; they matter because they reveal physical addresses": "Translations live in the TLBs and page-walk caches. The fill buffer holds data: whole cache lines and the bytes of non-temporal and uncacheable accesses."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "fill-buffers",
+  "type": "numeric",
+  "prompt": "A core has 12 fill buffers, lines are 64 bytes, and a miss to memory takes 100 ns. By Little's law, what is the most bandwidth, in GB/s (10^9 bytes per second), that this core can draw from memory with demand misses alone?",
+  "answer": 7.68,
+  "tolerance": 0.01,
+  "explain_correct": "At most 12 lines can be in flight, each taking 100 ns, so the core moves 12 × 64 = 768 bytes every 100 ns: 768 bytes / 100 ns = 7.68 bytes per nanosecond, which is 7.68 GB/s. This is why a single thread usually cannot saturate a memory system and why fill buffers grew with each generation.",
+  "explain_wrong": "Use bandwidth = entries × line size / latency. That gives 12 × 64 bytes / 100 ns = 768 / 100 = 7.68 bytes per nanosecond, and one byte per nanosecond is one GB/s. If you got 0.64, you used one entry instead of 12; if you got 768, you forgot to divide by the latency."
+ },
+ {
+  "id": "q8",
+  "after_section": "real-cores",
+  "type": "mcq",
+  "prompt": "On an Intel core running two hyperthreads, which of these structures is shared between the threads without any partitioning?",
+  "choices": [
+   "the store buffer",
+   "the load buffer",
+   "the line fill buffers",
+   "the architectural register file"
+  ],
+  "answer": "the line fill buffers",
+  "explain_correct": "Intel states that fill buffers, like load ports, are shared between the threads of a core without partitioning. That is why fill-buffer sampling crosses between hyperthreads, and why clearing the buffers on a domain switch is not enough while an untrusted sibling thread runs.",
+  "explain_wrong": {
+   "the store buffer": "The store buffer is statically split in half when two threads are active; Fallout measured exactly half of the 56 entries per thread on Skylake-family parts.",
+   "the load buffer": "Intel describes the load buffer as statically divided between the two threads, like the store buffer.",
+   "the architectural register file": "Each hyperthread has its own architectural registers; that separate state is what makes it a logical processor."
+  }
+ }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "q1",
+    "after_section": "states",
+    "type": "tf",
+    "prompt": "A Non-secure interrupt handler runs in Handler mode, which is always privileged, so it may read Secure SRAM.",
+    "answer": false,
+    "explain_correct": "Right. Privilege and security state are independent. A Non-secure handler is privileged inside the Non-secure world only; its access to a Secure address raises a SecureFault (a Secure HardFault on a Baseline core such as the Cortex-M23).",
+    "explain_wrong": "Privilege does not cross worlds. The security state comes from the memory the code runs from, and a Non-secure access to a Secure address faults whatever the privilege level."
+  },
+  {
+    "id": "q2",
+    "after_section": "attribution",
+    "type": "mcq",
+    "prompt": "A firmware engineer puts the veneers in an SAU region marked NSC, but the chip's IDAU answers S for that address. What attribute does the address get?",
+    "choices": ["NSC", "S", "NS", "Whichever unit was programmed last"],
+    "answer": "S",
+    "explain_correct": "Right. The more secure answer wins (S above NSC above NS), so the address is S and every Non-secure call to those veneers faults with INVEP. The veneers must sit where the IDAU answers NS or NSC.",
+    "explain_wrong": {
+      "NSC": "The SAU cannot lower the IDAU's answer. The final attribute is the more secure of the two, and S is more secure than NSC.",
+      "NS": "Neither unit says NS here, and the combination never produces a less secure answer than either unit gives.",
+      "Whichever unit was programmed last": "The IDAU is fixed by the chip maker and both answers are combined on every access: the more secure one wins."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "sg",
+    "type": "mcq",
+    "prompt": "Non-secure code branches to an address inside an NSC region, but the instruction there is the B.W of a veneer instead of SG. What happens on a Cortex-M33?",
+    "choices": ["The core enters the Secure state and executes the B.W", "A SecureFault with INVEP set", "The B.W runs in the Non-secure state", "A HardFault in the Non-secure world"],
+    "answer": "A SecureFault with INVEP set",
+    "explain_correct": "Right. Being NSC is necessary and not sufficient: the instruction at the target must be SG. Any other entry raises a SecureFault with INVEP (invalid entry point), case 3 of the model and of the emulated run.",
+    "explain_wrong": {
+      "The core enters the Secure state and executes the B.W": "Only SG switches to the Secure state on entry. Skipping it would let Non-secure code choose its entry point, which the rule exists to prevent.",
+      "The B.W runs in the Non-secure state": "The address is NSC, which is Secure memory. Non-secure code may execute only an SG there.",
+      "A HardFault in the Non-secure world": "Security violations are always handled by the Secure world. On the Cortex-M33 the exception is SecureFault; a Baseline core without SecureFault raises a Secure HardFault."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "banked",
+    "type": "numeric",
+    "prompt": "AIRCR.PRIS is set. A Non-secure interrupt has the 8-bit priority value 96. With what priority value does it compete against Secure exceptions?",
+    "answer": 176,
+    "tolerance": 0,
+    "explain_correct": "Right. With PRIS set a Non-secure priority p acts as 128 + floor(p/2), and 128 + 48 = 176. A Secure exception at priority 160 preempts it; one at 192 does not.",
+    "explain_wrong": "Use p' = 128 + floor(p/2): halve 96 to get 48, then add 128, giving 176. PRIS maps every Non-secure priority into the lower half of the range, 128 to 255."
+  },
+  {
+    "id": "q5",
+    "after_section": "pin",
+    "type": "mcq",
+    "prompt": "Non-secure code cannot write Secure memory, yet calling pin_tries with a pointer to stored_pin changes the stored PIN. Why does the hardware allow the write?",
+    "choices": ["The write is done by Secure code, so it is a Secure access to Secure memory", "SG disables the SAU for the duration of the call", "BXNS copies the registers back into the caller's memory", "The veneer runs in the Non-secure state, so the write is Non-secure"],
+    "answer": "The write is done by Secure code, so it is a Secure access to Secure memory",
+    "explain_correct": "Right. The hardware checks who executes the store, and that is the Secure function. It cannot know that the pointer came from the Non-secure caller, so the Secure code must check it, for example with cmse_check_address_range.",
+    "explain_wrong": {
+      "SG disables the SAU for the duration of the call": "SG only switches the state and clears LR bit 0. The SAU stays enabled; the write is allowed because it is a Secure access.",
+      "BXNS copies the registers back into the caller's memory": "BXNS is a branch and writes no memory. The store happens inside the Secure function, through the pointer it was given.",
+      "The veneer runs in the Non-secure state, so the write is Non-secure": "After SG the core is in the Secure state, and the body that performs the write runs there too."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "An interviewer asks you to compare TrustZone-M with a RISC-V microcontroller TEE built from PMP and a machine-mode monitor. Which statement is correct?",
+    "choices": ["TrustZone-M checks each entry in hardware at an SG instruction; the PMP design enters through ecall and a monitor that rewrites PMP entries", "TrustZone-M also needs a monitor at its highest privilege level to switch worlds", "The PMP design clears the general registers in hardware on every switch", "TrustZone-M supports any number of isolated worlds without extra software"],
+    "answer": "TrustZone-M checks each entry in hardware at an SG instruction; the PMP design enters through ecall and a monitor that rewrites PMP entries",
+    "explain_correct": "Right. TrustZone-M crossings are function calls checked by hardware, with registers cleared by compiler-generated code. A PMP-based TEE traps to M-mode, where software dispatches the call, rewrites PMP and clears registers.",
+    "explain_wrong": {
+      "TrustZone-M also needs a monitor at its highest privilege level to switch worlds": "That describes TrustZone-A with its EL3 Secure Monitor. TrustZone-M has no monitor in the crossing path.",
+      "The PMP design clears the general registers in hardware on every switch": "PMP only checks addresses. The machine-mode monitor saves and clears registers in software.",
+      "TrustZone-M supports any number of isolated worlds without extra software": "The hardware gives exactly two worlds. More worlds need software that reprograms the SAU at each switch, as uTango does."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "limits",
+    "type": "tf",
+    "prompt": "If the SAU and the IDAU are configured correctly, a DMA channel set up by Non-secure code cannot read Secure SRAM.",
+    "answer": false,
+    "explain_correct": "Right. The SAU and IDAU check only the core's own accesses. A DMA controller issues its own bus transactions, and only a filter at the target, an MPC in front of the SRAM that blocks Non-secure transactions to Secure blocks, stops them.",
+    "explain_wrong": "The attribution units sit in and beside the core and see only the core's accesses. Other bus initiators need memory and peripheral protection controllers that check each transaction's security attribute."
+  }
+]
