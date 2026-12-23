@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "what-a-check-decides",
+    "type": "mcq",
+    "prompt": "A system needs about 3,000 separately protected memory objects for one task, and the objects must be relocatable. Which mechanism can express that policy, and why?",
+    "choices": [
+      "The MMU: its rules live in memory, so their number is bounded by memory rather than by silicon, and page tables translate addresses",
+      "The RISC-V PMP: 64 entries with 4-byte grain are enough, and TOR entries can be chained to cover any number of objects",
+      "The Armv8-M MPU: base-and-limit regions have no power-of-two restriction, so 16 of them can be subdivided at run time",
+      "None of them: 3,000 objects need capability hardware"
+    ],
+    "answer": "The MMU: its rules live in memory, so their number is bounded by memory rather than by silicon, and page tables translate addresses",
+    "explain_correct": "Right. A region table holds a fixed number of rules in registers (typically 8, 16 or 64), and none of them translates. Only a page table can hold thousands of rules and move memory, at the cost of memory reads on a TLB miss and page granularity.",
+    "explain_wrong": {
+      "The RISC-V PMP: 64 entries with 4-byte grain are enough, and TOR entries can be chained to cover any number of objects": "PMP has at most 64 entries, and each covers one range. Chaining TOR entries does not create more ranges than entries, and PMP never translates, so objects cannot be relocated.",
+      "The Armv8-M MPU: base-and-limit regions have no power-of-two restriction, so 16 of them can be subdivided at run time": "The flexible shape helps granularity, but there are still at most 16 regions, and subdividing a region at run time just moves the 16 boundaries around. The MPU does not translate either.",
+      "None of them: 3,000 objects need capability hardware": "Capabilities are one answer, but an ordinary MMU already does this: a process with thousands of mapped pages is the normal case on an application processor."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "worked-pmp",
+    "type": "mcq",
+    "prompt": "With the four entries of the worked example in place, the U-mode task performs an 8-byte load at 0x8020_1FF8. What happens?",
+    "choices": [
+      "Allowed: entry 0 covers all eight bytes and grants R",
+      "Fault: an 8-byte access needs an 8-byte NAPOT entry of its own",
+      "Fault: the access is wider than the 4-byte PMP grain",
+      "Fault: entry 0 grants R but not X, and loads need both"
+    ],
+    "answer": "Allowed: entry 0 covers all eight bytes and grants R",
+    "explain_correct": "Right. The load covers 0x8020_1FF8 to 0x8020_1FFF, which is the last doubleword of the table page that entry 0 covers in full, so the partial-match rule is satisfied and R is set. Compare access d in the text, whose last four bytes left the buffer.",
+    "explain_wrong": {
+      "Fault: an 8-byte access needs an 8-byte NAPOT entry of its own": "An entry of any size matches an access of any width, as long as every byte of the access lies inside it. The 4 KiB entry covers all eight bytes.",
+      "Fault: the access is wider than the 4-byte PMP grain": "The grain is the resolution of region boundaries and says nothing about access width. A 4 KiB region covers an 8-byte access as well as a 1-byte one.",
+      "Fault: entry 0 grants R but not X, and loads need both": "A load needs R only. X is for instruction fetches."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "same-policy-pages",
+    "type": "numeric",
+    "prompt": "The worked policy maps the 4100-byte buffer with Sv39 pages. How many bytes beyond the buffer does the page mapping make writable?",
+    "answer": 4092,
+    "tolerance": 0,
+    "explain_correct": "Right. The buffer occupies all of its first page and 4 bytes of the second, and pages are granted whole, so the remaining 4096 − 4 = 4092 bytes of the second page come with it.",
+    "explain_wrong": "The buffer covers one full 4 KiB page plus 4 bytes of the next. The mapping grants both pages whole, 8192 bytes, and 8192 − 4100 = 4092 bytes of that are beyond the buffer."
+  },
+  {
+    "id": "q4",
+    "after_section": "compartments",
+    "type": "mcq",
+    "prompt": "In ACES on an 8-region Armv7-M MPU, a code vertex of the region graph touches five distinct data regions. What does the lowering step do?",
+    "choices": [
+      "It merges data vertices until the code vertex has at most four data or peripheral neighbours, so the merged region becomes reachable by all code that needed any part of it",
+      "It splits the code vertex into two compartments of two and three data regions and inserts a transition between them",
+      "It rejects the policy, because ACES never changes the compartments a policy produced",
+      "It uses the stack region for the fifth data region, since stacks need no MPU protection"
+    ],
+    "answer": "It merges data vertices until the code vertex has at most four data or peripheral neighbours, so the merged region becomes reachable by all code that needed any part of it",
+    "explain_correct": "Right. Two regions carry global settings, one protects the stack and one makes the compartment's code executable, so four remain for data and peripherals. Lowering merges neighbours until four are left, and the merged region is the over-privilege that the hardware budget costs.",
+    "explain_wrong": {
+      "It splits the code vertex into two compartments of two and three data regions and inserts a transition between them": "ACES lowers by merging data or peripheral vertices, which widens what the code can reach. Splitting code would add transitions, and the paper's lowering step does not do it.",
+      "It rejects the policy, because ACES never changes the compartments a policy produced": "ACES does change them: the lowering step exists precisely to fit any policy to the hardware's eight regions.",
+      "It uses the stack region for the fifth data region, since stacks need no MPU protection": "The stack region is one of the four fixed regions in ACES's budget. Giving it up would expose the stack, and would still leave the code vertex short when it touches six data regions."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "switch-cost",
+    "type": "numeric",
+    "prompt": "A compartment switch on a 32-bit RISC-V hart rewrites all 8 PMP entries, every pmpaddr register and every pmpcfg register that holds one of them. How many CSR writes is that?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Right. Eight pmpaddr writes, plus two pmpcfg writes, because a 32-bit pmpcfg register packs four configuration bytes, so 8 + 2 = 10.",
+    "explain_wrong": "Count the address registers and the configuration registers separately. Each entry has its own pmpaddr (8 writes), but on a 32-bit hart four configuration bytes share one pmpcfg register, so entries 0 to 7 need two pmpcfg writes: 8 + 2 = 10. On a 64-bit hart it would be 8 + 1 = 9."
+  },
+  {
+    "id": "q6",
+    "after_section": "coverage-gaps",
+    "type": "mcq",
+    "prompt": "A U-mode task's PMP entries are set up exactly as the worked example requires, and the kernel's page at 0x8020_2000 has no entry. Which of these can still overwrite the kernel's page?",
+    "choices": [
+      "The task programs a DMA controller it may access to copy its buffer into 0x8020_2000",
+      "The task executes an 8-byte store at 0x8020_2FFC, whose first four bytes lie in the kernel's page and whose last four lie in its buffer",
+      "The task jumps to code that lives in the kernel's page and stores from there",
+      "The task writes to 0x8020_2000 through a load/store with the MPRV bit set"
+    ],
+    "answer": "The task programs a DMA controller it may access to copy its buffer into 0x8020_2000",
+    "explain_correct": "Right. PMP checks the core's accesses only. A DMA engine is another initiator on the bus, and its writes never pass the core's PMP, so a task that may program it can reach any memory. That is the complete-mediation gap that IOPMP and IOMMU designs close.",
+    "explain_wrong": {
+      "The task executes an 8-byte store at 0x8020_2FFC, whose first four bytes lie in the kernel's page and whose last four lie in its buffer": "The store starts in the kernel's page and ends in the buffer. Entry 2 matches its last four bytes only, so the partial-match rule makes the whole store fault, and the kernel's page is never written.",
+      "The task jumps to code that lives in the kernel's page and stores from there": "The jump itself fails: the fetch from the kernel's page matches no entry, and the mode is U, so the core raises an instruction access fault before any store runs.",
+      "The task writes to 0x8020_2000 through a load/store with the MPRV bit set": "MPRV lives in mstatus, which U-mode cannot write. Only M-mode can set it, and it makes M-mode accesses behave as a less privileged mode, which is the opposite direction."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "yardstick",
+    "type": "mcq",
+    "prompt": "An interviewer asks: a PMP table has entries for every U-mode region and no locked entries. The firmware in M-mode has a buffer overflow. Which of Saltzer and Schroeder's principles does the PMP default for M-mode violate here?",
+    "choices": [
+      "Fail-safe defaults: an M-mode access that matches no entry is allowed, so the absence of a rule means yes",
+      "Economy of mechanism: the PMP check unit is too large to verify",
+      "Complete mediation: M-mode accesses never reach the PMP comparators",
+      "Open design: the PMP configuration is secret"
+    ],
+    "answer": "Fail-safe defaults: an M-mode access that matches no entry is allowed, so the absence of a rule means yes",
+    "explain_correct": "Right. For S-mode and U-mode the default is deny, which is fail-safe. For M-mode the default is allow unless a locked entry says otherwise, so a bug in M-mode firmware reaches everything the table does not explicitly forbid. The lock bit and Smepmp's machine-mode allowlist policy turn that default around.",
+    "explain_wrong": {
+      "Economy of mechanism: the PMP check unit is too large to verify": "The PMP check unit is one of the smallest protection mechanisms there is, a row of comparators over a few registers; economy of mechanism is where it does well.",
+      "Complete mediation: M-mode accesses never reach the PMP comparators": "M-mode accesses are compared against the entries; a locked entry does constrain M-mode. The problem is the default taken when no entry matches; the comparison itself happens.",
+      "Open design: the PMP configuration is secret": "The configuration is readable by M-mode and its format is public. Secrecy plays no role in this failure."
+    }
+  }
+]

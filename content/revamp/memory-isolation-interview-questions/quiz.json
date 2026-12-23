@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pmp-rules",
+    "type": "numeric",
+    "prompt": "A NAPOT address register ends in the bits 0111111 (six ones below a zero). How many bytes does the entry cover?",
+    "answer": 512,
+    "tolerance": 0,
+    "explain_correct": "Six trailing ones give $2^{6+3} = 512$ bytes: the trailing ones plus the three address bits that `pmpaddr` leaves out encode the size.",
+    "explain_wrong": "Count the trailing ones, $k = 6$, and add 3 for the two address bits below `pmpaddr` and the zero that ends the run: $2^{k+3} = 2^9 = 512$. A common slip is $2^6 = 64$, which forgets the three implicit bits."
+  },
+  {
+    "id": "q2",
+    "after_section": "pmp-rules",
+    "type": "mcq",
+    "prompt": "Entry 0 covers 0x802800 to 0x8029FF with R and W; entry 1 covers 0x802000 to 0x802FFF with R and X. A U-mode 8-byte load at 0x8029FC runs (the core performs misaligned loads as single accesses). What happens?",
+    "choices": [
+      "It succeeds, because entry 1 covers all eight bytes and grants R",
+      "It succeeds, because entry 0 grants R for the first four bytes",
+      "It raises a load access fault, because entry 0 matches some bytes but not all",
+      "It raises a load address-misaligned exception, because 0x8029FC is not 8-byte aligned"
+    ],
+    "answer": "It raises a load access fault, because entry 0 matches some bytes but not all",
+    "explain_correct": "The lowest-numbered entry that matches any byte decides, and it must match all bytes or the access fails irrespective of permissions. Entry 0 matches the first four bytes only, so the load faults with exception code 5, and entry 1 never gets to decide.",
+    "explain_wrong": {
+      "It succeeds, because entry 1 covers all eight bytes and grants R": "Entry 1 would cover the access, but entry 0 has the lower number and matches some of the bytes, so entry 0 decides, and a partial match is a failure.",
+      "It succeeds, because entry 0 grants R for the first four bytes": "Permissions are only consulted when the matching entry covers every byte of the access. A partial match fails whatever the R, W, X and L bits say.",
+      "It raises a load address-misaligned exception, because 0x8029FC is not 8-byte aligned": "That is what a core without misaligned support would do (code 4); this core performs the load as one access, so PMP judges all eight bytes and entry 0 covers only four of them."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "smepmp",
+    "type": "mcq",
+    "prompt": "With `mseccfg.MML` set, an entry has L R W X = 0111 and M-mode fetches an instruction from the region. What happens?",
+    "choices": [
+      "The fetch succeeds, because X is set",
+      "The fetch succeeds, because entries with L clear never bind M-mode",
+      "An instruction access fault, because an entry with L clear grants nothing to M-mode under MML",
+      "An illegal-instruction exception, because the encoding is reserved"
+    ],
+    "answer": "An instruction access fault, because an entry with L clear grants nothing to M-mode under MML",
+    "explain_correct": "Under MML an entry with L = 0 belongs to S-mode and U-mode only. The encoding 0111 is an ordinary user region with read, write and execute for them, and M-mode gets no rights from it, so the fetch raises an instruction access fault, exception code 1.",
+    "explain_wrong": {
+      "The fetch succeeds, because X is set": "The X bit of an entry with L clear applies to S-mode and U-mode under MML. For M-mode the entry grants nothing, whatever its permission bits.",
+      "The fetch succeeds, because entries with L clear never bind M-mode": "That is the rule without MML. MML reverses it: entries with L clear bind M-mode completely by granting it nothing, and locked entries are the ones that describe what M-mode may do.",
+      "An illegal-instruction exception, because the encoding is reserved": "No encoding is reserved under MML; the formerly reserved W = 1, R = 0 patterns became shared regions. The failure is a PMP access fault on the fetch with exception code 1; the illegal-instruction code 2 is never involved."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "On RV64, how many instructions does a full rewrite of 16 PMP entries take, counting one load and one CSR write per register, with eight configuration bytes per `pmpcfg` register?",
+    "answer": 36,
+    "tolerance": 0,
+    "explain_correct": "Sixteen address registers plus $16/8 = 2$ configuration registers are 18 CSR writes, and with one load each that is 36 instructions.",
+    "explain_wrong": "Count the registers written: 16 `pmpaddr` registers and $\\lceil 16/8 \\rceil = 2$ `pmpcfg` registers, 18 in all, then double for the load that fetches each value: 36. On RV32 the four-byte `pmpcfg` registers make it 20 writes and 40 instructions."
+  },
+  {
+    "id": "q5",
+    "after_section": "aliasing",
+    "type": "numeric",
+    "prompt": "A memory controller ignores two physical address bits. How many other addresses reach the same DRAM cell as a given address?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Each ignored bit can be flipped independently, so $2^2 = 4$ addresses reach the cell, the original and $2^2 - 1 = 3$ aliases.",
+    "explain_wrong": "The ignored bits can be set in any combination: $2^2 = 4$ addresses map to the same cell, one of which is the original address, leaving 3 aliases. With one ignored bit there is 1 alias; with $n$ there are $2^n - 1$."
+  },
+  {
+    "id": "q6",
+    "after_section": "cheri",
+    "type": "numeric",
+    "prompt": "Under the CHERIoT bounds encoding (9-bit base and top fields), a program requests 600 bytes starting at address 0x7001 and derives a capability. How many bytes long are the resulting bounds?",
+    "answer": 602,
+    "tolerance": 0,
+    "explain_correct": "600 needs 10 bits, one more than the fields hold, so the exponent is 1 and the bounds are multiples of 2. The base rounds down to 0x7000 and the top $\\text{0x7001} + 600 = \\text{0x7259}$ rounds up to 0x725A, a length of 602 bytes: 301 units of 2, within the 511 the fields allow.",
+    "explain_wrong": "Find the exponent first: 600 needs 10 bits and the fields hold 9, so $e = 1$ and both bounds must be even. Round the base 0x7001 down to 0x7000 and the top 0x7259 up to 0x725A; the length is $\\text{0x25A} = 602$. Answering 600 forgets the rounding; answering 604 rounds the top to a multiple of 4, which the exponent 1 does not require."
+  },
+  {
+    "id": "q7",
+    "after_section": "cheri",
+    "type": "tf",
+    "prompt": "A sealed capability whose permissions include Load can be used directly for a load if the address is within its bounds.",
+    "answer": false,
+    "explain_correct": "A sealed capability is immutable and unusable for memory access until it is unsealed by a holder of the matching unseal authority or consumed by an invoke or a sentry jump. A load through it raises a seal violation, whatever its permissions and bounds say.",
+    "explain_wrong": "Sealing turns a capability into a token: bounds and permissions are preserved inside it, but every dereference and every address change raises a seal violation. Only unsealing with the right type, or invocation, makes it usable again."
+  },
+  {
+    "id": "q8",
+    "after_section": "bus",
+    "type": "mcq",
+    "prompt": "An IOPMP in the baseline format: RRID 1 may use memory domains MD1 and MD2. It reads an address covered only by an entry of MD0, which grants read. What is the result?",
+    "choices": [
+      "Allowed: the entry grants read",
+      "Denied with error type 0x01, illegal read",
+      "Denied with error type 0x05, no rule hit",
+      "Denied with error type 0x06, unknown RRID"
+    ],
+    "answer": "Denied with error type 0x05, no rule hit",
+    "explain_correct": "Entries are matched only within the requester's own memory domains. MD0 is not one of RRID 1's domains, so its entry is never considered; no entry matches and the transaction fails with error type 0x05, no rule hit.",
+    "explain_wrong": {
+      "Allowed: the entry grants read": "An entry's permissions count only if the entry belongs to a memory domain associated with the requester. The SRCMD table excludes MD0 for RRID 1, so the entry is skipped.",
+      "Denied with error type 0x01, illegal read": "An illegal read means an entry of the requester's own domains matched the whole transaction and lacked read permission. Here no entry of RRID 1's domains matches at all.",
+      "Denied with error type 0x06, unknown RRID": "RRID 1 is a legal requester with domains assigned to it. Unknown RRID is reported only for an identifier outside the implemented range."
+    }
+  }
+]

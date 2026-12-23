@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "format",
+    "type": "mcq",
+    "prompt": "Which of these is kept outside the 64 bits of a CHERIoT capability?",
+    "choices": [
+      "The tag bit",
+      "The 9-bit top field T",
+      "The 3-bit object type",
+      "The 4-bit exponent E"
+    ],
+    "answer": "The tag bit",
+    "explain_correct": "Right. The 64 bits hold the address word and the metadata word (R, p, otype, E, T, B). The tag travels beside the register or the 8-byte memory slot, which is why a data store to the slot can clear it and why no data value can forge it.",
+    "explain_wrong": {
+      "The 9-bit top field T": "T is bits 49 to 41 of the metadata word, inside the 64 bits. The tag is the field kept outside.",
+      "The 3-bit object type": "The object type is bits 56 to 54 of the metadata word. The tag is the field kept outside.",
+      "The 4-bit exponent E": "E is bits 53 to 50 of the metadata word. The tag is the field kept outside."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "deep",
+    "type": "mcq",
+    "prompt": "A compartment passes a callee a pointer to the head of a linked list after clearing SD, LM, GL and LG on it. Which statement is true of what the callee can do?",
+    "choices": [
+      "It can read every node but write none, and it can store a pointer to any node only on its own stack",
+      "It can read and write every node after the first, because the permissions apply to the head only",
+      "It cannot follow the next pointers at all, because LM is needed to load capabilities",
+      "It can write the nodes but cannot read them"
+    ],
+    "answer": "It can read every node but write none, and it can store a pointer to any node only on its own stack",
+    "explain_correct": "Right. LM clear means every tagged, unsealed capability loaded through the pointer loses SD and LM, so read-only-ness is transitive. LG clear means every capability loaded through it loses GL (and an unsealed one loses LG too), so every node pointer is local and can be stored only through a capability with SL, which in CHERIoT RTOS is the stack.",
+    "explain_wrong": {
+      "It can read and write every node after the first, because the permissions apply to the head only": "LM and LG are the deep permissions: what is loaded through the pointer inherits the restriction, and what is loaded through those inherits it again. The whole list is read-only and local.",
+      "It cannot follow the next pointers at all, because LM is needed to load capabilities": "Loading capabilities needs LD and MC, which were kept. LM only controls whether the loaded capabilities stay mutable.",
+      "It can write the nodes but cannot read them": "SD was cleared and LD was kept, so the pointer reads and does not write."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "bounds",
+    "type": "numeric",
+    "prompt": "CSetBounds is asked for base 0x1000 and length 600. How many bytes long is the representable range of the resulting capability?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "Right. 600 needs 10 bits, so clz(600) = 22 and e = 1. Base and top (0x1258) are both even, so the bounds are exact with an encoded length of 300 units. The representable range is [base, base + 2^(e+9)), which is 2^10 = 1024 bytes.",
+    "explain_wrong": "Find e first: e = 23 - clz(600) = 23 - 22 = 1. The representable range always spans 2^(e+9) bytes from the base, here 2^10 = 1024. The object itself is 600 bytes, exactly representable because base and top are multiples of 2."
+  },
+  {
+    "id": "q4",
+    "after_section": "load-filter",
+    "type": "mcq",
+    "prompt": "An object was freed a moment ago and no revocation sweep has run. A compartment executes CLC on a global variable that still holds a pointer to that object. What happens?",
+    "choices": [
+      "The register receives the pointer with its tag cleared; a later load or store through it traps",
+      "CLC itself traps with a capability fault",
+      "The pointer is loaded intact and works until the next sweep clears it",
+      "The pointer is loaded sealed and must be unsealed by the allocator"
+    ],
+    "answer": "The register receives the pointer with its tag cleared; a later load or store through it traps",
+    "explain_correct": "Right. free() set the revocation bits of the object's granules. The load filter looks up the bit for the loaded capability's base and clears the tag before the register write. CLC completes normally; the first use of the untagged value traps.",
+    "explain_wrong": {
+      "CLC itself traps with a capability fault": "The filter does not trap. It strips the tag so that the load behaves like loading an integer; the trap comes on the first dereference.",
+      "The pointer is loaded intact and works until the next sweep clears it": "That was the sweeping design of larger CHERI systems. CHERIoT's load filter checks the bit at load time, so use after free is impossible from the moment free() returns.",
+      "The pointer is loaded sealed and must be unsealed by the allocator": "Sealing is unrelated to revocation. The otype is unchanged; only the tag is cleared."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "revocation",
+    "type": "numeric",
+    "prompt": "A CHERIoT system gives its heap 64 KiB of SRAM. How many bytes does the revocation bitmap need, with one bit per 8-byte granule?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "Right. 64 KiB is 65,536 bytes, which is 8192 granules of 8 bytes, so 8192 bits, and 8192 / 8 = 1024 bytes. That is 1/64 of the heap, the 1.56% the MICRO paper quotes.",
+    "explain_wrong": "One bit per granule: 65,536 / 8 = 8192 bits. Eight bits to the byte gives 1024 bytes, which is 1/64 of the heap. Only the heap needs bits; code, globals and MMIO are never revoked."
+  },
+  {
+    "id": "q6",
+    "after_section": "call",
+    "type": "mcq",
+    "prompt": "What must compartment A hold in order to call a function that compartment B exports?",
+    "choices": [
+      "A sealed capability to B's export table entry and a sentry to the switcher, both from A's import table",
+      "Copies of B's PCC and CGP",
+      "An executable capability to B's function with the SR permission",
+      "A PMP entry that covers B's code"
+    ],
+    "answer": "A sealed capability to B's export table entry and a sentry to the switcher, both from A's import table",
+    "explain_correct": "Right. The sealed capability names the entry and cannot be used directly; the switcher sentry is the only way in. A puts the sealed capability in C6 and jumps to the sentry, and the switcher unseals it, loads B's PCC and CGP from the export table and enters B.",
+    "explain_wrong": {
+      "Copies of B's PCC and CGP": "If A held B's PCC and CGP it could run B's code with B's data at any point, which is the isolation the switcher exists to prevent. Only the switcher loads them, from the unsealed export table.",
+      "An executable capability to B's function with the SR permission": "SR is the system-register permission that only the switcher has after boot. A compartment never holds an unsealed executable capability into another compartment.",
+      "A PMP entry that covers B's code": "CHERIoT RTOS uses no PMP. Rights come from capabilities, and a call needs the sealed entry and the sentry."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "cost",
+    "type": "tf",
+    "prompt": "CHERIoT RTOS needs a PMP under the capabilities to keep compartments out of the switcher's trusted stacks.",
+    "answer": false,
+    "explain_correct": "Right. The trusted stacks are reachable only through a special capability register that needs the SR permission, which only the switcher's PCC carries after boot. The specification makes PMP optional and expects it to add little, and the compartment model uses no PMP entry.",
+    "explain_wrong": "No PMP is involved. The switcher's authority is a capability with SR on its PCC plus the sealed capabilities only it can unseal; compartments hold neither. The specification lists PMP as optional and expects it to add little next to the capability checks."
+  },
+  {
+    "id": "q8",
+    "after_section": "cost",
+    "type": "mcq",
+    "prompt": "An interviewer asks you to compare compartments built on a 16-entry PMP with CHERIoT compartments. Which statement is correct?",
+    "choices": [
+      "PMP compartments need entries rewritten on each switch and share a buffer by carving a region or copying; CHERIoT compartments switch without touching any protection table and share by passing a bounded capability",
+      "Both designs give deterministic protection against use after free, because both bound every access",
+      "The CHERIoT core is smaller than the PMP core in every published synthesis, because capabilities replace the comparator array",
+      "PMP checks each access against the object it belongs to, while CHERIoT checks only 16 regions"
+    ],
+    "answer": "PMP compartments need entries rewritten on each switch and share a buffer by carving a region or copying; CHERIoT compartments switch without touching any protection table and share by passing a bounded capability",
+    "explain_correct": "Right. A PMP has 16 range entries that a trusted component rewrites on each switch, and sharing means a region or a copy. A CHERIoT compartment's rights are its PCC and CGP plus whatever capabilities it is handed, so a switch changes no table, and a shared buffer is one capability with chosen bounds and permissions. The price is a larger core (11% above the PMP core in the lowRISC synthesis), doubled pointers, tag bits and the heap bitmap.",
+    "explain_wrong": {
+      "Both designs give deterministic protection against use after free, because both bound every access": "PMP knows nothing about allocations; a stale pointer into a reused region passes its range check. Only CHERIoT has the load filter and quarantine.",
+      "The CHERIoT core is smaller than the PMP core in every published synthesis, because capabilities replace the comparator array": "Both syntheses find the CHERIoT core larger: 4.5% to just under 10% in the MICRO paper and 11% in the lowRISC one, mostly because the register file doubles.",
+      "PMP checks each access against the object it belongs to, while CHERIoT checks only 16 regions": "It is the other way round. PMP has 16 address ranges; a CHERIoT capability carries the bounds of its own object."
+    }
+  }
+]

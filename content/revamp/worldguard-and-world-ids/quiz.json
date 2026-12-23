@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "tag-and-checker",
+  "type": "tf",
+  "prompt": "Once a platform tags every transaction with a World ID and places guards in front of its targets, the harts no longer need PMP.",
+  "answer": false,
+  "explain_correct": "Right. A guard separates worlds at the bus: it knows which world a transaction belongs to and nothing about the privilege mode that issued it. Inside one world, the hart's own PMP still keeps the firmware, the kernel and user tasks apart. The two compose: PMP decides whether an access may leave the hart at all, the guard decides whether that world may reach the target.",
+  "explain_wrong": "The tag carries a world and says nothing about the privilege mode. Firmware, kernel and a user task may all run in the same world on one hart, and the guard would treat their accesses alike. PMP (or an MPU) still separates them inside the hart, and worlds add what PMP cannot see: accesses from devices and from other harts."
+ },
+ {
+  "id": "q2",
+  "after_section": "hart-wids",
+  "type": "mcq",
+  "prompt": "A hart implements Smwgd and Sswg. Firmware has written mlwid = 1 and mwiddeleg = 0xC (bits 2 and 3). Who decides which world a user-mode task runs in, and from which set of worlds?",
+  "choices": [
+   "S-mode, by writing slwid, choosing between worlds 2 and 3",
+   "M-mode, by writing mlwid, choosing any world",
+   "The user task itself, by writing slwid before it starts",
+   "The platform, at reset, and it cannot change afterwards"
+  ],
+  "answer": "S-mode, by writing slwid, choosing between worlds 2 and 3",
+  "explain_correct": "Right. A non-zero mwiddeleg enables Sswg, so slwid exists and sets the WID of U-mode. Its legal values are the bits set in mwiddeleg, worlds 2 and 3, and an illegal write reads back as the lowest legal one, 2. mlwid now names S-mode's own world, 1.",
+  "explain_wrong": {
+   "M-mode, by writing mlwid, choosing any world": "Once delegation is on, mlwid names the world of S-mode only, and U-mode follows slwid. M-mode still controls the outcome indirectly: it chose which worlds mwiddeleg offers to S-mode.",
+   "The user task itself, by writing slwid before it starts": "No privilege mode may choose its own WID; that rule holds at every level. slwid is an S-mode CSR, and a U-mode access to it traps.",
+   "The platform, at reset, and it cannot change afterwards": "That is the first support level, one world per hart with no ISA extension. With Smwg and Smwgd present, the WIDs of the lower modes are software-controlled through the CSRs."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "slots",
+  "type": "numeric",
+  "prompt": "In a slot's perm field, bit 2i is the read permission and bit 2i+1 the write permission of WID i. Which value, as a decimal number, gives WID 2 read-only access and grants nothing to any other world?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "Right. WID 2 owns bits 4 (read) and 5 (write). Read only means bit 4 set and bit 5 clear, so the field is 2 to the power 4, which is 16 (0x10), and every other bit stays clear, so no other world gets anything from this rule.",
+  "explain_wrong": "Work out the two bits of WID 2 first: read is bit 2i = 4, write is bit 2i+1 = 5. A read-only rule sets only bit 4, which is the value 16 (0x10). If you answered 4, you used the bit number as the value; if you answered 48, you also set the write bit; if you answered 32, you set the write bit instead of the read bit."
+ },
+ {
+  "id": "q4",
+  "after_section": "six-transactions",
+  "type": "mcq",
+  "prompt": "In the toy system the OS (WID 1) programs the DMA engine to read 4 bytes at 0x8020, inside the key store. What does the guard do with the transfer?",
+  "choices": [
+   "Denies it with a bus error and zero data: the transfer carries WID 1, and slot 1 has no bits for WID 1",
+   "Allows it: a DMA engine is a hardware initiator and the guard checks only harts",
+   "Allows it: the engine has no privilege mode, so its transfers carry the firmware's WID 0",
+   "Denies it silently, with no error response, because OS RAM's slot 3 has ER and EW clear"
+  ],
+  "answer": "Denies it with a bus error and zero data: the transfer carries WID 1, and slot 1 has no bits for WID 1",
+  "explain_correct": "Right. The engine inherits the WID of the world that programmed it, so its transfer is checked exactly as an access by the OS would be. Slot 1 covers 0x8020, its perm field 0x3 grants only WID 0, and no other rule covers the key store. Slot 1 has ER set, so the response is a bus error with zero data, and the violation is recorded if the record is free.",
+  "explain_wrong": {
+   "Allows it: a DMA engine is a hardware initiator and the guard checks only harts": "The guard sees transactions and never asks what kind of initiator sent them. Every transaction that reaches it carries a WID and is checked; that a device sent it makes no difference. Letting devices through unchecked is the DMA attack the design exists to stop.",
+   "Allows it: the engine has no privilege mode, so its transfers carry the firmware's WID 0": "A device's WID comes from its marker: fixed, set by trusted software, or copied from the context that programmed it. In this chapter's system the OS programmed the engine, so the transfer carries WID 1. Giving every device the firmware's WID would let any world that can program a device act as firmware.",
+   "Denies it silently, with no error response, because OS RAM's slot 3 has ER and EW clear": "The response bits that apply are those of the rules whose ranges touch the access. The access is at 0x8020, inside slot 1 (key store), which has ER and EW set. Slot 3 covers 0x10000 to 0x1FFFF and is not touched."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "six-transactions",
+  "type": "tf",
+  "prompt": "Programming a spare slot as a 4 KiB region inside OS RAM with permission bits for WID 0 only removes WID 1's access to those 4 KiB.",
+  "answer": false,
+  "explain_correct": "Right. Every rule is evaluated and the transaction proceeds if any rule grants it; permissions only add up. Slot 3 still grants WID 1 both bits over all of OS RAM, so WID 1 keeps reading and writing the 4 KiB. To exclude a region, split the surrounding rule into pieces that leave the hole uncovered.",
+  "explain_wrong": "There is no priority among rules and no rule can take a permission away. The carve-out test in the chapter shows exactly this: slot 4 for WID 0 only, inside OS RAM, and the OS write at 0x1F000 is still allowed by slot 3. This is the opposite of PMP, where the lowest-numbered matching entry decides alone."
+ },
+ {
+  "id": "q6",
+  "after_section": "reconfiguration",
+  "type": "mcq",
+  "prompt": "Firmware must move the mailbox rule to a new address while the system is running. Which order of register writes keeps every transaction from seeing a half-changed rule?",
+  "choices": [
+   "Write cfg with A set to OFF, then write addr and perm, then write the final cfg",
+   "Write addr first, then perm, then cfg, so the fields are updated in address order",
+   "Write the final cfg first so the new permissions are in place, then write addr",
+   "Set the lock bit L, write addr and perm, then clear L"
+  ],
+  "answer": "Write cfg with A set to OFF, then write addr and perm, then write the final cfg",
+  "explain_correct": "Right. With A set to OFF the slot grants nothing, and because permissions only add, a disabled slot cannot break any other rule. The address and permission fields can then change in any number of writes, and a single write of the final cfg re-enables the rule atomically. Whatever the slot protected is unreachable for the duration, which is the price of a consistent update.",
+  "explain_wrong": {
+   "Write addr first, then perm, then cfg, so the fields are updated in address order": "Between the write to addr and the write to perm, the slot is enabled with the new range and the old permissions, and a transaction arriving then is checked against a rule that was never intended.",
+   "Write the final cfg first so the new permissions are in place, then write addr": "The slot is enabled with the old range and the new configuration until addr is written, so transactions to the old range are judged by the new response bits and the old permissions.",
+   "Set the lock bit L, write addr and perm, then clear L": "L cannot be cleared: once set, the slot is frozen until the guard is reset. The lock exists to make a boot-time configuration permanent, and it is the wrong tool for a run-time change."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "delegation",
+  "type": "mcq",
+  "prompt": "DV (WID 2) owns slot 2, 0x4000 to 0x5FFF, inside firmware's enabled slot 1, 0x4000 to 0x7FFF, and owns no other rule. Which request from DV does the ownership-bounded guard accept?",
+  "choices": [
+   "Shrink slot 2 to 0x4000 to 0x4FFF",
+   "Grow slot 2 to 0x4000 to 0x6FFF, still inside firmware's buffer",
+   "Change the permissions of slot 1 so that DV may write the whole buffer",
+   "Grow slot 2 to 0x3000 to 0x5FFF, where 0x3000 to 0x3FFF is covered by no rule"
+  ],
+  "answer": "Shrink slot 2 to 0x4000 to 0x4FFF",
+  "explain_correct": "Right. DV is the owner, and the new range lies inside the committed range of its own enabled rule, so the change is accepted without even scanning the other rules. Refining downwards is always within a receiver's authority.",
+  "explain_wrong": {
+   "Grow slot 2 to 0x4000 to 0x6FFF, still inside firmware's buffer": "The candidate overlaps an enabled rule owned by another world, firmware's slot 1, and the only rule DV owns does not contain the larger range. Being inside the delegator's boundary is not enough; the receiver must own a rule that contains the candidate, and here it does not. Growth needs the owner of the enclosing rule.",
+   "Change the permissions of slot 1 so that DV may write the whole buffer": "Only the owner of a rule may modify it, and slot 1 belongs to firmware. The request fails the ownership test before any range is examined.",
+   "Grow slot 2 to 0x3000 to 0x5FFF, where 0x3000 to 0x3FFF is covered by no rule": "The candidate still overlaps firmware's slot 1 over 0x4000 to 0x5FFF, and no DV-owned rule contains the whole candidate, so it is rejected. Growth into empty space is accepted only when the candidate overlaps no other owner's rule at all."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "costs",
+  "type": "numeric",
+  "prompt": "In the measurements of Cunha et al., the guard adds 2 cycles to every access and the IOPMP adds 3 cycles for a match in the requester's first memory domain plus one more for each further domain searched. A transaction's matching rule is in the fifth of its memory domains. How many more cycles does the IOPMP add than the guard?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "Right. The IOPMP adds 3 + (5 - 1) = 7 cycles for a match in the fifth domain; the guard adds 2 in every case. The difference is 5 cycles. The point of the comparison is the shape of the two numbers: one is a constant, the other grows with the configuration and must be bounded by its worst case.",
+  "explain_wrong": "Count the IOPMP first: 3 cycles for the first domain and one more for each of the 4 further domains, 7 in all. Then subtract the guard's fixed 2 cycles: 7 - 2 = 5. If you answered 7, you forgot to subtract the guard's cost; if you answered 3, you took the best case; if you answered 6, you added one cycle per domain including the first."
+ }
+]

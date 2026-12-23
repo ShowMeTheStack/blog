@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "rules",
+    "type": "mcq",
+    "prompt": "A U-mode load touches bytes that entry 2 and entry 5 both cover in full. Entry 2 has R clear; entry 5 has R, W and X set. What happens?",
+    "choices": [
+      "Load access fault: entry 2 is the lowest-numbered match and it denies reads",
+      "The load succeeds: entry 5 allows it and the permissions of all matching entries are combined",
+      "The load succeeds: the most permissive matching entry decides",
+      "An illegal-instruction exception, because two entries overlap"
+    ],
+    "answer": "Load access fault: entry 2 is the lowest-numbered match and it denies reads",
+    "explain_correct": "Right. Entries are statically prioritised: the lowest-numbered entry that matches any byte decides, and later entries are not consulted. Entry 2 matches all bytes and has R clear, so a U-mode load fails with a load access fault, cause 5.",
+    "explain_wrong": {
+      "The load succeeds: entry 5 allows it and the permissions of all matching entries are combined": "Permissions are never combined across entries. Exactly one entry decides: the lowest-numbered one that matches any byte of the access.",
+      "The load succeeds: the most permissive matching entry decides": "Priority follows the entry number. Entry 2 comes first and decides, and it denies the read.",
+      "An illegal-instruction exception, because two entries overlap": "Overlapping entries are legal and common; the specific entry is placed first on purpose. A denied access raises an access fault; the overlap itself is no exception."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "example-a",
+    "type": "numeric",
+    "prompt": "Entry 0 has configuration byte 0x99 and pmpaddr0 = 0x1018F, a 128-byte region. Bit 4 of pmpaddr0 flips from 0 to 1. How many bytes does the region cover afterwards?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "Right. 0x1018F ends in 0 1111; flipping bit 4 gives 0x1019F, which ends in 1 1111, five trailing ones. A NAPOT region with y trailing ones has 2^(y+3) bytes, so 2^8 = 256 bytes. The base stays 0x40600, so the region grows upward and ends at 0x406FF instead of 0x4067F as before.",
+    "explain_wrong": "Count the trailing ones of the new value. 0x1019F ends in five ones (bits 4 to 0), and the first zero is bit 5. The NAPOT size is 2^(y+3) with y = 5, which is 256 bytes, twice the original 128."
+  },
+  {
+    "id": "q3",
+    "after_section": "lock",
+    "type": "tf",
+    "prompt": "A PMP entry with L = 1 and R = W = X = 0 denies M-mode access to its region until the hart is reset.",
+    "answer": true,
+    "explain_correct": "Right. With L set, the R, W and X bits are enforced for all privilege modes, M-mode included, and the entry cannot be rewritten until reset. This is the plain-PMP way to take memory away from M-mode, for example a boot key that has been used.",
+    "explain_wrong": "The lock bit does two things: it freezes the entry, and it makes its permission bits apply to M-mode. With all three bits clear, M-mode is denied as well, and only a reset can change that."
+  },
+  {
+    "id": "q4",
+    "after_section": "lock",
+    "type": "numeric",
+    "prompt": "Entry 1 is a locked TOR entry whose bottom is held in pmpaddr0 = 0x8000, with entry 0 OFF and its lock bit clear. Software writes 0x1F into pmp0cfg. How many bytes at the start of the locked region are now decided by entry 0?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Right. 0x1F makes entry 0 a NAPOT entry with R, W and X. Its address register ends in a binary 0 (0x8000 is 1000 0000 0000 0000), so the region is the smallest NAPOT size, 8 bytes, at 0x8000 shifted left by two, which is 0x20000, the start of the code page. Entry 0 comes before the locked entry and decides those 8 bytes. Locking entry 0 as OFF, byte 0x80, prevents it.",
+    "explain_wrong": "The locked TOR entry freezes pmpaddr0 but not pmp0cfg. Writing 0x1F turns entry 0 into a NAPOT entry whose size is given by the trailing ones of pmpaddr0; 0x8000 has none, and a value ending in 0 encodes an 8-byte region. Those 8 bytes at 0x20000 are now decided by entry 0 with full permissions."
+  },
+  {
+    "id": "q5",
+    "after_section": "grain",
+    "type": "mcq",
+    "prompt": "A 32-bit hart has a PMP grain of 4 KiB (G = 10). Software writes 0 to pmp0cfg and all ones to pmpaddr0. What does pmpaddr0 read back?",
+    "choices": [
+      "0xfffffc00",
+      "0xffffffff",
+      "0xfffffe00",
+      "0xfffff000"
+    ],
+    "answer": "0xfffffc00",
+    "explain_correct": "Right. In OFF or TOR mode with G at least 1, bits G-1 down to 0 read as zeros. With G = 10 the low ten bits are cleared, which turns 0xffffffff into 0xfffffc00, and the lowest set bit is bit 10, which is how software recovers G.",
+    "explain_wrong": {
+      "0xffffffff": "That is the value written. With a grain above 4 bytes the hardware cannot keep the low bits in OFF mode; bits 9 to 0 read back as zeros.",
+      "0xfffffe00": "This clears nine bits, which would mean G = 9 and a 2 KiB grain. A 4 KiB grain is G = 10, so ten bits are cleared.",
+      "0xfffff000": "This clears twelve bits. The grain is 2^(G+2) bytes, so a 4 KiB grain has G = 10, and the rule clears bits G-1 down to 0, that is ten bits. The two bits you may have added come from the pmpaddr register holding the address shifted right by two."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "mprv",
+    "type": "mcq",
+    "prompt": "M-mode firmware sets mstatus.MPRV = 1 with MPP = U and then loads from an address whose deciding entry has L = 0 and R = 0. What happens?",
+    "choices": [
+      "Load access fault: the load is checked as a U-mode access, and the entry denies reads",
+      "The load succeeds: entries with L clear never restrict M-mode",
+      "The load succeeds, but the next instruction fetch faults because MPRV applies to fetches",
+      "An illegal-instruction exception, because MPRV cannot be set while MPP is U"
+    ],
+    "answer": "Load access fault: the load is checked as a U-mode access, and the entry denies reads",
+    "explain_correct": "Right. With MPRV set, loads and stores are protected as if the hart were in the mode in MPP. The load is therefore a U-mode access for PMP, the entry has R clear, and the result is a load access fault, cause 5. The task program shows exactly this line.",
+    "explain_wrong": {
+      "The load succeeds, but the next instruction fetch faults because MPRV applies to fetches": "MPRV affects loads and stores only; instruction fetches keep M-mode's rights. The load is the access that fails.",
+      "An illegal-instruction exception, because MPRV cannot be set while MPP is U": "MPRV with MPP = U is the intended use: it lets firmware access memory with a user process's rights. Nothing about the write is illegal.",
+      "The load succeeds: entries with L clear never restrict M-mode": "That is true for a plain M-mode access. MPRV changes the effective privilege of the data access to MPP, so the entry's R bit applies."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "paging",
+    "type": "mcq",
+    "prompt": "An S-mode kernel has paging on. A U-mode load has a valid, readable page-table mapping, but the physical page it maps to matches no PMP entry. What does the hart report?",
+    "choices": [
+      "A load access fault, cause 5: translation succeeded and PMP denied the physical address",
+      "A load page fault, cause 13: the mapping is treated as invalid",
+      "Nothing: a valid page-table mapping overrides PMP",
+      "An instruction access fault, because PMP is checked before translation"
+    ],
+    "answer": "A load access fault, cause 5: translation succeeded and PMP denied the physical address",
+    "explain_correct": "Right. Translation runs first and produces a physical address; PMP then checks that address in the mode of the access. A denial by PMP is an access fault of the access's kind, here a load access fault. Page faults are reserved for problems found in the page tables themselves.",
+    "explain_wrong": {
+      "A load page fault, cause 13: the mapping is treated as invalid": "The mapping is valid and the walk succeeds. PMP denies the resulting physical address, and a PMP denial is reported as an access fault.",
+      "Nothing: a valid page-table mapping overrides PMP": "The two checks are independent and both must pass. Page permissions say what the kernel allows; PMP says what M-mode allows, and both must pass.",
+      "An instruction access fault, because PMP is checked before translation": "PMP works on physical addresses, which exist only after translation, and the fault takes the kind of the access that failed, a load here."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "An interviewer asks why locking a TOR entry also makes the previous entry's pmpaddr register read-only. Which answer is best?",
+    "choices": [
+      "The previous register is the locked region's lower bound; if it could be raised, the locked region would shrink from below and the exposed bytes would fall to whatever entry or default comes next",
+      "Because the previous entry is always OFF when a TOR entry follows it",
+      "Because a locked entry's address register is shared with its neighbour in hardware",
+      "So that M-mode cannot read the previous register and learn the layout"
+    ],
+    "answer": "The previous register is the locked region's lower bound; if it could be raised, the locked region would shrink from below and the exposed bytes would fall to whatever entry or default comes next",
+    "explain_correct": "Right. A TOR entry's region runs from the previous address register to its own, so the lock must cover both bounds or it protects nothing below the new bottom. The remaining gap is the previous entry's configuration byte, which stays writable; locking that entry as OFF closes it.",
+    "explain_wrong": {
+      "Because the previous entry is always OFF when a TOR entry follows it": "The previous entry may be in any mode; TOR uses its address register regardless. The lock protects the lower bound whatever the previous entry's mode is.",
+      "Because a locked entry's address register is shared with its neighbour in hardware": "Each entry has its own register. The rule is a deliberate consequence of TOR borrowing the previous register as its bottom.",
+      "So that M-mode cannot read the previous register and learn the layout": "Locking never hides values; every PMP register stays readable from M-mode. The lock prevents writes, so that the region's bottom cannot move."
+    }
+  }
+]

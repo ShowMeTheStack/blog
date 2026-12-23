@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "mseccfg",
+    "type": "tf",
+    "prompt": "Firmware running in M-mode has set MML. It can switch machine-mode lockdown off again by writing 0 to bit 0 of mseccfg.",
+    "answer": false,
+    "explain_correct": "Right. MML is sticky: once it is 1, writes of 0 are ignored, and only a PMP reset clears it. Otherwise any M-mode bug that can run a CSR write could undo the lockdown.",
+    "explain_wrong": "MML is sticky. Once set, it stays set until a PMP reset, whatever M-mode writes. The QEMU run shows it: after an attempt to clear MML, mseccfg still reads 1."
+  },
+  {
+    "id": "q2",
+    "after_section": "mml",
+    "type": "mcq",
+    "prompt": "MML is set. M-mode jumps to an address whose matching entry has L = 0, R = 1, W = 0, X = 1. What happens?",
+    "choices": [
+      "The fetch succeeds, because M-mode ignores entries with L = 0",
+      "An instruction access fault, cause 1",
+      "An illegal-instruction exception, cause 2",
+      "The fetch succeeds as long as MMWP is 0"
+    ],
+    "answer": "An instruction access fault, cause 1",
+    "explain_correct": "Right. Under MML an entry with L = 0 is an S/U-mode-only rule. It gives S-mode and U-mode read and execute and gives M-mode nothing, so the fetch fails with an instruction access fault, cause 1.",
+    "explain_wrong": {
+      "The fetch succeeds, because M-mode ignores entries with L = 0": "That is the plain PMP rule. MML changes it: an entry with L = 0 now belongs to S-mode and U-mode only, and M-mode is denied.",
+      "An illegal-instruction exception, cause 2": "Nothing is decoded. PMP refuses the fetch itself, which is an instruction access fault, cause 1.",
+      "The fetch succeeds as long as MMWP is 0": "MMWP only concerns accesses that match no entry. Here an entry matches, and under MML it denies M-mode."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "mml",
+    "type": "numeric",
+    "prompt": "Under MML, for how many of the 16 values of L, R, W and X may M-mode execute from a region the entry matches?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right: 1001 and 1101 (M-mode-only rules with X) and 1010 and 1011 (locked shared code). They are exactly the four encodings that cannot be added while RLB is 0, and all four have L set.",
+    "explain_wrong": "List the rows of Figure 3 with an x in M-mode's columns: 1001, 1010, 1011 and 1101. Every encoding with L = 0 denies M-mode execution, and of those with L set, 1000, 1100, 1110 and 1111 have no execute right for M-mode."
+  },
+  {
+    "id": "q4",
+    "after_section": "shared",
+    "type": "mcq",
+    "prompt": "Under MML, a region's entry has L = 0, R = 0, W = 1, X = 1. Which statement is true?",
+    "choices": [
+      "M-mode and S/U-mode may both read and write it, and neither may execute it",
+      "S/U-mode may write and execute it but cannot read it",
+      "Only M-mode may write it; S/U-mode may only read it",
+      "The pmpcfg write is ignored, because R = 0 with W = 1 is reserved"
+    ],
+    "answer": "M-mode and S/U-mode may both read and write it, and neither may execute it",
+    "explain_correct": "Right. R = 0, W = 1 with L clear is shared data. M-mode may read and write, and X set means S/U-mode may write as well as read. Shared data is never executable.",
+    "explain_wrong": {
+      "S/U-mode may write and execute it but cannot read it": "That reads the bits literally. In a shared encoding the bits change meaning: here X grants S/U-mode write access, and nobody may execute.",
+      "Only M-mode may write it; S/U-mode may only read it": "That is the encoding with X clear (0010). With X set, S/U-mode may write too.",
+      "The pmpcfg write is ignored, because R = 0 with W = 1 is reserved": "The combination is reserved only while MML is 0. With MML set it encodes a shared region."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "mmwp",
+    "type": "mcq",
+    "prompt": "Which mseccfg bit makes an M-mode load that matches no PMP entry fail?",
+    "choices": [
+      "MML",
+      "MMWP",
+      "RLB",
+      "None: an M-mode load that matches no entry always succeeds"
+    ],
+    "answer": "MMWP",
+    "explain_correct": "Right. MMWP, the machine-mode allowlist policy, turns the default for unmatched M-mode accesses from allow into deny, for loads, stores and fetches.",
+    "explain_wrong": {
+      "MML": "MML alone denies only unmatched M-mode fetches. An unmatched load still succeeds, as the QEMU run shows before MMWP is set.",
+      "RLB": "RLB only decides whether locked entries may be edited. It has no effect on the default.",
+      "None: an M-mode load that matches no entry always succeeds": "That is plain PMP's default. Smepmp's MMWP bit changes it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "rlb",
+    "type": "tf",
+    "prompt": "RLB is 0. Boot code locks entry 3 and then writes 1 to the RLB bit of mseccfg. RLB now reads 1.",
+    "answer": false,
+    "explain_correct": "Right. Once RLB is 0 and any entry has L set, even an entry that is OFF, writes of 1 to RLB are ignored until reset. A ROM that wants RLB must set it before it locks anything.",
+    "explain_wrong": "RLB can be set only while no entry is locked. With entry 3 locked and RLB at 0, the write is ignored and RLB stays 0 until reset."
+  },
+  {
+    "id": "q7",
+    "after_section": "exercise",
+    "type": "mcq",
+    "prompt": "An interviewer asks why a boot ROM sets MMWP early, before it loads the next stage. Which answer is best?",
+    "choices": [
+      "So M-mode cannot touch memory the ROM did not list, such as unverified flash or stray addresses, and so later firmware can read mseccfg and see that Smepmp is active",
+      "Because MMWP must be set before any PMP entry can be locked",
+      "Because MMWP makes M-mode accesses faster by skipping the PMP check",
+      "Because without MMWP, S-mode and U-mode accesses that match no entry would succeed"
+    ],
+    "answer": "So M-mode cannot touch memory the ROM did not list, such as unverified flash or stray addresses, and so later firmware can read mseccfg and see that Smepmp is active",
+    "explain_correct": "Right. MMWP turns M-mode's view of memory into an allow list, so a stray pointer or an unverified image faults instead of being read or run. Because the bit is sticky, software cannot probe for Smepmp, so the ROM setting it is also how later stages discover the extension.",
+    "explain_wrong": {
+      "Because MMWP must be set before any PMP entry can be locked": "Entries can be locked at any time. The ordering rule concerns RLB, which must be set before anything is locked.",
+      "Because MMWP makes M-mode accesses faster by skipping the PMP check": "MMWP adds checks; it never skips them. An M-mode access with no match now fails.",
+      "Because without MMWP, S-mode and U-mode accesses that match no entry would succeed": "Unmatched S-mode and U-mode accesses already fail whenever any entry is implemented. MMWP changes the default for M-mode only."
+    }
+  }
+]

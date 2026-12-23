@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "core-side",
+    "type": "mcq",
+    "prompt": "A RISC-V microcontroller has PMP and no other protection unit. A U-mode task that owns a DMA channel writes a descriptor whose source address is the key region, which PMP denies to U-mode. Which check sees the engine's read of the key?",
+    "choices": [
+      "None; PMP checks only the hart's own accesses",
+      "PMP, because the task that programmed the engine runs in U-mode",
+      "PMP, because every read of the key region passes through it",
+      "The DMA controller refuses source addresses outside the task's regions"
+    ],
+    "answer": "None; PMP checks only the hart's own accesses",
+    "explain_correct": "Right. PMP sits in the hart's load-store path. The only access it saw was the task's store to the channel's registers, which is allowed. The engine's read enters the interconnect through its own port and reaches the key.",
+    "explain_wrong": {
+      "PMP, because the task that programmed the engine runs in U-mode": "PMP does not follow a request back to whoever programmed the engine. It checks the hart's accesses as they are issued, and the engine's read is not one of them.",
+      "PMP, because every read of the key region passes through it": "PMP is in the core, in the path from the hart to memory. The engine's reads take a different path into the interconnect and never meet it.",
+      "The DMA controller refuses source addresses outside the task's regions": "A plain DMA controller copies whatever the descriptor says. That check exists only if software or an IOPMP-style unit adds it, as the D-Box section shows."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "dma-malware",
+    "type": "tf",
+    "prompt": "Kernel address-space randomisation hides the keyboard buffer from DMA malware such as DAGGER, because the malware cannot know where the buffer was placed.",
+    "answer": false,
+    "explain_correct": "Right. DMA uses physical addresses, and the malware can read the kernel's own page tables over DMA and walk them. Randomisation changes where things are, and the page tables say where things are.",
+    "explain_wrong": "Randomisation is a defence against code that must guess an address before it can read anything. A DMA engine can read all of physical memory, including the page tables that record the randomised layout, so DMA malware can walk them and find the buffer."
+  },
+  {
+    "id": "q3",
+    "after_section": "iommu",
+    "type": "numeric",
+    "prompt": "A device is mapped for one 4 KiB page: IOVA page 0x1000 to physical page 0x8020_7000, read-only. The device reads IOVA 0x1234 from that page. What is the page offset, in bytes, of the physical address it reaches?",
+    "answer": 564,
+    "tolerance": 0,
+    "explain_correct": "Right. The low 12 bits pass through translation unchanged: 0x234 is 564 bytes into the page, so the read reaches 0x8020_7234.",
+    "explain_wrong": "Translation replaces the page number and keeps the offset. The IOVA 0x1234 has page number 0x1 and offset 0x234, which is 2 × 256 + 3 × 16 + 4 = 564. The physical address is 0x8020_7000 plus that offset."
+  },
+  {
+    "id": "q4",
+    "after_section": "riscv-iommu",
+    "type": "mcq",
+    "prompt": "A hypervisor changes a second-stage page table used by a device behind a RISC-V IOMMU. Which command must it place in the command queue before the old translation can be trusted to be gone?",
+    "choices": [
+      "IOTINVAL.GVMA",
+      "IOTINVAL.VMA",
+      "IODIR.INVAL_DDT",
+      "ATS.PRGR"
+    ],
+    "answer": "IOTINVAL.GVMA",
+    "explain_correct": "Right. IOTINVAL.GVMA invalidates cached second-stage translations, which is what a change to the guest-physical to physical tables requires. An IOFENCE.C afterwards tells software that the command has completed.",
+    "explain_wrong": {
+      "IOTINVAL.VMA": "That command invalidates first-stage translations, the ones made from a device's or a guest's virtual addresses. The second stage has its own command.",
+      "IODIR.INVAL_DDT": "That drops a cached device context, which is needed when the device directory table changes, for example when iohgatp is pointed at a different table root. A change inside the existing tables needs the translation invalidated.",
+      "ATS.PRGR": "That sends a page request group response to a device that uses the page-request interface. It does not invalidate anything."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "thunderclap",
+    "type": "numeric",
+    "prompt": "Linux runs with the lazy defaults: the unmap queue flushes at 256 entries or 10 ms after its first entry. A driver unmaps 64 buffers per millisecond at a steady rate. For how many milliseconds, at most, can a device keep using a translation after its buffer was unmapped?",
+    "answer": 4,
+    "tolerance": 0.01,
+    "explain_correct": "Right. The queue fills after 256 / 64 = 4 ms, before the 10 ms timer, so the oldest entry is flushed 4 ms after it was queued.",
+    "explain_wrong": "The window is the smaller of the timer, 10 ms, and the time to fill the queue, 256 entries divided by the rate: 256 / 64 = 4 ms. If you answered 10, you used the timer although the queue fills first. If you answered 0.25, you divided the other way round."
+  },
+  {
+    "id": "q6",
+    "after_section": "thunderclap",
+    "type": "mcq",
+    "prompt": "An operating system enables its IOMMU with per-device page tables and maps each network buffer for the card only while the card owns it. Which Thunderclap attack does this configuration still not stop?",
+    "choices": [
+      "Reading a kernel pointer that shares a 4 KiB page with the mapped buffer",
+      "Reading the disk-encryption key from an unmapped page",
+      "Reading another device's buffers through the first device's tables",
+      "Writing to a page that the card was never given"
+    ],
+    "answer": "Reading a kernel pointer that shares a 4 KiB page with the mapped buffer",
+    "explain_correct": "Right. The unit of a mapping is the page. A 2 KiB buffer still exposes the other 2 KiB of its page, and on Linux that half belonged to another allocation. Per-device tables and prompt unmapping change nothing about what is inside the page.",
+    "explain_wrong": {
+      "Reading the disk-encryption key from an unmapped page": "An unmapped page has no translation, so the IOMMU faults the read. This is the case the IOMMU handles well, as long as the IOTLB has been invalidated.",
+      "Reading another device's buffers through the first device's tables": "Per-device tables stop exactly this; it was macOS's shared tables that exposed every device's buffers to every device. (A device that spoofs the other device's identity is a different matter.)",
+      "Writing to a page that the card was never given": "No entry, no translation, no write. The attacks that worked went through pages the kernel had mapped on purpose."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "mcu",
+    "type": "tf",
+    "prompt": "D-Box routes the DMA controller's transfers through the MPU, so that the hardware denies a transfer whose buffer is outside the requesting task's regions.",
+    "answer": false,
+    "explain_correct": "Right. The MPU checks the core only and the controller's master port still goes around it. D-Box uses the MPU to give the controller's registers to one trusted task, and that task checks every request in software against the requester's regions and capabilities before it programs the transfer.",
+    "explain_wrong": "A Cortex-M MPU has no port on the DMA controller's path and cannot be made to check it. D-Box is a software design: the MPU confines the controller's registers to a trusted DMA task, and the DMA task rejects requests whose buffers fall outside the requester's own regions. The hardware equivalent is a target-side unit such as an IOPMP."
+  },
+  {
+    "id": "q8",
+    "after_section": "not-enough",
+    "type": "mcq",
+    "prompt": "Interview question. A colleague says that once the IOMMU is enabled with per-device tables, a malicious Thunderbolt device can do nothing useful. Which reply is the strongest?",
+    "choices": [
+      "The device still sees whole pages, can keep windows open, can claim any identity and may be trusted to translate for itself, so the driver and allocator are now the attack surface",
+      "The IOMMU can be switched off by the device through its configuration space",
+      "The IOMMU only protects memory below 4 GiB, so modern systems are exposed anyway",
+      "Per-device tables are slower than shared tables, so the system will disable them under load"
+    ],
+    "answer": "The device still sees whole pages, can keep windows open, can claim any identity and may be trusted to translate for itself, so the driver and allocator are now the attack surface",
+    "explain_correct": "Right. These are the Thunderclap findings: sub-page exposure, temporal windows including lazy invalidation, requester-ID choice, ATS, and the move of the attack surface into driver code and kernel allocators. Each has a defence with a cost, and a strong answer names both.",
+    "explain_wrong": {
+      "The IOMMU can be switched off by the device through its configuration space": "A device cannot reach the IOMMU's registers; they belong to the host. Configuration space describes the device and is what lets it choose a driver, which is a weakness of a different kind.",
+      "The IOMMU only protects memory below 4 GiB, so modern systems are exposed anyway": "There is no such limit; IOMMU tables cover the physical address range the implementation supports.",
+      "Per-device tables are slower than shared tables, so the system will disable them under load": "Operating systems do not switch table layouts under load. The real performance costs are IOTLB misses and invalidations, which is why lazy invalidation exists."
+    }
+  }
+]

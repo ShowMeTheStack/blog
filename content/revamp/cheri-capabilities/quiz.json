@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "fields",
+    "type": "tf",
+    "prompt": "The tag is one of the 128 bits of a capability stored in memory, so a program that can write all 128 bits of a word can also set its tag.",
+    "answer": false,
+    "explain_correct": "Right. The tag is held outside the 128 addressable bits, one per capability-sized aligned word, and no data load or store can read or write it. Only a capability store of a tagged register sets it.",
+    "explain_wrong": "The 128 bits hold the address, bounds, permissions and object type, and a program can indeed overwrite them with data stores. The tag is a separate bit that data stores can only clear. Writing all 128 bits of a word clears the tag of that word; it cannot set it."
+  },
+  {
+    "id": "q2",
+    "after_section": "bounds",
+    "type": "numeric",
+    "prompt": "A capability has base 0x1000 and top 0x1010 (exclusive). What is the highest address at which a 4-byte load through it succeeds? Answer in decimal.",
+    "answer": 4108,
+    "tolerance": 0,
+    "explain_correct": "Right. The whole access must fit: address + 4 must be at most the top, 0x1010 = 4112, so the address can be at most 4108, which is 0x100c in hex. A 4-byte load at 0x100d would end at 0x1011, past the top, and trap with a length violation.",
+    "explain_wrong": "Apply the rule base <= address and address + width <= top. The top is exclusive, 0x1010 = 4112 in decimal, and the load is 4 bytes wide, so the highest allowed address is 4112 - 4 = 4108, which is 0x100c in hex. Starting inside the bounds is not enough; the last byte must be inside too."
+  },
+  {
+    "id": "q3",
+    "after_section": "permissions",
+    "type": "mcq",
+    "prompt": "A capability has permissions 0x3d: Global, load, store, load-capability and store-capability. Software executes CAndPerm with the mask 0x0e (bits 1, 2 and 3 set). Which permissions does the result have?",
+    "choices": [
+      "load and store only (0x0c)",
+      "execute, load and store (0x0e)",
+      "Global, load and store (0x0d)",
+      "load, store and load-capability (0x1c)"
+    ],
+    "answer": "load and store only (0x0c)",
+    "explain_correct": "Right. 0x3d is 111101 in binary and the mask 0x0e is 001110; their AND is 001100 = 0x0c, which is bit 2 (Permit_Load) and bit 3 (Permit_Store). Global and both capability permissions are cleared because the mask lacks their bits, and execute is absent because the source never had it.",
+    "explain_wrong": {
+      "execute, load and store (0x0e)": "The mask has bit 1 (execute) set, but the source capability does not have execute. An AND keeps only bits present in both operands, so it can never add a permission.",
+      "Global, load and store (0x0d)": "Global is bit 0, and the mask 0x0e has bit 0 clear, so Global is dropped. The result is 0x3d AND 0x0e = 0x0c in hex.",
+      "load, store and load-capability (0x1c)": "Load-capability is bit 4, which the mask 0x0e does not include, so it is cleared. Only bits 2 and 3 survive the AND."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "monotonicity",
+    "type": "tf",
+    "prompt": "Firmware running in machine mode can widen the bounds of a capability it received from user code, because capability instructions executed in machine mode are exempt from monotonicity.",
+    "answer": false,
+    "explain_correct": "Right. No mode can widen a capability; CSetBounds beyond the source's bounds clears the tag whoever executes it. Machine mode is powerful because it holds its own root capabilities and can derive anything from those, which is a different thing from enlarging a capability it was handed.",
+    "explain_wrong": "Monotonicity is enforced by the instructions themselves: CAndPerm cannot express an increase and CSetBounds clears the tag when the result would exceed the source. Privilege mode plays no part. Machine mode can only derive a wider capability from a wider one it already holds, such as the root capabilities present at reset."
+  },
+  {
+    "id": "q5",
+    "after_section": "tag",
+    "type": "mcq",
+    "prompt": "A capability is stored in the 16-byte word at 0x1020 and its tag is set. Which of the following leaves that tag set?",
+    "choices": [
+      "A capability store (CSC) of a tagged register into the word",
+      "A 1-byte data store into the last byte of the word, at 0x102f",
+      "A byte-by-byte copy of the word made with data loads and stores",
+      "A DMA transfer that writes new bytes into the word"
+    ],
+    "answer": "A capability store (CSC) of a tagged register into the word",
+    "explain_correct": "Right. A capability store of a tagged register writes the word together with a set tag. Every other option writes the word as data, and a data write of any width into any byte of a capability-sized word clears its tag.",
+    "explain_wrong": {
+      "A 1-byte data store into the last byte of the word, at 0x102f": "The width and position do not matter. A data store that touches any byte of the 16-byte word clears the whole word's tag, which is exactly what makes a partial overwrite of a pointer detectable.",
+      "A byte-by-byte copy of the word made with data loads and stores": "The copy reproduces the 128 bits but its stores are data stores, so the destination word ends up untagged. Copying capabilities intact needs CLC and CSC, which carry the tag along.",
+      "A DMA transfer that writes new bytes into the word": "A DMA engine that is not capability-aware writes with tags cleared, so the word's tag is lost."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "tag",
+    "type": "numeric",
+    "prompt": "A system keeps its tags in a flat tag table in DRAM, one bit per 16-byte word. How many MiB does the table take for 4 GiB of tagged memory?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "Right. One bit per 16 bytes is one bit per 128 bits, so the table is 1/128 of the memory: 4 GiB / 128 = 32 MiB, about 0.78 percent.",
+    "explain_wrong": "One tag bit covers 16 bytes = 128 bits, so the table is 1/128 of the memory it describes. 4 GiB is 4096 MiB, and 4096 / 128 = 32 MiB. A hierarchical table adds a small root level on top of this but does not change the leaf size."
+  },
+  {
+    "id": "q7",
+    "after_section": "pure-vs-hybrid",
+    "type": "mcq",
+    "prompt": "A library compiled for plain RISC-V runs in integer encoding mode on a CHERI-RISC-V core and executes a load with an integer address. Which capability authorises that load?",
+    "choices": [
+      "The default data capability, DDC",
+      "The program counter capability, PCC",
+      "The null capability",
+      "None; only the page table is consulted"
+    ],
+    "answer": "The default data capability, DDC",
+    "explain_correct": "Right. In integer encoding mode the ordinary load and store opcodes take integer addresses, and the access is checked against DDC: its tag must be set, its permissions must allow the access, and its bounds must cover every byte. Setting DDC to a small region confines a legacy library to that region.",
+    "explain_wrong": {
+      "The program counter capability, PCC": "PCC bounds instruction fetch, in every mode. Data accesses made with integer addresses are checked against DDC.",
+      "The null capability": "The null capability has tag 0 and no permissions. If DDC were null, every integer-addressed load would trap with a tag violation.",
+      "None; only the page table is consulted": "The page table still applies, but CHERI adds a capability check to every access. For integer-addressed accesses that capability is DDC."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "Interview question: how does CHERI stop a stack buffer overflow differently from a stack canary?",
+    "choices": [
+      "CHERI traps on the first store past the buffer's top, before any neighbouring data is touched, and no secret value is involved; a canary detects the overwrite only at function return and only for what lies beyond the canary",
+      "Both detect the overflow when the function returns; CHERI additionally encrypts the return address",
+      "CHERI randomises the stack layout so the attacker cannot find the return address",
+      "CHERI makes the stack non-executable, so an overwritten return address cannot be used"
+    ],
+    "answer": "CHERI traps on the first store past the buffer's top, before any neighbouring data is touched, and no secret value is involved; a canary detects the overwrite only at function return and only for what lies beyond the canary",
+    "explain_correct": "Right. The bounds check runs on every store, so the first out-of-bounds byte raises a length violation and nothing else is modified. A canary lets the overflow happen, protects only the return address, and depends on a secret the attacker may read. Bounds also cover reads, the heap and globals.",
+    "explain_wrong": {
+      "Both detect the overflow when the function returns; CHERI additionally encrypts the return address": "CHERI detects the overflow at the store itself, before the function returns. Encrypting or signing return addresses is pointer authentication, a different mechanism.",
+      "CHERI randomises the stack layout so the attacker cannot find the return address": "That describes address-space layout randomisation. CHERI checks the bounds carried by the pointer used for the store and traps deterministically; no randomness is involved.",
+      "CHERI makes the stack non-executable, so an overwritten return address cannot be used": "Non-executable stacks stop injected code from running but allow the overwrite itself. CHERI stops the overwrite at the first byte past the buffer."
+    }
+  }
+]

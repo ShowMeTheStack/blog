@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "floating-bounds",
+    "type": "numeric",
+    "prompt": "In the CHERIoT format, what is the longest length, in bytes, that a capability with exponent e = 3 can cover?",
+    "answer": 4088,
+    "tolerance": 0,
+    "explain_correct": "Right. The top and base windows are 9 bits, so the length is at most 511 units, and each unit is 2^3 = 8 bytes: 511 × 8 = 4088.",
+    "explain_wrong": "The length in units of 2^e is at most 2^9 − 1 = 511, since T and B are 9-bit fields. At e = 3 a unit is 8 bytes, so the longest length is 511 × 8 = 4088 bytes. A length of 4096 would need e = 4."
+  },
+  {
+    "id": "q2",
+    "after_section": "decoding",
+    "type": "tf",
+    "prompt": "A CHERIoT capability has e = 8, B = 0x123 and T = 0xAA, and its address is 0x20100 in the upper block. The decoder applies the correction c_t = +1 to the top.",
+    "answer": false,
+    "explain_correct": "Right. At 0x20100 the window is a_mid = 1, which is below B, so the address is in the upper block. T < B puts the top in the upper block too, so they share a top slice and c_t = 0. The base, in the lower block, gets c_b = −1.",
+    "explain_wrong": "The correction c_t = +1 applies when the address is in the base's block (a_mid ≥ B) and the top has wrapped into the next block (T < B). Here a_mid = 1 < B, so the address is already in the upper block with the top, and c_t = 0; it is the base that needs c_b = −1."
+  },
+  {
+    "id": "q3",
+    "after_section": "set-bounds",
+    "type": "numeric",
+    "prompt": "A CHERIoT program requests 600 bytes at the odd base 0x3007 and gets a capability back. How many bytes does the resulting capability cover?",
+    "answer": 602,
+    "tolerance": 0,
+    "explain_correct": "Right. 600 is above 511, so e = 1 and both bounds must be even. The base rounds down to 0x3006 and the top 0x3007 + 600 = 0x325F rounds up to 0x3260, so the capability covers 0x3260 − 0x3006 = 602 bytes.",
+    "explain_wrong": "First find e: 600 needs 10 bits, so e = 10 − 9 = 1 and the bounds are multiples of 2. The base 0x3007 rounds down to 0x3006, the top 0x325F rounds up to 0x3260, and the length is 602 bytes, two more than requested."
+  },
+  {
+    "id": "q4",
+    "after_section": "representable-range",
+    "type": "mcq",
+    "prompt": "A CHERIoT capability covers [0x1002, 0x13EC) with e = 1. CSetAddr is used to give it a new address. Which new address clears the tag?",
+    "choices": [
+      "0x13F4",
+      "0x1401",
+      "0x1402",
+      "0x1002"
+    ],
+    "answer": "0x1402",
+    "explain_correct": "Right. The representable range is [base, base + 2^(e+9)) = [0x1002, 0x1402). The address 0x1402 is the first one outside it, so the tag is cleared. The other addresses are inside the range, even though 0x13F4 and 0x1401 are out of bounds and cannot be dereferenced.",
+    "explain_wrong": {
+      "0x13F4": "This address is 8 bytes past the top, so a load through it would trap, but it is inside the representable range [0x1002, 0x1402). The tag survives and the pointer can be moved back.",
+      "0x1401": "This is the last address of the representable range [0x1002, 0x1402). It keeps the tag; one more byte would lose it.",
+      "0x1002": "This is the base itself, which is always representable."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "cheri-128",
+    "type": "numeric",
+    "prompt": "A CHERI-128 capability has exponent E = 2. At least how many bytes below its base does the representable space reach?",
+    "answer": 8192,
+    "tolerance": 0,
+    "explain_correct": "Right. The representable space is s = 2^(E+14) = 2^16 = 65536 bytes, and the limit R is placed so that at least one eighth of it lies below the base: 65536 / 8 = 8192 bytes.",
+    "explain_wrong": "The space is s = 2^(E+14) bytes, which is 2^16 = 65536 for E = 2. The representable limit R sits one 2^(E+11) step below the base's slice, which guarantees at least s/8 = 8192 bytes below the base (and at least a quarter of it above the top)."
+  },
+  {
+    "id": "q6",
+    "after_section": "cheri-128",
+    "type": "tf",
+    "prompt": "In the CHERI-128 format, a request for 3000 bytes at the odd base 0x1001 is exactly representable, with no padding.",
+    "answer": true,
+    "explain_correct": "Right. Lengths below 4096 bytes have E = 0 and the internal-exponent bit clear, so B keeps all 14 bits and T its 12 stored bits plus two inferred ones. Every byte boundary is expressible and no rounding happens.",
+    "explain_wrong": "With the internal exponent bit clear, which is the case for every length below 4096 bytes, no bits are given up to an exponent and the bounds have byte precision at any base. The 8-byte alignment only starts at 4096 bytes."
+  },
+  {
+    "id": "q7",
+    "after_section": "alignment",
+    "type": "mcq",
+    "prompt": "Interview question. CSetBounds already rounds a request outward to representable bounds. Why must a CHERI heap allocator still round sizes with CRoundRepresentableLength and align bases with CRepresentableAlignmentMask?",
+    "choices": [
+      "Because the outward rounding can make one object's capability cover bytes of a neighbouring object, so the allocator must leave the padding between objects",
+      "Because CSetBounds traps on any request that is not already aligned",
+      "Because capabilities can only represent lengths that are powers of two",
+      "Because aligned objects reduce TLB misses on the capability load"
+    ],
+    "answer": "Because the outward rounding can make one object's capability cover bytes of a neighbouring object, so the allocator must leave the padding between objects",
+    "explain_correct": "Right. The bounds check cannot tell padding from a neighbour's data. If 4100 bytes at 0x2000 are followed immediately by another object, the capability covers [0x2000, 0x3010) and reaches 12 bytes into it. Rounding the size and aligning the base puts memory that belongs to nobody in the padding, and CSetBoundsExact then always produces a tagged result.",
+    "explain_wrong": {
+      "Because CSetBounds traps on any request that is not already aligned": "CSetBounds rounds silently; CSetBoundsExact clears the tag of an inexact result instead of rounding, and neither traps. The allocator rounds so that exact bounds are possible and nothing of a neighbour is covered.",
+      "Because capabilities can only represent lengths that are powers of two": "Lengths are 9-bit mantissas times a power of two, so 1000 or 4112 bytes are fine. The restriction is alignment, which grows with the length.",
+      "Because aligned objects reduce TLB misses on the capability load": "Alignment here is a matter of what the capability's rounded bounds cover; it has nothing to do with address translation."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "edges",
+    "type": "mcq",
+    "prompt": "Interview question. On CHERIoT, a program holds a valid capability to a 1000-byte buffer with e = 1, moves its address 40000 bytes past the top with CIncAddr, then moves it back by 40000 bytes and loads through it. What happens?",
+    "choices": [
+      "The load succeeds, because the final address is inside the bounds",
+      "The first CIncAddr traps, so the program never reaches the load",
+      "The first CIncAddr clears the tag; the second produces the original address but the capability stays untagged, and the load traps",
+      "The bounds are re-encoded around the new address, so the load succeeds with wider bounds"
+    ],
+    "answer": "The first CIncAddr clears the tag; the second produces the original address but the capability stays untagged, and the load traps",
+    "explain_correct": "Right. The representable range of a capability with e = 1 is only 1024 bytes above the base, so 40000 bytes past the top is outside it and the tag is cleared, without a trap. Address arithmetic continues on the untagged value, so the second move yields the right integer, but a tag never comes back, and the load traps on the tag check.",
+    "explain_wrong": {
+      "The load succeeds, because the final address is inside the bounds": "Being inside the bounds is not enough; the capability must also be tagged. The tag was cleared when the address left the representable range, and no instruction can set it again.",
+      "The first CIncAddr traps, so the program never reaches the load": "Address arithmetic never traps in CHERI. The hardware clears the tag of the result instead, so the program notices only when it dereferences.",
+      "The bounds are re-encoded around the new address, so the load succeeds with wider bounds": "Bounds can never widen; that would break monotonicity. An address outside the range would decode to different bounds, which is exactly why the tag is cleared."
+    }
+  }
+]

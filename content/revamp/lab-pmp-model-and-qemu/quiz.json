@@ -1,0 +1,110 @@
+[
+  {
+    "id": "q1",
+    "after_section": "model",
+    "type": "mcq",
+    "prompt": "A 1 KiB NAPOT region starts at byte address 0x4000 of physical memory. Which value goes into its pmpaddr register?",
+    "choices": ["0x107f", "0x10ff", "0x100f", "0x407f"],
+    "answer": "0x107f",
+    "explain_correct": "Right. Shift the base right by 2: 0x4000 >> 2 = 0x1000 is the shifted base. A NAPOT region of 1024 bytes needs 1024 / 8 - 1 = 127 = 0x7f as trailing ones, and 0x1000 | 0x7f = 0x107f, the first choice. Decoding it back, seven trailing ones give 8 * 2^7 = 1024 bytes.",
+    "explain_wrong": {
+      "0x10ff": "Eight trailing ones describe 8 * 2^8 = 2048 bytes, twice the region. The count of ones is log2(size / 8), so 1 KiB needs seven.",
+      "0x100f": "Four trailing ones describe only 8 * 2^4 = 128 bytes. The region is 1024 bytes, which needs seven ones.",
+      "0x407f": "The trailing ones are right, but the base was not shifted. pmpaddr holds the address divided by 4, so 0x4000 becomes 0x1000 before the ones are added."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "config",
+    "type": "mcq",
+    "prompt": "Before running anything: U-mode writes a word at the buffer's offset 0x10, which lies inside entry 2 (NAPOT, R W) and is exactly the word of entry 0 (NA4, R). What does the model predict?",
+    "choices": [
+      "cause 7, because entry 0 has the lower number and allows only reads",
+      "cause 0, because entry 2 grants W and is the larger region",
+      "cause 7, because a write to a NA4 region is never allowed",
+      "cause 5, because the word is read-only"
+    ],
+    "answer": "cause 7, because entry 0 has the lower number and allows only reads",
+    "explain_correct": "Right. Both entries match all four bytes, and the lowest-numbered one decides. Entry 0 grants only R, so the store fails with cause 7, a store or AMO access fault. Entry 2's W bit is never consulted.",
+    "explain_wrong": {
+      "cause 0, because entry 2 grants W and is the larger region": "Region size plays no role in PMP priority. Entry 0 matches the whole word and has the lower number, so it decides, and it has no W.",
+      "cause 7, because a write to a NA4 region is never allowed": "NA4 is only an address-matching mode. A NA4 entry with W set allows writes to its four bytes; this one denies the write because its W bit is clear.",
+      "cause 5, because the word is read-only": "Cause 5 is a load access fault. A denied store raises cause 7, a store or AMO access fault, whatever the reason for the denial."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "harness",
+    "type": "mcq",
+    "prompt": "Why does the trap handler write ra, and not mepc + 4, into mepc after an instruction access fault?",
+    "choices": [
+      "After a fetch fault mepc holds the target address, which cannot run; ra holds the probe's return point after the jalr",
+      "Because mepc is read-only after an instruction access fault",
+      "Because fetch faults are reported one instruction late, so mepc + 4 would skip the ecall",
+      "Because ra always equals mepc + 4 after any trap"
+    ],
+    "answer": "After a fetch fault mepc holds the target address, which cannot run; ra holds the probe's return point after the jalr",
+    "explain_correct": "Right. For a load or store fault, mepc points at the faulting instruction inside the probe page, so mepc + 4 skips it. For a fetch fault, mepc is the address the jalr tried to execute; resuming there, or four bytes later, would fault again. The jalr had already written the return address into ra, so the handler resumes there.",
+    "explain_wrong": {
+      "Because mepc is read-only after an instruction access fault": "mepc is writable by M-mode at any time; the handler writes it in both branches. The question is which value to write.",
+      "Because fetch faults are reported one instruction late, so mepc + 4 would skip the ecall": "PMP faults are precise: the trap is taken at the faulting instruction. The problem is that mepc holds the target address, where no valid code can run.",
+      "Because ra always equals mepc + 4 after any trap": "ra is an ordinary register that only jalr and call write. After a load or store fault it holds whatever the probe last put there, unrelated to mepc."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "qemu-run",
+    "type": "tf",
+    "prompt": "A 4-byte U-mode load at the buffer's offset 0xe lies inside entry 2 (R W), and its last two bytes also lie inside entry 0 (R). Since both entries grant R, the load succeeds.",
+    "answer": false,
+    "explain_correct": "Right, it fails. Entry 0 is the lowest-numbered entry that matches any byte of the access, so it decides, and it matches only two of the four bytes. A partial match fails regardless of the permission bits. QEMU reports cause 5, and the model agrees.",
+    "explain_wrong": "Permissions are only consulted for an entry that matches every byte of the access. Entry 0 matches first, by number, but covers only the upper two bytes, and the partial-match rule denies the whole load: cause 5 on QEMU and in the model."
+  },
+  {
+    "id": "q5",
+    "after_section": "grain",
+    "type": "mcq",
+    "prompt": "The same firmware runs again on QEMU with a 4 KiB PMP grain. Which statement about the TOR entry 4 is correct?",
+    "choices": [
+      "Both of its bounds lose their low ten bits, become equal, and the range is empty, so entry 4 no longer decides any access",
+      "Its range grows to a full 4 KiB page, so more accesses succeed",
+      "TOR entries are unaffected by the grain; only NAPOT and NA4 change",
+      "The entry is refused and reads back as OFF, like the NA4 entry"
+    ],
+    "answer": "Both of its bounds lose their low ten bits, become equal, and the range is empty, so entry 4 no longer decides any access",
+    "explain_correct": "Right. With G = 10, OFF and TOR registers read back bits 9 to 0 as zero. The bottom (buffer + 0x400, shifted) and the top (buffer + 0x800, shifted) differ only in those bits, so both become the shifted buffer base and the range is empty. On QEMU the read and fetch at offset 0x400 then fall through to no matching entry, since the QEMU release used here still matches entry 2 as 256 bytes, and fault with causes 5 and 1; a hart that matches entry 2 at the grain (4 KiB) would let the read through, which is the DIFFER line the grain run showed.",
+    "explain_wrong": {
+      "Its range grows to a full 4 KiB page, so more accesses succeed": "Growing happens to NAPOT registers, whose low bits read as ones. TOR registers lose their low bits, which here collapses the range to nothing.",
+      "TOR entries are unaffected by the grain; only NAPOT and NA4 change": "The grain affects every address register. For OFF and TOR entries, bits G - 1 down to 0 read as zero, which is what empties this range.",
+      "The entry is refused and reads back as OFF, like the NA4 entry": "Only NA4 becomes unselectable when G is at least 1. The TOR byte 0x0d stays as written; it is the address registers that change."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "exercises",
+    "type": "mcq",
+    "prompt": "Interview question. Your golden model and the emulator disagree on one of eighteen probes. Which is the right first move?",
+    "choices": [
+      "Look at the model's explanation for that line (the deciding entry and the rule that fired), then decide between model, harness and emulator by reading the specification for that one case",
+      "Change the model so that it matches the emulator, since the emulator is what the software will run on",
+      "Change the emulator's output in the transcript, since one line out of eighteen is noise",
+      "Rerun the emulator until the line agrees"
+    ],
+    "answer": "Look at the model's explanation for that line (the deciding entry and the rule that fired), then decide between model, harness and emulator by reading the specification for that one case",
+    "explain_correct": "Right. A disagreement has three suspects: the model's rules, the harness (the wrong address, mode or recorded cause), and the emulator's fidelity to the specification. The model says which entry and rule it applied, so the specification can be read for exactly that case; the grain run showed the emulator being the odd one out.",
+    "explain_wrong": {
+      "Change the model so that it matches the emulator, since the emulator is what the software will run on": "That turns the golden model into a copy of the emulator and loses the point of the cross-check. Software will also run on real cores, which follow the specification, as the grain run showed.",
+      "Change the emulator's output in the transcript, since one line out of eighteen is noise": "PMP is deterministic; there is no noise. Every probe is a definite question with a definite answer, and editing the transcript hides a real finding.",
+      "Rerun the emulator until the line agrees": "The run is deterministic: the same binary and options give the same transcript every time. A rerun can only confirm the disagreement."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "ibex",
+    "type": "tf",
+    "prompt": "On Ibex, an instruction fetch that PMP denies is still issued on the instruction bus; the error is raised only when the fetched word would be executed.",
+    "answer": true,
+    "explain_correct": "Right. Ibex gates loads and stores on the PMP result before they reach the bus, but it does not gate fetches; the error is registered and raised when the fetched data would be used. That is why its documentation warns against read-sensitive devices on the fetch bus, and why a fetch probe on Ibex may touch the bus even though it faults.",
+    "explain_wrong": "Ibex treats the two kinds of access differently. Loads and stores are stopped before the bus; fetches are issued and the fault is taken when the word would execute. The documentation warns integrators about read-sensitive devices on the fetch bus for exactly this reason."
+  }
+]

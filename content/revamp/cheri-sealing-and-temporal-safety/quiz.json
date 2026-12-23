@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "sealing",
+    "type": "tf",
+    "prompt": "A sealed capability carries the load permission and its address lies inside its bounds. A load through it succeeds.",
+    "answer": false,
+    "explain_correct": "Right. Sealing makes a capability non-dereferenceable whatever its permissions and bounds say. The load raises a seal violation; the capability must first be unsealed by a matching CUnseal, or, for a sentry, by the jump that enters it.",
+    "explain_wrong": "Permissions and bounds are checked after the seal check. A sealed capability cannot be used for a load, a store or a fetch at all: the program's run shows a load through the sealed data capability ending in a seal violation although it has the read permission and an in-bounds address."
+  },
+  {
+    "id": "q2",
+    "after_section": "sealing",
+    "type": "numeric",
+    "prompt": "A capability has Permit_Seal, bounds [64, 80) and address 70. Moving only its address within its bounds, how many distinct software types can it be used to seal with?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "Right. CSeal uses the authorising capability's address as the type and requires that address to be inside the bounds, so the types available are 64, 65, ..., 79: sixteen of them. The current address 70 is just the one in use.",
+    "explain_wrong": "Count the addresses the capability may take while staying in bounds: from 64 up to and including 79, which is 80 - 64 = 16 values. Each is one type. The address 70 is only the type currently selected, and nothing outside [64, 80) can be reached without widening the bounds, which monotonicity forbids."
+  },
+  {
+    "id": "q3",
+    "after_section": "sentries",
+    "type": "mcq",
+    "prompt": "A function holds a sentry capability it received as a callback. Which of these can it do with it?",
+    "choices": [
+      "Jump to it with CJALR and a zero offset",
+      "Read the instruction bytes at its address",
+      "Jump to the instruction 8 bytes past its address",
+      "Change its address with CSetAddr and jump there"
+    ],
+    "answer": "Jump to it with CJALR and a zero offset",
+    "explain_correct": "Right. A sentry is sealed, so it cannot be dereferenced or modified; the one thing its holder can do is enter it. CJALR unseals it into PCC, and only with an offset of zero.",
+    "explain_wrong": {
+      "Read the instruction bytes at its address": "A sentry is a sealed capability, and sealed capabilities cannot be dereferenced. A load through it is a seal violation.",
+      "Jump to the instruction 8 bytes past its address": "CJALR accepts a sealed target only if it is a sentry and the immediate offset is zero. With offset 8 it raises a seal violation; the holder cannot choose where inside the function to land.",
+      "Change its address with CSetAddr and jump there": "Modifying a sealed capability clears its tag, so the result of CSetAddr is untagged and the jump fails with a tag violation."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "compartment-call",
+    "type": "mcq",
+    "prompt": "CInvoke receives a code capability and a data capability, both tagged and both sealed with software type 42. The data capability has read and write permissions but lacks Permit_Invoke. What happens?",
+    "choices": [
+      "A type violation, because the data capability is not a code capability",
+      "A permit-invoke violation on the data capability",
+      "The call succeeds and c31 receives an untagged capability",
+      "A seal violation, because only sentries may be invoked"
+    ],
+    "answer": "A permit-invoke violation on the data capability",
+    "explain_correct": "Right. The checks run in order: tags, sealed with a software type, equal types, then Permit_Invoke on both halves. The types match, so the first failing check is the missing Permit_Invoke on the data capability, and the instruction raises that fault.",
+    "explain_wrong": {
+      "A type violation, because the data capability is not a code capability": "A type violation means the two otypes differ. Here both are 42, so that check passes; the code-versus-data distinction is checked later through Permit_Execute.",
+      "The call succeeds and c31 receives an untagged capability": "CInvoke never produces a half-finished switch. Any failing check raises an exception before PCC or c31 change.",
+      "A seal violation, because only sentries may be invoked": "CInvoke is the instruction for pairs sealed with a software type; a sentry would be rejected here. A seal violation arises when an operand is unsealed or carries a reserved type, and neither is the case."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "use-after-free",
+    "type": "tf",
+    "prompt": "Because a CHERI capability's bounds are exact, a write through a stale capability to an object that has been freed and reused faults on the bounds check.",
+    "answer": false,
+    "explain_correct": "Right. The stale capability keeps the bounds of the old object, and the new object placed at the same address lies inside them. The bounds check passes. Only revocation, which clears the tag of every capability whose base lies in the freed memory, turns the write into a fault.",
+    "explain_wrong": "Bounds describe the old allocation, and the new allocation occupies the same bytes. In the program's run, the stale capability for a still has bounds [0x1000, 0x1030) when d is placed at 0x1000 with bounds [0x1000, 0x1020), so every byte of d is inside the stale bounds. Spatial checks cannot see the reuse; the sweep is what kills the stale pointer."
+  },
+  {
+    "id": "q6",
+    "after_section": "revocation",
+    "type": "numeric",
+    "prompt": "A CHERIvoke-style revoker keeps 1 shadow bit per 16-byte granule. How many bytes does the shadow map need for a 64 KiB heap?",
+    "answer": 512,
+    "tolerance": 0,
+    "explain_correct": "Right. 64 KiB is 65536 bytes, which is 4096 granules of 16 bytes, so 4096 bits, and 4096 / 8 = 512 bytes. That is 1/128 of the heap.",
+    "explain_wrong": "Work in two steps: 65536 / 16 = 4096 granules, each needing one bit, and 4096 bits / 8 = 512 bytes. A quick check is the ratio 1/128 from the chapter: 65536 / 128 = 512."
+  },
+  {
+    "id": "q7",
+    "after_section": "revocation",
+    "type": "mcq",
+    "prompt": "The sweep tests each capability's base against the shadow map rather than its current address. Why?",
+    "choices": [
+      "The base is stored in fewer bits and is faster to look up",
+      "The address may be moved out of the freed object, but monotonicity keeps the base inside the original allocation",
+      "The address is not stored in a capability",
+      "The shadow map is indexed by granule, and only the base is granule-aligned"
+    ],
+    "answer": "The address may be moved out of the freed object, but monotonicity keeps the base inside the original allocation",
+    "explain_correct": "Right. Pointer arithmetic moves the address, possibly outside the freed object, so a check on the address could miss a stale pointer. Derivation can only shrink bounds, so every capability derived from malloc's result has its base inside the original allocation, and the base is the reliable thing to test.",
+    "explain_wrong": {
+      "The base is stored in fewer bits and is faster to look up": "The lookup cost is the same for either field: one bit in the shadow map. The reason is about correctness, and it follows from monotonicity.",
+      "The address is not stored in a capability": "The address is a field of every capability. It is simply the field an attacker can move, which is why it is the wrong one to test.",
+      "The shadow map is indexed by granule, and only the base is granule-aligned": "Any address can be mapped to its granule by dividing by 16; alignment plays no role. The base is tested because derivation can never move it outside the allocation it came from."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "vs-mte",
+    "type": "mcq",
+    "prompt": "Interview question: a program frees an object, the allocator reuses the memory, and an attacker later writes through the stale pointer. Compare CHERI sweeping revocation with Arm MTE.",
+    "choices": [
+      "Both are deterministic: the write faults in every case on both systems",
+      "After a CHERI sweep no tagged capability to the freed memory exists, while an MTE stale pointer still matches the reused granule with probability 1/16",
+      "MTE is deterministic because every granule has its own tag, while CHERI revocation only catches pointers still in registers",
+      "CHERI needs no extra memory for temporal safety, while MTE needs the quarantine"
+    ],
+    "answer": "After a CHERI sweep no tagged capability to the freed memory exists, while an MTE stale pointer still matches the reused granule with probability 1/16",
+    "explain_correct": "Right. Revocation clears the tag of every capability whose base is in freed memory, wherever it is stored, so the write faults with certainty once the sweep has run. MTE compares a 4-bit pointer tag with the granule's tag; a fresh allocation gets another colour, but with 16 colours a stale pointer still matches by chance about one time in sixteen, and an attacker can retry.",
+    "explain_wrong": {
+      "Both are deterministic: the write faults in every case on both systems": "MTE is probabilistic: 4 bits give 16 colours, so a stale pointer and a reallocated granule agree with probability 1/16 unless the allocator can guarantee otherwise.",
+      "MTE is deterministic because every granule has its own tag, while CHERI revocation only catches pointers still in registers": "It is the other way round. The CHERI sweep covers registers, stack, heap and globals, and clears every stale tag; MTE's per-granule tag has only 16 values and gives a probabilistic check.",
+      "CHERI needs no extra memory for temporal safety, while MTE needs the quarantine": "CHERI revocation is the scheme that needs the quarantine and a shadow map, and CHERIvoke reported 12.5 percent more memory on average. MTE's extra memory is the tag storage, 4 bits per 16 bytes."
+    }
+  }
+]

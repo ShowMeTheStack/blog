@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "byte-intervals",
+    "type": "numeric",
+    "prompt": "An entry has A = NAPOT and `pmpaddr = 0x47F`. How many bytes does its region cover?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "Right. `0x47F` ends in seven ones (`0111 1111`), so the region is $2^{7+3} = 1024$ bytes. In the hardware, $w \\oplus (w+1)$ = `0x47F ^ 0x480` = `0xFF`, the base word is `0x400` (byte `0x1000`) and the size is `0xFF + 1 = 0x100` words, which is 1024 bytes.",
+    "explain_wrong": "Count the trailing ones of `0x47F`: the low byte `0x7F` is `0111 1111`, seven ones. A NAPOT value with $t$ trailing ones describes $2^{t+3}$ bytes, so the region is $2^{10} = 1024$ bytes. A common slip is to use $2^{t+2}$, which gives 512, or to count the 0 above the ones as part of the size."
+  },
+  {
+    "id": "q2",
+    "after_section": "priority-encoder",
+    "type": "mcq",
+    "prompt": "The decision block's loop runs from entry N-1 down to entry 0. Why?",
+    "choices": [
+      "Each iteration may overwrite allow and hit, so the last write, from the lowest-numbered touching entry, is the one that remains.",
+      "In RISC-V PMP the highest-numbered matching entry decides, and counting down finds it first.",
+      "SystemVerilog requires loops inside always_comb to count down.",
+      "Counting down uses fewer flip-flops after synthesis."
+    ],
+    "answer": "Each iteration may overwrite allow and hit, so the last write, from the lowest-numbered touching entry, is the one that remains.",
+    "explain_correct": "Right. In combinational code, a later assignment replaces an earlier one, so running from high to low indices leaves the result of the lowest touching entry. Synthesis turns this into a chain of multiplexers with entry 0 nearest the output.",
+    "explain_wrong": {
+      "In RISC-V PMP the highest-numbered matching entry decides, and counting down finds it first.": "The rule is the reverse: the lowest-numbered entry that matches any byte decides. The loop counts down so that this entry writes last.",
+      "SystemVerilog requires loops inside always_comb to count down.": "A loop may count in either direction. Ibex's PMP counts up and uses a matched flag to keep the first hit; the order here is a design choice that makes the last assignment win.",
+      "Counting down uses fewer flip-flops after synthesis.": "The decision logic is combinational and has no flip-flops at all. The direction changes which assignment survives, which is what implements the priority."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "worked-example",
+    "type": "mcq",
+    "prompt": "With the worked example's four entries programmed, a U-mode 4-byte write arrives at address `0x1FFE`. What do the outputs show?",
+    "choices": [
+      "allow = 0, hit = 0",
+      "allow = 1, hit = 2",
+      "allow = 0, hit = 2",
+      "allow = 0, hit = 31"
+    ],
+    "answer": "allow = 0, hit = 0",
+    "explain_correct": "Right. The write covers bytes `0x1FFE` to `0x2001`. Entry 0, which ends at `0x2000`, touches it, and as the lowest touching entry it decides. It covers only two of the four bytes, so the access fails whatever the permission bits say, and `hit` is 0.",
+    "explain_wrong": {
+      "allow = 1, hit = 2": "Entry 2 does touch the upper two bytes and has W = 1, but entry 0 is lower-numbered and touches the access too, so entry 0 decides. A later entry never rescues an access that an earlier one decided.",
+      "allow = 0, hit = 2": "The access is denied, but by entry 0. The priority encoder picks the lowest-numbered entry that touches any byte, and entry 0 touches bytes `0x1FFE` and `0x1FFF`.",
+      "allow = 0, hit = 31": "Two entries touch this access, so there is a match. The value 31 means that no entry touched any byte, which is the case only for addresses such as `0x5000`."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "planted-bugs",
+    "type": "mcq",
+    "prompt": "With the worked example's entries programmed, which single check would expose the BUG_ANYBYTE mutant?",
+    "choices": [
+      "A U-mode 8-byte read at `0x1FFC`",
+      "A U-mode 8-byte write at `0x1FFC`",
+      "A U-mode 4-byte read at `0x1FFC`",
+      "An M-mode 4-byte read at `0x5000`"
+    ],
+    "answer": "A U-mode 8-byte read at `0x1FFC`",
+    "explain_correct": "Right. Entry 0 touches only the lower half of the read, so the correct design denies it. The mutant treats the touch as full coverage and then finds R = 1 in entry 0, so it allows the read. A failing case needs both a partial match and permission bits that would grant the access.",
+    "explain_wrong": {
+      "A U-mode 8-byte write at `0x1FFC`": "This is a partial match, but entry 0 has W = 0. The mutant treats the access as covered, checks W, and denies it, which happens to be the correct answer. The bug is masked.",
+      "A U-mode 4-byte read at `0x1FFC`": "The bytes `0x1FFC` to `0x1FFF` lie wholly inside entry 0, so there is no partial match and both designs allow the read.",
+      "An M-mode 4-byte read at `0x5000`": "No entry touches `0x5000`, so the no-match rule decides and both designs allow the M-mode read. The bug only changes the answer for partial matches."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "Using the per-entry flip-flop count of this design, how many flip-flops would it have with N = 12 entries?",
+    "answer": 456,
+    "tolerance": 0,
+    "explain_correct": "Right. Each entry stores 32 address bits and 6 configuration bits (bits 6 and 5 are always zero and need no storage), so 38 flip-flops per entry and $12 \\times 38 = 456$ in total.",
+    "explain_wrong": "Each entry stores `pmpaddr` (32 bits) and the 6 configuration bits that can be nonzero: R, W, X, the two A bits and L. That is 38 flip-flops per entry, so 12 entries need $12 \\times 38 = 456$. Counting all 8 configuration bits gives 480, but synthesis removes the two bits the write mask forces to zero."
+  },
+  {
+    "id": "q6",
+    "after_section": "real-cores",
+    "type": "tf",
+    "prompt": "True or false: Ibex's PMP compares the size of each data access with every region to detect partial matches.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. Ibex's load-store unit splits any access that crosses a word boundary into two word requests and has no 8-byte data accesses, so each request lies inside one word. With every region boundary on a multiple of 4 bytes, a request is either fully inside a region or fully outside it, and the PMP needs only the word address.",
+    "explain_wrong": "It is false. Ibex's PMP takes only a word address per channel. Its load-store unit splits any access that crosses a word boundary into two word requests, each checked on its own, so a request can never straddle a region boundary and partial-match logic would never fire."
+  },
+  {
+    "id": "q7",
+    "after_section": "formal",
+    "type": "mcq",
+    "prompt": "An interviewer asks how you would show that this PMP unit is correct for every input, beyond the 20,000 random checks. What is the strongest answer?",
+    "choices": [
+      "State properties, such as 'a U-mode access is allowed only if the deciding entry covers every byte and has the permission bit set', and prove them with a formal tool, or prove equivalence with an independent model.",
+      "Keep running random campaigns with new seeds until no mismatch has appeared for a week.",
+      "Synthesise the design with Yosys and confirm that the cell count grows linearly with N.",
+      "Run the same vectors on QEMU and confirm that it agrees with the RTL."
+    ],
+    "answer": "State properties, such as 'a U-mode access is allowed only if the deciding entry covers every byte and has the permission bit set', and prove them with a formal tool, or prove equivalence with an independent model.",
+    "explain_correct": "Right. A formal tool reasons about all inputs at once and either proves the property or returns a counterexample. Equivalence checking against an independent model is the same idea applied to the whole function.",
+    "explain_wrong": {
+      "Keep running random campaigns with new seeds until no mismatch has appeared for a week.": "More random vectors raise confidence but still sample a space of about $2^{345}$ situations. They cannot show that no failing input exists.",
+      "Synthesise the design with Yosys and confirm that the cell count grows linearly with N.": "The cell count measures cost. A design can grow linearly and still compute the wrong answer.",
+      "Run the same vectors on QEMU and confirm that it agrees with the RTL.": "This is another reference model checked on the same sample of inputs. It adds independence but still covers only the vectors you chose."
+    }
+  }
+]

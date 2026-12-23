@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "phys-to-cell",
+  "type": "numeric",
+  "prompt": "A memory controller keeps only the low 30 bits of a 32-bit physical address: bits 31 and 30 select nothing. How many different addresses of that space reach each DRAM cell?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "Each of the two ignored bits can be 0 or 1 independently, so every cell has 4 addresses, one per combination of bits 31 and 30. Flipping either bit, or both, leaves the cell the same.",
+  "explain_wrong": "Two ignored bits give 4 combinations, twice what a single ignored bit would give. The answer 2 counts the aliases of one dropped bit, and the answer 8 assumes a third dropped bit that this controller keeps."
+ },
+ {
+  "id": "q2",
+  "after_section": "why-pmp-blind",
+  "type": "tf",
+  "prompt": "Locking the PMP entry that protects a firmware region prevents an aliasing attack against that region.",
+  "answer": false,
+  "explain_correct": "The lock bit freezes the entry's configuration and address register and makes its permission bits bind M-mode. It changes nothing about a different address that reaches the same DRAM cells, and the aliasing store is checked against the catch-all entry, which locking does not touch.",
+  "explain_wrong": "Locking protects a table entry from being rewritten, and the attack has no use for the entry itself. The store goes through an alias address that the protecting entry does not cover, so the locked bits are never consulted."
+ },
+ {
+  "id": "q3",
+  "after_section": "published",
+  "type": "numeric",
+  "prompt": "The optimized boot-time check writes a marker at a base address and re-reads it with one candidate bit flipped at a time, for i from 6 up to log2 of the reported module size, endpoints included. A module reports 64 GiB. How many candidate addresses does the probe read?",
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "64 GiB is 2^36 bytes, so log2 of the size is 36, and the loop from 6 to 36 inclusive covers 36 - 6 + 1 = 31 values. The candidates are the addresses with bits 6 through 36 flipped.",
+  "explain_wrong": "The values from 6 through 36 number 36 minus 6 plus 1, which is 31. The answer 30 omits the endpoint the question asked you to include; the answer 36 counts only the top of the range, and the answer 32 starts the count from 0."
+ },
+ {
+  "id": "q4",
+  "after_section": "toy",
+  "type": "numeric",
+  "prompt": "A toy decoder drops address bits 31 and 30, and the protected word sits at 0x10000000. Which address that differs from 0x10000000 in both dropped bits reaches the same word? Give the address as a decimal number.",
+  "answer": 3489660928,
+  "tolerance": 0,
+  "explain_correct": "Flipping both ignored bits XORs 0x10000000 with 0xc0000000, giving 0xd0000000, which is 13 times 2^28 = 3489660928. The dropped bits vanish in the decode, so both addresses still reach cell 0x10000000 in the decode.",
+  "explain_wrong": "The alias is 0x10000000 XOR (bit 31 plus bit 30), which is 0xd0000000; if you wrote 1342177280, you flipped only bit 30 (0x50000000); if you wrote 2415919104, you flipped only bit 31 (0x90000000); if you wrote 3221225472, you computed 0xc0000000 itself, the mask rather than the result."
+ },
+ {
+  "id": "q5",
+  "after_section": "toy",
+  "type": "mcq",
+  "prompt": "On the fold variant, the controller XORs address bit 30 into bit 12 before the chips see the address. The discovery tool writes a marker at a base address and reads it back with candidate bits flipped. Which flipping shows the marker again?",
+  "choices": [
+   "flipping bit 30 alone",
+   "flipping bit 12 alone",
+   "flipping bits 30 and 12 together",
+   "flipping bit 31"
+  ],
+  "answer": "flipping bits 30 and 12 together",
+  "explain_correct": "The chips see the sum modulo two of bits 12 and 30. The address that reaches the same cells differs in both bits, so only the combined flip reads the marker back; the program's pair probe reports exactly the pair 12 plus 30.",
+  "explain_wrong": {
+   "flipping bit 30 alone": "Flipping bit 30 alone lands on a different cell, because the chips recompute bit 12 XOR bit 30 and get a different row bit. The marker stays hidden.",
+   "flipping bit 12 alone": "The cell that matches needs bit 12 and bit 30 to change together. Flipping bit 12 by itself changes the row the chips select, and the read misses the marker.",
+   "flipping bit 31": "Bit 31 is plainly dropped, so flipping it alone does reveal the marker, which is what the single-bit probe finds. The question asks about the folded bits, where only the pair works."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "On the toy platform (1 GiB of DRAM in a 4 GiB space, the decoder drops bits 31 and 30, and firmware grants S and U mode the whole 4 GiB), which single change removes the aliasing at the lowest cost?",
+  "choices": [
+   "mark the upper 3 GiB of physical space as inaccessible in the PMA map",
+   "lock the entry that protects the firmware region",
+   "add denying PMP entries for the three alias images of the firmware region",
+   "run the marker scan over every page at each boot"
+  ],
+  "answer": "mark the upper 3 GiB of physical space as inaccessible in the PMA map",
+  "explain_correct": "Every alias differs from its protected twin only in the dropped bits, so every alias of real memory lies outside the real 1 GiB and inside the marked range, and a PMA violation traps before any PMP entry is consulted. One platform map, zero PMP entries, nothing per access.",
+  "explain_wrong": {
+   "lock the entry that protects the firmware region": "Locking freezes the entry's own registers. The aliasing store uses an address the entry does not cover and passes through the catch-all, so the lock is never consulted.",
+   "add denying PMP entries for the three alias images of the firmware region": "That works on this linear decoder, but it spends three entries for one region and fails on the folded variant, whose shifted images cannot be covered by naturally aligned power-of-two entries at all.",
+   "run the marker scan over every page at each boot": "The scan detects the aliases, at the cost of marking and re-reading all 1,048,576 pages every boot, and it protects nothing after the scan finishes; a cheaper static map removes the aliases instead of measuring them."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "Interview question: a vendor responds to the published attack with four candidate boot-time checks on the SPD data. Which one would NOT have stopped the attack on the documented board?",
+  "choices": [
+   "refuse to boot unless the SPD size equals the size provisioned for that slot",
+   "refuse to boot unless every reported 4 KiB page passes a write-and-read-back marker check",
+   "refuse to boot unless no alias shows up in a single-bit-flip probe above the 64-byte line",
+   "refuse to boot unless the SPD size field is a power of two"
+  ],
+  "answer": "refuse to boot unless the SPD size field is a power of two",
+  "explain_correct": "The attack changed the reported size from 32 GiB to 64 GiB, and both are powers of two, so the check passes and boot proceeds with the alias intact. Filtering on how metadata looks misses changes that keep the metadata looking ordinary.",
+  "explain_wrong": {
+   "refuse to boot unless the SPD size equals the size provisioned for that slot": "The provisioning record knows the module is 32 GiB, so the reported 64 GiB mismatches it and boot aborts. This is the strongest software check, because it compares against independent knowledge instead of the metadata's shape.",
+   "refuse to boot unless every reported 4 KiB page passes a write-and-read-back marker check": "The aliased pages fail their read-back, so the scan detects the alias. Its cost is the time to touch every page of the reported space.",
+   "refuse to boot unless no alias shows up in a single-bit-flip probe above the 64-byte line": "The board's mapping is linear and the alias differs in one unused address line, so the probe finds it and boot aborts. This is the fast check; it is the one that would miss an XOR-folded mapping, but on the documented board it works."
+  }
+ }
+]

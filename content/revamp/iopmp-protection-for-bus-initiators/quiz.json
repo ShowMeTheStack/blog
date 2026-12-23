@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "tables",
+    "type": "mcq",
+    "prompt": "A transaction arrives with RRID 3. Which table does the IOPMP consult to learn which memory domains apply to it?",
+    "choices": [
+      "The SRCMD table, indexed by the RRID",
+      "The MDCFG table, indexed by the RRID",
+      "The entry array, scanned for entries tagged with RRID 3",
+      "HWCFG1, which lists the RRIDs"
+    ],
+    "answer": "The SRCMD table, indexed by the RRID",
+    "explain_correct": "Right. SRCMD_EN(3) is a bitmap of memory domains; set bits name the domains associated with RRID 3. The MDCFG table is the next step, from domains to entries.",
+    "explain_wrong": {
+      "The MDCFG table, indexed by the RRID": "The MDCFG table is indexed by memory domain, and each row holds one number, the upper bound of that domain's entry indices. It knows nothing about RRIDs.",
+      "The entry array, scanned for entries tagged with RRID 3": "Entries carry no RRID. They hold a region and permissions; the association with RRIDs comes through the two tables in front of them.",
+      "HWCFG1, which lists the RRIDs": "HWCFG1 only reports how many RRIDs and entries the instance implements. It holds no associations."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "config",
+    "type": "numeric",
+    "prompt": "An RRID is to be associated with memory domains 0 and 2, and its lock bit is to stay clear. What value, as a decimal number, is written to its SRCMD_EN register?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Right. Bit 0 is the lock and stays 0. Memory domain m sits at bit m + 1, so domains 0 and 2 are bits 1 and 3: binary 1010, which is 10.",
+    "explain_wrong": "Remember that bit 0 of SRCMD_EN is the lock bit, so the bitmap starts at bit 1. Domain 0 is bit 1 (value 2) and domain 2 is bit 3 (value 8), giving 2 + 8 = 10. Writing 5 (bits 0 and 2) would lock the row and select domain 1 instead."
+  },
+  {
+    "id": "q3",
+    "after_section": "check",
+    "type": "mcq",
+    "prompt": "In the toy configuration, the display engine (RRID 1) reads 8 bytes at 0x50FC, near the end of the mailbox. The mailbox entry 3 covers 0x5000 to 0x50FF with read and write permission. What does the IOPMP decide?",
+    "choices": [
+      "Illegal, type 0x04: entry 3 covers only the first 4 bytes",
+      "Legal: entry 3 is the matching entry and allows reads",
+      "Illegal, type 0x05: no entry covers the whole transaction",
+      "Illegal, type 0x01: an 8-byte read needs an 8-byte region"
+    ],
+    "answer": "Illegal, type 0x04: entry 3 covers only the first 4 bytes",
+    "explain_correct": "Right. The read spans 0x50FC to 0x5103, eight bytes. Entry 3 covers a byte of it and is the lowest-indexed such entry for RRID 1, so it is the matching entry; it does not cover all bytes, so the result is a partial hit, 0x04, regardless of its permissions.",
+    "explain_wrong": {
+      "Legal: entry 3 is the matching entry and allows reads": "Entry 3 is the matching entry, but a matching entry must cover every byte of the transaction before its permission bits are consulted. Bytes 0x5100 to 0x5103 lie outside it.",
+      "Illegal, type 0x05: no entry covers the whole transaction": "Type 0x05 means no entry covers any byte. Entry 3 covers the first four bytes, so it matches, and the failure is a partial hit, 0x04, on entry 3.",
+      "Illegal, type 0x01: an 8-byte read needs an 8-byte region": "Type 0x01 is an illegal read, reported when the matching entry covers all bytes but lacks the r bit. Here the entry has r but does not cover all bytes, which is a different error."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "errors",
+    "type": "numeric",
+    "prompt": "Suppose the record is free when T4 of the worked example arrives: RRID 0 reads 8 bytes at 0x9000 and entry 1 reports a partial hit. What value, as a decimal number, does ERR_REQID hold afterwards?",
+    "answer": 65536,
+    "tolerance": 0,
+    "explain_correct": "Right. ERR_REQID holds the entry index in bits 31:16 and the RRID in bits 15:0. Entry 1 shifted left by 16 is 65536, and RRID 0 adds nothing.",
+    "explain_wrong": "The entry index goes in the upper half of ERR_REQID and the RRID in the lower half. For entry 1 and RRID 0 the value is 1 shifted left by 16 places, which is 65536, written 0x10000 in hexadecimal. A value of 1 would mean entry 0 and RRID 1."
+  },
+  {
+    "id": "q5",
+    "after_section": "locks",
+    "type": "tf",
+    "prompt": "The monitor sets ENTRYLCK.f to 3 and later writes 2 to it. Entries 0 and 1 remain locked and entry 2 becomes programmable again.",
+    "answer": false,
+    "explain_correct": "Right. ENTRYLCK.f only accepts values larger than its current one until the next reset, so the write of 2 has no effect and entries 0, 1 and 2 stay locked.",
+    "explain_wrong": "The lock prefix can only grow. The field refuses any value smaller than the one it holds, so writing 2 after 3 changes nothing, and only a reset frees the entries."
+  },
+  {
+    "id": "q6",
+    "after_section": "extensions",
+    "type": "mcq",
+    "prompt": "An IOPMP implements SPS. For RRID 4, the matching entry in memory domain 2 allows read and write, but SRCMD_W(4) has bit 2 clear. RRID 4 writes 4 bytes fully inside that entry. What happens?",
+    "choices": [
+      "Illegal, type 0x02: both the entry and the SPS bits must permit a write",
+      "Legal: the entry's permission takes precedence over SPS",
+      "Legal: SPS bits grant permissions the entry lacks, they do not remove any",
+      "Illegal, type 0x04: an SPS mismatch is reported as a partial hit"
+    ],
+    "answer": "Illegal, type 0x02: both the entry and the SPS bits must permit a write",
+    "explain_correct": "Right. With SPS a transaction is legal only if the matching entry and the RRID's secondary permission for that memory domain both allow the access type. SPS can only restrict, so the write is an illegal write, type 0x02, on that entry.",
+    "explain_wrong": {
+      "Legal: the entry's permission takes precedence over SPS": "Neither setting takes precedence; both must permit. The point of SPS is to let several RRIDs share one generous entry while each RRID's SPS bits trim its own rights.",
+      "Legal: SPS bits grant permissions the entry lacks, they do not remove any": "It is the other way round. SPS cannot grant anything the entry does not allow; it can only take rights away, so a clear SPS bit denies the write.",
+      "Illegal, type 0x04: an SPS mismatch is reported as a partial hit": "A partial hit means the matching entry does not cover every byte. Here the entry covers all 4 bytes, so the failure is a permission failure, reported by access type as 0x02 for a write."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "models",
+    "type": "numeric",
+    "prompt": "A Rapid-k IOPMP reports HWCFG3.md_entry_num = 7. What is the entry index of the sixth entry (offset 5) of memory domain 3?",
+    "answer": 29,
+    "tolerance": 0,
+    "explain_correct": "Right. k is md_entry_num + 1 = 8 entries per domain, and domain m owns indices m times k to m times k plus k minus 1. Domain 3 starts at 24, and offset 5 gives 29.",
+    "explain_wrong": "First turn md_entry_num into k: the field holds k minus 1, so k = 8. Domain 3 then owns indices 24 to 31, and offset 5 within it is 24 + 5 = 29. Using k = 7 would give 26, and forgetting the offset would give 24."
+  },
+  {
+    "id": "q8",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "On the IOPMP implementation of Cunha et al., an RRID is associated with six memory domains and a transaction's matching entry lies in the fifth of them. How many cycles does the check add, using the paper's reported best case and per-domain cost?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "Right. The best case, a match in the first domain, adds 3 cycles, and each further domain searched adds one more: 3 + (5 - 1) = 7 cycles. The sixth domain is never searched.",
+    "explain_wrong": "The formula is 3 + (n - 1), where n is the position of the domain that holds the match. With n = 5 that is 3 + 4 = 7. The total number of associated domains does not matter, because the search stops at the match."
+  }
+]
