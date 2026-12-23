@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "gadget",
+  "type": "numeric",
+  "prompt": "A victim's array1 starts at address 4000 and a secret byte the attacker wants sits at address 4600. The gadget is if (x < array1_size) y = array2[array1[x] * 256]. Which value of x makes the access load read the secret?",
+  "answer": 600,
+  "tolerance": 0,
+  "explain_correct": "The access load reads address array1 + x, so x is the distance from the start of array1 to the secret: 4600 - 4000 = 600. The check rejects 600 architecturally, which is the point: only the transient path uses it.",
+  "explain_wrong": "The attacker does not pass the secret's address itself; it passes an offset that the gadget adds to the base of array1. If you answered 4600, you passed the absolute address, and the access would read 4000 + 4600 = 8600 instead. If your answer involved 256, you mixed in the stride of the transmit load, which matters only after the secret byte has been read."
+ },
+ {
+  "id": "q2",
+  "after_section": "mistraining",
+  "type": "numeric",
+  "prompt": "The bounds-check branch is predicted by a 2-bit saturating counter (0 and 1 predict out of bounds, 2 and 3 predict in bounds), and training has left it at 3. The attacker now calls the victim with out-of-bounds x again and again, with no valid calls in between. How many of these malicious calls are predicted in bounds?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The first malicious call sees 3, is predicted in bounds and moves the counter to 2. The second sees 2, is still predicted in bounds and moves it to 1. The third sees 1 and is predicted out of bounds. That is why attacks interleave training calls between malicious ones: a few valid calls push the counter back to 3.",
+  "explain_wrong": "Each resolved branch moves the counter one step toward its actual outcome, and the prediction depends only on whether the counter is at least 2. Count the steps from 3: two out-of-bounds outcomes bring it to 1, the first value that predicts out of bounds. Answering 1 treats the counter as if a single surprise flipped it, which is what a 1-bit predictor would do; answering 3 counts the call that is already predicted correctly."
+ },
+ {
+  "id": "q3",
+  "after_section": "window",
+  "type": "mcq",
+  "prompt": "For a long transient window in the gadget if (x < array1_size) y = array2[array1[x] * 256], which load must be slow?",
+  "choices": [
+   "the load of array1_size",
+   "the load of array1[x]",
+   "the load of array2[array1[x] * 256]",
+   "the receiver's reload of the probe slots"
+  ],
+  "answer": "the load of array1_size",
+  "explain_correct": "The branch resolves when the bound arrives, so the window lasts as long as the load of array1_size. In the model a missed bound gives a 201-cycle window; a cached bound closes it at cycle 5, one cycle before the transmit load could issue.",
+  "explain_wrong": {
+   "the load of array1[x]": "This is the access load, and it must be fast: the secret byte has to arrive while the window is open. In the model an uncached secret arrives at cycle 201, exactly when the branch resolves, so the transmit load never issues on that attempt.",
+   "the load of array2[array1[x] * 256]": "The transmit load's own latency does not matter much: it only has to issue before the squash, because a load that has issued keeps filling its line. Its slot must start uncached so that the fill is visible, which is a condition on the cache state and has no effect on the window.",
+   "the receiver's reload of the probe slots": "The reload happens after the squash and is the measurement itself. Its time differs between the one cached slot and the uncached ones, which is how the secret is read; it has nothing to do with how long the window stays open."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "receiver",
+  "type": "mcq",
+  "prompt": "After the squash, what does a Flush+Reload receiver measure to recover the secret byte?",
+  "choices": [
+   "the time to load each of the 256 probe slots of array2",
+   "the value left in the register that held array1[x]",
+   "how long the victim call took to return",
+   "the state of the branch predictor counter"
+  ],
+  "answer": "the time to load each of the 256 probe slots of array2",
+  "explain_correct": "The transient transmit load cached exactly one slot, the one at array2 + k * 256. The receiver reloads all 256 slots and the one below the hit threshold (4 cycles against 200 in the model) gives k.",
+  "explain_wrong": {
+   "the value left in the register that held array1[x]": "The squash discards every register result of the wrong path; this is exactly what processors get right. The secret survives only in microarchitectural state such as the cache.",
+   "how long the victim call took to return": "Timing the victim is a different receiver, which Kocher et al. also describe: call the victim again with an in-bounds x' and see whether array1[x'] hits the cached slot. Flush+Reload instead times the attacker's own loads of the probe array.",
+   "the state of the branch predictor counter": "The counter only says whether the next call will be predicted in bounds; it holds no information about the secret. Predictor state can be a channel in other attacks, but not in this one."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "receiver",
+  "type": "tf",
+  "prompt": "When the processor discovers that the bounds check was mispredicted, the squash also removes the cache line that the transmit load brought in.",
+  "answer": false,
+  "explain_correct": "A squash restores the architectural state: registers, and memory through the store buffer. The cache is not architectural state, and a line filled by a wrong-path load stays. In the model's run, slot 79 is still cached after the squash at cycle 201, and the receiver finds it.",
+  "explain_wrong": "If the squash removed wrong-path cache fills, Spectre v1 would not leak through the cache at all. Processors leave them because undoing fills is expensive and was never required by the architecture. Hiding them until the load commits is what hardware defences such as the BOOM speculation buffer add, at a cost in area and clock speed."
+ },
+ {
+  "id": "q6",
+  "after_section": "spectre-1-1",
+  "type": "mcq",
+  "prompt": "A Spectre v1 gadget is protected by a speculation fence placed right after its bounds check. Why can a Spectre 1.1 attack that overwrites a return address still use the loads after that fence?",
+  "choices": [
+   "the forwarded return address can point past the fence, so transient execution enters the gadget without passing through it",
+   "speculative stores are written to memory before the branch resolves",
+   "fences only order stores, so loads after them can still run",
+   "Spectre 1.1 does not need a mispredicted branch"
+  ],
+  "answer": "the forwarded return address can point past the fence, so transient execution enters the gadget without passing through it",
+  "explain_correct": "The transient store puts the attacker's address z in the store buffer; the return instruction receives z by store-to-load forwarding and jumps there. If z is the instruction after the fence, the access and transmit loads run transiently without ever executing the fence.",
+  "explain_wrong": {
+   "speculative stores are written to memory before the branch resolves": "They are not: a speculative store waits in the store buffer and is deleted by the squash. The attack works because later loads receive the store's value by forwarding while it waits; memory itself never changes.",
+   "fences only order stores, so loads after them can still run": "The fences used against Spectre v1, such as lfence on x86, stop later instructions, loads included, from executing until earlier ones complete. The fence works on the path that reaches it; Spectre 1.1 simply takes a path that does not.",
+   "Spectre 1.1 does not need a mispredicted branch": "It does: the out-of-bounds store runs only because the bounds check on the store is mispredicted. That is why it counts as a member of the variant 1 family."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "boom",
+  "type": "numeric",
+  "prompt": "The BOOM replication evicts a line from an 8-way L1 set with random replacement by reading 4 × 8 = 32 conflicting addresses. Assuming each read misses and replaces a uniformly random way, what is the probability, in percent, that the target line has been evicted? Give one decimal place.",
+  "answer": 98.6,
+  "tolerance": 0.05,
+  "explain_correct": "Each read keeps the target with probability 7/8, so it survives all 32 with probability (7/8)^32 ≈ 0.0139, and it is evicted with probability 1 - 0.0139 ≈ 0.986, or 98.6%. The authors round this to 99%.",
+  "explain_wrong": "The target is safe only if every one of the 32 independent replacements picks another way, which happens with probability (7/8)^32 ≈ 0.0139. If you got 400%, you multiplied 32 by 1/8 and treated the chances as additive; probabilities of independent misses multiply. If you got about 12.5%, you used a single read. If you got 1.4%, that is the survival probability; subtract it from 1."
+ },
+ {
+  "id": "q8",
+  "after_section": "software",
+  "type": "mcq",
+  "prompt": "Interview question: which of these is NOT needed for a classic Spectre v1 attack through the cache?",
+  "choices": [
+   "permission for the attacker to read the victim's secret architecturally",
+   "a bounds-check branch the attacker can make the predictor guess as in bounds",
+   "a load after the check whose address depends on the transiently read value",
+   "a way for the attacker to time accesses to the cache lines the transmit load can touch"
+  ],
+  "answer": "permission for the attacker to read the victim's secret architecturally",
+  "explain_correct": "The whole point of Spectre v1 is that the attacker has no such permission: the check is correct and the architecture never lets the attacker read the secret. The other three are the mistrainable check, the transmit and the receiver.",
+  "explain_wrong": {
+   "a bounds-check branch the attacker can make the predictor guess as in bounds": "Without a mispredicted check the body never runs with an out-of-bounds index; the predictor's wrong guess is what opens the transient window.",
+   "a load after the check whose address depends on the transiently read value": "Without a transmit, the secret is read into a register and squashed with it, and nothing observable remains. The interview exercise at the end of the chapter turns on exactly this point.",
+   "a way for the attacker to time accesses to the cache lines the transmit load can touch": "The cache footprint must be measured to be useful: Flush+Reload on shared lines, Prime+Probe on the sets, or timing the victim itself. Without any timer, the footprint stays unread."
+  }
+ }
+]

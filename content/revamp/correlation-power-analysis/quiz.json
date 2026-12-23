@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "four-traces",
+    "type": "numeric",
+    "prompt": "Three traces give predicted Hamming weights 2, 4 and 6 and measured samples 3, 4 and 8. What is the sample correlation r? Give three decimals.",
+    "answer": 0.945,
+    "tolerance": 0.002,
+    "explain_correct": "The means are 4 and 5, so the centred values are (-2, 0, 2) and (-2, -1, 3). The products sum to 4 + 0 + 6 = 10, the squares sum to 8 and 14, and r = 10 / sqrt(8 × 14) = 10 / 10.583, about 0.945.",
+    "explain_wrong": "Subtract each list's mean first: (-2, 0, 2) and (-2, -1, 3). Then r is the sum of the products, 10, divided by the square root of the product of the two sums of squares, sqrt(8 × 14)."
+  },
+  {
+    "id": "q2",
+    "after_section": "theory",
+    "type": "numeric",
+    "prompt": "At the leaking sample the signal variance is a quarter of the noise variance (SNR = 0.25). What correlation does the correct key guess approach as the number of traces grows? Give three decimals.",
+    "answer": 0.447,
+    "tolerance": 0.002,
+    "explain_correct": "rho = 1 / sqrt(1 + 1/SNR) = 1 / sqrt(1 + 4) = 1 / sqrt(5), about 0.447.",
+    "explain_wrong": "Use rho = 1 / sqrt(1 + 1/SNR). With SNR = 0.25, 1/SNR = 4, so rho = 1 / sqrt(5). The answer 0.5 would be sqrt(SNR), the small-SNR approximation, which is too rough at this SNR."
+  },
+  {
+    "id": "q3",
+    "after_section": "noise-floor",
+    "type": "mcq",
+    "prompt": "A CPA attack whose correct-key correlation is 0.2 needs about 400 traces. A countermeasure lowers that correlation to 0.1 and changes nothing else. About how many traces does the attack need now?",
+    "choices": [
+      "800",
+      "1600",
+      "400",
+      "3200"
+    ],
+    "answer": "1600",
+    "explain_correct": "The number of traces grows as 1/rho^2. Halving rho multiplies the trace count by 4, so about 1600.",
+    "explain_wrong": {
+      "800": "That assumes the trace count grows as 1/rho. The chance correlations shrink as 1/sqrt(N), so N grows as 1/rho^2: four times as many traces.",
+      "400": "A smaller correlation is harder to separate from the chance correlations of the wrong guesses, which shrink only as 1/sqrt(N). The attack needs more traces.",
+      "3200": "That is a factor of 8. Halving rho multiplies 1/rho^2 by 4, so about 1600 traces."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "cpa-vs-dom",
+    "type": "mcq",
+    "prompt": "Interview question: a device leaks the Hamming weight of the S-box output. Why does CPA with the Hamming weight model need fewer traces than difference of means on one bit of that output?",
+    "choices": [
+      "The weight model uses all eight leaking bits, so the correct guess correlates about sqrt(8) times more strongly, and its ghost peaks are relatively smaller.",
+      "Correlation divides by the gain, which removes the measurement noise.",
+      "CPA looks at every sample of the trace, while difference of means looks at only one.",
+      "Difference of means cannot rank guesses when the gain is negative."
+    ],
+    "answer": "The weight model uses all eight leaking bits, so the correct guess correlates about sqrt(8) times more strongly, and its ghost peaks are relatively smaller.",
+    "explain_correct": "One bit shares only a quarter of the weight's variance of 2, so it correlates with the leak by 1/sqrt(8). The correct-key correlation falls by that factor and the trace count rises by about 8, and in the simulation the taller ghost peaks of the one-bit model raised it to about 16.",
+    "explain_wrong": {
+      "Correlation divides by the gain, which removes the measurement noise.": "Dividing by the standard deviations makes r independent of the gain and offset, but noise still lowers it: rho = 1/sqrt(1 + 1/SNR).",
+      "CPA looks at every sample of the trace, while difference of means looks at only one.": "Both methods are computed at every sample. The comparison in the chapter even uses only the leaking sample for both.",
+      "Difference of means cannot rank guesses when the gain is negative.": "Ranking by the absolute difference handles a negative gain, just as CPA ranks by |r|. The difference lies in how much of the leak the model predicts."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "model-choice",
+    "type": "tf",
+    "prompt": "A bus is precharged to the constant value 0x33 before each transfer and leaks the Hamming distance from it. CPA with the plain Hamming weight model of the transferred byte finds the key once enough traces are taken.",
+    "answer": false,
+    "explain_correct": "False. 0x33 has four 1 bits, so the correlation between HW(v) and HW(v XOR 0x33) is 1 - 4/4 = 0. The weight model sees nothing at any trace count; the attacker must model the distance to 0x33 or guess the reference state.",
+    "explain_wrong": "More traces only shrink the chance correlations. The expected correlation of the weight model here is 1 - HW(0x33)/4 = 0, so there is no peak to find."
+  },
+  {
+    "id": "q6",
+    "after_section": "defences",
+    "type": "numeric",
+    "prompt": "A software AES shuffles the order of its S-box operations so that the sample an attacker watches handles the target byte in one encryption out of 8, at random. By what factor does the number of traces for first-order CPA on that one sample grow?",
+    "answer": 64,
+    "tolerance": 0,
+    "explain_correct": "The correlation falls by the number of positions, 8, and the trace count grows as 1/rho^2, so by 8^2 = 64.",
+    "explain_wrong": "The covariance with the correct prediction falls by 8 while the sample's variance is unchanged, so rho falls by 8. Traces grow as 1/rho^2, a factor of 64. A factor of 8 would apply to an attacker who adds up all 8 candidate samples."
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "A first-order masked AES shows no correlation for any key guess in first-order CPA with ten million traces. This shows the implementation resists power analysis.",
+    "answer": false,
+    "explain_correct": "False. With a fresh uniform mask the first-order correlation is exactly zero by construction, so the result was expected. A second-order attack that multiplies the centred samples of the masked value and the mask still correlates with HW(v), and glitches in hardware can leak first-order information that this simulated model does not have.",
+    "explain_wrong": "Masking makes the expected first-order correlation zero for every guess, so a null first-order result says nothing about attacks that combine two samples. The centred product of the two shares correlates with HW(v)."
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "numeric",
+    "prompt": "A 64-bit datapath handles 8 independent uniformly random bytes at once and the attacker targets one of them with the Hamming weight model. With no measurement noise, what correlation does the correct guess approach? Give three decimals.",
+    "answer": 0.354,
+    "tolerance": 0.002,
+    "explain_correct": "The other 7 bytes add variance 7 × 2 = 14 against a signal variance of 2, so SNR = 1/7 and rho = 1 / sqrt(1 + 7) = 1 / sqrt(8), about 0.354.",
+    "explain_wrong": "Each byte's Hamming weight has variance 2. The 7 other bytes are the noise, variance 14, so SNR = 2/14 and rho = 1 / sqrt(1 + 7)."
+  }
+]
