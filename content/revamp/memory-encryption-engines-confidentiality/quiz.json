@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "placement",
+  "type": "mcq",
+  "prompt": "An engine in the memory controller encrypts all of DRAM with one key. Which of these attacks does it stop?",
+  "choices": [
+   "Reading the DRAM module in another machine after a cold boot",
+   "A malicious kernel module that maps another process's page and reads it",
+   "A Prime+Probe cache attack on a process running on the same core",
+   "An observer on the memory bus learning which lines a program reads"
+  ],
+  "answer": "Reading the DRAM module in another machine after a cold boot",
+  "explain_correct": "The module holds only ciphertext, and the key stays inside the processor, so an image of the module taken elsewhere is unreadable.",
+  "explain_wrong": {
+   "A malicious kernel module that maps another process's page and reads it": "The kernel reads through the caches and the engine, which decrypts for it. Encryption at the chip edge does nothing against software with a valid mapping.",
+   "A Prime+Probe cache attack on a process running on the same core": "The caches hold plaintext and behave exactly as before, so every cache side channel works unchanged.",
+   "An observer on the memory bus learning which lines a program reads": "The engine encrypts the data but not the addresses on the bus, so the access pattern stays visible."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "xts-line",
+  "type": "tf",
+  "prompt": "With XTS memory encryption, if an attacker writes an old ciphertext of a line back to the same address, the engine detects the replay.",
+  "answer": false,
+  "explain_correct": "Right. The tweak depends only on the address, so the old ciphertext decrypts to the old plaintext and nothing marks it as stale. XTS gives confidentiality only.",
+  "explain_wrong": "XTS stores nothing per line, so it has no version to compare against. The old ciphertext at its own address decrypts correctly to the old value, and the engine accepts it."
+ },
+ {
+  "id": "q3",
+  "after_section": "ctr-line",
+  "type": "numeric",
+  "prompt": "A server has 16 GiB of DRAM in 64-byte lines and keeps a 64-bit version per line for counter-mode encryption. How many MiB do the versions take?",
+  "answer": 2048,
+  "tolerance": 0,
+  "explain_correct": "16 GiB is 2³⁴ bytes, or 2²⁸ lines of 64 bytes. At 8 bytes each the versions take 2³¹ bytes, which is 2048 MiB, one eighth of the memory.",
+  "explain_wrong": "Count the lines first: 2³⁴ bytes divided by 64 gives 2²⁸ lines. Each version is 8 bytes, so the total is 2³¹ bytes = 2048 MiB, the 12.5% overhead of the chapter."
+ },
+ {
+  "id": "q4",
+  "after_section": "latency",
+  "type": "numeric",
+  "prompt": "DRAM returns a line 120 cycles after a miss, AES takes 40 cycles, the final XOR 1 cycle, and the counter cache hits on 80% of misses. What is the average read latency of the counter-mode engine, in cycles?",
+  "answer": 129,
+  "tolerance": 0.05,
+  "explain_correct": "A hit costs max(120, 40) + 1 = 121 cycles and a miss 120 + 40 + 1 = 161, so the average is 0.8 × 121 + 0.2 × 161 = 129 cycles. XTS would take 120 + 40 = 160.",
+  "explain_wrong": "Treat the two cases separately. On a hit the pad is ready before the data, so the read takes 121 cycles; on a miss the pad starts when the version arrives, so it takes 161. Weight them 0.8 and 0.2 to get 129."
+ },
+ {
+  "id": "q5",
+  "after_section": "latency",
+  "type": "mcq",
+  "prompt": "Why can a counter-mode engine hide the AES latency of a read while an XTS engine cannot?",
+  "choices": [
+   "The pad depends only on the address and the version, which are known before the data arrives",
+   "Counter mode uses a faster block cipher than XTS",
+   "Counter mode skips decryption for reads that hit in the counter cache",
+   "XTS can compute its tweak only after the data arrives"
+  ],
+  "answer": "The pad depends only on the address and the version, which are known before the data arrives",
+  "explain_correct": "The cipher input of counter mode is the seed, not the data, so AES runs while DRAM is still being read and only an XOR remains. XTS runs AES on the ciphertext itself and must wait for it.",
+  "explain_wrong": {
+   "Counter mode uses a faster block cipher than XTS": "Both modes use the same AES. The difference is what the cipher's input is and when it is available.",
+   "Counter mode skips decryption for reads that hit in the counter cache": "Every read is decrypted. A counter-cache hit only means the pad can be computed early, so the decryption costs one XOR.",
+   "XTS can compute its tweak only after the data arrives": "The XTS tweak depends only on the address and is computed during the DRAM access. What must wait is the main AES on the ciphertext."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "multi-key",
+  "type": "numeric",
+  "prompt": "A processor implements 46 physical address bits, and multi-key memory encryption takes 6 of them for KeyIDs. How many GiB of memory can still be addressed?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "46 - 6 = 40 address bits remain, which reach 2⁴⁰ bytes = 1024 GiB (1 TiB).",
+  "explain_wrong": "The KeyID bits come from the top of the physical address, so only 40 bits address memory: 2⁴⁰ bytes, which is 2¹⁰ = 1024 GiB."
+ },
+ {
+  "id": "q7",
+  "after_section": "multi-key",
+  "type": "mcq",
+  "prompt": "A hypervisor maps one physical page under KeyID 1 and under KeyID 2 and writes through both mappings. What can happen?",
+  "choices": [
+   "The caches hold two plaintext copies of a line, and the later write-back overwrites the other copy in DRAM under a different key",
+   "The engine detects the alias and raises a fault",
+   "The caches ignore the KeyID bits, so the two writes merge into one line",
+   "Nothing goes wrong, because the KeyID is part of the XTS tweak"
+  ],
+  "answer": "The caches hold two plaintext copies of a line, and the later write-back overwrites the other copy in DRAM under a different key",
+  "explain_correct": "The caches treat addresses that differ only in the KeyID as different lines. Both copies are dirty, and whichever is written back last wins, so the data read through the other KeyID decrypts to garbage. Software must avoid such aliases and flush a page before changing its KeyID.",
+  "explain_wrong": {
+   "The engine detects the alias and raises a fault": "The engine sees only line reads and write-backs with a key selector; it keeps no record of which KeyID last wrote a line, so it cannot detect the alias.",
+   "The caches ignore the KeyID bits, so the two writes merge into one line": "The KeyID is part of the physical address on the chip, so the caches and TLBs treat the two addresses as different lines.",
+   "Nothing goes wrong, because the KeyID is part of the XTS tweak": "The KeyID is not part of the tweak, and even if it were, two keys writing the same DRAM bytes would still overwrite each other."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "last-exercise",
+  "type": "numeric",
+  "prompt": "A variant of the exercise's design stores a random 16-bit nonce beside each word. After about how many writes to one address does a repeated nonce become more likely than not?",
+  "answer": 301,
+  "tolerance": 2,
+  "explain_correct": "With N = 2¹⁶ nonces, the birthday bound gives n ≈ √(2N ln 2) = √(2 × 65536 × 0.693) ≈ 301 writes.",
+  "explain_wrong": "Use the birthday bound rather than N itself: a repeat among n random draws from N values becomes likely near n ≈ √(2N ln 2), which for N = 65536 is about 301."
+ }
+]

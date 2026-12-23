@@ -1,0 +1,100 @@
+[
+ {
+  "id": "q1",
+  "after_section": "toy-tree",
+  "type": "mcq",
+  "prompt": "A counter-tree engine verifies the path when it reads a line but skips the check before a write. Which replay can now succeed?",
+  "choices": [
+   "An old line with its old tag, while its counter stays current",
+   "An old line with its old tag and old counter, followed by any write to a line under the same node",
+   "An old copy of the whole node L00, including its tag, with the matching old line",
+   "Any replay at all, because reads are no longer checked"
+  ],
+  "answer": "An old line with its old tag and old counter, followed by any write to a line under the same node",
+  "explain_correct": "The next write recomputes the node's tag over all of its counters, including the replayed one, without first checking that they were current. The engine itself turns the stale counter into a valid one, and later reads of the old line pass.",
+  "explain_wrong": {
+   "An old line with its old tag, while its counter stays current": "The line's tag was computed with the old counter, so it fails against the current counter. This replay is caught with or without the check before a write.",
+   "An old copy of the whole node L00, including its tag, with the matching old line": "The node's tag was computed with the root counter on the chip as its nonce, and that counter has moved on. The old node fails its tag on the first read or write that verifies it.",
+   "Any replay at all, because reads are no longer checked": "Reads are still checked in full. Only the write path lost its check, and the hole is the one that lets a write bless a replayed counter."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sgx-mee",
+  "type": "numeric",
+  "prompt": "The SGX engine builds each 128-bit counter block from a 34-bit line address, a 2-bit block index and a 56-bit version, padded with zero bits. How many bits of the counter block are always zero?",
+  "answer": 36,
+  "tolerance": 0,
+  "explain_correct": "The three fields take 34 + 2 + 56 = 92 bits, so 128 - 92 = 36 leading bits are zero. Gueron writes the pad as 126 - alpha - beta zeros, with alpha = 34 and beta = 56, followed by the 2-bit index.",
+  "explain_wrong": "Add the field widths: 34 bits of address, 2 bits of block index and 56 bits of version make 92 bits. The rest of the 128-bit AES input, 36 bits, is zero."
+ },
+ {
+  "id": "q3",
+  "after_section": "mee-layout",
+  "type": "numeric",
+  "prompt": "Suppose the same arity-8 layout protected 192 MiB of data in 64-byte lines, with one 8-byte slot per root counter. How many KiB of on-chip SRAM would the L3 counters fill?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "192 MiB is 3,145,728 lines. Dividing by 8 four times gives 393,216 version lines, 49,152 L0 lines, 6,144 L1 lines and 768 L2 lines. L3 holds one counter per L2 line: 768 x 8 bytes = 6 KiB, twice the 3 KiB of the 96 MiB layout.",
+  "explain_wrong": "Doubling the data doubles every level, including L3. For 96 MiB the 384 root counters fill 3 KiB, so for 192 MiB the 768 root counters fill 6 KiB."
+ },
+ {
+  "id": "q4",
+  "after_section": "walk-cost",
+  "type": "numeric",
+  "prompt": "A read misses the last-level cache. The MEE cache holds the line's L1 counter but neither its version nor its L0 counter. How many lines does the engine fetch from DRAM?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The walk stops at the first cached level, L1. The engine fetches the data line, its PD tag line, its version line and its L0 line: 4 lines.",
+  "explain_wrong": "List what is not on chip: the data line and the PD tag line are never cached by the engine, and the version and L0 lines missed. The cached L1 counter ends the walk, so the count is 4."
+ },
+ {
+  "id": "q5",
+  "after_section": "split-counters",
+  "type": "numeric",
+  "prompt": "A design keeps one 64-bit major counter per 4 KiB page and a 4-bit minor counter for each of the page's 64 lines. How many bits of counter storage does it spend per 64-byte line?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The page needs 64 + 64 x 4 = 320 bits for 64 lines, which is 5 bits per line. A 4-bit minor absorbs 16 writes between restarts of its block, against 128 for a 7-bit minor, so the saving of 3 bits per line costs eight times as many re-encryptions of a busy line.",
+  "explain_wrong": "Share the major among the page's lines: 64 bits over 64 lines is 1 bit per line. Add the 4-bit minor and each line costs 5 bits."
+ },
+ {
+  "id": "q6",
+  "after_section": "overflow",
+  "type": "numeric",
+  "prompt": "In the simulation's sparse trace, 204,800 writes go in turn to 8 hot lines, each in a different SC-64 block. How many overflows does SC-64 with 7-bit minors record?",
+  "answer": 1600,
+  "tolerance": 0,
+  "explain_correct": "Each hot line receives 204,800 / 8 = 25,600 writes. A 7-bit minor takes values 0 to 127, so its block restarts on every 128th write of the line: 25,600 / 128 = 200 overflows per line, and 8 x 200 = 1600 in all, as the program prints.",
+  "explain_wrong": "Count the writes per hot line, 204,800 / 8 = 25,600, and divide by the 128 writes a 7-bit minor absorbs before its block restarts. That gives 200 per line and 1600 for the 8 lines."
+ },
+ {
+  "id": "q7",
+  "after_section": "vault",
+  "type": "mcq",
+  "prompt": "Why does VAULT give the levels above the leaves fewer but wider local counters?",
+  "choices": [
+   "A counter in an upper level advances on every write in its subtree, so a narrow one would overflow far more often",
+   "Hashes in upper levels need more bits than hashes in the leaves",
+   "Upper levels are never cached, so they must avoid overflows entirely",
+   "Wider counters raise the arity of the upper levels"
+  ],
+  "answer": "A counter in an upper level advances on every write in its subtree, so a narrow one would overflow far more often",
+  "explain_correct": "A parent's counter for a child node moves whenever that child is rewritten in memory, which happens for writes anywhere below it. VAULT gives 12 bits at the parent of a leaf and 24 bits above, at the price of arity 32 and 16.",
+  "explain_wrong": {
+   "Hashes in upper levels need more bits than hashes in the leaves": "Every VAULT node with a hash uses the same 64-bit hash. The difference between levels is in the counters.",
+   "Upper levels are never cached, so they must avoid overflows entirely": "Upper levels are the ones most likely to be cached, and a cached node stops counter updates from going further up. Wider counters are still needed because these counters see writes from many lines.",
+   "Wider counters raise the arity of the upper levels": "It is the other way round. With 384 bits for counters, 24-bit counters leave room for only 16 children, against 64 children with 6-bit counters."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "morphable",
+  "type": "numeric",
+  "prompt": "A MorphCtr line in the uniform format has base 40 and four 3-bit minors 2, 3, 7 and 1. The line whose minor is 7 is written. After rebasing, what is the base?",
+  "answer": 41,
+  "tolerance": 0,
+  "explain_correct": "Every minor is nonzero, so rebasing is possible. The smallest minor is 1, so the base moves to 41 and the minors become 1, 2, 6 and 0. The written line then increments to 7, giving 48, one more than its old value 47, while the other lines keep 42, 43 and 41.",
+  "explain_wrong": "Rebasing moves the base up by the smallest minor, here 1, and subtracts it from every minor, so no line's value changes. A reset would instead move the base past the largest value and re-encrypt every line."
+ }
+]

@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "threat",
+  "type": "tf",
+  "prompt": "A microcontroller checks the signature of its external flash image with secure boot and then executes in place from that flash. This stops an attacker with an interposer on the SPI bus from running modified code.",
+  "answer": false,
+  "explain_correct": "Correct. Execute-in-place reads the flash again on every cache miss, long after the boot-time check. An interposer can serve the genuine image while the signature is checked and modified lines afterwards. Closing the gap takes a per-line check at run time or running the code from internal SRAM after verifying it there.",
+  "explain_wrong": "Secure boot checks the image once, at boot. With execute-in-place the core fetches lines from the external chip for as long as it runs, so an interposer that answers later reads with different data is never seen by the signature check. This is a time-of-check to time-of-use gap."
+ },
+ {
+  "id": "q2",
+  "after_section": "flash-modes",
+  "type": "mcq",
+  "prompt": "Counter mode hides the cipher's latency on an execute-in-place flash read better than XTS. Why do many flash encryption engines still use XTS for code?",
+  "choices": [
+   "A flipped ciphertext bit scrambles a whole 16-byte block instead of flipping one chosen instruction bit, and XTS keeps no per-update counter that a firmware update could reuse",
+   "XTS authenticates every line, so modified code is detected when it is fetched",
+   "XTS gives a different ciphertext every time the same image is written to the flash",
+   "XTS needs no key stored in the device"
+  ],
+  "answer": "A flipped ciphertext bit scrambles a whole 16-byte block instead of flipping one chosen instruction bit, and XTS keeps no per-update counter that a firmware update could reuse",
+  "explain_correct": "Under counter mode one ciphertext bit flips exactly one plaintext bit, enough to turn beq into bne. Under XTS the change passes through AES and the four instructions of the block become unpredictable. XTS also has no version that an update could forget to change.",
+  "explain_wrong": {
+   "XTS authenticates every line, so modified code is detected when it is fetched": "XTS provides no authentication at all; it has no tag. It only makes a modification unpredictable for the attacker, and the engine still accepts the garbage.",
+   "XTS gives a different ciphertext every time the same image is written to the flash": "XTS is deterministic: the tweak depends only on the position, so the same data at the same address under the same key always gives the same ciphertext.",
+   "XTS needs no key stored in the device": "XTS needs a pair of AES keys in the device, for example in eFuses that software cannot read."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "deployed",
+  "type": "mcq",
+  "prompt": "A product with a counter-mode flash engine like STM32 OTFDEC ships a firmware update, but the tooling keeps the old nonce, region version and key. An attacker dumped the flash before and after the update and knows the old image. What can it recover?",
+  "choices": [
+   "The new image, because the two ciphertexts XOR to the XOR of the two images",
+   "Nothing, because AES-128 is a secure block cipher",
+   "Only which 16-byte blocks of the image changed",
+   "The AES key of the region"
+  ],
+  "answer": "The new image, because the two ciphertexts XOR to the XOR of the two images",
+  "explain_correct": "Same key, nonce, version and address give the same pad for every block. XORing the two dumps cancels the pads and leaves old XOR new, and the known old image then gives the new one block by block.",
+  "explain_wrong": {
+   "Nothing, because AES-128 is a secure block cipher": "AES is fine; the mode is misused. Counter mode is secure only while no counter block repeats under one key, and here every counter block repeats.",
+   "Only which 16-byte blocks of the image changed": "That is what XTS would leak in the same situation. Counter mode leaks the XOR of the contents, which is far more.",
+   "The AES key of the region": "The key stays secret. The attacker never needs it, because the pads cancel when the two ciphertexts are XORed."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "memenc",
+  "type": "mcq",
+  "prompt": "Which statement about the MemEnc engine is correct?",
+  "choices": [
+   "It stores a random nonce next to each 32-bit word, doubling the DRAM it uses, and it cannot detect a replayed word",
+   "It stores a MAC per word and detects modified data",
+   "It was built and measured on a RISC-V microcontroller",
+   "Its 311.6 times slowdown shows that AES is too slow for IoT devices"
+  ],
+  "answer": "It stores a random nonce next to each 32-bit word, doubling the DRAM it uses, and it cannot detect a replayed word",
+  "explain_correct": "Each 4-byte word carries its 4-byte nonce, so DRAM use doubles (four times in the 64-bit variant). With no tag and no on-chip version, an old (ciphertext, nonce) pair copied back decrypts correctly.",
+  "explain_wrong": {
+   "It stores a MAC per word and detects modified data": "MemEnc gives confidentiality only. The paper describes no tag and no version check.",
+   "It was built and measured on a RISC-V microcontroller": "It ran on a Xilinx Zynq with an Arm Cortex-A9, as a peripheral in the programmable logic. The authors say it could be ported to other cores, but none was measured.",
+   "Its 311.6 times slowdown shows that AES is too slow for IoT devices": "That slowdown comes from the processor's programmed I/O path to the logic, below 25 MB/s even without encryption, and from having no cache in front of the engine. It does not measure the cipher."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "nonce-repeat",
+  "type": "numeric",
+  "prompt": "An engine draws a fresh random 16-bit nonce for every write to a word. What is the smallest number of writes to one address for which the probability that some nonce has repeated reaches 50 percent?",
+  "answer": 302,
+  "tolerance": 1,
+  "explain_correct": "With N = 65,536 values the birthday estimate is the square root of 2 ln 2 times N, about 301.4, and the exact product 1 minus the product of (1 - i/N) first reaches one half at 302 writes. A counter of the same width would last 65,536 writes.",
+  "explain_wrong": "Use the birthday bound rather than the number of values. The probability of a repeat among n random values from N = 65,536 is 1 minus the product of (1 - i/N) for i from 0 to n - 1, which reaches one half near the square root of 2 ln 2 times N, about 301.4; the exact count is 302."
+ },
+ {
+  "id": "q6",
+  "after_section": "budget",
+  "type": "numeric",
+  "prompt": "A microcontroller protects 4 MiB of external RAM in 64-byte lines and keeps a 32-bit version for every line in on-chip SRAM. How many KiB of SRAM do the versions take?",
+  "answer": 256,
+  "tolerance": 0,
+  "explain_correct": "4 MiB in 64-byte lines is 65,536 lines, and 4 bytes per line make 262,144 bytes, which is 256 KiB, more SRAM than many microcontrollers have in total. Split counters at 1 byte per line would need 64 KiB.",
+  "explain_wrong": "Divide the protected size by the line size to get the lines, 4 MiB / 64 B = 65,536, then multiply by 4 bytes per version: 262,144 bytes, which is 256 KiB."
+ },
+ {
+  "id": "q7",
+  "after_section": "cipher-choice",
+  "type": "mcq",
+  "prompt": "An engine must encrypt on-chip SRAM that answers in one cycle, without adding cycles to any load. Which choice fits?",
+  "choices": [
+   "Unrolled PRINCE in counter mode",
+   "Round-based AES-128 in counter mode",
+   "Round-based Ascon-AEAD128 with a fresh nonce per word",
+   "AES-XTS with one AES round per cycle"
+  ],
+  "answer": "Unrolled PRINCE in counter mode",
+  "explain_correct": "PRINCE was designed to encrypt within one clock cycle at small area, so its keystream is ready as fast as the SRAM answers. OpenTitan's SRAM scrambler uses a reduced-round PRINCE this way.",
+  "explain_wrong": {
+   "Round-based AES-128 in counter mode": "A round-based AES needs about 10 cycles per block, so every load would wait about 10 cycles instead of 1. Counter mode only hides the cipher when the memory is slower than the cipher.",
+   "Round-based Ascon-AEAD128 with a fresh nonce per word": "Ascon's initialisation alone is 12 rounds before the first keystream bit, so a load would take about 12 cycles.",
+   "AES-XTS with one AES round per cycle": "XTS must run AES on the data after it arrives, so it adds the full AES latency, about 10 cycles, to every load."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "scrambling",
+  "type": "tf",
+  "prompt": "In a counter-mode SRAM scrambler, writing zeros to the whole memory at boot is a safe way to clear it.",
+  "answer": false,
+  "explain_correct": "Correct. In counter mode a zero word encrypts to the pad itself, since 0 XOR pad = pad, so anyone who images the array after a zero fill reads the keystream. OpenTitan fills the memory with pseudorandom data from an LFSR instead.",
+  "explain_wrong": "Counter-mode ciphertext is plaintext XOR pad. For a zero plaintext that is the pad, so a zero-filled array exposes the keystream to anyone who can read the array. Fill the memory with pseudorandom data instead, or give a zero-initialised memory its own key and keep secrets out of it."
+ }
+]

@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "designs",
+  "type": "mcq",
+  "prompt": "In mac_dram an attacker copies line 5's ciphertext, tag and version over line 3. Which input of the tag makes the engine's check fail?",
+  "choices": [
+   "The line number",
+   "The version",
+   "The ciphertext",
+   "The HMAC key"
+  ],
+  "answer": "The line number",
+  "explain_correct": "The ciphertext, the tag and the version all came from line 5 and fit together. The engine computes the tag with the address it is reading, line 3, while the stored tag was computed with line 5, so the check fails.",
+  "explain_wrong": {
+   "The version": "The version was copied together with the ciphertext and the tag, so it matches them. Only the address the engine reads from differs from the one the tag was made for.",
+   "The ciphertext": "The ciphertext was copied with its own tag, so the two still match. What no longer matches is the address.",
+   "The HMAC key": "One HMAC key serves every line, so the key is the same for line 3 and line 5 and cannot tell them apart."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "worked-example",
+  "type": "mcq",
+  "prompt": "In the second write of the worked example, pad byte 0 is 0x19 and plaintext byte 0 is 0x62, the letter b. What is ciphertext byte 0?",
+  "choices": [
+   "0x7b",
+   "0x38",
+   "0x62",
+   "0x19"
+  ],
+  "answer": "0x7b",
+  "explain_correct": "Counter mode XORs plaintext and pad: 0x62 XOR 0x19 = 0x7b, which is the first byte of the second ciphertext in the output.",
+  "explain_wrong": {
+   "0x38": "0x38 is ciphertext byte 0 of the first write, made with 0x5a, the first pad byte of version 1. The second write uses version 2 and a new pad.",
+   "0x62": "That is the plaintext byte. The ciphertext is the plaintext XOR the pad, and the pad byte is not zero.",
+   "0x19": "That is the pad byte. The ciphertext is the pad XOR the plaintext byte, 0x62 here."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "layout-bug",
+  "type": "numeric",
+  "prompt": "In the faulty layout (version in the low 64 bits, no block index), pad block 3 of version 10 of a line uses the same counter block as pad block 0 of which version of that line?",
+  "answer": 13,
+  "tolerance": 0,
+  "explain_correct": "Counter mode adds the block index to the low bits, which now hold the version, so pad block j of version v is pad block 0 of version v + j: 10 + 3 = 13.",
+  "explain_wrong": "Counter mode adds j to the counter block for pad block j. With the version in the low bits, block j of version v uses the counter of block 0 of version v + j, so the answer is 10 + 3 = 13."
+ },
+ {
+  "id": "q4",
+  "after_section": "attack-matrix",
+  "type": "mcq",
+  "prompt": "Suppose lines 3 and 5 both had version 2 when the attacker spliced line 5's ciphertext, tag and version over line 3 in the tree design. What stops the splice?",
+  "choices": [
+   "The tag check, because the tag covers the address",
+   "The tree walk, as in the run",
+   "Nothing: the splice is accepted",
+   "Decryption, which fails for a wrong address"
+  ],
+  "answer": "The tag check, because the tag covers the address",
+  "explain_correct": "With equal versions the leaf for address 3 and version 2 is the genuine leaf, so the tree walk passes. The tag was computed for address 5, so the tag check with address 3 fails.",
+  "explain_wrong": {
+   "The tree walk, as in the run": "In the run the tree walk fired because the versions differed (1 and 2). With equal versions, line 3's leaf is unchanged and the walk passes.",
+   "Nothing: the splice is accepted": "The tag covers the address. A tag made for line 5 does not verify at line 3, so the engine raises a tag fault.",
+   "Decryption, which fails for a wrong address": "Counter-mode decryption never fails: it always returns some bytes. Only the tag check can reject the line."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "replay-pad-reuse",
+  "type": "tf",
+  "prompt": "In mac_dram, checking the old tag before every write would prevent the pad reuse that follows a replay.",
+  "answer": false,
+  "explain_correct": "False. The replayed ciphertext, tag and version are a genuine old triple, so the old tag verifies. The write then increments the rolled-back version and reuses a counter block. Only a trusted version, on chip or under the tree root, prevents this.",
+  "explain_wrong": "The replayed triple was valid once, so its tag verifies and the check passes. The write still adds 1 to the rolled-back version and reuses the pad. A trusted version is needed, as in mac_chip or tree."
+ },
+ {
+  "id": "q6",
+  "after_section": "cost",
+  "type": "numeric",
+  "prompt": "A tree of arity 4 protects 4096 lines, with 8-byte versions, 8-byte tags and 32-byte tree nodes. How many metadata bytes does one read fetch from DRAM?",
+  "answer": 592,
+  "tolerance": 0,
+  "explain_correct": "4096 = 4^6, so the depth is 6. The read fetches the version, 3 siblings of 32 bytes on each of 6 levels and the tag: 8 + 6 · 3 · 32 + 8 = 592 bytes.",
+  "explain_wrong": "Find the depth first: 4096 = 4^6, so 6 levels, each with 3 siblings of 32 bytes. Add the 8-byte version and the 8-byte tag: 8 + 576 + 8 = 592 bytes."
+ },
+ {
+  "id": "q7",
+  "after_section": "scaling",
+  "type": "numeric",
+  "prompt": "How many bytes of on-chip SRAM does mac_chip need to protect 1 MiB of data in 64-byte lines, with an 8-byte version and an 8-byte tag per line?",
+  "answer": 262144,
+  "tolerance": 0,
+  "explain_correct": "1 MiB is 16384 lines of 64 bytes, and each line needs 16 trusted bytes: 16384 · 16 = 262144 bytes, 256 KiB, a quarter of the data size.",
+  "explain_wrong": "Count the lines first: 1048576 / 64 = 16384. Each needs an 8-byte version and an 8-byte tag on chip, so 16384 · 16 = 262144 bytes."
+ }
+]

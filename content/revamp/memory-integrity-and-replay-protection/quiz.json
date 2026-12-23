@@ -1,0 +1,89 @@
+[
+  {
+    "id": "q1",
+    "after_section": "line-mac",
+    "type": "mcq",
+    "prompt": "A memory engine computes each line's tag as a MAC over the line's ciphertext and version only. Which attack does this tag fail to detect, even when the versions are kept on chip?",
+    "choices": [
+      "Copying a line to another address that currently has the same version",
+      "Flipping one bit of the ciphertext in DRAM",
+      "Writing random bytes over the line and its tag",
+      "Replacing the line's tag with a guessed value"
+    ],
+    "answer": "Copying a line to another address that currently has the same version",
+    "explain_correct": "Without the address in the MAC input, a line and its tag are valid at any address whose current version matches. Splicing goes undetected; binding the address into the tag closes the gap.",
+    "explain_wrong": {
+      "Flipping one bit of the ciphertext in DRAM": "The ciphertext is a MAC input, so a flipped bit changes the expected tag. Without the key the attacker cannot produce the new tag, and the read faults.",
+      "Writing random bytes over the line and its tag": "Random bytes are a blind forgery: they pass only if the random tag happens to be right, with a chance of 2^-t for a t-bit tag.",
+      "Replacing the line's tag with a guessed value": "A guessed tag is right with a chance of 2^-t per attempt, and the engine locks after a failure, so guessing is not a practical attack."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "replay",
+    "type": "tf",
+    "prompt": "True or false: if every line's tag binds its address, version and ciphertext, and the version is stored in DRAM next to the line, the engine detects a replay of an older copy of the line.",
+    "answer": false,
+    "explain_correct": "False. The attacker restores the old ciphertext, the old tag and the old version together. The engine recomputes the MAC with the old version it reads from DRAM, gets the old tag, and accepts the stale line.",
+    "explain_wrong": "The tag only proves that the engine once produced this (address, version, ciphertext) triple. Replay needs a version the attacker cannot roll back: held on chip, or protected by a tree whose root is on chip."
+  },
+  {
+    "id": "q3",
+    "after_section": "merkle",
+    "type": "numeric",
+    "prompt": "A hash tree of arity 16 protects 2^20 lines. How many levels of tree nodes lie above the data lines?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The height is ceil(log_16 2^20) = ceil(20/4) = 5, since 16 = 2^4. The levels hold 2^16, 2^12, 2^8, 2^4 and 1 blocks.",
+    "explain_wrong": "Use h = ceil(log_a N). With a = 16 = 2^4 and N = 2^20, log_16 N = 20/4 = 5. The answer 20 is the height of a binary tree, and 4 forgets the top block whose hash is the root."
+  },
+  {
+    "id": "q4",
+    "after_section": "merkle",
+    "type": "numeric",
+    "prompt": "An arity-8 hash tree protects 4 GiB of memory in 64-byte lines. With no tree nodes cached, how many tree nodes must the engine fetch to verify one read?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "There are 4 GiB / 64 B = 2^26 lines. The height is ceil(log_8 2^26) = ceil(26/3) = 9, and an uncached read fetches one node per level.",
+    "explain_wrong": "Count the lines first: 2^32 / 2^6 = 2^26. Each level divides by 8 = 2^3, so 26/3 = 8.67 levels are needed, which rounds up to 9. Rounding down to 8 leaves 4 blocks at the top instead of one."
+  },
+  {
+    "id": "q5",
+    "after_section": "bonsai",
+    "type": "mcq",
+    "prompt": "Why can a Bonsai Merkle tree leave the data lines out of the tree?",
+    "choices": [
+      "Each line's keyed MAC binds its version, and the tree guarantees the version is current, so only the latest write passes",
+      "The data is encrypted, so the attacker cannot change it meaningfully",
+      "The data lines are kept in the on-chip cache, which the attacker cannot reach",
+      "Counter blocks are larger than data lines, so they hide the data"
+    ],
+    "answer": "Each line's keyed MAC binds its version, and the tree guarantees the version is current, so only the latest write passes",
+    "explain_correct": "A replayed line carries a tag made under an older version. The engine checks it against the current version, which the tree vouches for, and the tag fails. The MAC must be keyed because tags sit in DRAM outside the tree.",
+    "explain_wrong": {
+      "The data is encrypted, so the attacker cannot change it meaningfully": "Encryption gives no integrity. Counter-mode ciphertext can be flipped bit by bit, and replayed ciphertext decrypts correctly.",
+      "The data lines are kept in the on-chip cache, which the attacker cannot reach": "Only a small part of memory is cached at any time. The rest sits in DRAM, which the attacker controls.",
+      "Counter blocks are larger than data lines, so they hide the data": "Counter blocks hold versions. They say nothing about what a line contains; the per-line MAC is what ties the contents to the version."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "tree-caching",
+    "type": "numeric",
+    "prompt": "A tree has 5 levels of nodes. A read misses in the data cache, its level-1 and level-2 ancestors are not cached, and its level-3 ancestor is in the on-chip cache. How many tree nodes does the engine fetch from DRAM?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The engine fetches and checks the level-1 node, then the level-2 node, and compares the level-2 node's hash with the entry in the cached level-3 node. A cached node was verified when it arrived and is trusted, so the walk stops there: 2 fetches.",
+    "explain_wrong": "The walk stops at the first cached ancestor, because a node in the on-chip cache is as trustworthy as the root. Only the uncached levels below it, levels 1 and 2, are fetched."
+  },
+  {
+    "id": "q7",
+    "after_section": "replay",
+    "type": "numeric",
+    "prompt": "A small SoC protects a 512 KiB region of external memory in 64-byte lines and keeps a 32-bit version for every line on chip. How many KiB of on-chip SRAM do the versions need?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "512 KiB / 64 B = 8192 lines, and 8192 x 4 bytes = 32768 bytes = 32 KiB.",
+    "explain_wrong": "Divide the region by the line size to count the lines, then multiply by 4 bytes, the size of one 32-bit version. Using 8 bytes per version doubles the answer."
+  }
+]

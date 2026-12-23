@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "remanence",
+  "type": "tf",
+  "prompt": "A memory module is filled with a pseudorandom pattern of about equal zeros and ones, then left without power until it has fully decayed. True or false: almost every bit now reads back wrong.",
+  "answer": false,
+  "explain_correct": "Correct. Decay takes each cell to its ground state, and about half the cells already held their ground-state value, so they stay right. A fully decayed module shows an error rate of about 50%, which is the ceiling Halderman et al. observed.",
+  "explain_wrong": "Decay does not flip bits at random: each cell drifts to its fixed ground state. About half the cells of a pseudorandom pattern already hold that value and cannot become wrong, so the error rate levels off at about 50%."
+ },
+ {
+  "id": "q2",
+  "after_section": "decay-model",
+  "type": "numeric",
+  "prompt": "In the chapter's remanence model (median retention 10 s at 30 °C, doubling for every 10 °C of cooling, steepness K = 4), a module is chilled to 10 °C before the power is cut. What percentage of all bits reads back wrong 20 seconds later? Give two decimal places.",
+  "answer": 2.94,
+  "tolerance": 0.01,
+  "explain_correct": "Cooling by 20 °C doubles the median twice, to 40 s. Then D = 20^4 / (20^4 + 40^4) = 1/17 of the charged cells have decayed, and the error rate is half of that, 1/34, about 2.94%.",
+  "explain_wrong": "First rescale the median: 10 °C is 20 °C colder than 30 °C, so M = 10 s x 2^2 = 40 s. Then D = 20^4 / (20^4 + 40^4) = 1/(1 + 16) = 1/17, and only the charged half of the cells can be wrong, so E = 1/34, about 2.94%."
+ },
+ {
+  "id": "q3",
+  "after_section": "cold-boot",
+  "type": "mcq",
+  "prompt": "Which property of DRAM decay made it easier for Halderman et al. to repair keys in a decayed memory image?",
+  "choices": [
+   "Almost every flip goes towards the cell's ground state, so the decoder knows which way the errors go",
+   "Decayed bits take random values, so they average out over the key schedule",
+   "Cooling makes every cell decay to 1, so a decayed byte reads 0xFF",
+   "The memory controller corrects decayed bits when the module is read"
+  ],
+  "answer": "Almost every flip goes towards the cell's ground state, so the decoder knows which way the errors go",
+  "explain_correct": "Correct. In a block whose ground state is 0, a bit that reads 1 is almost certainly a real 1, while a 0 may be a decayed 1. The decoder models this as an asymmetric channel and searches only the corrections that decay can explain, using the redundancy of the key schedule.",
+  "explain_wrong": {
+   "Decayed bits take random values, so they average out over the key schedule": "Decay is not random in direction. Charge leaks out, so a cell drifts to its ground state, and the decoder exploits exactly that asymmetry.",
+   "Cooling makes every cell decay to 1, so a decayed byte reads 0xFF": "Cooling slows decay; it does not change the direction. The ground state is 0 or 1 depending on how each block of cells is wired, and decayed regions show a stripe pattern of both.",
+   "The memory controller corrects decayed bits when the module is read": "Refresh only rewrites what the cells hold when it restarts. Once a cell has decayed, its wrong value is what gets refreshed, and the attacker's software must repair the key."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "cold-boot-defences",
+  "type": "mcq",
+  "prompt": "An attacker chills the memory module of a running server, pulls it out and reads it in a machine of their own. Which defence still keeps the server's data secret?",
+  "choices": [
+   "Memory encryption under a key that is generated inside the processor at every reset and never leaves it",
+   "A firmware setting that wipes all of memory at boot",
+   "A firmware password that stops booting from USB drives",
+   "Keeping the disk-encryption key sealed in a TPM"
+  ],
+  "answer": "Memory encryption under a key that is generated inside the processor at every reset and never leaves it",
+  "explain_correct": "Correct. The module holds only ciphertext, and the key stayed in the server's processor, where it is lost when the power goes. Reading the module elsewhere gives nothing useful.",
+  "explain_wrong": {
+   "A firmware setting that wipes all of memory at boot": "The wipe runs on the server's next boot. A module moved to another machine is never wiped, which is why the cold boot attack includes the transplant step.",
+   "A firmware password that stops booting from USB drives": "The password stops an imaging program from running on the server itself, but the attacker reads the module in a machine of their own.",
+   "Keeping the disk-encryption key sealed in a TPM": "The TPM releases the key into memory when the disk is mounted. From then on the key sits in DRAM, and the TPM cannot protect it there."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "scrambling",
+  "type": "mcq",
+  "prompt": "Why does the DDR3 memory scrambler give almost no protection against a cold boot attack?",
+  "choices": [
+   "Its keystream is linear and repeats every few dozen bytes, so common contents such as zero lines expose it",
+   "It only scrambles the addresses, not the data",
+   "Its seed is printed on the memory module",
+   "It uses AES with a key that is too short"
+  ],
+  "answer": "Its keystream is linear and repeats every few dozen bytes, so common contents such as zero lines expose it",
+  "explain_correct": "Correct. The scrambler was designed to remove bias on the bus, and hiding data was never its purpose. Bauer et al. found that the difference between two boots' keystreams repeats every 64 bytes, so a zero line in the re-read image equals that difference stream, and XORing it into every line descrambles the image.",
+  "explain_wrong": {
+   "It only scrambles the addresses, not the data": "The scrambler XORs the data with a keystream; the addresses are used to select the keystream. The weakness is the keystream's short period and linearity.",
+   "Its seed is printed on the memory module": "The seed is chosen by firmware at power-up and lives in the memory controller. The attacker never needs it, because zero lines in the image reveal the difference between the two boots' streams directly.",
+   "It uses AES with a key that is too short": "The scrambler uses linear-feedback shift registers instead of a cipher. That is the root of the problem: it was built for electrical reasons, and secrecy was never a design goal."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "bus-probing",
+  "type": "numeric",
+  "prompt": "A logic analyser records the 32 command and address signals of a DDR4-3200 bus, which run at 1600 MHz, one sample per signal per clock. How many GiB per second must it store? Give two decimal places.",
+  "answer": 5.96,
+  "tolerance": 0.01,
+  "explain_correct": "1,600 million samples per second times 32 bits is 51,200 million bits, or 6,400 million bytes, per second. One GiB is 1,073,741,824 bytes, so this is about 5.96 GiB/s.",
+  "explain_wrong": "Multiply the clock by the number of signals: 1,600 million times 32 is 51,200 million bits per second. Divide by 8 for 6,400 million bytes per second, and by 1,073,741,824 bytes per GiB for about 5.96 GiB/s. Dividing by one billion instead gives 6.4 GB/s, the same rate in decimal units."
+ },
+ {
+  "id": "q7",
+  "after_section": "threat-model",
+  "type": "mcq",
+  "prompt": "A memory engine encrypts each line and stores a MAC over the line's address and ciphertext next to it in DRAM. An interposer saves a line and its MAC, and writes both back an hour later at the same address. What does the engine do?",
+  "choices": [
+   "It accepts the old line, because the old ciphertext and MAC are still a valid pair for that address",
+   "It rejects the line, because the MAC covers the address",
+   "It rejects the line, because the ciphertext is decrypted with a new key every hour",
+   "It accepts the line but decrypts it to random data"
+  ],
+  "answer": "It accepts the old line, because the old ciphertext and MAC are still a valid pair for that address",
+  "explain_correct": "Correct. This is replay. The MAC proves that the engine once wrote this ciphertext at this address. It says nothing about whether this is the latest version. Stopping replay needs a version number per line that the attacker cannot roll back, kept on chip or under a tree whose root is on chip.",
+  "explain_wrong": {
+   "It rejects the line, because the MAC covers the address": "Binding the address stops splicing, moving a line to another address. Here the line returns to its own address, so the address check passes.",
+   "It rejects the line, because the ciphertext is decrypted with a new key every hour": "Memory engines do not change keys on a timer; a key typically lives from one reset to the next. With an unchanged key, the old pair decrypts and verifies.",
+   "It accepts the line but decrypts it to random data": "The line was written by the engine itself at this address, so it decrypts to the old plaintext, a valid but stale value. That is what makes replay dangerous."
+  }
+ }
+]
