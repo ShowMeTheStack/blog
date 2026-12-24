@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "spatial",
+  "type": "mcq",
+  "prompt": "What does a bitwise majority voter output when three copies of an 8-bit register hold 0x6A, 0x2B and 0x2A?",
+  "choices": [
+   "0x2A",
+   "0x6A",
+   "0x2B",
+   "No output: the three copies all differ"
+  ],
+  "answer": "0x2A",
+  "explain_correct": "The voter works bit by bit. 0x6A differs from 0x2A only in bit 6 and 0x2B only in bit 0, so in every bit position at least two copies agree with 0x2A, which is the output.",
+  "explain_wrong": {
+   "0x6A": "0x6A has bit 6 set, but only one of the three copies has it, so the majority for bit 6 is 0.",
+   "0x2B": "0x2B has bit 0 set, but only one copy has it, so the majority for bit 0 is 0.",
+   "No output: the three copies all differ": "The words differ, but the vote is taken per bit, and in every bit position two copies agree. Bitwise TMR corrects two wrong copies as long as they are wrong in different bits."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "spatial",
+  "type": "mcq",
+  "prompt": "Two lockstep cores run with no offset, on the same clock and supply. A voltage glitch hits the whole die for one cycle. What is the most likely outcome?",
+  "choices": [
+   "Both cores compute the same wrong result and the comparator sees no difference",
+   "The comparator detects the glitch because two cores never fail identically",
+   "Only the shadow core is affected, so the main core's result is still correct",
+   "The register file's ECC corrects the result before it is compared"
+  ],
+  "answer": "Both cores compute the same wrong result and the comparator sees no difference",
+  "explain_correct": "With no offset both cores execute the same instruction on the same operands in the glitched cycle, so the same slow path fails in both. This is a common-mode fault; running the shadow core a cycle or two behind makes the glitch land on different instructions.",
+  "explain_wrong": {
+   "The comparator detects the glitch because two cores never fail identically": "Identical cores with identical inputs fail identically under a global disturbance. That is exactly the common-mode case lockstep misses without an offset.",
+   "Only the shadow core is affected, so the main core's result is still correct": "A supply glitch reaches the whole die. Both cores see it.",
+   "The register file's ECC corrects the result before it is compared": "ECC protects stored bits. A wrong value computed by the datapath is encoded correctly and passes the check."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "temporal",
+  "type": "numeric",
+  "prompt": "In Temporal Lockstep, a mismatch is detected while a division in ID/EX still has 20 cycles to go. How many cycles does recovery take?",
+  "answer": 22,
+  "tolerance": 0,
+  "explain_correct": "Recovery takes N_ID/EX + 2 cycles: the instruction's remaining cycles in ID/EX plus two for the flush and the restart of fetching, so 20 + 2 = 22.",
+  "explain_wrong": "Use N_ID/EX + 2 with N_ID/EX = 20. The 3-cycle figure is the worst case for a single-cycle instruction only."
+ },
+ {
+  "id": "q4",
+  "after_section": "information",
+  "type": "numeric",
+  "prompt": "A 32-bit register is stored with one even-parity bit, 33 bits in all. How many distinct patterns of exactly two flipped bits does the parity check miss?",
+  "answer": 528,
+  "tolerance": 0,
+  "explain_correct": "Every two-bit pattern keeps the parity even, so all of them are missed. There are C(33, 2) = 33 × 32 / 2 = 528 of them.",
+  "explain_wrong": "Parity misses every even number of flips, so count all pairs of positions among the 33 stored bits: C(33, 2) = 528. Counting only the 32 data bits gives 496."
+ },
+ {
+  "id": "q5",
+  "after_section": "information",
+  "type": "mcq",
+  "prompt": "Ibex protects its register file with a SECDED code but only detects errors and never corrects them. Which reason fits a security design best?",
+  "choices": [
+   "Correction would turn many multi-bit faults into wrong values with no alarm",
+   "The code cannot correct single-bit errors",
+   "Correction would need a second register file",
+   "Detection is free, while correction costs extra check bits"
+  ],
+  "answer": "Correction would turn many multi-bit faults into wrong values with no alarm",
+  "explain_correct": "A triple flip or a large corruption often produces a syndrome that looks like one flipped bit. A correcting decoder then changes a bit and passes the word on. In the chapter's campaign, correction made 59.79% of triple flips and 31.20% of random words silent, against 0% and 0.77% for detection only.",
+  "explain_wrong": {
+   "The code cannot correct single-bit errors": "A distance-4 code can correct one flip; Ibex chooses not to.",
+   "Correction would need a second register file": "Correction uses the same check bits as detection; Ibex already keeps them in a second memory for other reasons.",
+   "Detection is free, while correction costs extra check bits": "Both use the same 7 check bits. The difference is what the decoder does with a nonzero syndrome."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "shadow",
+  "type": "tf",
+  "prompt": "A shadow copy that stores the same value as the main register (rather than its complement) detects a fault that clears both registers to zero.",
+  "answer": false,
+  "explain_correct": "False. After the fault both registers read zero and agree, so the comparison passes. Storing the complement makes the copies differ in every legitimate state, so any fault that drives both toward the same value breaks the relation.",
+  "explain_wrong": "Two plain copies that are both cleared read the same value, and a comparison of equal values raises nothing. Only the complemented copy turns that fault into a mismatch."
+ },
+ {
+  "id": "q7",
+  "after_section": "sensors",
+  "type": "numeric",
+  "prompt": "A frequency monitor counts a 48 MHz clock over each period of a 200 kHz reference and must tolerate an error of one count. What is the smallest frequency error, in percent, that it can detect? Give two decimals.",
+  "answer": 0.42,
+  "tolerance": 0.01,
+  "explain_correct": "The window holds 48,000,000 / 200,000 = 240 edges, and one count is 1/240 = 0.42% of that.",
+  "explain_wrong": "Divide the clock by the reference to get the edges per window (240), then take one count as a share of it: 1/240 = 0.42%. Using 24 MHz gives the documented 0.83%."
+ },
+ {
+  "id": "q8",
+  "after_section": "exercise",
+  "type": "mcq",
+  "prompt": "A colleague says Temporal Lockstep's 99.4% fault coverage shows the core resists laser fault attacks. What is the main flaw in that reading?",
+  "choices": [
+   "The coverage was measured for random single transients and upsets, while an attacker chooses where, when and how many faults to inject",
+   "The coverage number is too low to mean anything",
+   "Temporal Lockstep detects faults but cannot recover from them",
+   "Coverage is measured on the unprotected core, not on the protected one"
+  ],
+  "answer": "The coverage was measured for random single transients and upsets, while an attacker chooses where, when and how many faults to inject",
+  "explain_correct": "The campaign sampled one random fault per run from the whole fault universe, modelling radiation. An attacker aims at the weakest point, such as the voters, or holds a fault across both runs of an instruction, and those cases are a tiny share of a random sample.",
+  "explain_wrong": {
+   "The coverage number is too low to mean anything": "99.4% is high and the margin is small (±0.105%). What matters is which faults were sampled; the sample size is adequate.",
+   "Temporal Lockstep detects faults but cannot recover from them": "It recovers by flushing the pipeline and restarting from a recovery PC.",
+   "Coverage is measured on the unprotected core, not on the protected one": "The campaign ran on the protected netlist and compared with the unprotected baseline."
+  }
+ }
+]

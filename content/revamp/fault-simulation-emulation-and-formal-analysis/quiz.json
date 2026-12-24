@@ -1,0 +1,96 @@
+[
+  {
+    "id": "q1",
+    "after_section": "ladder",
+    "type": "mcq",
+    "prompt": "An evaluation must include single-event transients: one-cycle pulses on combinational nets that matter only if a flip-flop samples them. On which rung of the ladder can a campaign inject such faults directly?",
+    "choices": ["Netlist simulation", "RTL simulation with saboteurs on the registers", "An ISA-level simulator such as QEMU", "FPGA emulation with saboteurs on the registers"],
+    "answer": "Netlist simulation",
+    "explain_correct": "Only the netlist has the combinational cells and nets on which a transient pulse can be placed. A netlist simulator can pulse a net for one cycle and let the logic decide whether a flip-flop captures it, which is how Tedeschi et al. modelled SETs.",
+    "explain_wrong": {
+      "RTL simulation with saboteurs on the registers": "RTL describes registers and the logic between them but not the cells synthesis creates. A saboteur on a register models only the end effect of a transient, a wrong captured value, and cannot express the pulse or its masking.",
+      "An ISA-level simulator such as QEMU": "An ISA-level simulator sees only architectural registers, memory and instructions. It has no circuit at all, so it can flip a register bit or skip an instruction but cannot place a pulse on a net.",
+      "FPGA emulation with saboteurs on the registers": "Saboteurs on registers inject the same faults as RTL simulation, only faster. The FPGA's own lookup tables are not the product's cells, so a transient on a product net is not modelled."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "rtl-simulation",
+    "type": "numeric",
+    "prompt": "A small lock unit has 12 flip-flops. An exhaustive single-flip campaign flips each of them at each of the 25 clock edges of the test program, one flip per run. How many faulty runs does the campaign need?",
+    "answer": 300,
+    "tolerance": 0,
+    "explain_correct": "The fault space is the product of locations and times: 12 flip-flops times 25 edges is 300 runs, plus one golden run that is not a faulty run.",
+    "explain_wrong": "Multiply the number of locations by the number of times: 12 flip-flops, each flipped at each of 25 edges, gives 12 × 25 = 300 single-flip runs. The golden run is extra and is not counted here."
+  },
+  {
+    "id": "q3",
+    "after_section": "pmp-campaign",
+    "type": "numeric",
+    "prompt": "In the campaign, flipping bit 2 of pmpaddr0 turns 0x1018F into 0x1018B, which changes the entry's NAPOT region. How many bytes does the region cover after this flip?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "0x1018B ends in binary 1011, so it has two trailing ones and the region is 2 to the power 2 + 3, which is 32 bytes. Clearing those ones gives 0x10188, so the region starts at 0x40620 and the store at 0x40600 falls outside it.",
+    "explain_wrong": "Count the trailing ones of 0x1018B: its low bits are 1011, so there are two. A NAPOT region with y trailing ones covers 2 to the power y + 3 bytes, here 32 bytes starting at 0x40620, above the store."
+  },
+  {
+    "id": "q4",
+    "after_section": "fpga-emulation",
+    "type": "mcq",
+    "prompt": "Quénéhervé et al. ran the same glitch campaign on a baseline CVA6 and on a copy with Hamming codes on the decode-stage registers. An effect appears in the baseline campaign but not in the filtered one. What does differential filtering attribute it to?",
+    "choices": ["A single flipped bit in one of the filtered registers", "Hamming codes are the right countermeasure to ship in the product", "The glitch did not reach the core in the filtered design", "The effect was a measurement error in the baseline campaign"],
+    "answer": "A single flipped bit in one of the filtered registers",
+    "explain_correct": "The codes correct single flips in the filtered registers, so the method attributes an effect that disappears to such a flip: the difference of effect sets turns a symptom into a likely location. The attribution is not a proof, because the filtered design is a different circuit with its own timing and crashed about 2.4 times as often.",
+    "explain_wrong": {
+      "Hamming codes are the right countermeasure to ship in the product": "The codes were used as an observation tool. The filtered design also crashed about 2.4 times as often, so the experiment locates where faults act and leaves the choice of defence open.",
+      "The glitch did not reach the core in the filtered design": "Both campaigns glitched the same core with the same parameters, and the filtered design still showed 1,783 PMP modifications and more crashes. The glitch reached the core; the codes corrected some of its single flips.",
+      "The effect was a measurement error in the baseline campaign": "The comparison assumes both campaigns are measured the same way. An effect that vanishes when single flips in specific registers are corrected points to those flips rather than to noise."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "formal",
+    "type": "tf",
+    "prompt": "SYNFI finds no effective fault in a hardened state machine for any pair of simultaneous faults, with a tightly constrained fault specification. This proves that the state machine resists every fault an attacker can inject.",
+    "answer": false,
+    "explain_correct": "False. The proof holds only for the specified fault model, number of faults, circuit state and sub-circuit. In SYNFI's own results the same state machine resisted every pair of faults but not three: about 0.02% of the triple faults were effective.",
+    "explain_wrong": "A SAT proof is exhaustive only within its fault specification. It says nothing about three simultaneous faults, other fault effects or states outside the specification, and SYNFI found effective triple faults in exactly this state machine."
+  },
+  {
+    "id": "q6",
+    "after_section": "three-methods",
+    "type": "mcq",
+    "prompt": "The time-free model counts 33 effective single flips, but the simulation found 31 effective flips at edge 1. Why do the two disagree there?",
+    "choices": ["At edge 1 the configuration write comes later and erases flips of pmpcfg0, which a model without a clock cannot see", "The simulation and the model decode NAPOT regions differently", "Verilator drops faults injected in the first cycle after reset", "The time-free model ignores the lock bit"],
+    "answer": "At edge 1 the configuration write comes later and erases flips of pmpcfg0, which a model without a clock cannot see",
+    "explain_correct": "A flip of W or of A's low bit at edge 1 lands in the reset value and is overwritten by the write at edge 2, so it has no effect. The time-free model applies every flip to the final value and counts both as effective, and it also misreads the L flip, which at edge 1 sets the lock early.",
+    "explain_wrong": {
+      "The simulation and the model decode NAPOT regions differently": "Both use the same rule, masking the trailing ones and the zero above them, and they agree exactly at edges 2 to 4, with 33 effective flips each.",
+      "Verilator drops faults injected in the first cycle after reset": "The edge-1 faults are injected and observed: the flip of L at edge 1 locks the entry early and ends with pmpcfg0 at 0x80, and seven other configuration flips are captured and then overwritten by the write.",
+      "The time-free model ignores the lock bit": "The model uses L: clearing it is one of its three effective configuration flips. What it lacks is the clock, so it cannot see that a flip before the write is erased by the write."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "three-methods",
+    "type": "tf",
+    "prompt": "With one parity bit stored beside the 40 bits of pmpcfg0 and pmpaddr0, every fault that flips exactly three of the 41 stored bits is detected.",
+    "answer": true,
+    "explain_correct": "True. A parity check compares the stored parity bit with the parity of the stored data, and three flips change that comparison an odd number of times, so it always fails. Parity detects every odd number of flips and misses every even number, which is why 764 of the 820 double flips escaped.",
+    "explain_wrong": "Count how each flip changes the parity check: every flip, of a data bit or of the parity bit itself, toggles whether stored and computed parity agree. Three toggles leave them disagreeing, so the alarm fires; only even numbers of flips pass unseen."
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "In the toy campaign 81.25% of single flips let the store through, while only about 0.26% of physical glitches on Ibex corrupted a PMP register at all. What is the best reading of the two numbers?",
+    "choices": ["The toy rate is a success rate given that the modelled fault occurs; a glitch must first produce that fault", "The RTL model is wrong, because it disagrees with the physical campaign", "Ibex resists faults far better than the toy PMP entry", "The physical campaign was too small to measure the rate"],
+    "answer": "The toy rate is a success rate given that the modelled fault occurs; a glitch must first produce that fault",
+    "explain_correct": "Every toy run places one flip on a register bit at a moment that matters, so it measures what that fault does. A physical glitch first has to produce such a fault at all, so the physical rate is much lower, and the two answer different questions.",
+    "explain_wrong": {
+      "The RTL model is wrong, because it disagrees with the physical campaign": "The two numbers measure different things, so their disagreement is not evidence of an error. Where they can be compared, they agree: clearing bit 0 of pmpaddr0 shrinks the region in the model and was the most common single flip on CVA6.",
+      "Ibex resists faults far better than the toy PMP entry": "The toy models the same kind of PMP entry with the same configuration. The difference comes from where the faults land.",
+      "The physical campaign was too small to measure the rate": "With 836,381 injections, 2,202 corruptions pin the rate down closely. The low rate is real, and it is a rate per glitch where the toy gives a rate per modelled fault."
+    }
+  }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "para",
+    "type": "numeric",
+    "prompt": "PARA runs with p = 0.002. A victim row flips after 2,000 activations of its neighbours within one refresh window. What is the probability that PARA never refreshes it during those 2,000 activations? Give three decimal places.",
+    "answer": 0.135,
+    "tolerance": 0.002,
+    "explain_correct": "Each closing refreshes this victim with probability p/2 = 0.001, so it misses with probability 0.999. Over 2,000 independent closings the victim is missed every time with probability 0.999^2000 = 0.135.",
+    "explain_wrong": "Use q = (1 - p/2)^N. A common slip is to use p instead of p/2: PARA refreshes one of the two neighbours, so a given victim is refreshed with probability p/2 per closing, and using p would understate the miss probability several times over."
+  },
+  {
+    "id": "q2",
+    "after_section": "para",
+    "type": "mcq",
+    "prompt": "A new DRAM generation halves the number of activations that cause a flip. To keep PARA's probability of missing a victim in one window the same, what must happen to p?",
+    "choices": [
+      "It must roughly double",
+      "It can stay the same, because the window is still 64 ms",
+      "It must be squared",
+      "It can be halved, because the attack is shorter"
+    ],
+    "answer": "It must roughly double",
+    "explain_correct": "The miss probability is (1 - p/2)^N, and its logarithm is about -pN/2. Keeping it fixed while N halves needs p to double, which also doubles PARA's extra activations.",
+    "explain_wrong": {
+      "It can stay the same, because the window is still 64 ms": "The window length sets how many tries an attacker gets per year, but the miss probability per window depends on N. With half the activations, PARA has half as many chances to refresh the victim.",
+      "It must be squared": "Squaring a probability below 1 makes it smaller, which would make PARA weaker. The exponent N appears as a product with p, so the correction is linear in p.",
+      "It can be halved, because the attack is shorter": "A shorter attack gives PARA fewer coin flips before the flip happens, so it needs a larger p."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "trackers",
+    "type": "numeric",
+    "prompt": "Size a Graphene table for a threshold T_RH = 3,000. Take the largest whole T with T < T_RH/4 + 1, a bank that allows W = 1,360,000 activations per window, and the condition W/(N_entry + 1) < T. What is the smallest number of entries N_entry per bank?",
+    "answer": 1813,
+    "tolerance": 0,
+    "explain_correct": "T < 3,000/4 + 1 = 751, so T = 750. Then N_entry + 1 > 1,360,000/750 = 1,813.3, so N_entry + 1 is at least 1,814 and N_entry = 1,813 entries per bank.",
+    "explain_wrong": "First fix T: the factor 4 covers two aggressors per victim and an attack that straddles two reset windows, so T is about a quarter of T_RH. Then N_entry + 1 must exceed W/T. Using T = T_RH would give a table four times too small."
+  },
+  {
+    "id": "q4",
+    "after_section": "trr",
+    "type": "mcq",
+    "prompt": "Why does a many-sided pattern defeat an in-DRAM TRR whose sampler holds four rows?",
+    "choices": [
+      "The sampler can track only four aggressors and the chip refreshes one victim per REF, so with more aggressors some victims are never refreshed",
+      "More aggressors make each activation disturb its neighbours more strongly",
+      "TRR switches itself off when more than four rows of a bank are active",
+      "Many aggressors raise the refresh rate of the chip, which hides the attack"
+    ],
+    "answer": "The sampler can track only four aggressors and the chip refreshes one victim per REF, so with more aggressors some victims are never refreshed",
+    "explain_correct": "TRRespass found a fixed sampler size (four on one module, six on another) and one targeted refresh per REF. Overflow the sampler and the rows it forgets, or never picks, keep their victims unrefreshed until the threshold is reached.",
+    "explain_wrong": {
+      "More aggressors make each activation disturb its neighbours more strongly": "Each activation disturbs its neighbours the same way. With a fixed number of activation slots, more aggressors actually give each victim fewer hits per interval; the attack works because those victims are never refreshed.",
+      "TRR switches itself off when more than four rows of a bank are active": "TRR keeps running. It simply cannot track more rows than its sampler holds, and it refreshes the victims of only one row at each REF.",
+      "Many aggressors raise the refresh rate of the chip, which hides the attack": "The refresh rate is set by the controller and does not change with the access pattern. A higher rate would help the defender."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "half-double",
+    "type": "mcq",
+    "prompt": "In a Half-Double attack on TRR-protected memory, where do most activations of the near aggressor (the row between the far aggressor and the victim) come from?",
+    "choices": [
+      "From TRR, which refreshes the far aggressor's neighbours, the near aggressor among them",
+      "From the attacker, who hammers the near aggressor as hard as the far one",
+      "From the regular refresh, which opens every row once per window",
+      "From error correction, which rewrites the near row after every read"
+    ],
+    "answer": "From TRR, which refreshes the far aggressor's neighbours, the near aggressor among them",
+    "explain_correct": "Hammering the far row makes TRR refresh its neighbours, and a refresh opens the row. Each refresh of the near row is one more activation next to the victim, so the defence supplies what the attack needs.",
+    "explain_wrong": {
+      "From the attacker, who hammers the near aggressor as hard as the far one": "Hammering the near row heavily is a classic attack that TRR catches. Half-Double activates it directly only a few times.",
+      "From the regular refresh, which opens every row once per window": "Once per 64 ms is far too few activations to matter. The extra activations come from targeted refreshes, which happen as often as TRR detects the far aggressor.",
+      "From error correction, which rewrites the near row after every read": "ECC corrects data on the way to the processor and does not activate rows on its own. Half-Double worked on ECC-protected memory."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "ecc",
+    "type": "mcq",
+    "prompt": "A (72,64) SECDED word with the overall parity bit receives three flipped bits. What does the decoder do in most placements?",
+    "choices": [
+      "It reports a corrected single error, and four bits of the word are now wrong",
+      "It reports an uncorrectable error",
+      "It corrects all three bits",
+      "It reports nothing, because three flips leave the overall parity even"
+    ],
+    "answer": "It reports a corrected single error, and four bits of the word are now wrong",
+    "explain_correct": "Three flips make the overall parity odd, which the decoder reads as one error. When the syndrome names an existing position (75.96% of placements in the textbook code), it flips that fourth bit and reports a correction.",
+    "explain_wrong": {
+      "It reports an uncorrectable error": "That happens only when the syndrome names no position, 24.04% of placements. Odd parity normally means a single error to the decoder.",
+      "It corrects all three bits": "A code with minimum distance 4 corrects one error. Three errors cannot be told apart from one error in a different word.",
+      "It reports nothing, because three flips leave the overall parity even": "Three is odd, so the overall parity is odd. Four flips leave it even, and those are mostly reported as double errors."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "ddr5",
+    "type": "numeric",
+    "prompt": "A PRAC chip raises ALERT when a row's counter reaches 200. The controller may keep serving requests for 180 ns before it must send the RFMs, and activations of one bank are 48 ns apart. What is the highest count the row can reach before the first RFM?",
+    "answer": 203,
+    "tolerance": 0,
+    "explain_correct": "In 180 ns the row can be activated floor(180/48) = 3 more times, so its counter can reach 200 + 3 = 203 before the chip gets time to refresh its victims. A safe design sets the alert threshold at least that far below the flip threshold.",
+    "explain_wrong": "Count the whole activations that fit in the window before the RFMs, and add them to the alert threshold. A fraction of an activation cannot happen, so round down."
+  },
+  {
+    "id": "q8",
+    "after_section": "software",
+    "type": "tf",
+    "prompt": "Separating kernel memory from user memory with guard rows, as CATT does, prevents an attacker from flipping bits in the code pages of a setuid program such as sudo.",
+    "answer": false,
+    "explain_correct": "False. The code pages of a shared binary are user pages, so they can sit next to the attacker's own user memory. Opcode flipping hammers exactly there, and CATT's kernel-user boundary does not separate the two.",
+    "explain_wrong": "CATT protects kernel pages. A setuid binary's code lives in user memory, which CATT does not split into domains, so a flip there needs no kernel page at all."
+  }
+]

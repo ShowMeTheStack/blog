@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "one-skip",
+    "type": "numeric",
+    "prompt": "Run the naive PIN check again with a wrong guess, but suppose register a2 held 0 before the check instead of the leftover 7. How many of the three single skips now grant access?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Only the skipped `bne` still grants access, by falling into `li a2, 1`. A skipped `li a2, 0` now leaves 0 in a2, which the caller reads as false, and a skipped `halt` changes nothing.",
+    "explain_wrong": "Go through the three steps. Skipping `li a2, 0` leaves whatever a2 held, now 0, which reads as false. Skipping `bne` falls into `li a2, 1`. Skipping `halt` changes nothing. One skip grants access."
+  },
+  {
+    "id": "q2",
+    "after_section": "duplication",
+    "type": "mcq",
+    "prompt": "Which replacement for `addi a3, a3, -1` still gives the right result when any one of its instructions is skipped?",
+    "choices": [
+      "`addi a3, a3, -1` written twice",
+      "`mv t0, a3` written twice, then `addi a3, t0, -1` written twice",
+      "`addi t0, a3, -1` once, then `mv a3, t0` once",
+      "`addi a3, a3, -1` once, then a second `addi a3, a3, 0` as a check"
+    ],
+    "answer": "`mv t0, a3` written twice, then `addi a3, t0, -1` written twice",
+    "explain_correct": "Every instruction of this rewrite is idempotent: its destination differs from its sources. Each value is written by two identical instructions that read registers nothing changes in between, so skipping either copy leaves the same state. It is the rewrite Moro et al. give for a separable instruction.",
+    "explain_wrong": {
+      "`addi a3, a3, -1` written twice": "The instruction reads and writes a3, so running it twice decrements twice. The code is wrong before any fault and right only when one copy is skipped.",
+      "`addi t0, a3, -1` once, then `mv a3, t0` once": "Both instructions are idempotent, but neither is duplicated, so skipping either one loses the decrement.",
+      "`addi a3, a3, -1` once, then a second `addi a3, a3, 0` as a check": "Adding 0 changes nothing and checks nothing. Skipping the first instruction loses the decrement."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "hardened-booleans",
+    "type": "numeric",
+    "prompt": "A firmware encodes false as 0 and true as 0xA5A5 and tests the flag exactly. How many bits must a fault flip, at the least, to turn a stored false into true?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The Hamming distance is the Hamming weight of the exclusive or of the two values, here 0xA5A5 itself. Each hex digit A (1010) and 5 (0101) has two set bits, so 0xA5A5 has 8. With true encoded as 1, a single flip would do.",
+    "explain_wrong": "Count the set bits of 0xA5A5: A is 1010 and 5 is 0101, two bits each, four digits, so 8 bits differ from 0. Note that this encoding still leaves a zeroed word reading as a valid false."
+  },
+  {
+    "id": "q4",
+    "after_section": "flow-counters",
+    "type": "tf",
+    "prompt": "With a step counter checked and incremented after every statement, a fault that jumps over exactly one statement and lands on that statement's check is detected.",
+    "answer": false,
+    "explain_correct": "False. Nothing increments the counter between the skipped statement and its check, so the check sees the value it expects. Such jumps of one statement are exactly the ones the counter misses; duplication covers them.",
+    "explain_wrong": "The check after statement s expects the value the counter has after the previous check. A jump over statement s alone does not touch the counter, so the check passes. In the chapter's enumeration, 8 jumps of one statement escape: 4 that skip a statement and 4 that jump back to repeat one."
+  },
+  {
+    "id": "q5",
+    "after_section": "infection",
+    "type": "mcq",
+    "prompt": "An implementation releases its faulty output XORed with a fixed, public nonlinear function g of the difference between its two copies, where `g(0) = 0`. Why does this fail to stop differential fault analysis?",
+    "choices": [
+      "The attacker applies the same g to the faulty value each key guess predicts, so the test that filters key guesses still works",
+      "Because `g(0) = 0`, a faulty output is always released unchanged",
+      "A nonlinear function cannot be computed in constant time",
+      "The XOR cancels when the attacker faults both copies"
+    ],
+    "answer": "The attacker applies the same g to the faulty value each key guess predicts, so the test that filters key guesses still works",
+    "explain_correct": "A deterministic infection is a public scrambling of the faulty value. The attacker scrambles each prediction the same way and compares, exactly as before; in the chapter's toy the key is found after two faulted runs. Lomné, Roche and Thillard made this point in 2012: the infection must be random.",
+    "explain_wrong": {
+      "Because `g(0) = 0`, a faulty output is always released unchanged": "`g(0) = 0` matters only without a fault, when the difference is 0. With a fault the difference is nonzero and the output is changed, but in a way the attacker can compute.",
+      "A nonlinear function cannot be computed in constant time": "Timing is a side-channel question. The weakness here is that the scrambling is deterministic and public.",
+      "The XOR cancels when the attacker faults both copies": "Faulting both copies identically is a separate problem for any redundancy scheme. Even with one copy faulted, a fixed infection leaks."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "evaluation",
+    "type": "numeric",
+    "prompt": "A straight-line block of 10 idempotent instructions is protected by duplication, giving 20 instructions that always run. Under the model 'two adjacent steps are skipped', how many of the possible adjacent pairs remove both copies of one instruction?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "There are 19 adjacent pairs among 20 steps. The 10 pairs that sit inside a group remove both copies of one instruction; the 9 that straddle a boundary remove one copy each of two instructions and are masked.",
+    "explain_wrong": "List the 20 steps as 10 groups of two. Each group gives one adjacent pair inside it, and the 9 boundaries between groups give the other pairs. Only the 10 pairs inside a group remove both copies."
+  },
+  {
+    "id": "q7",
+    "after_section": "evaluation",
+    "type": "mcq",
+    "prompt": "Which fault passes idempotent instruction duplication unnoticed, even though only one fault is injected?",
+    "choices": [
+      "A corrupted memory word that both copies of a load read",
+      "A skip of the first copy of an add",
+      "A skip of the second copy of a store",
+      "A skip of the first copy of a taken branch"
+    ],
+    "answer": "A corrupted memory word that both copies of a load read",
+    "explain_correct": "Both copies read the same wrong value and agree with each other, so duplication masks nothing and detects nothing. This is a common-mode fault; only redundancy in the data itself, such as a hardened encoding or a code, or hardware checks catch it.",
+    "explain_wrong": {
+      "A skip of the first copy of an add": "The second copy computes the same result from unchanged sources, so the skip is masked.",
+      "A skip of the second copy of a store": "The first copy already stored the value.",
+      "A skip of the first copy of a taken branch": "The second copy of the branch is then reached and takes the same jump."
+    }
+  }
+]

@@ -1,0 +1,109 @@
+[
+  {
+    "id": "q1",
+    "after_section": "scenario",
+    "type": "mcq",
+    "prompt": "In the golden run, access a10 is an M-mode read of 0x110 and it is denied. Why?",
+    "choices": [
+      "No entry covers 0x110, and an access with no match always fails.",
+      "Entry 2 covers 0x110 and has no R bit.",
+      "Entry 3 covers 0x110, has no permission bits, and its L bit makes those permissions bind M-mode.",
+      "M-mode reads of device registers are always refused by PMP."
+    ],
+    "answer": "Entry 3 covers 0x110, has no permission bits, and its L bit makes those permissions bind M-mode.",
+    "explain_correct": "Entry 3 is a TOR range from 0x100 to 0x1FF, so it is the lowest entry that matches 0x110, and it grants nothing, and because L is set its permissions apply to M-mode too. Without L, an M-mode access matched by an entry succeeds.",
+    "explain_wrong": {
+      "No entry covers 0x110, and an access with no match always fails.": "Entry 3 covers 0x110, and with no match, an M-mode access succeeds; only S- and U-mode accesses fail, which is why a11 (M-mode, no match) is allowed.",
+      "Entry 2 covers 0x110 and has no R bit.": "Entry 2 is an NA4 entry for the single word at 0x100 to 0x103, and it has R and W set. It does not cover 0x110 at all.",
+      "M-mode reads of device registers are always refused by PMP.": "PMP has no notion of device registers. It checks address ranges, and M-mode is bound only by entries with L set; the UART write a8 shows a device access being allowed."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "driver",
+    "type": "numeric",
+    "prompt": "Suppose the campaign injected state flips only after the configuration is complete, that is, latched in cycles 7 to 19. How many state-flip runs would the exhaustive campaign then have per setting of prot_en?",
+    "answer": 1976,
+    "tolerance": 0,
+    "explain_correct": "Cycles 7 to 19 are 13 cycles, and each of the 152 state bits is flipped once per cycle: 152 × 13 = 1976 runs.",
+    "explain_wrong": "Count the cycles: 7 to 19 inclusive is 13 cycles. Multiply by the 152 state bits (128 address bits and 24 configuration bits): 152 × 13 = 1976."
+  },
+  {
+    "id": "q3",
+    "after_section": "which-bits",
+    "type": "mcq",
+    "prompt": "Which register's flip-flops cause most of the wrong allows in the unprotected campaign, and why?",
+    "choices": [
+      "pmpaddr0, because the code region is the largest region in the scenario.",
+      "pmpaddr2, because it is both the address of entry 2's NA4 word and the bottom of entry 3's locked TOR range.",
+      "pmpcfg3, because the L bit of entry 3 is the only bit that binds M-mode.",
+      "pmpaddr1, because the data region is writable."
+    ],
+    "answer": "pmpaddr2, because it is both the address of entry 2's NA4 word and the bottom of entry 3's locked TOR range.",
+    "explain_correct": "pmpaddr2 alone gives 464 of the 656 wrong allows. Almost any flip either moves the UART word onto a device register or moves the bottom of the locked range away from 0x110, so the M-mode read a10 matches no entry and succeeds. 29 of its 32 bits break isolation.",
+    "explain_wrong": {
+      "pmpaddr0, because the code region is the largest region in the scenario.": "pmpaddr0 gives 66 wrong allows, from bits 9 to 12 only. Most of its flips shrink or move the code region, which loses task B's own accesses (wrong denies).",
+      "pmpcfg3, because the L bit of entry 3 is the only bit that binds M-mode.": "The L bit of entry 3 is dangerous (18 of its 20 flip cycles give a wrong allow), but pmpcfg3 as a whole gives 51 wrong allows, far fewer than pmpaddr2.",
+      "pmpaddr1, because the data region is writable.": "pmpaddr1 gives only 17 wrong allows, all from bit 13, which moves the data region down onto the device registers."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "which-bits",
+    "type": "numeric",
+    "prompt": "Bit 8 of pmpaddr0 (value 0x9FF) is flipped. How many bytes does entry 0's region cover afterwards?",
+    "answer": 2048,
+    "tolerance": 0,
+    "explain_correct": "Flipping bit 8 turns 0x9FF into 0x8FF, which ends in 8 ones. A NAPOT value with t trailing ones covers 2^(t+3) bytes, so the region is 2^11 = 2048 bytes, from 0x2000 to 0x27FF; it shrinks and still contains a0 and a1, so this flip changes no decision of the workload.",
+    "explain_wrong": "Count the trailing ones of 0x8FF: its low byte is 0xFF, eight ones, and bit 8 is now 0. With t trailing ones the region is 2^(t+3) bytes, here 2^11 = 2048."
+  },
+  {
+    "id": "q5",
+    "after_section": "sampled",
+    "type": "numeric",
+    "prompt": "A sampled campaign of n = 400 found x = 79 wrong allows. Compute the upper limit of the Wilson 95% interval (z = 1.96), to four decimal places.",
+    "answer": 0.2393,
+    "tolerance": 0.0005,
+    "explain_correct": "With p-hat = 0.1975, the centre term is p-hat + z²/(2n) = 0.2023, the square-root term times z is 0.0393, and the denominator 1 + z²/n is 1.0096. The upper limit is (0.2023 + 0.0393)/1.0096 = 0.2393, and the census rate 0.2158 lies inside.",
+    "explain_wrong": "Use the Wilson formula with the plus sign: (p-hat + z²/(2n) + z·sqrt(p-hat(1 − p-hat)/n + z²/(4n²))) / (1 + z²/n) with p-hat = 79/400 = 0.1975 and n = 400. The plain interval p-hat ± z·sqrt(p-hat(1 − p-hat)/n) gives 0.2365, a slightly different number."
+  },
+  {
+    "id": "q6",
+    "after_section": "parity",
+    "type": "mcq",
+    "prompt": "With one parity bit per register, state flips no longer give any wrong allow, but 5 node flips still do. What explains this?",
+    "choices": [
+      "The parity bits themselves are flipped by the node faults.",
+      "Node flips flip two bits at once, which one parity bit cannot detect.",
+      "The alarm is too slow to stop an access in the cycle of the fault.",
+      "Parity is computed over the stored values, and the req and ok signals are computed from them afterwards, so no code covers them."
+    ],
+    "answer": "Parity is computed over the stored values, and the req and ok signals are computed from them afterwards, so no code covers them.",
+    "explain_correct": "A code protects only the bits it is computed over. The registers read back correctly, so the parity check stays silent while a wrong req or ok bit changes the decision. Protecting the logic needs a different countermeasure, such as duplicating the check.",
+    "explain_wrong": {
+      "The parity bits themselves are flipped by the node faults.": "The stored parity bits are not fault sites in this lab, and node faults act on req and ok only. The parity check never sees a disagreement.",
+      "Node flips flip two bits at once, which one parity bit cannot detect.": "Each node fault corrupts exactly one signal. The problem is where the signal is, outside the protected registers, and not how many bits change.",
+      "The alarm is too slow to stop an access in the cycle of the fault.": "The alarm is combinational and acts in the same cycle; state flips show it stopping every wrong allow. For node faults it simply never fires."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "published",
+    "type": "numeric",
+    "prompt": "In the CVA6 glitch campaign, 4,267 of 1,970,001 injections let the program write into the protected region. What is this wrong-allow rate per injection, in percent, to two decimal places?",
+    "answer": 0.22,
+    "tolerance": 0.005,
+    "explain_correct": "4267 / 1970001 = 0.00217, or 0.22% per glitch. Per corrupted configuration the rate is 4267 / 5561 = 76.7%. Neither number can be compared directly with the lab's 21.6% per single-bit flip, because the denominators count different events.",
+    "explain_wrong": "Divide the 4,267 successful writes by all 1,970,001 injections and multiply by 100: 0.22%. Dividing by the 5,561 corrupted configurations instead gives the rate per corruption, 76.7%."
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "numeric",
+    "prompt": "An evaluation report says a hardened PMP design had 0 wrong allows in 1,000 randomly sampled faults. What upper limit of the exact two-sided 95% interval for the wrong-allow rate should it report, in percent, to two decimal places?",
+    "answer": 0.37,
+    "tolerance": 0.005,
+    "explain_correct": "With zero events the upper limit solves (1 − p)^n = 0.025, so p = 1 − 0.025^(1/1000) = 0.00368, about 0.37%. The report may claim only that the rate is probably below 0.37%; a sample cannot show that it is zero.",
+    "explain_wrong": "Zero events in n trials do not give a rate of zero. The exact upper limit solves (1 − p)^n = 0.025 for a two-sided 95% interval: p = 1 − 0.025^(1/1000) = 0.0037, or 0.37%. Using 0.05 instead gives the one-sided limit 0.30%."
+  }
+]
