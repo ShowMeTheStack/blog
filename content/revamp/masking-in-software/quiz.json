@@ -1,0 +1,121 @@
+[
+  {
+    "id": "q1",
+    "after_section": "shares",
+    "type": "tf",
+    "prompt": "A byte v is masked as v ⊕ m with a fresh uniformly random mask m. True or false: the average Hamming weight of the masked share is larger when v has more 1 bits.",
+    "choices": [
+      "true",
+      "false"
+    ],
+    "answer": false,
+    "explain_correct": "Right. For a fixed v the map from m to v ⊕ m is a bijection, so the masked share is uniform over all 256 bytes whatever v is, and its average Hamming weight is 4 for every v.",
+    "explain_wrong": "The masked share is uniform for every v, because XOR with a uniform mask is a one-time pad. Its average Hamming weight is 4 for v = 0x00 and for v = 0xff alike, so a first-order attack sees no dependence on v."
+  },
+  {
+    "id": "q2",
+    "after_section": "masked-table",
+    "type": "mcq",
+    "prompt": "A masked implementation computes the S-box input as (p ⊕ k) ⊕ m_in instead of (p ⊕ m_in) ⊕ k. The table and the final masked input are the same. What goes wrong?",
+    "choices": [
+      "The value p ⊕ k sits unmasked in a register, and its leakage depends on the key at first order",
+      "Nothing: XOR is associative, so both orders are equally secure",
+      "The table lookup returns a wrong S-box output",
+      "The output mask m_out cancels and S(x) appears unmasked"
+    ],
+    "answer": "The value p ⊕ k sits unmasked in a register, and its leakage depends on the key at first order",
+    "explain_correct": "Right. The final value is the same, but the intermediate p ⊕ k = x is formed before the mask is added, so one sample leaks HW(x) and first-order CPA on x works. Masking the plaintext first keeps every intermediate value masked.",
+    "explain_wrong": {
+      "Nothing: XOR is associative, so both orders are equally secure": "The result is the same, but the probing model counts every intermediate value, and this order creates the unmasked value p ⊕ k.",
+      "The table lookup returns a wrong S-box output": "The index is still x ⊕ m_in, so the lookup returns S(x) ⊕ m_out as before. The problem is the intermediate value p ⊕ k.",
+      "The output mask m_out cancels and S(x) appears unmasked": "The output side is unchanged. The leak is on the input side, where p ⊕ k exists without a mask."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "isw",
+    "type": "numeric",
+    "prompt": "How many fresh random bits does one ISW AND gadget need at masking order d = 3 (four shares)?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. The gadget draws one random bit for every pair of shares i < j, which is d(d + 1)/2 = 3 × 4 / 2 = 6 for d = 3.",
+    "explain_wrong": "There is one random bit per pair of shares i < j. With four shares there are 3 × 4 / 2 = 6 pairs. The number of ANDs, (d + 1)^2 = 16, is a different count."
+  },
+  {
+    "id": "q4",
+    "after_section": "isw",
+    "type": "mcq",
+    "prompt": "In the two-share ISW gadget, an engineer computes s = a0b1 ⊕ a1b0 first and then adds the random bit z. The outputs are still correct. Why is this version insecure against one probe?",
+    "choices": [
+      "The wire s is always 0 when a = b = 0, but random when a = b = 1",
+      "It uses fewer random bits than the original gadget",
+      "The output c1 is no longer uniform",
+      "It is secure: the order of XORs never matters"
+    ],
+    "answer": "The wire s is always 0 when a = b = 0, but random when a = b = 1",
+    "explain_correct": "Right. When a = b = 0 the shares satisfy a0 = a1 and b0 = b1, so s = 2 a0 b0 = 0 always; when a = b = 1, s equals a0 ⊕ b0, which is uniform. One probe on s distinguishes the two inputs.",
+    "explain_wrong": {
+      "It uses fewer random bits than the original gadget": "Both versions use the same single random bit. The problem is the intermediate wire s, whose distribution depends on a and b.",
+      "The output c1 is no longer uniform": "The output values are the same as in the original gadget. The leak is in the intermediate value s, which the original gadget never forms.",
+      "It is secure: the order of XORs never matters": "The final values do not depend on the order, but the intermediate values do, and the probing model counts every intermediate value. The wire a0b1 ⊕ a1b0 depends on (a, b)."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "order",
+    "type": "numeric",
+    "prompt": "Rivain and Prouff's masked AES-128 computes each S-box with four secure multiplications in GF(2^8). How many field multiplications does one encryption need in those secure multiplications at order d = 4?",
+    "answer": 16000,
+    "tolerance": 0,
+    "explain_correct": "Right. There are 160 S-boxes, so 4 × 160 = 640 secure multiplications, each with (d + 1)^2 = 25 field multiplications: 640 × 25 = 16000.",
+    "explain_wrong": "Count the S-boxes (10 rounds of 16 bytes, so 160), multiply by the 4 secure multiplications per S-box to get 640, and multiply by the (d + 1)^2 = 25 field multiplications of each gadget: 16000."
+  },
+  {
+    "id": "q6",
+    "after_section": "second-order",
+    "type": "numeric",
+    "prompt": "In the chapter's model (8-bit Hamming-weight leaks, Gaussian noise of standard deviation σ, the two shares at different samples), by what factor does second-order CPA on a first-order masked implementation need more traces than first-order CPA on the unmasked one, when σ = 2? Use the 1/ρ² rule.",
+    "answer": 24,
+    "tolerance": 0.5,
+    "explain_correct": "Right. The ratio is 4(2 + σ²) = 4 × 6 = 24. The simulated campaign found 1388 against 55 traces, a ratio of 25.2.",
+    "explain_wrong": "The unmasked correlation is 1/√(1 + σ²/2) and the second-order one is 1/(√2 (2 + σ²)). The ratio of their squares is 4(2 + σ²), which is 24 for σ = 2."
+  },
+  {
+    "id": "q7",
+    "after_section": "second-order",
+    "type": "mcq",
+    "prompt": "An interviewer says: 'Our AES uses first-order Boolean masking and passed a first-order leakage test, so it is secure against power analysis.' What is the best reply?",
+    "choices": [
+      "It still falls to a second-order attack; how many traces that needs depends on the noise, and a design without noise is broken with few traces",
+      "It is secure, because each share alone is uniform and so no attack can work",
+      "It is secure only if the masks are reused across encryptions, so the attacker cannot average",
+      "First-order masking protects against attacks of every order as long as the shares are uniform"
+    ],
+    "answer": "It still falls to a second-order attack; how many traces that needs depends on the noise, and a design without noise is broken with few traces",
+    "explain_correct": "Right. Two shares are secure against one probe only. Combining the two shares' samples, for example with a centred product, recovers a dependence on the secret. Noise makes this attack need about 4(2 + σ²) times more traces in the chapter's model; without noise the simulated masked design fell to 149 traces.",
+    "explain_wrong": {
+      "It is secure, because each share alone is uniform and so no attack can work": "Each share alone is uniform, but the two shares together determine the secret. A second-order attack combines their two leakages.",
+      "It is secure only if the masks are reused across encryptions, so the attacker cannot average": "Reusing masks weakens masking. Masks must be fresh for every encryption, and even then a second-order attack works.",
+      "First-order masking protects against attacks of every order as long as the shares are uniform": "Masking of order d resists attacks of order up to d. First-order masking (two shares) is broken in principle by a second-order attack."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "pitfalls",
+    "type": "mcq",
+    "prompt": "A register holds the mask share m and is then overwritten with the masked share v ⊕ m. The device leaks the Hamming distance between the old and the new register value. What does a single sample of this write leak?",
+    "choices": [
+      "HW(v), the unmasked secret's weight",
+      "HW(m), which is independent of the secret",
+      "HW(v ⊕ m), which is uniform",
+      "Nothing, because Hamming distance leakage averages out over masks"
+    ],
+    "answer": "HW(v), the unmasked secret's weight",
+    "explain_correct": "Right. The change is m ⊕ (v ⊕ m) = v, so the sample leaks HW(v) as if there were no mask, and plain first-order CPA works. Balasch et al. showed this effect can halve the security order of carelessly written masked software.",
+    "explain_wrong": {
+      "HW(m), which is independent of the secret": "HW(m) is what the register leaks while it holds the mask. The transition to v ⊕ m leaks the XOR of the two values, which is v.",
+      "HW(v ⊕ m), which is uniform": "That would be a value leak of the new contents. A Hamming-distance leak sees the XOR of old and new: m ⊕ v ⊕ m = v.",
+      "Nothing, because Hamming distance leakage averages out over masks": "The masks cancel in the transition, so nothing averages out: the leak is HW(v) for every mask."
+    }
+  }
+]

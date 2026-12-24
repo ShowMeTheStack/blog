@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" font-family="Helvetica, Arial, sans-serif">
+  <title>Speculative load hardening on the bounds check</title>
+  <desc>A flow graph. The bound load and the comparison of x with n feed a conditional branch. The in-bounds block starts with a conditional move that sets the state to all ones if x is at least n, then loads v from array1[x], ORs the state into v, and loads array2[v × 256]. The reject block starts with a conditional move that sets the state to all ones if x is less than n. A worked strip for x = 100 and n = 16 on the mispredicted in-bounds path: the state goes from 0 to all ones, the access returns 79, 79 OR 255 = 255, and the transmit touches slot 255. At the return the state is folded into the high bits of the stack pointer.</desc>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="560" height="560" fill="#ffffff"/>
+
+  <!-- connectors -->
+  <line x1="280" y1="66" x2="280" y2="92" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="200" y1="140" x2="170" y2="170" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="400" y1="140" x2="440" y2="170" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="170" y1="342" x2="170" y2="368" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- shapes -->
+  <rect x="120" y="16" width="320" height="50" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="2"/>
+  <rect x="120" y="94" width="320" height="46" rx="6" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+  <rect x="14" y="172" width="330" height="170" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+  <rect x="360" y="172" width="186" height="86" rx="6" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+  <rect x="14" y="370" width="532" height="128" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+
+  <!-- text -->
+  <text x="280" y="47" text-anchor="middle" font-size="18" fill="#0f172a">load n; compare x with n</text>
+  <text x="280" y="123" text-anchor="middle" font-size="18" fill="#0369a1">branch, predicted in bounds</text>
+  <text x="26" y="198" font-size="18" font-weight="bold" fill="#b91c1c">in-bounds block</text>
+  <text x="26" y="228" font-size="18" font-family="Menlo, Consolas, monospace" fill="#0f172a">cmov: state = all ones</text>
+  <text x="92" y="252" font-size="18" font-family="Menlo, Consolas, monospace" fill="#0f172a">if x ≥ n</text>
+  <text x="26" y="282" font-size="18" font-family="Menlo, Consolas, monospace" fill="#0f172a">v = array1[x]</text>
+  <text x="26" y="308" font-size="18" font-family="Menlo, Consolas, monospace" fill="#0f172a">v = v | state</text>
+  <text x="26" y="334" font-size="18" font-family="Menlo, Consolas, monospace" fill="#0f172a">load array2[v × 256]</text>
+  <text x="372" y="198" font-size="18" font-weight="bold" fill="#334155">reject block</text>
+  <text x="372" y="224" font-size="18" fill="#0f172a">state = all ones</text>
+  <text x="372" y="248" font-size="18" fill="#0f172a">if x &lt; n</text>
+  <text x="26" y="396" font-size="18" font-weight="bold" fill="#b45309">x = 100, n = 16, predicted in bounds</text>
+  <text x="26" y="422" font-size="18" fill="#0f172a">state: 0 → all ones (100 ≥ 16)</text>
+  <text x="26" y="446" font-size="18" fill="#0f172a">access returns 79; 79 | 255 = 255</text>
+  <text x="26" y="470" font-size="18" fill="#0f172a">transmit touches slot 255 for every secret</text>
+  <text x="280" y="532" text-anchor="middle" font-size="18" fill="#334155">At return: state goes into the high bits of rsp</text>
+</svg>

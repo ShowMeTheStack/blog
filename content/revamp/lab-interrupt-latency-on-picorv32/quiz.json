@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "picorv32-irq",
+    "type": "tf",
+    "prompt": "When PicoRV32 enters its interrupt handler, the return address is in the mepc CSR, as the RISC-V privileged specification prescribes.",
+    "answer": false,
+    "explain_correct": "Right. PicoRV32 uses its own scheme: the return address goes into the extra register q0, the handler reads it with the custom getq instruction, and retirq returns.",
+    "explain_wrong": "PicoRV32 does not implement the privileged interrupt mechanism. Its README describes a custom scheme in which q0 holds the return address and q1 the mask of interrupts to serve, read with getq."
+  },
+  {
+    "id": "q2",
+    "after_section": "sawtooth",
+    "type": "numeric",
+    "prompt": "In the mix, an interrupt arrives at offset d = 20. What latency L, in cycles, does the testbench measure?",
+    "answer": 38,
+    "tolerance": 0,
+    "explain_correct": "Right. Offset 20 lies in the divide, which occupies offsets 15 to 54. The divide still needs 54 - 20 = 34 cycles, and the entry adds 4: L = 38.",
+    "explain_wrong": "Find the tooth first: the divide occupies offsets 15 to 54. The remaining cycles are r = 54 - 20 = 34, and L = 4 + r = 38."
+  },
+  {
+    "id": "q3",
+    "after_section": "sawtooth",
+    "type": "mcq",
+    "prompt": "A tooth in the sawtooth is 5 offsets wide and starts at a latency of 8 cycles. Which statement is right?",
+    "choices": [
+      "The instruction takes 5 cycles; an interrupt in its first cycle waits for its 4 remaining cycles and then for the 4 cycles of the entry.",
+      "The instruction takes 8 cycles, because the largest latency in a tooth equals the cycle count.",
+      "The instruction takes 4 cycles, and the fifth offset belongs to the entry sequence.",
+      "The width depends on the handler's length and says nothing about the instruction."
+    ],
+    "answer": "The instruction takes 5 cycles; an interrupt in its first cycle waits for its 4 remaining cycles and then for the 4 cycles of the entry.",
+    "explain_correct": "Right. The offsets of a tooth are the cycles the instruction occupies, so the width is its cycle count, and the first offset gives L = 4 + (5 - 1) = 8.",
+    "explain_wrong": {
+      "The instruction takes 8 cycles, because the largest latency in a tooth equals the cycle count.": "The largest latency is the cycle count plus 3: an interrupt in the first of 5 cycles leaves 4 remaining cycles, and the entry adds 4, which gives 8.",
+      "The instruction takes 4 cycles, and the fifth offset belongs to the entry sequence.": "Every offset of a tooth falls inside the instruction; the entry comes after the instruction and adds its 4 cycles to each of them.",
+      "The width depends on the handler's length and says nothing about the instruction.": "The handler starts only after the latency is measured. The width of each tooth matched the README's cycle count for its instruction."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "shift",
+    "type": "numeric",
+    "prompt": "In the shift program, the secret shift amount is s = 10 and the interrupt arrives at offset 3. What latency, in cycles, do you predict?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Right. A shift by 10 takes two 4-bit steps and two 1-bit steps, so steps = 4, and L = 5 + 4 = 9. The sweep over all 32 amounts measured 9.",
+    "explain_wrong": "Count the steps: floor(10/4) = 2 four-bit steps and 10 mod 4 = 2 one-bit steps, 4 in all. At offset 3 the latency is 5 + steps = 9."
+  },
+  {
+    "id": "q5",
+    "after_section": "balanced-branch",
+    "type": "mcq",
+    "prompt": "Both paths of a branch on a secret take 19 cycles from START to END on PicoRV32. Why can a single interrupt still reveal the secret?",
+    "choices": [
+      "The latency depends on where the next instruction boundary lies, and the two paths place their first boundary at different cycles.",
+      "The two paths execute different numbers of instructions, and the latency counts them.",
+      "The taken branch evicts a cache line, and the handler's first fetch then misses.",
+      "The interrupt changes which way the branch goes."
+    ],
+    "answer": "The latency depends on where the next instruction boundary lies, and the two paths place their first boundary at different cycles.",
+    "explain_correct": "Right. Balancing equalises the total, a sum of cycle counts. The latency at offset d is 4 plus the distance to the next boundary, so it compares partial sums: the taken branch ends at cycle 5 and the untaken one at cycle 3.",
+    "explain_wrong": {
+      "The two paths execute different numbers of instructions, and the latency counts them.": "Both paths run 4 instructions up to the END store. Counting interrupts would not separate them; the latency differs because the instruction boundaries sit at different cycles.",
+      "The taken branch evicts a cache line, and the handler's first fetch then misses.": "The lab's PicoRV32 has no cache; its memory answers in the same cycle. The difference comes from the instruction boundaries alone.",
+      "The interrupt changes which way the branch goes.": "The interrupt waits for the current instruction to finish and never changes its result. It only reveals when that instruction ends."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "padding",
+    "type": "numeric",
+    "prompt": "With the padding unit set to T = 6, at how many of the offsets 1 to 18 do the two secrets of the balanced branch still give different latencies?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Right. Padding gives max(L, 6). Offsets 1, 2, 4 and 5 have a latency above 6 for one secret, so they still differ; offset 3 reads 6 for both.",
+    "explain_wrong": "Apply max(L, 6) to both columns. Without padding offsets 1 to 5 differ; at offset 3 the values 6 and 4 both become 6, and the other four offsets keep a latency above 6 for one secret."
+  },
+  {
+    "id": "q7",
+    "after_section": "padding",
+    "type": "mcq",
+    "prompt": "A target of T = 8 removes the leak of the balanced branch. Why does the lab's design still need T = 43?",
+    "choices": [
+      "The padding unit cannot know which instruction is executing, so T must cover the slowest one, the 40-cycle divide, whose worst latency is 43 cycles.",
+      "The END store takes 43 cycles, and the padding must cover it.",
+      "T must be larger than the 19 cycles the victim takes from START to END, rounded up to the divide.",
+      "The testbench needs 43 cycles to read q0 from the bus."
+    ],
+    "answer": "The padding unit cannot know which instruction is executing, so T must cover the slowest one, the 40-cycle divide, whose worst latency is 43 cycles.",
+    "explain_correct": "Right. Padding gives max(L, T), so it hides every instruction only when T is at least the largest latency an interrupt arriving during the program can produce: 40 + 3 = 43 for this design.",
+    "explain_wrong": {
+      "The END store takes 43 cycles, and the padding must cover it.": "A store takes 5 cycles on this core. The 43 comes from the divide: 40 cycles, plus 3 for an interrupt in its first cycle.",
+      "T must be larger than the 19 cycles the victim takes from START to END, rounded up to the divide.": "The total time of the victim plays no role. T must cover the largest latency of any single instruction, which is the divide's 43.",
+      "The testbench needs 43 cycles to read q0 from the bus.": "The testbench observes every cycle for free. The target comes from the core: the slowest instruction, the divide, gives a latency of up to 43."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "limits",
+    "type": "tf",
+    "prompt": "According to Nemesis, a core whose interrupt latency is the same for every instruction has no interrupt-based leak left.",
+    "answer": false,
+    "explain_correct": "Right. Nemesis points to interrupt counting: an attacker who interrupts the victim again and again learns how many instructions each path executes, which a constant latency does not hide.",
+    "explain_wrong": "A constant latency removes the timing channel only. Nemesis notes that counting how many times a victim can be interrupted still separates paths with different numbers of instructions, such as the 2 and 4 instructions of its bootloader example."
+  }
+]

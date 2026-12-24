@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "barriers",
+  "type": "tf",
+  "prompt": "On x86, an LFENCE placed on the in-bounds path right after the bounds check, before the first load that uses x, stops the transient access load of the Spectre v1 gadget.",
+  "answer": true,
+  "explain_correct": "True. LFENCE keeps younger instructions from executing until the older ones, including the branch, have completed. On a mispredicted path the LFENCE is itself wrong-path work and is squashed when the branch resolves, before it lets anything through, so the access load never runs. On AMD this holds once the operating system has made LFENCE dispatch serializing.",
+  "explain_wrong": "The barrier does not stop the processor from predicting the branch; it stops what comes after the barrier from executing until the branch is decided. Since the fence sits on the guarded path before the access load, the load waits, and on a mispredicted path it is squashed before it ever issues. A fence before the check would be useless, which may be what you had in mind."
+ },
+ {
+  "id": "q2",
+  "after_section": "barriers",
+  "type": "mcq",
+  "prompt": "Arm's recommended Spectre v1 sequence is CMP, branch, CSEL (zero the offset if out of range), CSDB, then the load. Why would CSDB alone, right after the branch, fail to stop the attack?",
+  "choices": [
+   "CSDB permits control-flow speculation, so the load after it still runs with the unchecked offset",
+   "CSDB only orders stores, and the gadget's access is a load",
+   "CSDB flushes the cache, which destroys the receiver's data but not the attacker's",
+   "CSDB is a hint that every Arm core ignores"
+  ],
+  "answer": "CSDB permits control-flow speculation, so the load after it still runs with the unchecked offset",
+  "explain_correct": "CSDB forbids later instructions from using predicted data values or predicted condition flags, and it explicitly allows control-flow speculation. Without the CSEL there is nothing for it to constrain: the offset is not a predicted value, so the load uses it speculatively. With the CSEL, the offset depends on the real flags, and CSDB stops the core from guessing them.",
+  "explain_wrong": {
+   "CSDB only orders stores, and the gadget's access is a load": "That describes a memory-ordering barrier. CSDB is about speculation: it limits the use of predicted data values and condition flags, for loads and every other instruction.",
+   "CSDB flushes the cache, which destroys the receiver's data but not the attacker's": "CSDB does not touch the cache at all. It only limits which predictions later instructions may use.",
+   "CSDB is a hint that every Arm core ignores": "CSDB is encoded in the hint space so that older cores treat it as a no-op, but Arm defines its semantics for all implementations, and with CSEL it is the recommended mitigation."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "masking",
+  "type": "numeric",
+  "prompt": "An array has 40 elements. The code checks x < 40 and then applies the branchless mask of array_index_nospec() (all ones if x < n, else zero) before the load. The attacker passes x = 1001 and the branch is mispredicted. Which index does the transient load use?",
+  "answer": 0,
+  "tolerance": 0,
+  "explain_correct": "For x = 1001 and n = 40, n - 1 - x wraps to a value with its top bit set, so the mask is zero and the masked index is 1001 AND 0 = 0. The transient load reads element 0, which the program reads anyway.",
+  "explain_wrong": "The mask is either all ones or zero, so a masked index is either x itself or 0; it never clamps to the last element (39), never reduces x modulo the size (1), and never keeps the low bits of x as a power-of-two mask of 63 would (41). The out-of-bounds case always gives 0."
+ },
+ {
+  "id": "q4",
+  "after_section": "slh",
+  "type": "numeric",
+  "prompt": "Under speculative load hardening, the predictor sends x = 100 down the in-bounds path of the 16-byte array, the transient access reads the secret byte 79, and the predicate state is all ones by the time the value is hardened. Which slot of array2 does the transmit load array2[v * 256] touch?",
+  "answer": 255,
+  "tolerance": 0,
+  "explain_correct": "The conditional move in the in-bounds block sees 100 >= 16, so the state becomes all ones. Hardening ORs it into the byte: 79 OR 255 = 255. Every secret gives 255, so the cache footprint carries no information.",
+  "explain_wrong": "79 would be the unprotected result; SLH exists to prevent it. 0 is what index masking would give for the index, not what SLH gives for the value: SLH ORs in all ones, so every bit of the byte becomes 1, which is 255."
+ },
+ {
+  "id": "q5",
+  "after_section": "simulated",
+  "type": "mcq",
+  "prompt": "In the simulated run with index masking, two loads still issue on the mispredicted path, at cycles 202 and 207, before the squash. Why is that not a leak?",
+  "choices": [
+   "The loads use index 0, so they reveal array1[0] = 1, which is public and the same for every secret byte",
+   "The receiver cannot measure loads that issue after the branch has resolved",
+   "The squash at cycle 211 removes the cached line of slot 1",
+   "Masking makes the loads fault, and faulting loads do not fill the cache"
+  ],
+  "answer": "The loads use index 0, so they reveal array1[0] = 1, which is public and the same for every secret byte",
+  "explain_correct": "Masking does not stop speculation; it makes the index safe. The access reads element 0, the transmit caches slot 1, and the receiver reads 1 for all nine bytes, which tells it nothing about the secret.",
+  "explain_wrong": {
+   "The receiver cannot measure loads that issue after the branch has resolved": "It can: the squash comes 10 cycles after the branch resolves, and the transmit load at cycle 207 does cache slot 1, which the receiver finds.",
+   "The squash at cycle 211 removes the cached line of slot 1": "A squash restores registers and leaves the cache as it is. That is why Spectre works at all, and why slot 1 is still cached afterwards.",
+   "Masking makes the loads fault, and faulting loads do not fill the cache": "A masked index of 0 is a valid in-bounds address, so nothing faults. Address hardening in SLH is the defence that can produce an invalid address."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "cost",
+  "type": "numeric",
+  "prompt": "On Google's microbenchmark suite, putting an lfence on every branch cost 74.8% of performance and speculative load hardening cost 36.4%. How many times as fast does the SLH build run as the lfence build? Give one decimal.",
+  "answer": 2.5,
+  "tolerance": 0.05,
+  "explain_correct": "The lfence build keeps 100% - 74.8% = 25.2% of the original speed and the SLH build 100% - 36.4% = 63.6%. The ratio is 63.6 / 25.2, about 2.5, which matches the speedup Carruth reports.",
+  "explain_wrong": "Compare the speeds that remain rather than the losses. Dividing the losses (74.8 / 36.4, about 2.1) answers a different question, and subtracting them gives a difference in percentage points. The remaining speeds are 25.2% and 63.6%, and their ratio is about 2.5."
+ },
+ {
+  "id": "q7",
+  "after_section": "riscv",
+  "type": "mcq",
+  "prompt": "A compiler for RISC-V needs a speculation barrier after a bounds check. Which instruction does the ratified RISC-V ISA define for this?",
+  "choices": [
+   "None: no ratified instruction has speculation-barrier semantics",
+   "fence, because it orders all memory accesses",
+   "fence.i, because it flushes the pipeline",
+   "fence.tso, because it gives x86-like ordering"
+  ],
+  "answer": "None: no ratified instruction has speculation-barrier semantics",
+  "explain_correct": "The fence instructions are defined by what other harts and the instruction fetch observe. Nothing in their definition limits what a core may execute speculatively. A speculation barrier extension was proposed in 2025 and is not ratified, so for now software uses branchless masking or a barrier that a specific core documents.",
+  "explain_wrong": {
+   "fence, because it orders all memory accesses": "Ordering as observed by other harts does not stop a core from executing a later load speculatively; ordering and speculation are different properties.",
+   "fence.i, because it flushes the pipeline": "Flushing the pipeline is one implementation, which some cores use. The specification only requires fence.i to make the hart's stores visible to its instruction fetches, which a core can do as a retirement barrier while still issuing later instructions speculatively.",
+   "fence.tso, because it gives x86-like ordering": "fence.tso is a memory-ordering fence like fence. On x86 the speculation barrier is lfence's execution-ordering property, which no RISC-V fence promises."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "evaluation",
+  "type": "mcq",
+  "prompt": "An interviewer asks you to compare speculative load hardening with fences for Spectre v1. Which answer is accurate?",
+  "choices": [
+   "SLH lets speculation run and poisons values on mispredicted paths, so it needs no list of gadgets and costs less than fencing every branch; targeted fences or masks are cheaper still but only protect the sites found",
+   "SLH stops speculation at every branch, which is why it is slower than placing fences at a few chosen sites",
+   "Fences are always cheaper than SLH, because one fence costs only a few cycles",
+   "SLH also protects secrets already held in registers, which fences cannot do"
+  ],
+  "answer": "SLH lets speculation run and poisons values on mispredicted paths, so it needs no list of gadgets and costs less than fencing every branch; targeted fences or masks are cheaper still but only protect the sites found",
+  "explain_correct": "This is the trade-off the reported numbers show: fencing every branch cost 74.8% and 62% on two Google workloads, SLH on every load 36.4% and 29%, and a handful of barriers in the Linux kernel cost almost nothing but depend on finding each gadget.",
+  "explain_wrong": {
+   "SLH stops speculation at every branch, which is why it is slower than placing fences at a few chosen sites": "SLH does not stop speculation. It tracks whether the path was mispredicted and hardens loaded values, so independent work keeps running speculatively.",
+   "Fences are always cheaper than SLH, because one fence costs only a few cycles": "The few cycles are the fence's own throughput. Its real cost is the stall while older instructions drain, and fencing every branch cost about twice as much as SLH on the reported workloads.",
+   "SLH also protects secrets already held in registers, which fences cannot do": "The SLH documentation lists exactly this as a limit: it hardens loads, so a secret already in a register is not protected."
+  }
+ }
+]

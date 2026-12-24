@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "shuffling",
+    "type": "numeric",
+    "prompt": "Unprotected, the correct key guess reaches a correlation of 0.4 at the S-box sample. The designer shuffles 8 independent operations, and the attacker keeps watching one fixed sample. What correlation does the correct guess approach now? Give three decimals.",
+    "answer": 0.05,
+    "tolerance": 0.001,
+    "explain_correct": "The target sits at the watched sample with probability 1/8. The covariance with the correct prediction falls by that factor while the variance of the sample stays the same, so the correlation is 0.4 / 8 = 0.050, and the attacker needs about 64 times as many traces.",
+    "explain_wrong": "Shuffling over m positions divides the correlation by m, here 8, because only the covariance shrinks. Dividing by the square root of 8 (giving 0.141) is what an attacker gets by summing all 8 candidate samples; watching one sample divides by 8."
+  },
+  {
+    "id": "q2",
+    "after_section": "random-delays",
+    "type": "mcq",
+    "prompt": "Delay generator A places the target at a uniformly random sample among 200. Generator B places it at one of two samples, 400 apart, with probability one half each, so B has the larger standard deviation. Against an attacker who watches one sample, which generator forces more traces?",
+    "choices": [
+      "A, by a factor of about 10,000",
+      "B, because its standard deviation is larger",
+      "Both force the same number",
+      "A, by a factor of about 100"
+    ],
+    "answer": "A, by a factor of about 10,000",
+    "explain_correct": "What matters is the largest probability of any one sample. A has 1/200 and B has 1/2, so the correlation at the best sample is 100 times smaller under A, and traces grow as the square: 100^2 = 10,000.",
+    "explain_wrong": {
+      "B, because its standard deviation is larger": "This is the trap Coron and Kizhvatov pointed out. B's large standard deviation comes from two far-apart spikes; the attacker watches one spike and sees the target half the time. The correlation scales with the largest probability of any one sample, and for B that is 1/2.",
+      "Both force the same number": "The best-sample correlation is rho times the largest probability: rho/200 under A and rho/2 under B. These differ by a factor of 100.",
+      "A, by a factor of about 100": "The correlation differs by a factor of 100, but the number of traces grows as the square of that factor."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "noise",
+    "type": "numeric",
+    "prompt": "A device leaks HW(v) plus measurement noise of standard deviation 2, so the signal variance is 2 and the noise variance is 4. A noise generator adds independent noise of variance 12. Using N proportional to 1/rho^2 with rho = 1/sqrt(1 + 1/SNR), by what factor does the number of traces grow?",
+    "answer": 3,
+    "tolerance": 0.05,
+    "explain_correct": "1/rho^2 = 1 + 1/SNR. Before, SNR = 2/4 and 1/rho^2 = 3. After, the noise variance is 4 + 12 = 16, SNR = 2/16 and 1/rho^2 = 9. The ratio is 9/3 = 3.",
+    "explain_wrong": "Add the variances, not the standard deviations: 4 + 12 = 16. Then 1/rho^2 = 1 + noise variance / 2 gives 3 before and 9 after, a factor of 3. The noise variance itself grew by 4, but the 1 in 1 + 1/SNR keeps the trace factor smaller while the correlation is still large."
+  },
+  {
+    "id": "q4",
+    "after_section": "dual-rail",
+    "type": "mcq",
+    "prompt": "Why does WDDL implement inversion by swapping the two rails of a signal instead of placing an inverter inside the logic?",
+    "choices": [
+      "An inverter would turn the precharge 0 into a 1 and stop the precharge wave",
+      "Inverters draw more power than AND and OR gates",
+      "Standard cell libraries do not contain inverters",
+      "Swapping the rails hides the Hamming weight of the output"
+    ],
+    "answer": "An inverter would turn the precharge 0 into a 1 and stop the precharge wave",
+    "explain_correct": "WDDL precharges a whole block by precharging its inputs: AND and OR gates map (0, 0) inputs to a (0, 0) output, so the zeros ripple through. An inverter outputs 1 for a 0 input, which would break the wave. Since every signal already exists in true and false form, inversion is free: use the other rail.",
+    "explain_wrong": {
+      "Inverters draw more power than AND and OR gates": "Power is not the reason. An inverter is a small logic gate; the problem is that it maps the precharge value 0 to 1, so the block after it would not be precharged.",
+      "Standard cell libraries do not contain inverters": "Every library has inverters, and Tiri and Verbauwhede's flow synthesises with them first. The script then removes them because they would stop the precharge wave.",
+      "Swapping the rails hides the Hamming weight of the output": "Swapping rails is just how a NOT is computed in dual-rail logic. The data independence comes from exactly one rail rising per cycle, which inverters would break by interrupting the precharge."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "dual-rail-limits",
+    "type": "mcq",
+    "prompt": "A WDDL circuit has perfectly matched true and false rail capacitances. Which effect can still make its power trace depend on the data?",
+    "choices": [
+      "A logic gate evaluates as soon as one input decides its output, so the timing depends on the data (early propagation)",
+      "The number of rails that rise in a cycle depends on the data",
+      "The precharge phase leaves the previous value on the wires",
+      "Inverters inside the logic switch only when the data changes"
+    ],
+    "answer": "A logic gate evaluates as soon as one input decides its output, so the timing depends on the data (early propagation)",
+    "explain_correct": "The false rail of a WDDL AND is an OR, which rises as soon as either false input arrives. If inputs arrive at different times, the moment of the rising edge depends on the data even though the number of edges does not. Suzuki and Saeki demonstrated this leak for WDDL and MDPL in 2006.",
+    "explain_wrong": {
+      "The number of rails that rise in a cycle depends on the data": "This is exactly what WDDL fixes: one rail per signal rises in every evaluation phase, whatever the data.",
+      "The precharge phase leaves the previous value on the wires": "Precharge sets every pair to (0, 0), which erases the previous value from the wires. That removes the Hamming distance leak of single-rail logic at the outputs of the logic gates; only a small memory effect survives inside the standard cells, whose internal nodes are not precharged.",
+      "Inverters inside the logic switch only when the data changes": "WDDL has no inverters inside the logic; a NOT is a swap of the two rails."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "hiding-vs-masking",
+    "type": "numeric",
+    "prompt": "First-order masking alone costs the attacker 72 times the traces of the unprotected device. The 16 masked S-box lookups are then shuffled, and the attacker adds up the 16 candidate samples before multiplying by the centred mask sample. All 16 masked bytes and the mask are independent and uniform. How many times the unprotected trace count does this attacker need?",
+    "answer": 1152,
+    "tolerance": 1,
+    "explain_correct": "The sum always contains the target, so the covariance of the product with the prediction is unchanged, but the sum has 16 times the variance of one sample. The masked bytes are independent of the mask, so the product's variance grows 16 times and its correlation falls by 4. Traces grow by 16: 72 x 16 = 1152.",
+    "explain_wrong": "Summing the 16 candidates divides the correlation by sqrt(16) = 4, not by 16, so it multiplies the traces by 16. Starting from masking's factor of 72 this gives 1152. The answer 18,432 is for an attacker who watches only one shuffled sample."
+  },
+  {
+    "id": "q7",
+    "after_section": "hiding-vs-masking",
+    "type": "mcq",
+    "prompt": "Which statement about hiding and masking is correct?",
+    "choices": [
+      "Masking can be argued secure in a leakage model; hiding gives a constant factor that depends on noise, layout and the attacker's ability to align or integrate",
+      "Hiding removes the secret intermediate value from the circuit, so first-order CPA is impossible",
+      "Masking needs no fresh randomness while the cipher runs",
+      "Shuffling and masking together add their trace factors instead of multiplying them"
+    ],
+    "answer": "Masking can be argued secure in a leakage model; hiding gives a constant factor that depends on noise, layout and the attacker's ability to align or integrate",
+    "explain_correct": "Masking makes every intermediate independent of the secret under stated assumptions, and its cost to the attacker grows with the order. Hiding keeps the real values and only moves or flattens their leakage, so it buys a factor that an attacker with alignment, integration or profiling can partly win back.",
+    "explain_wrong": {
+      "Hiding removes the secret intermediate value from the circuit, so first-order CPA is impossible": "That describes masking. A hidden implementation still computes on the real values; first-order CPA works, only with more traces.",
+      "Masking needs no fresh randomness while the cipher runs": "Masking needs fresh random masks for every execution, which is part of its cost.",
+      "Shuffling and masking together add their trace factors instead of multiplying them": "Shuffling divides the second-order correlation by m just as it divides a first-order one, so the trace factors multiply: 72 x 256 = 18,432 in the chapter's example."
+    }
+  }
+]

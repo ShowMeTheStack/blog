@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "dit-limits",
+    "type": "mcq",
+    "prompt": "Ibex runs with data-independent timing on, the fast multiplier, and the instruction cache and branch predictor off. Which of these can still take a different number of cycles for different data?",
+    "choices": [
+      "A conditional branch whose target and next instruction are both word-aligned, taken or not",
+      "A division whose divisor may be zero",
+      "A word load from an address that may not be word aligned",
+      "A multiplication by 0 or 1"
+    ],
+    "answer": "A word load from an address that may not be word aligned",
+    "explain_correct": "An unaligned word access is split into two bus transactions, so its time depends on the address. The documentation lists it as a source of variation that the mode leaves alone and advises aligned accesses in critical code.",
+    "explain_wrong": {
+      "A conditional branch whose target and next instruction are both word-aligned, taken or not": "With the mode on, every conditional branch stalls and redirects the fetch, the not-taken one to the next instruction, so both outcomes take 3 cycles. With both addresses word-aligned, each redirect needs one fetch, so the two outcomes take the same time.",
+      "A division whose divisor may be zero": "With the mode on, the divider runs its full long division for a zero divisor too, 37 cycles either way.",
+      "A multiplication by 0 or 1": "The fast multiplier takes a fixed time anyway, and on the slow multiplier the mode removes every early exit."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "dit-pin",
+    "type": "numeric",
+    "prompt": "A routine takes 1500 cycles on Ibex with data-independent timing off, the fast multiplier and no branch-target ALU. It executes 120 conditional branches, of which 70 are taken, and 2 divisions, one of them by zero. How many cycles does it take with the mode on?",
+    "answer": 1635,
+    "tolerance": 0,
+    "explain_correct": "The 50 not-taken branches each cost 2 more cycles (3 instead of 1), and the division by zero costs 35 more (37 instead of 2): 1500 + 2 × 50 + 35 × 1 = 1635.",
+    "explain_wrong": "Only not-taken branches and divisions by zero get slower. Taken branches already take 3 cycles, and a division by a nonzero value already takes 37. Count 120 − 70 = 50 not-taken branches at 2 extra cycles each and one division at 35 extra cycles."
+  },
+  {
+    "id": "q3",
+    "after_section": "dit-pin",
+    "type": "mcq",
+    "prompt": "An interviewer asks why switching on Ibex's data-independent timing mode does not protect the early-exit PIN check. Which answer is right?",
+    "choices": [
+      "The mode equalises each branch, but the number of loop iterations still depends on how many leading digits are right",
+      "The mode is a power countermeasure and has no effect on cycle counts",
+      "The byte loads take a time that depends on the digit values",
+      "The mode only applies to user-mode code"
+    ],
+    "answer": "The mode equalises each branch, but the number of loop iterations still depends on how many leading digits are right",
+    "explain_correct": "With the mode on, each iteration takes 13 cycles whatever the branch outcomes, but a guess with more right leading digits runs more iterations, so each right digit still adds 13 cycles.",
+    "explain_wrong": {
+      "The mode is a power countermeasure and has no effect on cycle counts": "It is the other way round: the mode changes cycle counts (branches, divisions, the slow multiplier) and does not stop power analysis.",
+      "The byte loads take a time that depends on the digit values": "A load's time depends on the memory's response and on the alignment of the address. The byte it returns plays no part.",
+      "The mode only applies to user-mode code": "The mode is set in a machine-mode CSR and applies to whatever code then runs; the trouble is the code's control flow."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "dummy",
+    "type": "mcq",
+    "prompt": "Which of these Ibex and bus countermeasures is aimed at precisely timed fault injection as well as side channels?",
+    "choices": [
+      "Data-independent timing",
+      "Dummy instruction insertion",
+      "Placing the secure data in its own SRAM bank",
+      "Giving the DMA engine the highest bus priority"
+    ],
+    "answer": "Dummy instruction insertion",
+    "explain_correct": "The documentation says dummy instructions make it harder to infer what is executed and harder to execute precisely timed fault injection: a glitch fired a fixed delay after a trigger no longer lands on the same instruction every time.",
+    "explain_wrong": {
+      "Data-independent timing": "It makes instruction times independent of data. It does nothing to vary when an instruction runs, so a glitch fired at a fixed delay after a trigger still lands on the same instruction.",
+      "Placing the secure data in its own SRAM bank": "Bank partitioning removes bus contention between the victim and another bus master; it has nothing to do with glitches.",
+      "Giving the DMA engine the highest bus priority": "This hides contention from a DMA spy at the price of possible CPU starvation; it does not affect fault timing."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "dummy-model",
+    "type": "tf",
+    "prompt": "If the dummy-instruction LFSR's seed is a secret build parameter, re-seeding it through secureseed at boot with a value from a true random number generator adds no protection against a glitch attacker who resets the device before every attempt.",
+    "answer": false,
+    "explain_correct": "False. A fixed seed, secret or not, gives the same dummy pattern after every reset, so the target instruction runs at the same cycle in every attempt and the attacker finds it by scanning the glitch delay as if there were no dummies. Re-seeding from a true random source at boot makes each attempt different.",
+    "explain_wrong": "The secrecy of the seed does not help: the attacker never needs to know the pattern, only that it repeats. The model found the target at 1 distinct cycle in 1000 runs with the same seed."
+  },
+  {
+    "id": "q6",
+    "after_section": "partitioning",
+    "type": "mcq",
+    "prompt": "On a microcontroller whose arbiter has programmable priorities, giving the DMA engine the highest priority removes the contention a DMA spy measures. Why is it still a weak defence?",
+    "choices": [
+      "The attacker controls that DMA engine and can now starve the CPU",
+      "The DMA engine then sees contention on every transfer",
+      "It only works on single-bank microcontrollers",
+      "It makes the CPU's loads take a data-dependent time"
+    ],
+    "answer": "The attacker controls that DMA engine and can now starve the CPU",
+    "explain_correct": "With the DMA always served first it never waits, so its transfer time carries no signal. But the spy's DMA can then keep the bus busy and deny the CPU access, which BUSted's authors note turns the side channel into a denial of service.",
+    "explain_wrong": {
+      "The DMA engine then sees contention on every transfer": "It sees none: a master with top priority is always granted first.",
+      "It only works on single-bank microcontrollers": "Priority works on any bank layout; it is mainly of interest on single-bank parts because partitioning is impossible there.",
+      "It makes the CPU's loads take a data-dependent time": "The CPU's loads may be delayed by the DMA's traffic, and that traffic is chosen by the attacker. The victim's data plays no part in it."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "matrix",
+    "type": "mcq",
+    "prompt": "A secure routine has a secret branch whose two paths take the same number of cycles with data-independent timing on. Interrupts are disabled while it runs, and its data shares an SRAM bank with a DMA engine the attacker programs. Which observer can still learn the branch outcome?",
+    "choices": [
+      "The DMA engine, through the cycle at which each path accesses the shared bank",
+      "A caller who times the whole routine",
+      "Privileged software that measures interrupt latency",
+      "Privileged software that single-steps the routine"
+    ],
+    "answer": "The DMA engine, through the cycle at which each path accesses the shared bank",
+    "explain_correct": "Equal path lengths defeat the end-to-end timer, and disabled interrupts defeat latency measurement and single-stepping. The paths still access memory at different cycles, and a DMA engine contending for the same bank sees when, as BUSted showed.",
+    "explain_wrong": {
+      "A caller who times the whole routine": "Both paths take the same number of cycles, so the total time is the same.",
+      "Privileged software that measures interrupt latency": "Interrupts are disabled during the routine, so no interrupt lands inside it.",
+      "Privileged software that single-steps the routine": "Single-stepping needs interrupts inside the routine, and they are disabled."
+    }
+  }
+]

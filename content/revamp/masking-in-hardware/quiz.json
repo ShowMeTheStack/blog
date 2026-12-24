@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "glitches",
+    "type": "mcq",
+    "prompt": "In the unregistered masked AND, every share and the random bit z are uniformly random, and q0 XOR q1 equals ab. Why can the net q0 still leak b at first order?",
+    "choices": [
+      "Because a0 reaches both AND gates at once, so before z arrives the net q0 holds a0(b0 XOR b1), which depends on both shares of b",
+      "Because the random bit z is uniform, which makes the output share q0 biased towards 1",
+      "Because the XOR of the two output shares equals ab, and the power of q0 measures that XOR directly",
+      "Because a0 and b0 are in the same domain, and any AND of two shares from one domain leaks"
+    ],
+    "answer": "Because a0 reaches both AND gates at once, so before z arrives the net q0 holds a0(b0 XOR b1), which depends on both shares of b",
+    "explain_correct": "The cone of q0 contains a0, b0, b1 and z. When a0 arrives after both b shares, the net changes to a0 times b, so the number of transitions is a0 b + z, which averages 1/2 for b = 0 and 1 for b = 1.",
+    "explain_wrong": {
+      "Because the random bit z is uniform, which makes the output share q0 biased towards 1": "A uniform z makes the settled q0 uniform. The leak comes from the transient value before z arrives.",
+      "Because the XOR of the two output shares equals ab, and the power of q0 measures that XOR directly": "The power of the net q0 depends on q0's own transitions, which never contain q1. The problem is the transient value inside the cone of q0.",
+      "Because a0 and b0 are in the same domain, and any AND of two shares from one domain leaks": "An inner-domain product such as a0 b0 is independent of a and b, since each factor is a single uniform share."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "registers",
+    "type": "mcq",
+    "prompt": "In the registered masked AND, c0 = a0 b1 XOR z is stored in a register and q0 = a0 b0 XOR c0. Which settled signals can a glitch on q0 depend on?",
+    "choices": [
+      "a0, b0 and the register output c0",
+      "a0, b0, b1 and z",
+      "only c0, because the register output is the last signal to arrive",
+      "every share of a and b, because q0 is part of the AND of a and b"
+    ],
+    "answer": "a0, b0 and the register output c0",
+    "explain_correct": "The register cuts the cone. Its output holds a settled value for the whole cycle, so the logic of q0 sees a0, b0 and c0, and these three bits are jointly independent of a and b.",
+    "explain_wrong": {
+      "a0, b0, b1 and z": "That is the cone of the unregistered AND gate. With the register, b1 and z only reach q0 through the settled value c0.",
+      "only c0, because the register output is the last signal to arrive": "The order of arrival does not shrink the cone: q0 is still computed from a0 and b0 as well.",
+      "every share of a and b, because q0 is part of the AND of a and b": "q0 never meets a1, and b1 reaches it only through the blinded register value."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "ti",
+    "type": "mcq",
+    "prompt": "A proposed three-share sharing of z = xy (sums are XOR) uses z1 = x2y2 + x2y3 + x3y2 + x1y3, z2 = x3y3 + x3y1 and z3 = x1y1 + x1y2 + x2y1. Which TI property does it violate?",
+    "choices": [
+      "Non-completeness: z1 uses x1, x2 and x3, so its logic sees every share of x",
+      "Correctness: some of the nine products are missing",
+      "None: moving x1y3 from z2 to z1 keeps every TI property",
+      "Uniformity only, since non-completeness concerns y and not x"
+    ],
+    "answer": "Non-completeness: z1 uses x1, x2 and x3, so its logic sees every share of x",
+    "explain_correct": "Each component must be independent of at least one share of every input. Moving x1y3 into z1 gives z1 all three shares of x, so a glitch inside z1 can depend on x itself.",
+    "explain_wrong": {
+      "Correctness: some of the nine products are missing": "All nine products appear once: four in z1, two in z2 and three in z3. The output shares still add up to xy.",
+      "None: moving x1y3 from z2 to z1 keeps every TI property": "The move puts share x1 into the component that already uses x2 and x3, which breaks non-completeness.",
+      "Uniformity only, since non-completeness concerns y and not x": "Non-completeness applies to every input. z1 misses y1 but not any share of x."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "ti",
+    "type": "numeric",
+    "prompt": "A first-order threshold implementation is wanted for a function of algebraic degree 3, such as a cubic S-box coordinate. What is the minimum number of input shares?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "A first-order TI of a degree-t function needs at least t + 1 shares, here 4: every degree-3 term must fit in a component that misses one share index, and a term can touch up to three indices.",
+    "explain_wrong": "With three shares, a cubic term such as x1 y2 w3 uses all three indices, so no component that misses an index could compute it. The minimum is t + 1 = 4."
+  },
+  {
+    "id": "q5",
+    "after_section": "dom",
+    "type": "numeric",
+    "prompt": "How many fresh random bits does one DOM-independent AND gadget need at protection order d = 3?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "DOM uses one random bit per pair of domains: d(d + 1)/2 = 3 x 4 / 2 = 6. The gadget forms (d + 1)^2 = 16 products, 12 of them cross-domain.",
+    "explain_wrong": "Count pairs of domains, not cross terms: the 12 cross-domain products come in pairs a_i b_j and a_j b_i that share one bit, so d(d + 1)/2 = 6."
+  },
+  {
+    "id": "q6",
+    "after_section": "robust-probing",
+    "type": "mcq",
+    "prompt": "A serial masked design stores share a0 in a register in one cycle and share a1 in the same register in the next. Which extended probe exposes the problem, and what does it learn?",
+    "choices": [
+      "A transition-extended probe on the register: it sees a0 and a1 together, and their Hamming distance is HW(a)",
+      "A glitch-extended probe on the register input: it sees the whole cone, which contains every share of every variable",
+      "A coupling-extended probe: it sees the neighbouring wire, which carries a",
+      "No probe: each cycle holds a single uniform share, so the design is first-order secure"
+    ],
+    "answer": "A transition-extended probe on the register: it sees a0 and a1 together, and their Hamming distance is HW(a)",
+    "explain_correct": "A transition-extended probe returns a register's old and new value. HD(a0, a1) = HW(a0 XOR a1) = HW(a), a first-order leak from one register.",
+    "explain_wrong": {
+      "A glitch-extended probe on the register input: it sees the whole cone, which contains every share of every variable": "The cone of the register input contains only what drives it in one cycle. The leak needs values from two consecutive cycles.",
+      "A coupling-extended probe: it sees the neighbouring wire, which carries a": "No wire in the design carries a. The two shares meet in time, in the same register.",
+      "No probe: each cycle holds a single uniform share, so the design is first-order secure": "Power depends on the change of the register, which combines both shares."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "verification",
+    "type": "tf",
+    "prompt": "If a masked design passes a first-order TVLA test on one million simulated traces from a toggle-count model, it is proved glitch-robust first-order secure.",
+    "answer": false,
+    "explain_correct": "False. A pass on simulated traces shows only that no leak was detected in the effects the model contains, with that many traces. A proof in the robust probing model comes from exact tools such as SILVER or maskVerif, and silicon still needs measurement.",
+    "explain_wrong": "A pass is a failure to detect, which depends on the model, the noise and the trace count. The unregistered design in the chapter leaks only for some arrival orders, so a model with a lucky order would have passed it."
+  }
+]

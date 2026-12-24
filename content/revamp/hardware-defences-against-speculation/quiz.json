@@ -1,0 +1,130 @@
+[
+ {
+  "id": "q1",
+  "after_section": "classes",
+  "type": "mcq",
+  "prompt": "A proposed processor lets speculative loads fill the cache normally. When a branch turns out to be mispredicted, it invalidates the lines that the squashed loads installed before it fetches the next instruction. Which class of defence is this?",
+  "choices": ["Hide", "Delay", "Undo", "It is a fence"],
+  "answer": "Undo",
+  "explain_correct": "The speculative loads change the cache as usual and the changes are rolled back only when a squash happens. That is the undo class, whose best-known member is CleanupSpec.",
+  "explain_wrong": {
+   "Hide": "A hiding design such as InvisiSpec never lets an unsafe load change the cache in the first place; it keeps the line in a separate buffer until the load is safe. Here the cache is changed and repaired afterwards.",
+   "Delay": "A delaying design holds back an instruction (the transmit load in STT, the hand-over of the value in NDA) until the load is safe. Here nothing waits: the loads run and fill the cache.",
+   "It is a fence": "A fence stops later loads from issuing until the branch resolves, so no speculative fill happens at all. This design lets the fills happen and removes them on a squash."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "invisispec",
+  "type": "mcq",
+  "prompt": "Under a strict memory consistency model such as TSO, why must some of InvisiSpec's unsafe speculative loads be validated at their visibility point instead of only exposed?",
+  "choices": [
+   "While the load was invisible, its core held no coherent copy of the line and may have missed an invalidation from a writer, so the value used must be checked against the current one",
+   "The speculative buffer has fewer entries than the load queue, so some loads must be read twice",
+   "An exposure would reveal the secret to an attacker on another core",
+   "A validation is faster than an exposure, so it is used whenever possible"
+  ],
+  "answer": 0,
+  "explain_correct": "An invisible load does not take part in coherence, so a write by another core during the window goes unnoticed. If the load could have been reordered in a way TSO forbids, its value is compared with a fresh copy, and a mismatch squashes it. Loads that could not have violated the model only need the cheaper exposure.",
+  "explain_wrong": {
+   "The speculative buffer has fewer entries than the load queue, so some loads must be read twice": "The speculative buffer has one entry per load-queue entry. The reason for validation is consistency, and every USL is loaded a second time anyway, either as an exposure or as a validation.",
+   "An exposure would reveal the secret to an attacker on another core": "Exposure happens only after the load is safe, when its effect on the cache is allowed to become visible. Validation exists for correctness under the consistency model.",
+   "A validation is faster than an exposure, so it is used whenever possible": "It is the other way round. A validation must finish before the load retires and can stall the pipeline, while an exposure lets the load retire at once, so InvisiSpec uses exposure whenever the consistency model allows it."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "stt",
+  "type": "mcq",
+  "prompt": "Under STT in the Spectre model, the branch `bltu a0, a1, out` is unresolved and the next instructions are `lbu t0, 0(a2)`, then `slli t1, t0, 8`, then `lbu t2, 0(t1)`. Which of the three is held back?",
+  "choices": [
+   "`lbu t0, 0(a2)`, because it reads a possible secret",
+   "`slli t1, t0, 8`, because its input is tainted",
+   "`lbu t2, 0(t1)`, because its address is tainted",
+   "None of them: STT only changes how branches are predicted"
+  ],
+  "answer": 2,
+  "explain_correct": "The first load is an unsafe access, so its result t0 is tainted, and the shift propagates the taint to t1. Only the second load is a transmitter with a tainted operand: its address chooses a cache line. STT delays it until the branch resolves.",
+  "explain_wrong": {
+   "`lbu t0, 0(a2)`, because it reads a possible secret": "The access load's address comes from a2, which is untainted, so it leaks only an address the program already had. STT lets it run and taints its result.",
+   "`slli t1, t0, 8`, because its input is tainted": "A shift uses the same hardware whatever its operand, so it is not a transmitter. STT lets it compute with the tainted value and taints its result.",
+   "None of them: STT only changes how branches are predicted": "Safe prediction is only part of STT. The main rule delays every transmitter whose operands are tainted, and the second load is one."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "nda",
+  "type": "tf",
+  "prompt": "NDA's permissive-propagation policy blocks control-steering attacks only when they transmit through the cache.",
+  "answer": false,
+  "explain_correct": "False. Because NDA withholds the value of an unsafe load from every dependent instruction, no instruction can use the secret to change any resource, so port contention and the branch target buffer are covered as well as the cache.",
+  "explain_wrong": "The cache-only defences are the hiding and undo designs, which protect the state they hide or roll back. NDA works at the source: the secret never reaches a transmitter, whatever channel that transmitter would use."
+ },
+ {
+  "id": "q5",
+  "after_section": "results",
+  "type": "numeric",
+  "prompt": "Change the model so that a cached load takes 3 cycles and a missed one 100, with the branch still resolving one cycle after the bound arrives. In an in-bounds call the bound misses, both array lines are cached, and the access load issues at cycle 1. Under STT, at which cycle does the call end?",
+  "answer": 104,
+  "tolerance": 0,
+  "explain_correct": "The bound arrives at cycle 100, so the branch resolves at 101. The access byte arrives at 1 + 3 = 4 and the address is ready at 5, but the transmit load waits for the branch and issues at 101. It hits, so the call ends at 101 + 3 = 104.",
+  "explain_wrong": "Follow the three cycles in order: resolve = 100 + 1 = 101, the byte arrives at 4, and the transmit issues at the later of 5 and 101. An answer of 101 lets the transmit run unprotected (no defence); 105 hands the byte to the shift only at 101, which is NDA; 108 delays the access load itself until 101, which is a fence."
+ },
+ {
+  "id": "q6",
+  "after_section": "cleanupspec",
+  "type": "mcq",
+  "prompt": "The unXpec attack recovers a secret from a CleanupSpec processor although the cache contents after every squash are exactly as they were before. What does it measure?",
+  "choices": [
+   "How long the rollback after a misprediction takes, which depends on how many speculatively installed lines must be removed",
+   "Which L2 set a speculative fill evicted a line from",
+   "The replacement state of the L1 cache after a speculative hit",
+   "The coherence state of a line in another core's cache"
+  ],
+  "answer": 0,
+  "explain_correct": "The cleanup runs before the next instruction is fetched, so a squash that must remove a line takes longer than one that removes nothing. If whether a line is installed depends on the secret, so does the time. A constant-time cleanup closes the channel at the price of the worst-case stall on every squash.",
+  "explain_wrong": {
+   "Which L2 set a speculative fill evicted a line from": "CleanupSpec randomises the mapping of addresses to L2 sets, so an L2 eviction reveals nothing useful about the address that caused it.",
+   "The replacement state of the L1 cache after a speculative hit": "CleanupSpec gives L1 random replacement, so there is no replacement state that a speculative hit changes.",
+   "The coherence state of a line in another core's cache": "CleanupSpec delays speculative loads that would downgrade another core's Modified or Exclusive line until they are on the correct path, so a squashed load never changes remote coherence state."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "contracts",
+  "type": "mcq",
+  "prompt": "A JavaScript engine that confines untrusted scripts and a constant-time cryptographic library both run on a processor with STT, which satisfies the ARCH-SEQ contract. Which statement is right?",
+  "choices": [
+   "The engine needs only correct bounds checks; the library still needs fences or a speculation-aware compiler pass",
+   "Neither needs anything beyond correct code",
+   "Both still need a fence after every bounds check",
+   "The library is safe as it is, but the engine needs fences"
+  ],
+  "answer": 0,
+  "explain_correct": "ARCH-SEQ exposes values loaded on the architectural path but never a value read only on a wrong path. The engine's out-of-bounds reads happen only transiently, so bounds checks suffice. A constant-time library already holds its key in registers, which ARCH-SEQ allows the hardware to transmit during speculation, so it needs extra protection.",
+  "explain_wrong": {
+   "Neither needs anything beyond correct code": "That would need the CT-SEQ contract, which a processor with speculation disabled satisfies. STT does not: a secret loaded before the misprediction can still reach a transient transmitter, as program P2 shows.",
+   "Both still need a fence after every bounds check": "For the engine, STT already guarantees that a value read only transiently never reaches a channel, so the bounds checks are enough without fences.",
+   "The library is safe as it is, but the engine needs fences": "This reverses the two cases. STT protects data read on the wrong path, which is the engine's problem, and leaves correctly loaded secrets, which is the library's problem."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "why-hardware",
+  "type": "mcq",
+  "prompt": "An interviewer asks why a hardware defence such as STT or InvisiSpec is preferable to inserting a fence after every bounds check. Which answer is best?",
+  "choices": [
+   "It restricts only what can leak, for every binary, without finding gadgets; a fence stalls all later work, and the InvisiSpec paper measured 7.6% against 88% on SPEC",
+   "Hardware defences stop every side channel, while fences stop only cache channels",
+   "Fences are not available on any modern instruction set",
+   "Hardware defences need no changes to the processor"
+  ],
+  "answer": 0,
+  "explain_correct": "A fence holds back independent work along with the dangerous loads, and software has to decide where every fence goes. A hardware defence acts on all code and delays or hides only what depends on unsafe loads. The limits belong in the answer too: each design covers only its threat model, and constant-time code still needs software care.",
+  "explain_wrong": {
+   "Hardware defences stop every side channel, while fences stop only cache channels": "InvisiSpec and CleanupSpec protect only the data cache hierarchy, and a fence that stops the transient loads also stops every channel they would have used. Coverage depends on the design.",
+   "Fences are not available on any modern instruction set": "x86 has lfence and Arm has CSDB; RISC-V lacks a standard speculation barrier. The argument for hardware defences is about cost and coverage of all code.",
+   "Hardware defences need no changes to the processor": "Every design in the chapter adds hardware: buffers, taint bits and comparators, or cleanup logic and randomised caches. The argument is that this hardware costs less performance than fences."
+  }
+ }
+]

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "way-partitioning",
+    "type": "mcq",
+    "prompt": "With the victim in ways 0-1 and the attacker in ways 2-3 of the 16-set toy cache, Prime+Probe guessed the secret set 52 times in 1000. Why is the count close to 1000 / 16?",
+    "choices": [
+      "The victim still evicts an attacker line in about one trial in sixteen.",
+      "LRU replacement evicts the attacker's own lines during the probe in some trials.",
+      "No set ever looks slow, so the attacker falls back to guessing one of 16 sets.",
+      "When ways 0 and 1 are full, the victim's line spills into the attacker's ways."
+    ],
+    "answer": "No set ever looks slow, so the attacker falls back to guessing one of 16 sets.",
+    "explain_correct": "The victim can fill only ways 0 and 1, so it never removes an attacker line. Every probe hits, the program guesses a set at random, and 1000 / 16 = 62.5 guesses are right on average; 52 is within the spread of that guessing.",
+    "explain_wrong": {
+      "The victim still evicts an attacker line in about one trial in sixteen.": "A fill is restricted to the domain's own ways in every trial, so the victim's miss replaces a line in way 0 or 1 and the attacker's lines in ways 2 and 3 are never touched.",
+      "LRU replacement evicts the attacker's own lines during the probe in some trials.": "The attacker primes exactly two lines per set, one for each of its two ways, so its probe hits on all of them. Self-eviction would need more lines than ways.",
+      "When ways 0 and 1 are full, the victim's line spills into the attacker's ways.": "A miss always picks a victim among the domain's own fill ways, full or not. Under CAT the bit mask names the only ways a class may fill."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "dawg",
+    "type": "tf",
+    "prompt": "Under Intel CAT, with the victim and the attacker in different classes of service, the attacker can still use Flush+Reload on a library line that both of them map.",
+    "answer": true,
+    "explain_correct": "True. CAT restricts only the ways that serve a miss. The victim's copy of the line sits in the victim's ways, and the attacker's reload may hit there, so a fast reload still says that the victim used the line. DAWG closes this by restricting hits to the domain's own ways.",
+    "explain_wrong": "CAT was built for quality of service and lets every class hit in every way. In the model the attack is right 1000 times out of 1000 under CAT and only 505 times, a coin toss, under DAWG."
+  },
+  {
+    "id": "q3",
+    "after_section": "colouring",
+    "type": "numeric",
+    "prompt": "A physically indexed 256 KiB, 4-way L2 cache has 64-byte lines. With 4 KiB pages, how many page colours does it have?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "One way spans 256 KiB / 4 = 64 KiB, the bytes covered by all its sets. Dividing by the page size gives 64 KiB / 4 KiB = 16 colours, that is, 4 colour bits above the page offset.",
+    "explain_wrong": "The colours are the sets times the line size divided by the page size. The cache has 256 KiB / (4 x 64 B) = 1024 sets, and 1024 x 64 B / 4 KiB = 16."
+  },
+  {
+    "id": "q4",
+    "after_section": "evset-cost",
+    "type": "numeric",
+    "prompt": "CEASER with its default remap rate K = 100 protects an 8 MB last-level cache of 131072 lines. How many cache accesses does one epoch, the lifetime of one key, last?",
+    "answer": 13107200,
+    "tolerance": 0,
+    "explain_correct": "An epoch lasts K times N accesses: 100 x 131072 = 13107200. In the chapter's model, group testing needs only 22 to 34 accesses per line, so an attacker who owned every access would finish well inside one epoch.",
+    "explain_wrong": "CEASER moves one line per K accesses on average, so remapping all N lines takes K x N = 100 x 131072 = 13107200 accesses."
+  },
+  {
+    "id": "q5",
+    "after_section": "mirage",
+    "type": "tf",
+    "prompt": "Because MIRAGE evicts a random line from the whole cache, it also stops an attacker that counts how many of its own lines disappear while the victim runs.",
+    "answer": false,
+    "explain_correct": "False. Random global eviction hides which address caused an eviction, but the number of evictions still grows with the victim's cache use. That is the cache-occupancy channel, and the MIRAGE authors note that only static partitioning is known to stop it.",
+    "explain_wrong": "Counting lost lines measures occupancy, which does not depend on sets at all. MIRAGE removes set conflicts, and an occupancy attacker never needed them."
+  },
+  {
+    "id": "q6",
+    "after_section": "time-protection",
+    "type": "mcq",
+    "prompt": "Why does time protection pad every domain switch to a fixed time?",
+    "choices": [
+      "The next domain needs time for its lines to be reloaded from memory.",
+      "Flushing takes longer when more lines are dirty, so the switch time would reveal what the previous domain did.",
+      "The timer interrupt cannot be delivered before the fixed time has passed.",
+      "Padding is how page colouring is applied to the first-level caches."
+    ],
+    "answer": "Flushing takes longer when more lines are dirty, so the switch time would reveal what the previous domain did.",
+    "explain_correct": "Writing back dirty L1 lines makes the flush between about 2 and 7.12 microseconds in the chapter's example, depending on the sender's activity. The receiver sees that as a later or earlier start of its slice. Waiting until a fixed time after the timer interrupt removes the variation.",
+    "explain_wrong": {
+      "The next domain needs time for its lines to be reloaded from memory.": "The kernel does not preload the next domain's lines; the domain refills its own caches after it starts. The padding exists only to make the switch take the same time whatever happened before.",
+      "The timer interrupt cannot be delivered before the fixed time has passed.": "The timer interrupt starts the switch. The padding is a wait after the flush, before the next domain resumes.",
+      "Padding is how page colouring is applied to the first-level caches.": "The L1 caches have a single colour and cannot be coloured at all, which is why they are flushed. Padding hides the cost of that flush."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "evaluation",
+    "type": "mcq",
+    "prompt": "An interviewer asks you to compare DAWG and CEASER. Which statement is right?",
+    "choices": [
+      "CEASER stops occupancy channels because its evictions are unpredictable, while DAWG does not.",
+      "Both designs need the operating system to give every process a domain identifier.",
+      "DAWG's security is a number of attacker accesses that grows with the cache size, as in CEASER's original argument.",
+      "DAWG removes sharing, so it covers shared lines and occupancy but costs capacity; CEASER is secure only while it remaps faster than the best eviction-set search."
+    ],
+    "answer": "DAWG removes sharing, so it covers shared lines and occupancy but costs capacity; CEASER is secure only while it remaps faster than the best eviction-set search.",
+    "explain_correct": "DAWG's guarantee is a property: no shared ways, hits or replacement bits between domains. CEASER's guarantee is a race between the remap rate and the attacker's search, which group testing won at a 1% remap rate.",
+    "explain_wrong": {
+      "CEASER stops occupancy channels because its evictions are unpredictable, while DAWG does not.": "It is the other way round. In CEASER the victim's lines still occupy the shared cache, so counting lost lines still works, while DAWG gives each domain its own ways, so the victim cannot change how many lines the attacker keeps.",
+      "Both designs need the operating system to give every process a domain identifier.": "CEASER needs no operating-system support at all: the cipher and the keys live in the cache. DAWG does need the kernel to assign domains and way masks.",
+      "DAWG's security is a number of attacker accesses that grows with the cache size, as in CEASER's original argument.": "DAWG has no search to race against: an attacker in other ways never shares state with the victim. A security level in attacker accesses describes randomised caches."
+    }
+  }
+]

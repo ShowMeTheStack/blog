@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "threat-model",
+  "type": "tf",
+  "prompt": "If both branches of an enclave take the same number of cycles from start to end, an attacker who controls the timer interrupts learns nothing about which branch ran.",
+  "answer": false,
+  "explain_correct": "False. A balanced start-to-end time only defeats a timer that reads the clock before and after the call. An attacker who interrupts the enclave in the middle measures the interrupt latency, the time left after the return and the number of interrupts the enclave accepts, and each of these can still differ between the branches.",
+  "explain_wrong": "Balancing removes only the start-to-end channel. An interrupt in the first cycle after the branch meets a different instruction on each path, so the latency differs even though the totals are equal."
+ },
+ {
+  "id": "q2",
+  "after_section": "entry-padding",
+  "type": "numeric",
+  "prompt": "A core pads interrupt latency to T = 6 cycles. An interrupt request arrives in the second cycle of a 4-cycle instruction. How many padding cycles p1 does the core add before the handler?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The instruction still needs r = t2 − t1 = 4 − 1 = 3 cycles after the request, so p1 = T − r = 6 − 3 = 3, and the handler starts 6 cycles after the request.",
+  "explain_wrong": "First find how many cycles the instruction still needs after the request: an interrupt in the second cycle of a 4-cycle instruction leaves 3. The pad fills the rest of T = 6, so p1 = 6 − 3."
+ },
+ {
+  "id": "q3",
+  "after_section": "double-padding",
+  "type": "mcq",
+  "prompt": "A core pads every interrupt latency to a constant T but adds nothing on the return from interrupt. Why can an attacker still learn which branch of the balanced password check ran?",
+  "choices": [
+   "The cycles the interrupted instruction used are hidden in the padded window, so the time the enclave needs after the return is shorter by that amount.",
+   "The constant T is visible to the attacker, who can subtract it from the latency.",
+   "The handler can read the enclave's registers while the enclave is interrupted.",
+   "Padding makes the worst-case latency longer, which reveals the longest instruction."
+  ],
+  "answer": "The cycles the interrupted instruction used are hidden in the padded window, so the time the enclave needs after the return is shorter by that amount.",
+  "explain_correct": "This is the resume-to-end attack. An interrupt in cycle 3 lets the 4-cycle MOV finish inside the window on the ok path, leaving 1 cycle, while on the fail path only a 1-cycle NOP finishes, leaving 4. The return pad p2 = t2 − t1 puts the hidden cycles back.",
+  "explain_wrong": {
+   "The constant T is visible to the attacker, who can subtract it from the latency.": "Knowing T does not help: after padding the latency is T for every interrupt, so subtracting it leaves zero on both paths. The leak is in the time after the return.",
+   "The handler can read the enclave's registers while the enclave is interrupted.": "That is a separate architectural problem, solved by saving and clearing the registers. The question is about timing: even with clean registers, the time after the return still differs.",
+   "Padding makes the worst-case latency longer, which reveals the longest instruction.": "With T equal to the longest instruction, padding leaves the worst case where it was. And a property of the core says nothing about which branch ran."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "double-padding",
+  "type": "numeric",
+  "prompt": "An enclave needs 20 cycles when nobody interrupts it. The attacker raises an interrupt in enclave cycle 9, during a 6-cycle instruction that started in cycle 7. With double padding, how many cycles does the attacker measure from the return into the enclave until it finishes?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "With double padding the resume-to-end time is C − a = 20 − 9 = 11. In detail: the instruction still needs r = 7 + 6 − 9 = 4 cycles, the return pad is p2 = 4, and 20 − 13 = 7 cycles of code remain after the instruction, so 4 + 7 = 11.",
+  "explain_wrong": "The return pad p2 equals the cycles the instruction still needed (4 here), and the code after the instruction takes 20 − 13 = 7 cycles. Without the pad the answer would be 7; with it, 4 + 7 = 11, which is C − a."
+ },
+ {
+  "id": "q5",
+  "after_section": "counting",
+  "type": "mcq",
+  "prompt": "On a core with correct double padding, a DMA peripheral issues a memory request in every cycle and notes which ones are delayed by the processor. What does it learn about an interrupted enclave instruction?",
+  "choices": [
+   "The number of padding cycles p1 = T − r, which reveals how many cycles r the instruction still needed",
+   "Nothing, because padding makes the interrupt latency constant",
+   "The values the instruction read from memory",
+   "Only the constant T, which the attacker knew anyway"
+  ],
+  "answer": "The number of padding cycles p1 = T − r, which reveals how many cycles r the instruction still needed",
+  "explain_correct": "Padding cycles do not use the memory bus, so the DMA requests issued during them are served at once. Counting those free cycles gives p1, and T − p1 is the r that padding was meant to hide. In the model, an interrupt in cycle 3 leaves 2 free cycles on the ok path and 5 on the fail path.",
+  "explain_wrong": {
+   "Nothing, because padding makes the interrupt latency constant": "The latency is constant as a whole, but its make-up differs: real instruction cycles use the bus and padding cycles do not. A DMA observer sees the boundary between them.",
+   "The values the instruction read from memory": "Access control still keeps DMA out of enclave memory. The observer learns only which cycles the bus was busy, which is timing information about the enclave.",
+   "Only the constant T, which the attacker knew anyway": "The total is T, but the split into busy and idle cycles changes with r, and the idle count is exactly the pad."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "random-delay",
+  "type": "numeric",
+  "prompt": "Without padding, two paths give raw interrupt latencies of 3 and 1 cycles. The core adds a delay drawn uniformly from 0 to 7 cycles to each interrupt. What is the probability that a single run identifies the path? Give a decimal.",
+  "answer": 0.25,
+  "tolerance": 0.001,
+  "explain_correct": "The observed latencies are 1 to 8 on one path and 3 to 10 on the other. Only 1, 2, 9 and 10 identify the path, 2 of the 8 equally likely values on each path, so P = Δ/R = 2/8 = 0.25.",
+  "explain_wrong": "List the values each path can produce: 1 to 8 and 3 to 10. Values in the overlap 3 to 8 say nothing. The gap Δ = 2 values at each end decide, out of R = 8, so P = 2/8."
+ },
+ {
+  "id": "q7",
+  "after_section": "secure-handling",
+  "type": "mcq",
+  "prompt": "In their proof for interruptible Sancus, Busi and colleagues found that saving the interrupted enclave's registers in memory the enclave can access is not secure. Why?",
+  "choices": [
+   "Enclaves that watch the save area could behave differently when it changes, so enclaves that were equivalent without interrupts become distinguishable.",
+   "Memory is slower than registers, so saving to memory adds a secret-dependent delay.",
+   "The untrusted handler can read any memory the enclave can access.",
+   "The stack pointer always points into untrusted memory during an interrupt."
+  ],
+  "answer": "Enclaves that watch the save area could behave differently when it changes, so enclaves that were equivalent without interrupts become distinguishable.",
+  "explain_correct": "Full abstraction requires that interrupts do not make equivalent enclaves distinguishable. If the saved state lands in enclave-visible memory, an enclave can notice that it was interrupted and act on it, which no enclave could do before. SancusV therefore saves the state in a hardware backup register file.",
+  "explain_wrong": {
+   "Memory is slower than registers, so saving to memory adds a secret-dependent delay.": "Saving takes the same time whatever the register values are. The problem is that the enclave itself can observe the save area.",
+   "The untrusted handler can read any memory the enclave can access.": "The isolation hardware keeps enclave memory away from untrusted code. The issue is visibility to the enclave, which breaks the equivalence the proof needs.",
+   "The stack pointer always points into untrusted memory during an interrupt.": "The stack pointer problem is a different one (an attacker pointing it into protected memory). It is not the reason the proof rejected enclave-visible save areas."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "evaluation",
+  "type": "mcq",
+  "prompt": "SancusV pads to T = 6 cycles in a 3-bit counter, and its proof assumes no instruction is longer. Which finding about the real implementation broke the padding?",
+  "choices": [
+   "Writes to program memory take 7 cycles and cryptographic instructions thousands, so the counter underflows and the latency is computed wrongly.",
+   "The proof contained a reasoning error in the case of nested interrupts.",
+   "The counter was too wide, so padding took more cycles than T.",
+   "The timer could not raise interrupts in arbitrary cycles, so padding was never needed."
+  ],
+  "answer": "Writes to program memory take 7 cycles and cryptographic instructions thousands, so the counter underflows and the latency is computed wrongly.",
+  "explain_correct": "The model took T = 6 from the core's documentation, but the implementation added longer instructions. An interrupt in the first cycle of a 7-cycle write would need a pad of 6 − 7 = −1, which the counter cannot represent. The fix is a T derived from the hardware itself, or aborting long instructions on interrupt.",
+  "explain_wrong": {
+   "The proof contained a reasoning error in the case of nested interrupts.": "Bognar, Van Bulck and Piessens found no deductive error in the SancusV proof. Every attack came from a false assumption about the implementation or a capability missing from the model.",
+   "The counter was too wide, so padding took more cycles than T.": "The problem is the opposite: instructions longer than the bound the counter was built for.",
+   "The timer could not raise interrupts in arbitrary cycles, so padding was never needed.": "The attacker's timer can interrupt in any chosen cycle; that is the threat model the padding exists for."
+  }
+ }
+]
