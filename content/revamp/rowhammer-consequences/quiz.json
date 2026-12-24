@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pte",
+    "type": "mcq",
+    "prompt": "After the flip in Figure 1, the attacker's virtual page V maps physical page 992, which holds one of the attacker's page tables. Why can the attacker now write to that page table?",
+    "choices": [
+      "The PTE that maps V still carries the U, W and R bits of the attacker's data page",
+      "The flip also sets the W bit in the page table's own entry",
+      "RISC-V maps every page table into user space as writable",
+      "The kernel notices the change and grants write access to repair it"
+    ],
+    "answer": "The PTE that maps V still carries the U, W and R bits of the attacker's data page",
+    "explain_correct": "Permissions live in the entry that maps the page, and only the page-number field changed. The entry still says user mode may read and write, so the hardware allows writes to whatever page the number now names, including a page table.",
+    "explain_wrong": {
+      "The flip also sets the W bit in the page table's own entry": "Only one bit flipped, and it was in the page-number field of V's entry. Nothing changed in any entry that maps the page table itself; the kernel never maps page tables for user mode at all.",
+      "RISC-V maps every page table into user space as writable": "No kernel maps page tables into user space; that rule is what isolation rests on. The flip creates such a mapping by accident.",
+      "The kernel notices the change and grants write access to repair it": "The kernel is not involved. The hardware walks the page table on each access and simply follows the corrupted entry."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "probability",
+    "type": "numeric",
+    "prompt": "A machine has 8 GiB of memory in 4 KiB pages, and the attacker's page tables fill 40% of it. In the chapter's model, what fraction of random flips is useful?",
+    "answer": 0.0525,
+    "tolerance": 0.0005,
+    "explain_correct": "8 GiB is 2^21 pages, so the low 21 page-number bits keep a target inside memory. The useful fraction is (21/64) x 0.4 x 0.4 = 0.0525, about one flip in 19.",
+    "explain_wrong": "Count the pages first: 8 GiB / 4 KiB = 2^21, so 21 of the 64 PTE bits are useful page-number bits. Then multiply by f twice, once for the flip landing in a page table and once for the target being one: (21/64) x 0.4^2 = 0.0525."
+  },
+  {
+    "id": "q3",
+    "after_section": "ffs",
+    "type": "tf",
+    "prompt": "True or false: in Flip Feng Shui the victim's page is shared copy-on-write with the attacker's copy, so the flip gives the victim a private, unchanged copy and the attack fails.",
+    "answer": false,
+    "explain_correct": "False. Copy-on-write reacts to a write instruction. Rowhammer changes the cell in DRAM without any write, so no fault occurs and the shared physical page, which the victim still maps, changes in place.",
+    "explain_wrong": "Copy-on-write is triggered by a store that faults on a read-only mapping. Rowhammer never stores to the page; it disturbs the cells electrically, so the kernel never learns that the shared page changed."
+  },
+  {
+    "id": "q4",
+    "after_section": "drammer",
+    "type": "mcq",
+    "prompt": "On the ARMv7 phones Drammer targeted, user programs could not flush cache lines. How did Drammer get its accesses to DRAM?",
+    "choices": [
+      "ION gave any app uncached, physically contiguous buffers, so reads went straight to DRAM",
+      "ARM caches are write-through, so every read reaches DRAM anyway",
+      "It read physical addresses from /proc/self/pagemap and bypassed the cache",
+      "It used memory deduplication, which turns caching off for merged pages"
+    ],
+    "answer": "ION gave any app uncached, physically contiguous buffers, so reads went straight to DRAM",
+    "explain_correct": "Android's ION allocator handed out buffers meant for device DMA, mapped uncached, to any app. Reads from them miss no cache because they never use it, and physical contiguity told the app which pages were neighbours.",
+    "explain_wrong": {
+      "ARM caches are write-through, so every read reaches DRAM anyway": "Write-through concerns writes; reads that hit the cache never reach DRAM. Drammer needed memory that is not cached at all.",
+      "It read physical addresses from /proc/self/pagemap and bypassed the cache": "Android had already blocked unprivileged pagemap access, and knowing physical addresses does not bypass a cache anyway.",
+      "It used memory deduplication, which turns caching off for merged pages": "Android had no memory deduplication, and deduplication does not change caching. That was Flip Feng Shui's massaging primitive on a cloud host."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "rambleed",
+    "type": "mcq",
+    "prompt": "RAMBleed learns the bits of a victim page that the attacker never reads. What makes this possible?",
+    "choices": [
+      "Whether the attacker's own cell flips depends on the victim's bits above and below it in the same column",
+      "Hammering copies the victim's row into the attacker's row buffer, which the attacker then reads",
+      "The flip changes the victim's data, and the attacker sees the change through a cache side channel",
+      "The attacker reads the victim's ECC check bits, which are stored unprotected"
+    ],
+    "answer": "Whether the attacker's own cell flips depends on the victim's bits above and below it in the same column",
+    "explain_correct": "A true cell storing 1 flips readily in a 0-1-0 stripe and rarely in a 1-1-1 column. The attacker puts a 1 in its sampling cell, hammers rows that hold the victim's page, and reads its own cell: a flip means the victim's bit is 0.",
+    "explain_wrong": {
+      "Hammering copies the victim's row into the attacker's row buffer, which the attacker then reads": "The row buffer sits inside the DRAM chip, and software can reach it only through ordinary loads to addresses its own page tables map. The attacker's page tables map only its own pages, so it only ever reads its own sampling page A1.",
+      "The flip changes the victim's data, and the attacker sees the change through a cache side channel": "RAMBleed's flips happen in the attacker's own sampling page. The victim's data never changes, which is why integrity checks on it do not help.",
+      "The attacker reads the victim's ECC check bits, which are stored unprotected": "Check bits are not visible to software. On ECC memory RAMBleed instead times its own reads: a corrected flip in its own page makes the read slower."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "rambleed",
+    "type": "numeric",
+    "prompt": "In a RAMBleed-style model, a stripe flips with probability 0.9 and a uniform column with probability 0.1. The attacker reads each bit three times and takes the majority, assuming independent reads. What fraction of bits is read correctly?",
+    "answer": 0.972,
+    "tolerance": 0.0005,
+    "explain_correct": "A 1 bit is read correctly when at most one of three reads flips: 0.9^3 + 3 x 0.1 x 0.9^2 = 0.729 + 0.243 = 0.972. A 0 bit needs at least two flips, which by symmetry also has probability 0.972.",
+    "explain_wrong": "Treat the two kinds of bit separately. For a 1 bit each read flips with probability 0.1, and the majority is right if at most one flips: 0.9^3 + 3 x 0.1 x 0.9^2 = 0.972. For a 0 bit each read flips with probability 0.9 and the majority needs two or three flips, again 0.972."
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "Which defence keeps RAMBleed from learning a victim's secret?",
+    "choices": [
+      "Memory encryption",
+      "A MAC over the victim's data, checked before every use",
+      "SECDED error-correcting memory",
+      "Turning off memory deduplication"
+    ],
+    "answer": "Memory encryption",
+    "explain_correct": "With memory encryption the cells hold ciphertext. RAMBleed still reads the stored bits, but they say nothing about the secret without the key.",
+    "explain_wrong": {
+      "A MAC over the victim's data, checked before every use": "RAMBleed never changes the victim's data, so the MAC stays valid. Integrity checks answer write attacks, and RAMBleed is a read attack.",
+      "SECDED error-correcting memory": "ECC corrects the flip in the attacker's sampling page, but the correction makes the read slower, and that timing reveals the flip. It slows RAMBleed without stopping it.",
+      "Turning off memory deduplication": "RAMBleed's massaging relies on the reuse of freed page frames. Turning deduplication off stops Flip Feng Shui and leaves RAMBleed's method in place."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "True or false: once Linux stopped telling unprivileged processes their physical addresses, attacks that need two rows of the same bank were no longer possible.",
+    "answer": false,
+    "explain_correct": "False. Later attacks found rows of the same bank by timing row-buffer conflicts, as Drammer did on phones, and evicted cache lines with ordinary loads. Hiding one primitive raised the effort without removing the capability.",
+    "explain_wrong": "Physical addresses were a convenience. Accesses to two rows of one bank conflict in the row buffer and take measurably longer, so a program can find such pairs by timing alone."
+  }
+]

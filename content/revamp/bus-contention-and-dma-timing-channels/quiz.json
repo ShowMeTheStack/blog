@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "shared-state",
+  "type": "tf",
+  "prompt": "If the MPU or TrustZone-M gives the victim and the spy separate regions of one memory bank and is configured correctly, a DMA engine owned by the spy can learn nothing about the victim's accesses to its region.",
+  "answer": false,
+  "explain_correct": "False. The protection decides whether an access may happen, and every BUSted access passes it: the spy's DMA engine reads only the spy's own region. The bank's single port is still shared, so the time the spy's transfer takes reveals whether the victim used the bank in that cycle.",
+  "explain_wrong": "Correct protection stops the spy from reading the victim's data, but it says nothing about timing. Both initiators still compete for the bank's one port, and the arbiter's delay is visible to whoever times its own transfers."
+ },
+ {
+  "id": "q2",
+  "after_section": "contention",
+  "type": "numeric",
+  "prompt": "A bus has a quantum of 3 cycles. A DMA probe reads the shared bank (one quantum) and then spends 2 cycles writing a timer register on another port. The processor asks for the bank in the same cycle as the probe and wins the tie. How many cycles does the spy's timer measure for the probe?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The probe waits one full quantum of 3 cycles while the processor holds the bank, then reads for 3 cycles and writes for 2: L = 3 + 3 + 2 = 8 cycles, against 5 without contention.",
+  "explain_wrong": "Use L = (g - p) + Q + W. Losing the tie costs a wait of one quantum, g - p = 3; the read takes Q = 3 and the write W = 2."
+ },
+ {
+  "id": "q3",
+  "after_section": "toy",
+  "type": "mcq",
+  "prompt": "Why must BUSted's spy have a probe on the bus in the very cycle it wants to examine, instead of checking afterwards?",
+  "choices": [
+   "The bus keeps no record of contention, so a probe reports only on its own cycle",
+   "The victim's code is different in every run",
+   "The arbiter chooses winners at random, so each cycle needs many runs",
+   "The template has to average out timing noise in the processor"
+  ],
+  "answer": "The bus keeps no record of contention, so a probe reports only on its own cycle",
+  "explain_correct": "The bus channel is transient-state: once a transfer has finished, nothing remembers that it waited, so a probe answers only for the cycle in which it was issued.",
+  "explain_wrong": {
+   "The victim's code is different in every run": "The victim's code and timing are the same in every run; a small microcontroller is deterministic, which is what makes a template valid at all. Determinism does not leave a record on the bus.",
+   "The arbiter chooses winners at random, so each cycle needs many runs": "Round-robin and priority arbiters are deterministic. The reason is that the stateless bus keeps nothing once a transfer has finished, so only a probe issued in that cycle sees the wait.",
+   "The template has to average out timing noise in the processor": "There is essentially no noise on a small microcontroller. The probe must be issued in the cycle itself because the bus keeps no record; profiling also spaces its probes because each probe can stall the victim."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "gadgets",
+  "type": "mcq",
+  "prompt": "What forces BUSted's authors to build the spy out of timers and DMA channels instead of spy code?",
+  "choices": [
+   "The microcontroller has one core and the victim runs with interrupts disabled",
+   "The victim's data sits in a cache the spy cannot flush",
+   "The spy's code would be stopped by the MPU",
+   "TrustZone-M hides the cycle counter from the non-secure world"
+  ],
+  "answer": "The microcontroller has one core and the victim runs with interrupts disabled",
+  "explain_correct": "With one core, spy code cannot run beside the victim, and with interrupts disabled the spy cannot preempt it. Peripherals keep running while the victim executes, so the spy's logic has to live in them.",
+  "explain_wrong": {
+   "The victim's data sits in a cache the spy cannot flush": "The attacked boards have no data cache; the channel is the bus port, and caches play no part.",
+   "The spy's code would be stopped by the MPU": "The spy's code is allowed to run in its own domain. The problem is that it cannot run at the same time as the victim on a single core with interrupts off.",
+   "TrustZone-M hides the cycle counter from the non-secure world": "The spy uses its own timers, which the non-secure world owns. The obstacle is concurrency: one core, and a victim that cannot be interrupted."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "keypad",
+  "type": "numeric",
+  "prompt": "With the paper's illustrative values (the loop starts in cycle 1000, the chosen offset is 14 and an iteration takes 50 cycles), in which cycle does the spy probe the iteration for key 12?",
+  "answer": 1614,
+  "tolerance": 0,
+  "explain_correct": "c_k = 1000 + 14 + 50k, so c_12 = 1014 + 600 = 1614.",
+  "explain_wrong": "Key 0 is probed in cycle 1014 and each later key 50 cycles after the previous one: c_12 = 1014 + 12 × 50."
+ },
+ {
+  "id": "q6",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "Why does time-division (TDM) arbitration remove the bus channel in the model?",
+  "choices": [
+   "A DMA request is granted at the next start of a DMA slot, which depends only on when the DMA engine asked",
+   "The DMA engine always wins every tie",
+   "The processor's accesses are delayed until the DMA engine has finished",
+   "The slots are assigned at random"
+  ],
+  "answer": "A DMA request is granted at the next start of a DMA slot, which depends only on when the DMA engine asked",
+  "explain_correct": "Under TDM each initiator owns fixed slots whether or not the other uses its own. The probe's wait is set by the slot schedule and the probe's own request cycle, so it is the same for both secrets: in the model, 4 to 7 cycles depending only on the probe's position.",
+  "explain_wrong": {
+   "The DMA engine always wins every tie": "That is fixed priority for the DMA engine. It removes the tie delay but, in the model, a probe that arrives one cycle after a store still waits 1 cycle.",
+   "The processor's accesses are delayed until the DMA engine has finished": "That would still make the processor's timing depend on the spy and the spy's on the processor. TDM removes every interaction between the two initiators' grants.",
+   "The slots are assigned at random": "TDM is a fixed schedule. Randomness would only add noise; TDM removes the dependence altogether."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "Under TDM in the model, the toy victim's if path takes 8 cycles and its else path 10, although both take 7 under round robin. What follows?",
+  "choices": [
+   "The spy's probes learn nothing, but a spy that times the whole call does, so the victim's accesses must still be balanced against the slot schedule",
+   "TDM leaks through the probes as well, so it is no better than round robin",
+   "The difference comes from the DMA engine's probes slowing the victim",
+   "Nothing: run time differences cannot be observed on a microcontroller"
+  ],
+  "answer": "The spy's probes learn nothing, but a spy that times the whole call does, so the victim's accesses must still be balanced against the slot schedule",
+  "explain_correct": "TDM guarantees that one initiator's view depends only on its own requests, so the probe channel is closed. The victim's own store now waits for the next processor slot, 1 cycle on one path and 3 on the other, and the spy invokes the victim, so it can time the call. TDM and balanced code complement each other.",
+  "explain_wrong": {
+   "TDM leaks through the probes as well, so it is no better than round robin": "The model's probes give identical rows for both secrets under TDM. The new difference is in the victim's own run time, a different observer.",
+   "The difference comes from the DMA engine's probes slowing the victim": "The run times are measured with no DMA traffic at all. The victim waits for its own slot, and how long depends on the cycle of its store.",
+   "Nothing: run time differences cannot be observed on a microcontroller": "The spy calls the victim through the firmware and owns cycle-accurate timers, so a 2-cycle difference in run time is easy to see on a deterministic microcontroller."
+  }
+ }
+]

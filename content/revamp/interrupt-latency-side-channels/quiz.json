@@ -1,0 +1,96 @@
+[
+  {
+    "id": "q1",
+    "after_section": "boundary",
+    "type": "tf",
+    "prompt": "A core takes interrupts only at instruction boundaries, and every one of its instructions takes exactly one cycle. True or false: every interrupt on this core sees the same latency.",
+    "answer": true,
+    "explain_correct": "True. An interrupt can only arrive in the single cycle of some instruction, so it always waits exactly one cycle before the fixed entry begins. The wait never varies, so the latency never varies.",
+    "explain_wrong": "The latency is the wait plus a fixed entry cost. With one-cycle instructions the wait is always one cycle, whichever instruction was running, so there is nothing for the attacker to measure."
+  },
+  {
+    "id": "q2",
+    "after_section": "definition",
+    "type": "numeric",
+    "prompt": "A core's interrupt entry takes H = 4 cycles. An interrupt request arrives in the second cycle of a 3-cycle instruction. What latency, in cycles, does the attacker measure from the arrival to the first handler instruction?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. The instruction still needs its second and third cycles, so the wait is w = 2, and the latency is L = w + H = 2 + 4 = 6 cycles.",
+    "explain_wrong": "Count the wait first: arriving in the second of 3 cycles leaves that cycle and the next one, so w = 2. Then add the fixed entry: L = 2 + 4 = 6 cycles."
+  },
+  {
+    "id": "q3",
+    "after_section": "classes",
+    "type": "mcq",
+    "prompt": "On the Ibex model with an entry cost of H = 3 cycles, the attacker measures a latency of 6 cycles. Which instruction cannot have been running when the request arrived?",
+    "choices": ["mul", "a taken beq", "mulh", "lw"],
+    "answer": "lw",
+    "explain_correct": "Right. A load takes 2 cycles on this model, so its wait is at most 2 and its latency at most 2 + 3 = 5. A latency of 6 needs a wait of 3, which only an instruction of 3 or more cycles can produce.",
+    "explain_wrong": {
+      "mul": "A 3-cycle mul gives a wait of 3, and so a latency of 6, when the request arrives in its first cycle.",
+      "a taken beq": "A taken branch takes 3 cycles on this model, so a request in its first cycle waits 3 cycles and sees a latency of 6.",
+      "mulh": "A 4-cycle mulh produces latencies from 4 to 7, and a request in its second cycle sees exactly 6."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "threat-model",
+    "type": "mcq",
+    "prompt": "Which of these does the Nemesis attacker not need?",
+    "choices": ["A timer that raises an interrupt in an exact cycle", "A counter that ticks every cycle", "The ability to read enclave memory", "A secret that decides which instructions run or how long one of them takes"],
+    "answer": "The ability to read enclave memory",
+    "explain_correct": "Right. The enclave's memory stays protected throughout. The attacker learns only when its own handler starts, and from that time it infers which instruction was running.",
+    "explain_wrong": {
+      "A timer that raises an interrupt in an exact cycle": "The attack depends on placing the request in a chosen cycle, such as the first cycle after a conditional jump, so a cycle-exact timer is one of its three requirements.",
+      "A counter that ticks every cycle": "The handler must read the time at its first instruction to measure the latency, so a cycle counter is required.",
+      "A secret that decides which instructions run or how long one of them takes": "The latency reveals which instruction was running and how long it took. If neither depends on the secret, there is nothing secret to reveal, so this is a requirement."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "bsl",
+    "type": "mcq",
+    "prompt": "Interview question: why does a branch whose two paths take the same total number of cycles still leak through interrupt latency?",
+    "choices": [
+      "A latency measurement finds the next instruction boundary, and boundaries are partial sums of the cycle counts, which balancing does not equalise",
+      "No-ops take longer to decode than other instructions",
+      "The interrupt changes which way the branch goes",
+      "The total time still differs by the entry cost H"
+    ],
+    "answer": "A latency measurement finds the next instruction boundary, and boundaries are partial sums of the cycle counts, which balancing does not equalise",
+    "explain_correct": "Right. Balancing equalises the sum of each path's cycle counts. One interrupt measures the distance to the next boundary, so the paths look the same only if they have the same sequence of instruction lengths. In the bootstrap loader, a 2-cycle bis meets a 1-cycle nop.",
+    "explain_wrong": {
+      "No-ops take longer to decode than other instructions": "On the MSP430 a nop takes 1 cycle, as the model uses. The leak comes from where the instruction boundaries lie, which differs between the paths even when every instruction has its documented length.",
+      "The interrupt changes which way the branch goes": "Interrupts are precise: the enclave resumes exactly where it stopped and computes the same result. The attacker only measures time.",
+      "The total time still differs by the entry cost H": "The entry cost is the same for every interrupt and cancels when two latencies are compared. The total running time of the two paths is equal by construction."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "reconstruct",
+    "type": "numeric",
+    "prompt": "In the balanced loop of this section (H = 3), the attacker raises its interrupt at offset 2 of each iteration instead of offset 1. What latency, in cycles, does it see in an iteration whose bit is 1?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. For a 1 bit, andi takes offset 0 and the not-taken beqz offset 1, so offset 2 is the first cycle of the 3-cycle mul. The wait is 3 and the latency 3 + 3 = 6, against 5 for a 0 bit, which is still inside its taken branch.",
+    "explain_wrong": "Lay out the 1-bit path: andi at offset 0, the not-taken beqz at offset 1, mul at offsets 2 to 4. A request at offset 2 waits all 3 cycles of the mul, so L = 3 + 3 = 6 cycles."
+  },
+  {
+    "id": "q7",
+    "after_section": "sgx",
+    "type": "tf",
+    "prompt": "True or false: in the noise simulation of this section, combining more runs with the mean always lowers the error rate.",
+    "answer": false,
+    "explain_correct": "False. With rare 300-cycle outliers, the chance that at least one of n runs is an outlier grows with n, and one outlier drags the mean of a fast instruction across the midpoint. The mean's error rose to 0.220 at 30 runs, while the median's fell to 0.000.",
+    "explain_wrong": "Look at the output: the mean's error is 0.092 for 3 runs but 0.220 for 30. Outliers make the mean unreliable, which is why the Nemesis authors used the median."
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "True or false: a core that abandons the running instruction when an interrupt arrives, as the Cortex-M0 does, is immune to every interrupt-based side channel.",
+    "answer": false,
+    "explain_correct": "False. Abandoning the instruction removes the wait, so the latency no longer depends on the instruction. An attacker can still count how many interrupts a run takes before it finishes, and in the balanced bootstrap loader the two paths have 2 and 4 instructions. Constant-time interrupt logic is necessary but not sufficient.",
+    "explain_wrong": "Such a core closes the latency channel only. Counting interrupts still separates paths with different numbers of instructions, as in the bootstrap loader's 2 against 4."
+  }
+]

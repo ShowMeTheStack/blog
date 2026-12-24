@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "stepping-loop",
+  "type": "tf",
+  "prompt": "SGX-Step single-steps production enclaves by setting the x86 trap flag, which raises a debug exception after every instruction.",
+  "answer": false,
+  "explain_correct": "False. In enclave mode the processor ignores the trap flag, hardware breakpoints and performance counters unless the enclave is a debug enclave. SGX-Step emulates single-stepping with a timer interrupt that it arms from user space just before ERESUME.",
+  "explain_wrong": "The trap flag is exactly what SGX switches off for production enclaves. The attacker has only the ordinary timer interrupt, and the whole difficulty of SGX-Step is making that interrupt arrive during the first instruction after the resume."
+ },
+ {
+  "id": "q2",
+  "after_section": "one-instruction",
+  "type": "numeric",
+  "prompt": "In the toy model, the resume takes 10 cycles, the stretched first instruction takes 8 cycles and the interrupt arrives up to 3 cycles early or late. An interrupt that arrives t cycles after the resume ends gives a single-step when t is between 1 and 8. What is the smallest interval that never gives a zero-step or a multi-step?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "The arrival is the interval minus 10, give or take 3 cycles. The earliest arrival must be at least 1, so the interval is at least 10 + 1 + 3 = 14; the latest arrival is then 14 − 10 + 3 = 7, inside the 8-cycle window. Intervals 14 and 15 both work, and 14 is the smaller.",
+  "explain_wrong": "Write the arrival as interval − 10 ± 3 and require the whole range to stay between 1 and 8. The early end gives interval − 13 ≥ 1, so interval ≥ 14, and the late end gives interval − 7 ≤ 8, so interval ≤ 15."
+ },
+ {
+  "id": "q3",
+  "after_section": "zero-stepping",
+  "type": "mcq",
+  "prompt": "What does deliberate zero-stepping give an attacker?",
+  "choices": [
+   "Many measurements of the same point in the victim's execution from one run",
+   "The values of the enclave's registers at the interrupt",
+   "A way to skip over an instruction the attacker does not want executed",
+   "A faster way to step through the victim than single-stepping"
+  ],
+  "answer": "Many measurements of the same point in the victim's execution from one run",
+  "explain_correct": "A zero-step makes no architectural progress, so the attacker can resume and interrupt at the same point again and again. Each round gives another sample of whatever the in-flight work leaves behind: transient instructions in MicroScope, the power reading in PLATYPUS.",
+  "explain_wrong": {
+   "The values of the enclave's registers at the interrupt": "The AEX saves the registers inside the enclave and replaces them with synthetic values, whether the interrupt was a zero-step or not.",
+   "A way to skip over an instruction the attacker does not want executed": "A zero-step completes no instruction and skips none; the victim later continues from the same place.",
+   "A faster way to step through the victim than single-stepping": "Zero-steps make no progress at all, so they only slow the victim down; their value lies in repetition."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "counting",
+  "type": "numeric",
+  "prompt": "A loop runs 16 times on the bits of a secret. A 1 bit runs a path of 3 instructions and a 0 bit a path of 5 instructions, and both paths take the same number of cycles. A single-stepping attacker counts 64 steps in the loop bodies. How many 1 bits does the secret have?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "With x one bits the count is 3x + 5(16 − x) = 80 − 2x. Setting 80 − 2x = 64 gives x = 8. The total time is the same for every secret, so only the count reveals this.",
+  "explain_wrong": "Write the step count as a function of the number x of 1 bits: each 1 bit contributes 3 steps and each 0 bit 5, so 3x + 5(16 − x) = 64, which gives x = 8."
+ },
+ {
+  "id": "q5",
+  "after_section": "combining",
+  "type": "mcq",
+  "prompt": "Two paths of a secret branch have the same number of instructions, the same total cycles and sit on the same code page, but run a 1-cycle and a 3-cycle instruction in opposite orders. Which observation of a single-stepping attacker still tells them apart?",
+  "choices": [
+   "The interrupt latency of each step",
+   "The number of steps",
+   "The sequence of code pages",
+   "The start-to-end time of the call"
+  ],
+  "answer": "The interrupt latency of each step",
+  "explain_correct": "An interrupt in the first cycle of an instruction waits for its whole length, so the per-step latencies read 1 then 3 on one path and 3 then 1 on the other. Single-stepping gives the Nemesis channel one sample per instruction.",
+  "explain_wrong": {
+   "The number of steps": "Both paths have the same number of instructions, so the counts are equal.",
+   "The sequence of code pages": "Both paths sit on the same page, so the page sequence is identical.",
+   "The start-to-end time of the call": "Both paths take the same total cycles, so the call time is the same."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "m-step",
+  "type": "numeric",
+  "prompt": "In the toy M-Step rule, the base interval lands in the first cycle of an instruction, the streak limit is 3, and the interval grows by one cycle after each streak of 3 stuck latencies. How many zero-steps does a 5-cycle restartable instruction cost before it completes?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "The instruction completes only when the interrupt lands in its last cycle, which is 4 cycles after its first. Each extra cycle is granted only after 3 zero-steps in a row, so it costs 4 × 3 = 12 zero-steps and then one single-step.",
+  "explain_wrong": "A restartable instruction is abandoned whenever the interrupt arrives before its last cycle. The interval must move from the first to the fifth cycle, 4 extra cycles, and each costs a streak of 3 zero-steps: 4 × 3 = 12."
+ },
+ {
+  "id": "q7",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "How does AEX-Notify make single-stepping of SGX enclaves imprecise?",
+  "choices": [
+   "A trusted handler prefetches the next instruction's working set, so that instruction runs fast and the accessed bit no longer shows progress",
+   "It disables timer interrupts while an enclave runs",
+   "It pads every interrupt to a constant latency at entry and on return",
+   "It counts interrupts and terminates the enclave after too many in a row"
+  ],
+  "answer": "A trusted handler prefetches the next instruction's working set, so that instruction runs fast and the accessed bit no longer shows progress",
+  "explain_correct": "Precise stepping relied on a slow first instruction after the resume, stretched by a microcode-assisted page walk. AEX-Notify's handler runs after every exit, prefetches what the next instruction needs and jumps to it atomically, so the window shrinks and the attacker cannot tell zero-steps from single-steps.",
+  "explain_wrong": {
+   "It disables timer interrupts while an enclave runs": "The operating system keeps full control of interrupts; AEX-Notify only lets the enclave react to them.",
+   "It pads every interrupt to a constant latency at entry and on return": "That is the padding defence of small enclave processors such as Sancus, treated in the next chapter.",
+   "It counts interrupts and terminates the enclave after too many in a row": "That describes T-SGX, a detection heuristic with false alarms under load; AEX-Notify removes the root cause instead."
+  }
+ }
+]

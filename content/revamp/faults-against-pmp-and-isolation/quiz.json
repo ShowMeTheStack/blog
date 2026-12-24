@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "targets",
+    "type": "mcq",
+    "prompt": "Which class of PMP-based software gives an attacker only one window per boot to corrupt its PMP configuration, but keeps a corrupted value for the whole uptime?",
+    "choices": [
+      "Dynamic TEEs such as Keystone",
+      "Zone kernels such as MultiZone",
+      "Static firmware monitors such as OpenSBI",
+      "Real-time kernels such as Tock and Zephyr"
+    ],
+    "answer": "Static firmware monitors such as OpenSBI",
+    "explain_correct": "A static monitor writes its entries once at boot, and in the paper's model locks them. The attacker has one write to aim at, and a wrong value written then stays until the next reset.",
+    "explain_wrong": {
+      "Dynamic TEEs such as Keystone": "Keystone rewrites entries on every enclave entry and exit, so the attacker gets a window at every switch it can trigger.",
+      "Zone kernels such as MultiZone": "A zone kernel reloads the whole table at every zone switch, which opens a window per switch.",
+      "Real-time kernels such as Tock and Zephyr": "These kernels rewrite PMP entries on every context switch, many windows per second."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "skip-vs-corrupt",
+    "type": "mcq",
+    "prompt": "A switch clears an entry's configuration byte with csrc and then sets the new byte with csrs. The old byte is 0x1B (NAPOT, R and W) and the new byte is 0x18 (NAPOT, no rights). A glitch skips the csrc. What does the byte hold afterwards?",
+    "choices": [
+      "0x18",
+      "0x1B",
+      "0x00",
+      "0x03"
+    ],
+    "answer": "0x1B",
+    "explain_correct": "Without the clear, csrs ORs the new byte into the old one: 0x1B OR 0x18 = 0x1B, so the previous task's read and write rights survive the switch.",
+    "explain_wrong": {
+      "0x18": "That is the intended result, which needs the clear to run. With the clear skipped, the old R and W bits are still there when csrs adds its bits.",
+      "0x00": "A zero byte is what a skipped csrs leaves after a successful clear, and that case fails safe.",
+      "0x03": "csrs only sets bits; it cannot clear the A field. The OR of 0x1B and 0x18 keeps A = NAPOT and the rights, which gives 0x1B again."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "nashimoto",
+    "type": "numeric",
+    "prompt": "For the switching method, Nashimoto and colleagues needed 4,500 trials with their template-guided timing, against about 469,950 for a brute-force search over every cycle of the switch. By what percentage did the guided search cut the number of trials? Give one decimal place.",
+    "answer": 99.0,
+    "tolerance": 0.1,
+    "explain_correct": "The reduction is 1 − 4500 / 469950 ≈ 0.9904, or 99.0%. The brute-force count is the switch length in cycles: 65 MHz times 7.23 ms.",
+    "explain_wrong": "Compute 1 − 4500 / 469950 ≈ 0.9904 and express it as a percentage: 99.0%."
+  },
+  {
+    "id": "q4",
+    "after_section": "napot-flip",
+    "type": "numeric",
+    "prompt": "The locked, read-only entry `pmpaddr0 = 0x0800_018F` covers 128 bytes from `0x2000_0600`. A fault flips bit 2 of `pmpaddr0`. How many of the original 128 bytes can a machine-mode store now write? (No other entry matches them.)",
+    "answer": 96,
+    "tolerance": 0,
+    "explain_correct": "The low bits become 01011: two trailing ones, so the region is 32 bytes, starting at `0x2000_0620`. The other 96 bytes match no entry, and machine mode may write memory that matches no entry.",
+    "explain_wrong": "Count the trailing ones after the flip: two, so the region is 32 bytes. The other 96 of the original 128 bytes match no entry, and machine-mode stores to them succeed."
+  },
+  {
+    "id": "q5",
+    "after_section": "all-flips",
+    "type": "tf",
+    "prompt": "Because entry 0 is locked (L = 1), a fault cannot change which modes may write its region until the next reset.",
+    "answer": false,
+    "explain_correct": "False. L makes the hardware ignore later software writes. A fault changes the stored bits directly: clearing L stops the entry binding machine mode, setting W makes the region writable, and the glitch studies saw L cleared in most multi-bit corruptions.",
+    "explain_wrong": "L stops software from rewriting the entry. It does not stop a fault from changing the stored bits, and one flipped bit of the configuration byte (L itself, W, or either A bit) exposes protected bytes."
+  },
+  {
+    "id": "q6",
+    "after_section": "cheri",
+    "type": "numeric",
+    "prompt": "A buffer overflow on a CHERI stack is built from check skips: every store past the end of the buffer needs one skipped check, and the final capability store that replaces the return address needs one more. The buffer is 16 bytes, the return address starts 64 bytes after the start of the buffer, and the overflow uses doubleword (8-byte) stores. How many faults are needed?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "F = (d − b) / g + 1 = (64 − 16) / 8 + 1 = 6 + 1 = 7. Six doubleword stores cross the 48 bytes between the buffer's end and the return address, and the capability store needs a seventh skip.",
+    "explain_wrong": "Only the stores beyond the buffer need a skip: (64 − 16) / 8 = 6 of them, plus one for the capability store that writes the return address, 7 in all."
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "A static firmware monitor writes and locks its PMP entries once at boot, then runs for months. The threat is a glitch at any time after boot. Which single measure addresses that threat best?",
+    "choices": [
+      "Read the entries back once at boot and compare them with a reference",
+      "Set the L bit on every entry",
+      "A complemented shadow copy or ECC on the PMP registers that raises an alert on a mismatch",
+      "Random delays in the boot code before the PMP writes"
+    ],
+    "answer": "A complemented shadow copy or ECC on the PMP registers that raises an alert on a mismatch",
+    "explain_correct": "The value sits in the registers for the whole uptime, and redundant storage compares the copies continuously, so a later flip is caught when it happens. It does not catch a skipped or corrupted write at boot, which is why the boot code still reads the entries back.",
+    "explain_wrong": {
+      "Read the entries back once at boot and compare them with a reference": "A single read-back sees only the moment of the check. A flip an hour later passes unnoticed unless the check is repeated.",
+      "Set the L bit on every entry": "L stops later software writes. A fault changes the stored bits directly and can clear L itself.",
+      "Random delays in the boot code before the PMP writes": "Delays make the boot-time writes harder to hit, but the threat here is a fault long after boot."
+    }
+  }
+]

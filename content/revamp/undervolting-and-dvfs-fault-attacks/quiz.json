@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dvfs",
+  "type": "numeric",
+  "prompt": "A core moves from 1.0 V at 2.5 GHz to 0.8 V at 1.5 GHz. Using P proportional to C V^2 f with the same switched capacitance C, what fraction of its former dynamic power does it use now? Give three decimal places.",
+  "answer": 0.384,
+  "tolerance": 0.001,
+  "explain_correct": "The ratio is (0.8/1.0)^2 times (1.5/2.5) = 0.64 times 0.6 = 0.384. The voltage enters squared, so lowering it saves more than lowering the clock does.",
+  "explain_wrong": "Form the ratio of the two powers: square the voltage ratio and multiply by the frequency ratio. A common slip is to forget the square on the voltage, which gives 0.48."
+ },
+ {
+  "id": "q2",
+  "after_section": "vf-plane",
+  "type": "numeric",
+  "prompt": "In the toy core the critical path takes 400 ps at 1.0 V and the delay factor at 0.90 V is 1.118. What is the highest clock frequency, in GHz, at which every addition is still correct at 0.90 V? Give two decimal places.",
+  "answer": 2.24,
+  "tolerance": 0.01,
+  "explain_correct": "The critical path takes 400 times 1.118 = 447 ps at 0.90 V, and 1/(447 ps) is about 2.24 GHz. Any faster clock lets the slowest additions miss the edge.",
+  "explain_wrong": "Scale the 400 ps path by the delay factor first, then take the reciprocal of the period. Dividing 2.5 GHz by 1.118 gives the same result; multiplying by it goes the wrong way, because a lower voltage makes the logic slower."
+ },
+ {
+  "id": "q3",
+  "after_section": "tee-threat",
+  "type": "mcq",
+  "prompt": "SGX encrypts and integrity-checks enclave memory. Why can a malicious operating system still corrupt an enclave's results by undervolting?",
+  "choices": [
+   "The fault happens inside the processor's computation, and the operating system controls the supply the core runs on",
+   "Undervolting turns off the memory encryption, so the operating system can rewrite enclave pages",
+   "The enclave keeps its keys in ordinary registers that the operating system can read at any time",
+   "A low voltage makes the processor leave enclave mode, so the enclave's code runs unprotected"
+  ],
+  "answer": "The fault happens inside the processor's computation, and the operating system controls the supply the core runs on",
+  "explain_correct": "Memory encryption protects data on its way to and from DRAM. The wrong value is produced by the multiplier or the AES unit inside the package, where the data is in plaintext, and the voltage that causes it is set by power management, which belongs to the untrusted operating system.",
+  "explain_wrong": {
+   "Undervolting turns off the memory encryption, so the operating system can rewrite enclave pages": "The encryption engine keeps working, and Plundervolt did not touch enclave memory from outside. The enclave itself computed a wrong value and then stored or returned it, correctly encrypted.",
+   "The enclave keeps its keys in ordinary registers that the operating system can read at any time": "Enclave register contents are saved and cleared on every exit, so the operating system cannot read them. The attack obtains the key from faulty outputs by fault analysis.",
+   "A low voltage makes the processor leave enclave mode, so the enclave's code runs unprotected": "The enclave stays in enclave mode and runs with all its protections. Its arithmetic is wrong because the logic misses its timing deadline."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "voltjockey",
+  "type": "mcq",
+  "prompt": "In a VoltJockey-style attack the attacker's core and the victim's core share one supply voltage. Why does the attacker's own code keep running correctly while the victim's results go wrong?",
+  "choices": [
+   "The attacker's core runs at a low frequency, whose safe region extends to a much lower voltage",
+   "The attacker's core has its own regulator, so the voltage drop does not reach it",
+   "The attacker disables interrupts on its own core, which protects it from timing faults",
+   "Timing faults can only occur while a core is in a secure mode"
+  ],
+  "answer": "The attacker's core runs at a low frequency, whose safe region extends to a much lower voltage",
+  "explain_correct": "A slow clock leaves a long period, so its paths still fit at a voltage that breaks a fast core. In the toy core a 2.2 GHz core faults 83 mV below its operating point, while a 0.6 GHz core on the same rail only crashes 516 mV below.",
+  "explain_wrong": {
+   "The attacker's core has its own regulator, so the voltage drop does not reach it": "The attack depends on the shared supply. If the cores had separate regulators, the attacker would need control of the victim's regulator instead.",
+   "The attacker disables interrupts on its own core, which protects it from timing faults": "Disabling interrupts keeps a pulse confined to the victim's code in time; it does nothing about a path that misses its deadline.",
+   "Timing faults can only occur while a core is in a secure mode": "Timing faults depend on voltage, frequency and the path, whatever mode the core is in. Plundervolt's authors studied their multiplication faults in ordinary code first and found them identical inside the enclave."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "plundervolt",
+  "type": "mcq",
+  "prompt": "Plundervolt's multiplication loop faulted at a smaller undervolt when it ran for one billion iterations than when it ran for one million. What explains this?",
+  "choices": [
+   "Near the boundary each multiplication faults only with a small probability, so a fault needs many tries",
+   "Each multiplication in a longer loop uses larger operands",
+   "The voltage keeps falling for as long as the loop runs",
+   "Long loops make the processor switch to a slower clock"
+  ],
+  "answer": "Near the boundary each multiplication faults only with a small probability, so a fault needs many tries",
+  "explain_correct": "Table III multiplied the same operands every time, so the rarity is in time: near the boundary only an occasional execution misses its deadline. A longer loop gives more chances to catch one; a shorter loop needs a deeper undervolt, where each try is more likely to fail.",
+  "explain_wrong": {
+   "Each multiplication in a longer loop uses larger operands": "Every iteration multiplied the same two numbers, 0xae0000 and 0x18; only the number of tries changed.",
+   "The voltage keeps falling for as long as the loop runs": "The requested offset sets a voltage, which settles after a delay and then stays. The longer loop simply tries more operations at that voltage.",
+   "Long loops make the processor switch to a slower clock": "A slower clock would make faults harder to get, which is the opposite of what was observed."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "lockdown",
+  "type": "tf",
+  "prompt": "Limiting the voltage to the vendor's range and the frequency to the vendor's range, each check on its own, is enough to keep a core inside its safe region.",
+  "answer": false,
+  "explain_correct": "False. The safe region is a curve in the voltage-frequency plane. The toy core accepts 0.80 V and 2.2 GHz separately, but 0.80 V supports only 1.937 GHz, so the pair faults. Limits must compare the two, as CLKscrew's authors pointed out.",
+  "explain_wrong": "It is false. Each value can be legal and the pair unsafe: the request (0.80 V, 2.2 GHz) passes per-axis limits on the toy core and still produces wrong sums. A limit must check the frequency against what the voltage supports."
+ },
+ {
+  "id": "q7",
+  "after_section": "lockdown",
+  "type": "mcq",
+  "prompt": "On the toy core at (0.80 V, 2.2 GHz), computing each addition twice and comparing caught none of the 768 wrong sums. Why?",
+  "choices": [
+   "The faults repeat: the same operands at the same voltage fail the same way both times",
+   "The second computation always runs at the correct voltage",
+   "The comparison itself is faulted every time",
+   "Only 768 additions were tested, too few to see a difference"
+  ],
+  "answer": "The faults repeat: the same operands at the same voltage fail the same way both times",
+  "explain_correct": "Duplication detects a fault only if the two runs differ. In the toy core, and largely in Plundervolt's key-derivation faults, the error is repeatable, so both runs give the same wrong answer. A check of a different form, such as subtracting b from the sum, exercises different paths and caught 765 of the 768.",
+  "explain_wrong": {
+   "The second computation always runs at the correct voltage": "If it did, the two results would differ and the comparison would catch the fault. Both runs use the same faulty conditions.",
+   "The comparison itself is faulted every time": "In the model the comparison is exact. The two results agree, so there is nothing for it to catch.",
+   "Only 768 additions were tested, too few to see a difference": "The 768 are all the wrong sums among all 65,536 additions, and the duplicate run repeated every one of them exactly."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "After Intel's lockdown, the software interface to the core voltage is disabled and the state is attested. Which attacker can still undervolt an SGX enclave?",
+  "choices": [
+   "An attacker with physical access who injects commands on the bus between the processor and its voltage regulator",
+   "An unprivileged user process that writes the model-specific register",
+   "A remote verifier that requests an attestation report",
+   "The enclave's own code, by calling the regulator driver"
+  ],
+  "answer": "An attacker with physical access who injects commands on the bus between the processor and its voltage regulator",
+  "explain_correct": "VoltPillager attached a small device to the unauthenticated serial bus to the regulator and worked on fully patched systems. SGX's threat model includes such an attacker, so the remaining defences are the ones that watch the computation: timing sensors and checks in the enclave.",
+  "explain_wrong": {
+   "An unprivileged user process that writes the model-specific register": "Model-specific registers can only be written by privileged code, and after the lockdown even privileged writes no longer change the voltage.",
+   "A remote verifier that requests an attestation report": "A verifier receives a report; it has no way to change the platform's voltage.",
+   "The enclave's own code, by calling the regulator driver": "Enclaves cannot reach kernel drivers directly, and the lock applies whatever code asks."
+  }
+ }
+]

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "q1",
+    "after_section": "decision-points",
+    "type": "numeric",
+    "prompt": "Remove the fuse check from the naive routine, so that it starts with `lw a0, verify_ret` followed by `bnez a0, stop`, then `go: boot` and `stop: fail`. With a bad signature (the verifier returns 1), how many of the three single faults boot the image?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Skipping the load leaves the reset value 0 in a0, which reads as valid, and inverting `bnez` falls into `boot`. A fault on `fail` only runs past the end of the routine.",
+    "explain_wrong": "Go through the three cycles. A skipped load leaves 0 in a0, which the routine reads as valid. An inverted `bnez` falls into `boot`. A skipped `fail` runs past the end, which is a crash. Two of the three faults boot."
+  },
+  {
+    "id": "q2",
+    "after_section": "esp32-case",
+    "type": "mcq",
+    "prompt": "Why did the published attack on the ESP32-C3 and ESP32-C6 corrupt the length of a header copy instead of glitching the signature check?",
+    "choices": [
+      "The ROM repeats its checks of the secure boot state and the result many times, so one glitch on the check would not be enough, while one corrupted length was",
+      "The signature check runs in hardware, which a voltage glitch cannot affect",
+      "The ROM has no signature check when flash encryption is enabled",
+      "A glitch on the check would have erased the key digest in the fuses"
+    ],
+    "answer": "The ROM repeats its checks of the secure boot state and the result many times, so one glitch on the check would not be enough, while one corrupted length was",
+    "explain_correct": "The repeated checks protected the decision against a single fault. The copy length was used before any check ran and was protected by nothing, so one fault there gave control of the return address.",
+    "explain_wrong": {
+      "The signature check runs in hardware, which a voltage glitch cannot affect": "The check runs in ROM code on the processor, and a voltage glitch affects the processor. The obstacle was that the check is repeated many times.",
+      "The ROM has no signature check when flash encryption is enabled": "Secure boot was enabled and the ROM did verify the bootloader. The author assumed both features on.",
+      "A glitch on the check would have erased the key digest in the fuses": "A supply glitch disturbs the running code for a moment; it does not program or erase fuses. The reason was the repetition of the check."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "repeated-checks",
+    "type": "numeric",
+    "prompt": "Change the repeated-check routine to repeat the check twice instead of three times (two `lw a0, verify_ret` and `bnez a0, stop` pairs before `boot`). What is the smallest number of faults that boots the bad image?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Two faults suffice, for example skipping both loads so that a0 keeps its reset value 0, or inverting both branches. One fault is always caught by the other check.",
+    "explain_wrong": "One fault on one check is caught by the other, so one is not enough. Two faults, one per check, are: skip both loads (a0 stays 0, which means valid) or invert both branches. The answer is 2."
+  },
+  {
+    "id": "q4",
+    "after_section": "multi-glitch",
+    "type": "mcq",
+    "prompt": "NXP's Duplicate Registers detect a single skipped write to the AHB controller's enable register. Why did skipping both the duplicate and the original write in one run go undetected?",
+    "choices": [
+      "Both copies kept their reset value, so they still agreed and the comparison saw no difference",
+      "The comparison runs only after a power cycle, and the attacker never power-cycled the chip",
+      "Skipping two writes resets the chip before the comparison runs",
+      "The duplicate register is only compared in debug mode"
+    ],
+    "answer": "Both copies kept their reset value, so they still agreed and the comparison saw no difference",
+    "explain_correct": "A duplicate detects a difference between two copies. Two skipped writes leave two identical stale values, so the check passes while the controller stays disabled. Duplication raises the number of faults needed; it does not detect faults that hit every copy.",
+    "explain_wrong": {
+      "The comparison runs only after a power cycle, and the attacker never power-cycled the chip": "The hardware compares the copies during operation; that is how a single skipped write is caught. The problem is that two skipped writes leave equal copies.",
+      "Skipping two writes resets the chip before the comparison runs": "The chip kept running, which is how the attack continued to the next target. The copies simply agreed.",
+      "The duplicate register is only compared in debug mode": "The comparison is active in normal operation. It failed because both copies held the same stale value."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "multi-glitch",
+    "type": "numeric",
+    "prompt": "Suppose the table's rate for the complete four-target attack, 0.0000003 per attempt, were correct. At the paper's pace of one million attempts in 36 hours, how many hours would one success take on average?",
+    "answer": 120,
+    "tolerance": 0,
+    "explain_correct": "One million attempts give 0.3 successes on average, so one success needs 36 / 0.3 = 120 hours, five days. The paper's text says half a day, which matches 3 x 10^-6 and not the table's value.",
+    "explain_wrong": "Multiply: 1,000,000 x 0.0000003 = 0.3 successes per 36 hours. One success therefore takes 36 / 0.3 = 120 hours."
+  },
+  {
+    "id": "q6",
+    "after_section": "parameter-search",
+    "type": "numeric",
+    "prompt": "A sweep finds the first target at absolute offset A0 = 200 with width W0 = 12, and the second at A1 = 260. Which relative offset R1 does the platform schedule for the second glitch?",
+    "answer": 48,
+    "tolerance": 0,
+    "explain_correct": "R1 = A1 - (A0 + W0) = 260 - 212 = 48 cycles after the end of the first glitch.",
+    "explain_wrong": "The second offset is measured from the end of the first glitch, which is at A0 + W0 = 212. So R1 = 260 - 212 = 48."
+  },
+  {
+    "id": "q7",
+    "after_section": "hardened-boot",
+    "type": "numeric",
+    "prompt": "In the hardened routine, suppose the verifier wrote 0 for an invalid signature and 0xFFFFFFFF as its complement, with 0x5A3C still meaning valid. How many of the 21 single faults now boot the bad image?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Skipping `li t0, 0x5A3C` leaves 0 in t0. Check 1 then compares 0 with 0, check 2 compares the complement of 0xFFFFFFFF, which is 0, with 0, and check 3 branches to boot. One skip defeats three checks because they share one register and the invalid word equals the reset value.",
+    "explain_wrong": "Look at the one register all three checks use. Skipping `li t0, 0x5A3C` leaves 0 in t0, which now equals the invalid word, so every check passes. No other single fault boots, so the answer is 1."
+  },
+  {
+    "id": "q8",
+    "after_section": "random-delays",
+    "type": "numeric",
+    "prompt": "Two glitch targets are each preceded by a random delay of 0 to 4 cycles, all values equally likely and independent. An attacker uses a fixed schedule that hits both when both delays are 0. With what probability does the schedule hit both targets in one run?",
+    "answer": 0.04,
+    "tolerance": 0.0005,
+    "explain_correct": "Each delay must take the one value the schedule was tuned for, probability 1/5 each, so both happen with probability 1/5 x 1/5 = 1/25 = 0.04.",
+    "explain_wrong": "Each delay has 5 equally likely values and the schedule fits one of them. The two delays are independent, so the probability is (1/5) x (1/5) = 0.04."
+  }
+]
