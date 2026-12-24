@@ -1,0 +1,62 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc7-idea",
+    "type": "mcq",
+    "prompt": "In the digit-reversal loop, why is the overflow test placed before the statement that computes rev * 10 + d?",
+    "choices": [
+      "Signed overflow is undefined behaviour in C, so a test made after the multiplication cannot be trusted",
+      "The test is cheaper before the multiplication than after it",
+      "The multiplication changes the value of d",
+      "A test after the multiplication would also work but is harder to read"
+    ],
+    "answer": "Signed overflow is undefined behaviour in C, so a test made after the multiplication cannot be trusted",
+    "explain_correct": "Once rev * 10 overflows, the program has already left the rules of the language, and the compiler may assume the overflow never happens and remove a test written afterwards. The safe order is to ask whether rev is still small enough, and multiply only when it is.",
+    "explain_wrong": {
+      "The test is cheaper before the multiplication than after it": "The two tests cost the same. The order is there to keep the program correct.",
+      "The multiplication changes the value of d": "The multiplication writes to rev and leaves d untouched.",
+      "A test after the multiplication would also work but is harder to read": "It does not work reliably: the overflow is undefined behaviour, so the compiler is free to delete or bypass the test."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc7-cost",
+    "type": "numeric",
+    "prompt": "How many rounds does the loop of reverse_digits run when x is 1534236469, including the round in which the guard returns 0?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The number has 10 digits and each round peels one. The guard fires in round 10, when rev is 964632435 and appending the digit 1 would exceed the limit.",
+    "explain_wrong": "A loop that peels one digit per round runs as many rounds as the number has digits, and the guard returns during the tenth, so the answer is 10. Counting only the 9 rounds that finish forgets the round in which the function returns."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc50-idea",
+    "type": "numeric",
+    "prompt": "The squaring loop computes x to the power 1000. How many rounds does it run?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The exponent halves each round: 1000, 500, 250, 125, 62, 31, 15, 7, 3, 1 and then 0. That is 10 rounds, which equals the number of binary digits of 1000, floor(log2 1000) + 1.",
+    "explain_wrong": "The number of rounds is the number of binary digits of the exponent, because the exponent loses one binary digit per round. For 1000 that is 10. A value near 1000 would be the cost of the brute force, and 9 forgets the last round with e equal to 1."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc50-cost",
+    "type": "mcq",
+    "prompt": "Why does power store |n| in an unsigned int instead of writing n = -n for negative n?",
+    "choices": [
+      "For the smallest int, -n does not fit in an int, so the negation would overflow",
+      "An unsigned int makes the loop run fewer rounds",
+      "The expression e % 2 does not work on negative numbers",
+      "The library function pow requires an unsigned exponent"
+    ],
+    "answer": "For the smallest int, -n does not fit in an int, so the negation would overflow",
+    "explain_correct": "An int reaches down to -2147483648 but only up to 2147483647, so the negation of the smallest value is out of range. In an unsigned int the same value is 2147483648, and 0u minus the converted n computes it without any signed overflow.",
+    "explain_wrong": {
+      "An unsigned int makes the loop run fewer rounds": "The number of rounds depends on the size of the exponent only. The type does not change it.",
+      "The expression e % 2 does not work on negative numbers": "It does work in C: the remainder of a negative number is negative or zero. The reason for the unsigned type lies in the negation.",
+      "The library function pow requires an unsigned exponent": "The library function takes a double as its exponent, and this program does not call it."
+    }
+  }
+]

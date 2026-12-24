@@ -1,0 +1,70 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc286-cost",
+    "type": "numeric",
+    "prompt": "On our 4 by 5 plan, how many cells does nearest_gate take out of the queue before the queue is empty?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The plan has 20 cells: 5 walls, 2 doors and 13 rooms. The 2 doors start in the queue and 11 rooms are reached, which makes 13 cells taken. The 2 rooms closed in by walls are never reached, and walls never enter the queue.",
+    "explain_wrong": "Count the cells that ever enter the queue. If you answered 20 you counted walls and the two closed-in rooms. If you answered 11 you counted only the reached rooms and forgot the 2 doors. The 5 walls and the 2 unreachable rooms are never taken."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc286-cost",
+    "type": "mcq",
+    "prompt": "A student replaces the test g[nr][nc] == ROOM by g[nr][nc] != WALL in nearest_gate. What goes wrong?",
+    "choices": [
+      "Doors and already reached rooms are entered again and overwritten with larger values, and the queue arrays can overflow",
+      "Nothing: the answers are the same and only the speed changes",
+      "Rooms that no door can reach are filled with 0",
+      "The search stops at the first wall it meets"
+    ],
+    "answer": "Doors and already reached rooms are entered again and overwritten with larger values, and the queue arrays can overflow",
+    "explain_correct": "The test g[nr][nc] == ROOM is the visited mark. With the weaker test a door next to a room is entered again and receives the value 1, and a reached room can be entered again from another neighbour. Cells are queued many times, their distances are overwritten, and the queue arrays, which have room for one entry per cell, can overflow.",
+    "explain_wrong": {
+      "Nothing: the answers are the same and only the speed changes": "The distances themselves are damaged, because a cell that already holds its final value is written again. The program can also write past the end of the queue arrays.",
+      "Rooms that no door can reach are filled with 0": "A room that no door can reach is never touched by the search, whichever test is used, so it keeps 9999.",
+      "The search stops at the first wall it meets": "The new test still skips walls, since walls are excluded by != WALL. The problem is that cells which are not walls are no longer filtered once they have been reached."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1091-cost",
+    "type": "numeric",
+    "prompt": "Suppose clear_path used only the 4 straight directions. How many cells would the shortest path on our 5 by 5 board have?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Without diagonals the path must go (0,0), (0,1), (1,1), (2,1), (2,2), (2,3), (2,4), (3,4), (4,4), which is 9 cells. The 3 diagonal steps of the original path save 3 cells, and 6 + 3 = 9.",
+    "explain_wrong": "Each diagonal step replaces 2 straight steps. The original path of 6 cells has 5 steps, 3 of them diagonal, so with only straight steps it needs 3 extra steps, which gives 8 steps and 9 cells. If you answered 8 you counted steps instead of cells."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1091-cost",
+    "type": "mcq",
+    "prompt": "clear_path is called on a board with a single cell, which is blocked (the board is 1 by 1 and holds a 1). What should it return, and which line makes it do so?",
+    "choices": [
+      "-1, from the test of the start and the goal before the search",
+      "1, because the start is the goal",
+      "0, because no step is taken",
+      "-1, because the queue becomes empty"
+    ],
+    "answer": "-1, from the test of the start and the goal before the search",
+    "explain_correct": "The first statement of the function checks whether the start or the goal is blocked. Here both are the same blocked cell, so the function returns -1 before the queue is created. Without that test the search would append the blocked start and return 1.",
+    "explain_wrong": {
+      "1, because the start is the goal": "That is the answer for a single open cell. A blocked cell cannot be stood on, so there is no path at all.",
+      "0, because no step is taken": "The function counts cells, so even a path of zero steps has 1 cell. Zero is never returned.",
+      "-1, because the queue becomes empty": "The answer is -1, but the queue never gets that far. The start is rejected before anything is appended, and without that test the start would be queued and returned as the goal."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "same-bfs",
+    "type": "numeric",
+    "prompt": "On a board of 100 by 100 cells, what is the largest number of neighbour checks clear_path can make?",
+    "answer": 80000,
+    "tolerance": 0,
+    "explain_correct": "Each of the 10000 cells enters the queue at most once and is taken at most once, and each taken cell makes 8 neighbour checks. That gives at most 8 * 10000 = 80000 checks, which is Theta(n^2) for n = 100. The sweeping brute force needs up to about 800 million.",
+    "explain_wrong": "The bound is 8 checks per cell times the number of cells. If you answered 10000 you forgot the 8 neighbours, and if you answered 800000000 you used the cost of the sweeping brute force, which repeats up to n^2 times."
+  }
+]

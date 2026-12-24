@@ -1,0 +1,78 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc237-cost",
+    "type": "mcq",
+    "prompt": "In the chain 12 7 25 3 18, another part of the program keeps a pointer r to the node holding 3. Then delete_given is called with p on the node holding 25. What is true afterwards?",
+    "choices": [
+      "r points at a node that is no longer in the chain",
+      "r still points at a node of the chain, and that node holds 3",
+      "r now points at the node holding 25",
+      "r now points at the node holding 18"
+    ],
+    "answer": "r points at a node that is no longer in the chain",
+    "explain_correct": "The node that leaves the chain is the successor of p, which is the node holding 3. Its value was copied into p, and p now skips over it, so r points at an unlinked node. If that node were freed, r would dangle.",
+    "explain_wrong": {
+      "r still points at a node of the chain, and that node holds 3": "The chain does contain a node holding 3, but it is p, and r points at the old successor. That node is no longer reachable from the head.",
+      "r now points at the node holding 25": "Pointers do not move when the chain changes. The node r points at is the same one as before, and 25 was overwritten in p, so no node holds 25 afterwards.",
+      "r now points at the node holding 18": "r keeps pointing at the node it pointed at before. Only p->next changed, and p is a different node from the one r refers to."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc237-cost",
+    "type": "tf",
+    "prompt": "True or false: delete_given can remove the last node of a chain if the caller passes a pointer to that node.",
+    "answer": false,
+    "explain_correct": "False. The function copies the value of the next node, and the last node has no next node. The pointer gone would be NULL, and reading gone->val crashes. Deleting the last node needs its predecessor.",
+    "explain_wrong": "The statement is false. The copy-the-successor idea works only when a successor exists. A chain cannot be shortened at its end without changing the next field of the node in front of the last node."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc19-cost",
+    "type": "numeric",
+    "prompt": "A chain has 100 nodes and the 10th node from the end is to be removed with drop_nth_from_end. How many steps does lag make in total?",
+    "answer": 90,
+    "tolerance": 0,
+    "explain_correct": "lead makes 100 moves in all: 10 in the gap phase and 90 in the walk phase. lag moves only in the walk phase, together with lead, so it makes 100 - 10 = 90 moves.",
+    "explain_wrong": "lag does not move during the gap phase, so the answer is the length minus n. If you got 100, you counted the moves of lead. If you got 10, you counted the gap."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc19-cost",
+    "type": "mcq",
+    "prompt": "drop_nth_from_end starts lead and lag on a dummy node instead of on the head. What does this change?",
+    "choices": [
+      "Removing the head needs no special case, because lag can stand in front of it",
+      "The function becomes faster, because the dummy node shortens the chain",
+      "The first loop no longer needs the check for NULL",
+      "The function no longer needs the check n < 1"
+    ],
+    "answer": "Removing the head needs no special case, because lag can stand in front of it",
+    "explain_correct": "When n equals the length, the target is the head. With lag on the dummy, the unlink step lag->next = lag->next->next changes dummy.next, and returning dummy.next gives the new head. The code for every position is the same.",
+    "explain_wrong": {
+      "The function becomes faster, because the dummy node shortens the chain": "The dummy node is one extra node in front, and the chain is not shorter. The number of moves is the same up to one step.",
+      "The first loop no longer needs the check for NULL": "The check is still needed. If the chain has fewer than n nodes, lead becomes NULL during the first loop, and the function must return the chain unchanged.",
+      "The function no longer needs the check n < 1": "With n = 0 the pointers would finish with lag on the last node, and lag->next->next would be a null dereference, so the check remains."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "A student changes the second loop of drop_nth_from_end to while (lead != NULL), so that lead walks off the end. For the chain 11 22 33 44 55 66 and n = 2, which node is removed?",
+    "choices": [
+      "The node holding 66",
+      "The node holding 55",
+      "The node holding 44",
+      "No node: the function crashes"
+    ],
+    "answer": "The node holding 66",
+    "explain_correct": "lead now ends one step further, on NULL, so lag ends one step further as well, on the node holding 55. The unlink step removes the node after lag, which is the one holding 66, the first node from the end.",
+    "explain_wrong": {
+      "The node holding 55": "That is the correct result of the original loop, which stops lead on the last node. The changed loop moves both pointers once more.",
+      "The node holding 44": "That node is where lag stood at the end of the original loop. The unlink step always removes the node after lag, so it could not be removed here.",
+      "No node: the function crashes": "lag->next is the last node, which exists, so lag->next->next is NULL and the assignment is valid. The function runs normally and removes the wrong node."
+    }
+  }
+]

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc80-cost",
+    "type": "numeric",
+    "prompt": "A student changes the test in dedup2 so that it compares a[r] with a[w - 1] instead of a[w - 2], and leaves the rest as it is. On the array 0 0 1 1 1 1 2 3 3 3, what length does the function return?",
+    "choices": [],
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The first two elements are always kept by the w < 2 test, so both 0s stay. After that an element is kept only when it differs from the last kept one, so the values 1, 2 and 3 are kept once each and their repeats are dropped. The result is 0 0 1 2 3, which has length 5. The correct test with a[w - 2] gives length 7.",
+    "explain_wrong": "Follow the loop: the two 0s are kept by the w < 2 test, and each later value is kept once, at its first appearance."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc80-cost",
+    "type": "mcq",
+    "prompt": "The problem is changed so that each value may appear at most 3 times. Which change to dedup2 solves it?",
+    "choices": [
+      "Test w < 3 || a[r] != a[w - 3]",
+      "Test w < 2 || a[r] != a[w - 3]",
+      "Test w < 3 || a[r] != a[r - 3]",
+      "Test w < 3 || a[r] != a[w - 2]"
+    ],
+    "answer": "Test w < 3 || a[r] != a[w - 3]",
+    "explain_correct": "The first three elements are always kept, and after that an element is kept unless it equals the third kept element from the end. Because the kept part is sorted, that means three copies are already there.",
+    "explain_wrong": {
+      "Test w < 2 || a[r] != a[w - 3]": "When w is 2, the index w - 3 is -1, which is outside the array. The unconditional keep must cover as many elements as the number of allowed copies.",
+      "Test w < 3 || a[r] != a[r - 3]": "The slot r - 3 may already have been overwritten by a kept element, so it does not reliably hold the original neighbour. The comparison has to use the kept part.",
+      "Test w < 3 || a[r] != a[w - 2]": "This compares with the second element from the end of the kept part, which only shows that two copies are present. It would drop the third copy that should stay."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc167-cost",
+    "type": "numeric",
+    "prompt": "Run pair_sum on the array -6 -5 3 9 11 16 22 25 with target 20. How many sums does it compute before it returns?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The first sum is -6 + 25 = 19, below 20, so i moves right. The second sum is -5 + 25 = 20, which equals the target, so the function returns positions 2 and 8 after two sums.",
+    "explain_wrong": "Follow the loop: add the two ends, compare with 20, and move the pointer that the comparison allows."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc167-cost",
+    "type": "mcq",
+    "prompt": "In pair_sum the current sum a[i] + a[j] is larger than the target. Why is it safe to move j left and never look at a[j] again?",
+    "choices": [
+      "Any partner of a[j] is at least a[i], so every pair that includes a[j] has a sum at least as large as the current one, which is too large",
+      "The value a[j] is always larger than the target, so it cannot be used",
+      "The pointers must move in turn, so j moves now and i moves next",
+      "The array is sorted, so a[j] can only pair with a[j - 1]"
+    ],
+    "answer": "Any partner of a[j] is at least a[i], so every pair that includes a[j] has a sum at least as large as the current one, which is too large",
+    "explain_correct": "Every value still in play lies between a[i] and a[j] in the sorted order, so a[i] is the smallest partner a[j] can have. Since even that pair overshoots, a[j] fits in no pair and is dropped for good.",
+    "explain_wrong": {
+      "The value a[j] is always larger than the target, so it cannot be used": "Values can be below the target. With negative numbers a large a[j] can even be needed. The reason lies in its smallest possible partner.",
+      "The pointers must move in turn, so j moves now and i moves next": "The pointers do not alternate. A pointer moves only when the comparison says its value can be dropped, and the same pointer may move several times in a row, as j did twice in our trace.",
+      "The array is sorted, so a[j] can only pair with a[j - 1]": "A value can pair with any other position. Sortedness only supplies the ordering argument."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lc167-cost",
+    "type": "mcq",
+    "prompt": "A version of pair_sum uses the loop condition i <= j. On the array 1 2 4 9 with target 8, which has no pair of different positions that add up to 8, what can go wrong?",
+    "choices": [
+      "It can report the value 4 paired with itself, as positions 3 and 3",
+      "It reads a[j] outside the array",
+      "It loops forever",
+      "Nothing: i <= j and i < j behave the same"
+    ],
+    "answer": "It can report the value 4 paired with itself, as positions 3 and 3",
+    "explain_correct": "The pointers can meet on the same position, where the sum is twice that value. Here 4 + 4 = 8 equals the target, so the function would answer with the same position twice, although the problem asks for two different positions. The condition i < j rules this out.",
+    "explain_wrong": {
+      "It reads a[j] outside the array": "Both pointers stay inside the array in either version, since i only increases up to j and j only decreases down to i.",
+      "It loops forever": "Each round still moves a pointer or returns, so the gap shrinks and the loop ends.",
+      "Nothing: i <= j and i < j behave the same": "They differ at the moment the pointers meet. The version with i <= j still evaluates a[i] + a[i] there."
+    }
+  }
+]

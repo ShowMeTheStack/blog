@@ -1,0 +1,83 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc34-code",
+    "type": "numeric",
+    "prompt": "Run last_pos on the example array `1 3 3 5 5 5 5 8 9 9 12` with the key 5. What value does lo hold when the loop stops?",
+    "choices": [],
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The loop ends when lo equals hi, and lo is then the first index whose value is larger than the key. The first value larger than 5 is the 8 at index 7. The last copy of the key is one place to the left, at index 6.",
+    "explain_wrong": "If you answered 6, you gave the index of the last copy. The loop itself ends one place later, at the first index that answers no to the question a[i] <= key. If you answered 3, you gave the result of first_pos, which asks a different question."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc34-cost",
+    "type": "mcq",
+    "prompt": "last_pos runs on the array `4 4 7 9 9` with the key 3, and the test lo > 0 is removed from the final check, leaving only a[lo - 1] == key. What happens?",
+    "choices": [
+      "The code reads a[-1], which is outside the array",
+      "The code returns 0, the index of the smallest value",
+      "The loop never ends",
+      "Nothing changes, because the loop already handles this key"
+    ],
+    "answer": "The code reads a[-1], which is outside the array",
+    "explain_correct": "Every element is larger than 3, so every answer to a[i] <= key is no and the loop ends with lo equal to 0. Without the guard lo > 0 the final check reads a[-1], which is undefined behaviour in C.",
+    "explain_wrong": {
+      "The code returns 0, the index of the smallest value": "The function would only return lo - 1, which is -1, if the read of a[-1] happened to compare equal to the key. The real problem is the read itself, which is outside the array.",
+      "The loop never ends": "The loop is not changed. lo and hi still move towards each other and the loop stops with lo equal to 0; the damage is done after the loop.",
+      "Nothing changes, because the loop already handles this key": "The loop ends correctly with lo equal to 0, but the final check then needs a valid index. That is the job of the guard lo > 0."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc34-cost",
+    "type": "numeric",
+    "prompt": "A sorted array holds 1000 values. At most how many probes does one run of first_pos make?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The range of undecided indices at least halves each step, so first_pos makes at most floor(log2 1000) + 1 probes. Since 2 to the power 9 is 512 and 2 to the power 10 is 1024, floor(log2 1000) is 9 and the bound is 10.",
+    "explain_wrong": "If you answered 9, you used floor(log2 n) and forgot that the step on a range of one index still needs a probe. If you answered 20, you counted both first_pos and last_pos, which are two separate searches."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc33-code",
+    "type": "mcq",
+    "prompt": "In rot_search the test a[lo] <= a[mid] is changed to a[lo] < a[mid]. The list is `9 4` and the key is 4. What does the function return?",
+    "choices": [
+      "-1, although the key is at index 1",
+      "1, the correct index",
+      "0, the index of the larger value",
+      "It never returns, because the loop does not end"
+    ],
+    "answer": "-1, although the key is at index 1",
+    "explain_correct": "Here lo = 0, hi = 1 and mid = 0, so a[lo] and a[mid] are the same value and the test with < is false. The code then treats the right half as the sorted one, finds that 4 is not above a[mid], and sets hi = mid - 1, which empties the range.",
+    "explain_wrong": {
+      "1, the correct index": "That is the answer of the original code. With <, the wrong branch drops the half that contains the key.",
+      "0, the index of the larger value": "Index 0 holds 9, and the function only returns an index whose value equals the key 4.",
+      "It never returns, because the loop does not end": "The range shrinks to empty in the first round, so the loop ends and the function returns -1."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lc33-cost",
+    "type": "numeric",
+    "prompt": "rot_search looks for the key 28 in the list `31 36 42 47 5 9 14 19 24 28`. In which round does it find the key? Count the first round as 1.",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Round 1 probes index 4, the right half is sorted and holds 28, so lo = 5. Round 2 probes index 7, the left half from 9 to 19 does not hold 28, so lo = 8. Round 3 probes index 8, whose half is the single value 24, so lo = 9. Round 4 probes index 9 and finds 28.",
+    "explain_wrong": "If you answered 3, you stopped before the single-value halves: after round 3 the range still holds index 9. If you answered 10, you counted every index, as the brute-force scan does."
+  },
+  {
+    "id": "q6",
+    "after_section": "lc33-cost",
+    "type": "tf",
+    "prompt": "The code of rot_search still returns the right answer when the list may contain repeated values; it is only slower in the worst case.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "The code can return a wrong answer on such lists. On the list `2 3 2 2 2` with the key 3, the first probe sees a[lo], a[mid] and a[hi] all equal to 2, so the test a[lo] <= a[mid] claims that the left half is sorted. It then discards the right half, which holds the 3, and the function returns -1.",
+    "explain_wrong": "The answer is false, so the choice true is wrong: with repeated values the three values at lo, mid and hi can be equal and then the test cannot tell which half is sorted. A version for repeated values must shrink the range by one value at that point, which makes the worst case linear."
+  }
+]

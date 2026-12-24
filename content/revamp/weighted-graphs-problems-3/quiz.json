@@ -1,0 +1,70 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc407-idea",
+    "type": "numeric",
+    "prompt": "The lowest frontier cell has key 5. An unseen neighbour has height 2. How many units of water does that neighbour hold?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The level over the neighbour is max(2, 5) = 5, and the neighbour is 2 high, so it holds 5 - 2 = 3 units.",
+    "explain_wrong": "The level over the neighbour is the larger of its height and the popped key, so it is 5. The water is the level minus the height, 5 - 2 = 3. A result of 5 comes from forgetting to subtract the cell's own height, and 2 from using the height alone."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc407-code",
+    "type": "mcq",
+    "prompt": "Why does trapped_water set seen[at] when a cell is pushed and not when it is popped?",
+    "choices": [
+      "A cell can touch several cells of the frontier, and marking it at the push means it enters the heap only once, so its water is counted once",
+      "The heap would otherwise overflow, because it can hold at most m + n cells",
+      "Popped cells are removed from the grid, so they cannot be marked later",
+      "Marking at the push makes the heap order the cells by height"
+    ],
+    "answer": "A cell can touch several cells of the frontier, and marking it at the push means it enters the heap only once, so its water is counted once",
+    "explain_correct": "An inside cell has up to four neighbours. If seen were set only at the pop, two frontier cells could both push the same cell before either is popped, and its water would be added twice.",
+    "explain_wrong": {
+      "The heap would otherwise overflow, because it can hold at most m + n cells": "The heap holds up to m times n entries, and the array has that size. The reason for marking early is the repeated counting of water.",
+      "Popped cells are removed from the grid, so they cannot be marked later": "Nothing is removed from the grid. The array h never changes, and seen is an ordinary array that can be written at any time.",
+      "Marking at the push makes the heap order the cells by height": "The heap orders its entries by key whatever seen says. The array seen only records which cells have already entered the heap."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc407-trace",
+    "type": "numeric",
+    "prompt": "In our 4 by 5 example the cell of height 3 in the second row, on the right border, is raised to height 4. How many units of water does the map hold now?",
+    "answer": 11,
+    "tolerance": 0,
+    "explain_correct": "The left pit still holds 6 units. The right pit no longer has a lower exit, so its level is 4. The cell of height 2 holds 2 units and the cell of height 1 holds 3, which gives 5. The total is 6 + 5 = 11.",
+    "explain_wrong": "With the border all at height 4 every pit fills to 4. The four pit cells have heights 1, 1, 2 and 1, so they hold 3 + 3 + 2 + 3 = 11. A result of 9 is the answer for the original map, where the right pit drains over the 3."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc407-cost",
+    "type": "numeric",
+    "prompt": "The map has 6 rows and 7 columns. How many pushes into the heap does trapped_water make in total?",
+    "answer": 42,
+    "tolerance": 0,
+    "explain_correct": "Every cell is pushed exactly once: the border cells at the start and every inside cell when it is first seen. So there are 6 times 7 = 42 pushes, and 42 pops as well.",
+    "explain_wrong": "Every cell counts, whether inside or on the border. The 22 border cells are pushed at the start and the 20 inside cells later, and 22 + 20 = 42. An answer of 20 counts only the inside cells, and 22 only the border cells."
+  },
+  {
+    "id": "q5",
+    "after_section": "lowest-wall",
+    "type": "mcq",
+    "prompt": "Which change makes trapped_water give wrong answers on some maps?",
+    "choices": [
+      "Replacing the min-heap by a first-in first-out queue",
+      "Pushing the border cells in a different order",
+      "Using long instead of int for the heap keys",
+      "Checking the four neighbours in the order left, right, up, down"
+    ],
+    "answer": "Replacing the min-heap by a first-in first-out queue",
+    "explain_correct": "The proof needs the popped cell to be the lowest cell of the frontier. A queue pops in the order of insertion, so a tall wall can be popped early and flood a cell that has a lower exit, which counts too much water.",
+    "explain_wrong": {
+      "Pushing the border cells in a different order": "The heap decides the pop order by key, so the starting order changes only the order of ties, which does not change the total.",
+      "Using long instead of int for the heap keys": "Keys are heights, and a wider type holds the same values. The change is harmless.",
+      "Checking the four neighbours in the order left, right, up, down": "Every unseen neighbour gets its level from the popped key, whichever neighbour is looked at first. The order of the four checks does not change the result."
+    }
+  }
+]

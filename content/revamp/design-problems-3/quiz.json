@@ -1,0 +1,64 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc981",
+    "type": "numeric",
+    "prompt": "One key of the time-stamped store has 1000 versions. At most how many rounds does the binary search inside tmap_get make for that key?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Each round keeps at most half of the candidates, and the number of candidates shrinks as 1000, 500, 250, 125, 62, 31, 15, 7, 3, 1, 0. That is 10 rounds, where a scan could take 1000 steps.",
+    "explain_wrong": "Count how many times 1000 can be halved, rounding down, before nothing is left. If you answered 1000, you counted the steps of a scan. If you answered 9, you stopped one round early, when one candidate is still left to test."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc981",
+    "type": "mcq",
+    "prompt": "In our example key 7 has the times 1, 4 and 9. A student changes the test in tmap_get from t[mid] <= t to t[mid] < t. Which call now returns a wrong answer?",
+    "choices": [
+      "get(7, 4)",
+      "get(7, 8)",
+      "get(7, 0)",
+      "get(9, 5)"
+    ],
+    "answer": "get(7, 4)",
+    "explain_correct": "A version is saved exactly at time 4. With the strict test the middle time 4 is not moved past, so lo stops at 1 and the function returns the value saved at time 1, which is 100, instead of 101.",
+    "explain_wrong": {
+      "get(7, 8)": "No version has the time 8, so the strict and the non-strict test make the same decisions here and the answer 101 is still right. The bug only shows when t equals a saved time.",
+      "get(7, 0)": "Every saved time is above 0, so both tests make the same decisions and the answer stays -1. The bug only shows when t equals a saved time.",
+      "get(9, 5)": "Key 9 has no series, so the function returns -1 before it reaches the comparison."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc362",
+    "type": "numeric",
+    "prompt": "The counter with a window of 300 seconds receives hit(10), hit(10), hit(50) and hit(310). What does count(310) return?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The window holds the seconds 11 to 310. The two hits at second 10 are exactly 300 seconds old, so they are outside. The hit at 50 is 260 seconds old and the hit at 310 is 0 seconds old, so 2 hits are counted.",
+    "explain_wrong": "A hit counts when t - time is below 300. For the two hits at second 10 the difference is 300, so they do not count. If you answered 4, you counted every hit. If you answered 3, you counted one of the hits at second 10."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc362",
+    "type": "numeric",
+    "prompt": "Which slot of the ring does a hit at second 905 use when the ring has 300 slots?",
+    "choices": [],
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The slot is 905 mod 300. Since 3 x 300 = 900, the remainder is 5. The seconds 5, 305, 605 and 905 all share this slot, which is why each slot stores the second it holds.",
+    "explain_wrong": "The slot is the remainder of 905 divided by 300. Three full rounds of the ring cover 900 seconds, which leaves 5. If you answered 3, you took the number of full rounds instead of the remainder."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc362",
+    "type": "tf",
+    "prompt": "True or false: if hits_count used t - time[i] <= WINDOW instead of t - time[i] < WINDOW, count(301) in our example would return 3.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "False. With the weaker test the two hits at second 1, which are exactly 300 seconds old at second 301, would be counted again. The result is 4 (the hit at 300, the two at 1 and the hit at 2), while the correct answer is 2.",
+    "explain_wrong": "Evaluate each slot at second 301: slot 0 gives 1, slot 1 gives 300 and slot 2 gives 299. All three pass the test <= 300, so the counts 1, 2 and 1 add up to 4, and the answer 3 is not produced by any choice of slots."
+  }
+]

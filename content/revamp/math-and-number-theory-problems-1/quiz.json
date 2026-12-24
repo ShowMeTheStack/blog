@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc9",
+    "type": "numeric",
+    "prompt": "The half-reversal test runs on x = 1231. What is the value of rev when the loop stops?",
+    "choices": [],
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "Turn 1 moves the digit 1, so rev is 1 and x is 123. Turn 2 moves the digit 3, so rev is 13 and x is 12. Now x > rev is false and the loop stops with rev equal to 13. Neither 12 == 13 nor 12 == 1 holds, so the answer is no.",
+    "explain_wrong": "Follow the loop turn by turn: rev is built as rev * 10 + the last digit of x. An answer of 1 stops after the first turn, but x is 123 then and still larger than rev. An answer of 12 mixes up rev with the final value of x. An answer of 132 takes a third turn, but the loop has already stopped."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc9",
+    "type": "mcq",
+    "prompt": "A student removes the line that rejects positive numbers ending in 0 from the palindrome function. Which input now gives a wrong answer?",
+    "choices": [
+      "10",
+      "12321",
+      "0",
+      "-121"
+    ],
+    "answer": "10",
+    "explain_correct": "For 10 the first turn gives rev = 0 and x = 1, the second turn gives rev = 1 and x = 0, and the loop stops. Then x == rev / 10 compares 0 with 0 and is true, so the function answers yes although 10 reads 01 backwards.",
+    "explain_wrong": {
+      "12321": "This number does not end in 0, so the removed line never applied to it. The loop and the final test give yes, which is correct.",
+      "0": "Zero is a palindrome, and the removed line already let it through, because the line excluded only x % 10 == 0 with x different from 0.",
+      "-121": "Negative numbers are rejected by the other half of the same guard, x < 0, and the student removed only the case of a trailing 0."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc258",
+    "type": "numeric",
+    "prompt": "What does the formula 1 + (n - 1) % 9 give for n = 2147483647, the largest int?",
+    "choices": [],
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Here n - 1 = 2147483646, which is a multiple of 9 (its digits add up to 45), so the remainder is 0 and the formula gives 1. The brute force agrees: 2147483647 gives 46, then 10, then 1.",
+    "explain_wrong": "Compute (n - 1) % 9 first, then add 1. The digit sum of 2147483646 is 45, which is divisible by 9, so the remainder is 0. An answer of 2 or 7 comes from an arithmetic slip in the remainder, and 9 is the answer only for multiples of 9."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc258",
+    "type": "mcq",
+    "prompt": "Why does the digital root formula use (n - 1) % 9 + 1 and not n % 9?",
+    "choices": [
+      "n % 9 is 0 for multiples of 9, but their digital root is 9",
+      "n % 9 can overflow for large n",
+      "n % 9 is only correct for even numbers",
+      "n % 9 is slower than a subtraction"
+    ],
+    "answer": "n % 9 is 0 for multiples of 9, but their digital root is 9",
+    "explain_correct": "The digital root of a positive number lies between 1 and 9, while n % 9 lies between 0 and 8. The shift by one maps the remainders 0 to 8 to the answers 1 to 9, so 9, 18 and 99 give 9.",
+    "explain_wrong": {
+      "n % 9 can overflow for large n": "A remainder is always smaller than 9, so it cannot overflow. The subtraction n - 1 cannot overflow either, because n is at least 1 at that point.",
+      "n % 9 is only correct for even numbers": "The parity of n plays no role. The remainder argument holds for every n, and the only wrong outputs of n % 9 are the multiples of 9.",
+      "n % 9 is slower than a subtraction": "Both are single instructions. The reason for the shift is correctness for multiples of 9."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lc2235",
+    "type": "numeric",
+    "prompt": "In the overflow check for a = 1500000000 and b = 600000000, what is the value of INT_MAX - b?",
+    "choices": [],
+    "answer": 1547483647,
+    "tolerance": 0,
+    "explain_correct": "INT_MAX is 2147483647, and 2147483647 - 600000000 = 1547483647. The value a = 1500000000 is not larger than this bound, so the sum 2100000000 fits.",
+    "explain_wrong": "Subtract b from INT_MAX = 2147483647. An answer of 1947483647 subtracts 200000000, the b of the first example, and 2747483647 adds b instead of subtracting it, which would not even fit in an int."
+  },
+  {
+    "id": "q6",
+    "after_section": "lc2235",
+    "type": "mcq",
+    "prompt": "Which test for a positive b is a correct way to detect that a + b would overflow?",
+    "choices": [
+      "a > INT_MAX - b",
+      "a + b > INT_MAX",
+      "a + b < 0",
+      "INT_MAX + b < a"
+    ],
+    "answer": "a > INT_MAX - b",
+    "explain_correct": "For positive b the expression INT_MAX - b lies between 0 and INT_MAX, so it cannot overflow, and a > INT_MAX - b is equivalent to a + b > INT_MAX. The addition is done only after this test.",
+    "explain_wrong": {
+      "a + b > INT_MAX": "The sum is computed before the comparison. If it overflows, the behaviour is undefined, and the compiler may assume that it cannot happen and remove the test.",
+      "a + b < 0": "This tries to detect the wrap-around after the addition, which is already undefined behaviour for signed numbers. It is also wrong when a is negative and b is large.",
+      "INT_MAX + b < a": "For positive b the expression INT_MAX + b overflows itself. The safe form subtracts b."
+    }
+  }
+]

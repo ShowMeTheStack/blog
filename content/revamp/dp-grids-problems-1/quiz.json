@@ -1,0 +1,73 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc62-cost",
+    "type": "numeric",
+    "prompt": "The table for a grid with 4 rows and 4 columns is filled with the one-row method. What number does the last entry of the array hold at the end?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "The array starts as 1 1 1 1. After row 1 it is 1 2 3 4, after row 2 it is 1 3 6 10, and after row 3 it is 1 4 10 20. The last entry is 20, which is also the number of ways to choose which 3 of the 6 moves go down.",
+    "explain_wrong": "Add the entry above and the entry on the left in every cell. Row 1 gives 1 2 3 4 and row 2 gives 1 3 6 10. Row 3 ends with 10 + 10 = 20. An answer of 10 stops one row early, and 35 belongs to a grid with one more row or column."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc62-cost",
+    "type": "mcq",
+    "prompt": "Why does the recursive count of routes make so many calls on a grid with 16 rows and 16 columns?",
+    "choices": [
+      "It solves the same cell again and again, because a cell is reached by many different orders of moves",
+      "It visits cells outside the grid, and those calls dominate the cost",
+      "It uses recursion, and every recursive function takes exponential time",
+      "It needs to sort the cells by the number of routes before adding them"
+    ],
+    "answer": "It solves the same cell again and again, because a cell is reached by many different orders of moves",
+    "explain_correct": "The answer for a cell is computed in full every time some path of moves reaches it, and the number of such paths grows exponentially. Remembering one answer per cell, as the table does, gives each cell a single computation.",
+    "explain_wrong": {
+      "It visits cells outside the grid, and those calls dominate the cost": "Calls outside the grid return at once, and each real cell causes at most two of them. They are a constant factor and do not create the exponential growth.",
+      "It uses recursion, and every recursive function takes exponential time": "Recursion by itself is not expensive. Binary search can be written recursively and takes logarithmic time. The cost here comes from repeated subproblems.",
+      "It needs to sort the cells by the number of routes before adding them": "No sorting happens in this solution. The calls only add the answers of two neighbours."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc63-cost",
+    "type": "numeric",
+    "prompt": "A grid has 4 rows and 4 columns, and the only blocked cell is the one in row 1, column 1 (counting from 0). How many routes lead from the top-left cell to the bottom-right cell?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Row 0 gives 1 1 1 1. In row 1 the cell in column 1 is blocked, so the row is 1 0 1 2. Row 2 is 1 1 2 4 and row 3 is 1 2 4 8, so the answer is 8. As a check, the open grid has 20 routes and 12 of them pass through the blocked cell.",
+    "explain_wrong": "Fill the table row by row and set the blocked cell to 0. The rows are 1 1 1 1, then 1 0 1 2, then 1 1 2 4, then 1 2 4 8. The answer 20 forgets the block, and 12 is the number of routes that the block removes."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc63-cost",
+    "type": "mcq",
+    "prompt": "The start cell of a grid is blocked, so g[0][0] is 1. What does grid_blocked return?",
+    "choices": [
+      "0, because the first step of the loop sets row[0] to 0 and nothing can add to it afterwards",
+      "1, because row[0] was set to 1 before the loop",
+      "The answer for the grid with that cell treated as free",
+      "It reads row[-1] and the result is undefined"
+    ],
+    "answer": "0, because the first step of the loop sets row[0] to 0 and nothing can add to it afterwards",
+    "explain_correct": "At r = 0 and c = 0 the test g[r][c] == 1 succeeds and row[0] becomes 0. Every later cell either copies a 0 from above or adds a 0 from the left, so the whole array stays 0 and the result is 0.",
+    "explain_wrong": {
+      "1, because row[0] was set to 1 before the loop": "The initial 1 is only the start value. The loop visits the start cell first and replaces it by 0 when the cell is blocked.",
+      "The answer for the grid with that cell treated as free": "The test for a blocked cell comes before any addition, so a blocked cell never contributes routes whatever its neighbours hold.",
+      "It reads row[-1] and the result is undefined": "The addition is guarded by c > 0, so column 0 never reads row[-1]."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "common",
+    "type": "tf",
+    "prompt": "True or false: for the grid with blocked cells, it is correct to fill the top row with 1s first, as in the open grid, and then run the double loop from row 1 and column 1.",
+    "choices": [
+      "True",
+      "False"
+    ],
+    "answer": false,
+    "explain_correct": "False. If a cell in the top row or the left column is blocked, every cell after it in that row or column has no route, but the pre-filled 1s would still count them. In the example, the cell (0, 2) is blocked, so (0, 3) must be 0, and a pre-filled 1 there would add wrong routes to the goal.",
+    "explain_wrong": "The statement is false. In the open grid every cell of the top row and the left column has exactly one route, which is why they can be pre-filled. A block breaks that, so those cells have to be computed by the same rule as the others."
+  }
+]

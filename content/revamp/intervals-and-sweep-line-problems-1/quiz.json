@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc252-cost",
+    "type": "numeric",
+    "prompt": "A person has 8 meetings. How many pairs of meetings does the brute force test in the worst case?",
+    "choices": [],
+    "answer": 28,
+    "tolerance": 0,
+    "explain_correct": "There are 8 * 7 / 2 = 28 unordered pairs. The brute force tests each pair once, and it stops early only when it finds a clash.",
+    "explain_wrong": "Count unordered pairs, which is n(n - 1)/2. If you answered 56, you counted ordered pairs, so every pair twice. If you answered 8 or 7, you counted the comparisons of one pass after sorting, which is a different method."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc252-cost",
+    "type": "mcq",
+    "prompt": "The meetings are sorted by start and the half-open rule is used. Which test at position i says that meeting i clashes with an earlier meeting?",
+    "choices": [
+      "m[i].start < m[i - 1].end",
+      "m[i].start <= m[i - 1].end",
+      "m[i].start < m[0].end",
+      "m[i].end > m[i - 1].end"
+    ],
+    "answer": "m[i].start < m[i - 1].end",
+    "explain_correct": "After sorting, a clash with any earlier meeting leaves a clash with the neighbour, so one comparison with the previous end is enough. The strict inequality is right because a meeting that starts exactly when the previous one ends does not clash.",
+    "explain_wrong": {
+      "m[i].start <= m[i - 1].end": "This treats touching meetings as a clash. For [9,11) and [11,12) it would answer no, although one person can leave at 11 and enter the next meeting at 11.",
+      "m[i].start < m[0].end": "The first meeting may end early. For the sorted meetings [1,2), [2,4), [3,5) the test gives 3 < 2, which is false, so the clash of [3,5) with [2,4) is missed.",
+      "m[i].end > m[i - 1].end": "This compares the two ends, and says nothing about whether the meetings overlap. Two meetings that are far apart, [1,2) and [8,9), also satisfy it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc56-trace",
+    "type": "numeric",
+    "prompt": "The closed ranges [2,5], [1,3], [7,9], [9,10] and [12,12] are merged by merge_ranges. How many ranges are in the answer?",
+    "choices": [],
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Sorted, the ranges are [1,3], [2,5], [7,9], [9,10], [12,12]. The first two overlap and give [1,5]. The next two touch at 9 and give [7,10]. The start 12 is greater than 10, so [12,12] stays alone. The answer is [1,5], [7,10], [12,12], which is 3 ranges.",
+    "explain_wrong": "Sort first and then follow the current range. If you answered 5, you did not join anything. If you answered 2, you joined [7,10] with [12,12], but the start 12 is greater than the current end 10. If you answered 4, you missed that [7,9] and [9,10] touch at 9."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc56-cost",
+    "type": "mcq",
+    "prompt": "A student replaces the inner test of merge_ranges by an unconditional r[m].hi = r[i].hi. What does the code give for the ranges [1,10] and [2,3]?",
+    "choices": [
+      "[1,10]",
+      "[1,3]",
+      "[2,3]",
+      "[1,10] and [2,3]"
+    ],
+    "answer": "[1,3]",
+    "explain_correct": "After sorting, the current range is [1,10] and the next range [2,3] overlaps it, so the code sets the end to 3. The result [1,3] has lost the part from 4 to 10. The larger end has to be kept.",
+    "explain_wrong": {
+      "[1,10]": "This is the correct answer, which the original code gives because it keeps the larger end. The student's version overwrites the end with 3.",
+      "[2,3]": "The start of the current range never changes in the loop, so the answer still starts at 1.",
+      "[1,10] and [2,3]": "The test r[i].lo <= r[m].hi is still true for [2,3], since 2 <= 10, so the two ranges are joined and not listed separately."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lc56-cost",
+    "type": "tf",
+    "prompt": "With whole-number values, merge_ranges joins [1,3] and [4,5] into [1,5], because there is no whole number between 3 and 4.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "The test is r[i].lo <= r[m].hi, which asks whether 4 <= 3. It is false, so the ranges stay separate. The ranges join only when they share at least one point, as [1,3] and [3,5] do at 3.",
+    "explain_wrong": "The answer is false, so the choice true is wrong. Ranges are joined when they share a point, and [1,3] and [4,5] do not. A rule that joins neighbouring whole numbers needs the test r[i].lo <= r[m].hi + 1, which is a different problem."
+  }
+]

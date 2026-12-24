@@ -1,0 +1,75 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc2502-trace",
+  "type": "numeric",
+  "prompt": "A memory of 10 units holds the block of id 4 at units 3 to 4 and the block of id 3 at unit 5. Units 0 to 2 and units 6 to 9 are free. What does allocate(4, 5) return with first fit?",
+  "choices": [],
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "The leftmost gap, units 0 to 2, has 3 units, which is fewer than 4, so it is skipped. The next gap starts at unit 6 and has 4 units, so the block goes there and the call returns 6.",
+  "explain_wrong": "If you answered 0, you took the leftmost free unit, but first fit needs a whole run of 4 free units and the gap at 0 has only 3. If you answered -1, you counted the free units in total (7) and forgot that a gap of exactly 4 units exists at the right end."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc2502-cost",
+  "type": "mcq",
+  "prompt": "The allocator keeps b live blocks in an array sorted by start. What is the running time of one allocate call?",
+  "choices": [
+   "O(1), because the new block goes at a known place",
+   "O(b), because it walks the gaps and shifts the later blocks",
+   "O(n), because it must look at every memory unit",
+   "O(log b), because the array is sorted"
+  ],
+  "answer": "O(b), because it walks the gaps and shifts the later blocks",
+  "explain_correct": "The call visits at most b + 1 gaps to find the first one that fits and then moves at most b blocks one place to the right, so the time grows with the number of live blocks and not with the size of memory.",
+  "explain_wrong": {
+   "O(1), because the new block goes at a known place": "The place is not known in advance. The call has to compute gap lengths from the left until one is large enough.",
+   "O(n), because it must look at every memory unit": "That is the cost of the cell-by-cell brute force. The block list never looks at individual units.",
+   "O(log b), because the array is sorted": "The array is sorted by start, but the gaps are not sorted by size, so the search for the first gap that fits is a left to right walk, and the shifting also takes up to b steps."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc1797-trace",
+  "type": "numeric",
+  "prompt": "With ttl equal to 5, a token is generated at time 10 and renewed at time 12. At what time does it expire?",
+  "choices": [],
+  "answer": 17,
+  "tolerance": 0,
+  "explain_correct": "The renewal replaces the expiry by the time of the call plus ttl, so the new expiry is 12 + 5 = 17. The earlier expiry of 15 is discarded.",
+  "explain_wrong": "If you answered 15, you used the original expiry 10 + 5, but a renewal sets a fresh expiry. If you answered 20, you added ttl to the old expiry instead of to the time of the renewal."
+ },
+ {
+  "id": "q4",
+  "after_section": "lc1797-cost",
+  "type": "mcq",
+  "prompt": "In the token manager, why can expired tokens always be removed from the front of the list?",
+  "choices": [
+   "The list is sorted by id, and old ids come first",
+   "Times only increase, so every new or renewed expiry is the largest, and the list stays ordered by expiry",
+   "The hash map deletes expired tokens by itself",
+   "Tokens are removed by a timer between calls"
+  ],
+  "answer": "Times only increase, so every new or renewed expiry is the largest, and the list stays ordered by expiry",
+  "explain_correct": "A call at time now sets the expiry to now + ttl, which is larger than any expiry set at an earlier time. Appending at the back therefore keeps the list ordered, and the smallest expiries, which are the first to pass, are at the front.",
+  "explain_wrong": {
+   "The list is sorted by id, and old ids come first": "The list is ordered by expiry. The ids are names and have no relation to age.",
+   "The hash map deletes expired tokens by itself": "A hash map only finds nodes by id. The purge at the front of the list is what removes tokens, and it also removes them from their chains.",
+   "Tokens are removed by a timer between calls": "There is no timer. The purge runs at the start of every call, using the time that the call carries."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "summary",
+  "type": "tf",
+  "prompt": "With ttl equal to 5, a token generated at time 2 has expiry 7. At time 7 it still counts as unexpired.",
+  "choices": [
+   "True",
+   "False"
+  ],
+  "answer": false,
+  "explain_correct": "False. A token whose expiry equals the current time is already expired, so the purge removes it when the time reaches 7, and count at time 7 does not include it.",
+  "explain_wrong": "True would be right if the rule were that a token lives while the time is at most its expiry. The statement uses the rule that the token is expired when its expiry is at most the current time."
+ }
+]

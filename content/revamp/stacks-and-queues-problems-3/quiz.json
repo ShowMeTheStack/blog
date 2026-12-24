@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc155-idea",
+    "type": "mcq",
+    "prompt": "A second stack of minima is kept next to the main stack. A value is pushed on it only when the value is strictly smaller than the current minimum, and a value is popped from it when the value popped from the main stack equals its top. Which sequence of operations ends with a wrong answer from min?",
+    "choices": [
+      "push 2, push 2, pop, then min",
+      "push 5, push 3, pop, then min",
+      "push 1, push 2, push 3, then min",
+      "push 4, then min"
+    ],
+    "answer": "push 2, push 2, pop, then min",
+    "explain_correct": "The first 2 goes on the minimum stack. The second 2 is not smaller, so it is left out. Popping the second 2 from the main stack equals the top of the minimum stack, so the minimum stack is popped too and becomes empty, although a 2 is still on the main stack. Using less than or equal when pushing fixes this.",
+    "explain_wrong": {
+      "push 5, push 3, pop, then min": "The minimum stack holds 5 and 3. The pop removes 3 from both stacks, and min reads 5, which is correct. No value is repeated here.",
+      "push 1, push 2, push 3, then min": "Only the 1 is recorded, because 2 and 3 are larger. Nothing is popped, and min reads 1, which is correct.",
+      "push 4, then min": "The 4 is recorded and read back, which is correct. A single push cannot expose the bug."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc155-cost",
+    "type": "numeric",
+    "prompt": "The scanning version of min reads every value on the stack. A program pushes 1000 values and asks for min after each push. How many values are read in total?",
+    "answer": 500500,
+    "tolerance": 0,
+    "explain_correct": "After the k-th push the stack holds k values and min reads all of them, so the total is 1 + 2 + ... + 1000 = 1000 * 1001 / 2 = 500500. With the stored minimum, the same run reads 1000 cells in total, one per query.",
+    "explain_wrong": "Add the sizes of the stack at each query: 1 + 2 + ... + 1000. The formula n(n + 1)/2 gives 500500. If you got 1000000, you counted n reads for each of n queries, but the early queries see short stacks. If you got 500000, you used n squared over 2 and dropped the + n/2 term."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc71-trace",
+    "type": "numeric",
+    "prompt": "The path /a//b/./c/../../d is simplified with the stack method. What is the length of the shortest form, counting every slash?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The names are a, b, ., c, .., .. and d. The stack holds a, then a b, then a b c after the push of c. The first .. pops c, the second pops b, and d is pushed, leaving a and d. The shortest form is /a/d, which has 4 characters.",
+    "explain_wrong": "Track the stack: a, b, skip the dot, c, pop, pop, d. It ends with a and d, so the answer is /a/d with 4 characters. If you got 6, you forgot the second .., which pops b. If you got 2, you removed a as well."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc71-cost",
+    "type": "mcq",
+    "prompt": "A single .. can discard many characters of out at once. Why does simplify_path still run in time proportional to the length of the path?",
+    "choices": [
+      "The index i only moves forward, and every name is pushed at most once and popped at most once, so the work is a constant per name plus the characters copied once",
+      "Discarding characters is free in C, so the cost is only the cost of reading the path twice",
+      "The stack never holds more than a few names, so each .. removes only a constant number of characters",
+      "The program stops reading the path as soon as a .. is found"
+    ],
+    "answer": "The index i only moves forward, and every name is pushed at most once and popped at most once, so the work is a constant per name plus the characters copied once",
+    "explain_correct": "A pop is the single assignment n = st[--top], whatever the length of the name it discards. Copying happens once per pushed name, and reading happens once per character, so the total is linear in the path length.",
+    "explain_wrong": {
+      "Discarding characters is free in C, so the cost is only the cost of reading the path twice": "The path is read once, and a pop is cheap because of the assignment to n, and the program never erases characters one by one.",
+      "The stack never holds more than a few names, so each .. removes only a constant number of characters": "The stack can hold up to 1500 names, and a .. discards one name of any length. The bound comes from counting pushes and pops.",
+      "The program stops reading the path as soon as a .. is found": "It keeps reading to the end of the path. Names after a .. still have to be pushed or popped."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "carry-forward",
+    "type": "tf",
+    "prompt": "True or false: the path /a/.../b has the shortest form /b.",
+    "answer": false,
+    "explain_correct": "False. The name ... is an ordinary folder name, since only the exact names . and .. are special. It is pushed like a and b, and the shortest form is /a/.../b.",
+    "explain_wrong": "Only the names . and .. are special. A name of three dots is pushed as any other name, so nothing is popped and the path is already in its shortest form."
+  }
+]

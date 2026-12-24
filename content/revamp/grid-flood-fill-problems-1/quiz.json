@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc733-trace",
+    "type": "numeric",
+    "prompt": "The recursive fill paints 8 cells on our picture and makes 33 calls. A different picture has a region of 5 cells. How many calls does fill make on it?",
+    "answer": 21,
+    "tolerance": 0,
+    "explain_correct": "Every painted cell makes exactly 4 calls, one for each neighbour, and the call on the start cell is the only call not made by a painted cell. With 5 painted cells that is 4 * 5 + 1 = 21. For our 8 cells it is 4 * 8 + 1 = 33.",
+    "explain_wrong": "Count 4 calls for each painted cell and add the first call. If you got 20 you left out the call that enters the start cell; if you got 5 you counted only the calls that paint a cell, but the calls that return 0 are calls too."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc733-cost",
+    "type": "mcq",
+    "prompt": "Why does flood return 0 at once when the new colour equals the colour of the start cell?",
+    "choices": [
+      "Painted cells would still have the start colour, so the recursion would keep entering them and never end",
+      "The grid has no region to repaint when the two colours are equal",
+      "The bounds test would fail on the first call",
+      "The recursion would paint a cell twice and the count would be too large, but it would still end"
+    ],
+    "answer": "Painted cells would still have the start colour, so the recursion would keep entering them and never end",
+    "explain_correct": "The paint is the visited mark. When the new colour equals the old one, a painted cell passes the colour test again, so two neighbours call each other without end until the call stack overflows. Returning early avoids that, and there is nothing to change anyway.",
+    "explain_wrong": {
+      "The grid has no region to repaint when the two colours are equal": "The region exists; the start cell and its connected cells are all there. The problem is that repainting them with the same colour leaves no sign that a cell was visited.",
+      "The bounds test would fail on the first call": "The start cell is inside the grid, so the bounds test passes. The bounds test concerns row and column numbers and has nothing to do with colours.",
+      "The recursion would paint a cell twice and the count would be too large, but it would still end": "It would not end. A cell that was just painted passes the colour test again, so its neighbours call it again and again."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc733-cost",
+    "type": "mcq",
+    "prompt": "A picture of 1000 by 1000 cells has a single colour, and the whole picture is repainted with the recursive fill. What is the risk, and what is the usual remedy?",
+    "choices": [
+      "The recursion can be about a million calls deep and overflow the call stack; keep the cells to visit in an explicit stack or a queue",
+      "The running time becomes quadratic in the number of cells; sort the cells first",
+      "The painted count overflows an int; use a second grid to count",
+      "Cells are painted twice; add a separate visited array"
+    ],
+    "answer": "The recursion can be about a million calls deep and overflow the call stack; keep the cells to visit in an explicit stack or a queue",
+    "explain_correct": "The time stays linear in the number of cells, but the depth of the recursion can follow a path through the whole picture, so the call stack of a typical program can overflow. An explicit stack or queue on the heap has the same running time and no such limit.",
+    "explain_wrong": {
+      "The running time becomes quadratic in the number of cells; sort the cells first": "Each cell is painted once and makes 4 calls, so the time is linear whatever the picture looks like. Sorting has no role here.",
+      "The painted count overflows an int; use a second grid to count": "A million cells fits easily in an int, whose largest value is above two billion.",
+      "Cells are painted twice; add a separate visited array": "A painted cell no longer has the start colour, so it is never entered again. The paint already serves as the visited mark."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc463-trace",
+    "type": "numeric",
+    "prompt": "A map has a block of 2 by 2 land cells and nothing else. How long is the fence around it?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "There are 4 land cells and 4 pairs of side-by-side land cells: two pairs in the top row and bottom row, two in the left and right columns. The formula gives 4 * 4 - 2 * 4 = 8, which is the perimeter of a 2 by 2 square.",
+    "explain_wrong": "Use 4 * land - 2 * shared. If you got 16 you counted 4 sides for every cell and subtracted nothing. If you got 12 you subtracted 1 per shared pair instead of 2, but each shared side is counted once by each of the two cells."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc463-cost",
+    "type": "tf",
+    "prompt": "True or false: two land cells that touch only at a corner reduce the fence length, because they are neighbours in the grid graph.",
+    "answer": false,
+    "explain_correct": "False. Neighbours are the cells above, below, left and right. Two cells that meet at a corner share no side, so each keeps all of its 4 sides in the count. On the chessboard map of 5 land cells the fence is 20.",
+    "explain_wrong": "Look at what a fence guards. It runs along sides, and cells that meet only at a corner share no side. In the chessboard pattern the 5 land cells have no shared pairs, so the fence is 4 * 5 = 20."
+  }
+]

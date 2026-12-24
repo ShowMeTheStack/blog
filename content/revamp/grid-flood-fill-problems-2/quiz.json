@@ -1,0 +1,51 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc200-cost",
+    "type": "numeric",
+    "prompt": "The count_patches scan is run on our 4 by 5 map, except that cells that touch at a corner also count as joined (8 directions). How many patches does it find?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The cell `(1,3)` touches the cell `(2,2)` at a corner, so the patch of 4 cells on the right and the patch of 3 cells in the lower middle merge into one patch of 7 cells. The patch of 2 cells and the single cell in the bottom left corner stay alone, so 4 - 1 = 3 patches remain.",
+    "explain_wrong": "Check which patches have cells that touch diagonally. Only two pairs do: the patch of 4 cells with the patch of 3 cells. They merge once, so 4 patches become 3. An answer of 4 ignores the corners, and an answer of 2 merges one pair too many."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc200-cost",
+    "type": "numeric",
+    "prompt": "On our map, how many neighbour checks (the up, down, left and right lines of the trace) does the flood make in total over the whole run?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "Each land cell is entered exactly once and checks its 4 neighbours, so 10 land cells give 4 * 10 = 40 checks. The scan itself adds no neighbour checks, and water cells are never entered.",
+    "explain_wrong": "Count entries and not cells of the grid. Only land cells are entered, 10 of them, and each makes 4 checks. Using all 20 cells gives 80, which counts water cells that are never entered. Counting each land cell once gives 10, which forgets that every entry looks in four directions."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc695-cost",
+    "type": "numeric",
+    "prompt": "On our map, the water cell `(1,2)` is turned into land. What does largest_patch return now?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The new cell touches the cell on its right in the patch of 4 cells and the cell below it in the patch of 3 cells, so it joins them into one patch of 4 + 3 + 1 = 8 cells. The other patches have 2 and 1 cells.",
+    "explain_wrong": "The new land cell has a land neighbour on its right (the patch of 4) and one below (the patch of 3), so it merges both and adds itself: 4 + 3 + 1 = 8. An answer of 5 or 4 joins only one of the two patches, and 7 forgets to count the new cell."
+  },
+  {
+    "id": "q4",
+    "after_section": "shared",
+    "type": "mcq",
+    "prompt": "A programmer writes the seen mark in fill after the loop over the four directions, just before the return. What goes wrong?",
+    "choices": [
+      "A land cell can be entered again through a neighbour that is still being processed, so the recursion can run forever or count cells twice",
+      "Nothing: the mark is only used by the scan, so its position inside fill makes no difference",
+      "The program counts too few patches because cells are skipped",
+      "The program is correct but uses more memory"
+    ],
+    "answer": "A land cell can be entered again through a neighbour that is still being processed, so the recursion can run forever or count cells twice",
+    "explain_correct": "The guard \"still unseen\" only protects a cell once its mark is set. If the mark waits until the loop is over, a neighbour called from inside the loop sees the first cell as unseen and calls back into it. Two touching land cells then call each other without end, and on a bigger patch cells are also counted twice. The mark belongs at the start of fill, on entry.",
+    "explain_wrong": {
+      "Nothing: the mark is only used by the scan, so its position inside fill makes no difference": "The guard inside fill also reads seen, so the recursion depends on the mark. Two neighbouring land cells would call each other for ever.",
+      "The program counts too few patches because cells are skipped": "Cells are not skipped. The opposite happens: cells are entered again and again, so the failure is endless recursion or double counting.",
+      "The program is correct but uses more memory": "The memory is the same. The behaviour changes, because a cell that is being processed does not yet look seen to its neighbours."
+    }
+  }
+]

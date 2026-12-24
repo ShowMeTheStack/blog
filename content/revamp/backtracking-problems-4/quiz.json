@@ -1,0 +1,79 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc39-cost",
+    "type": "numeric",
+    "prompt": "The brute force for the first problem tries every combination of counts, with the count of a value running from 0 up to target / value. For the coin values 3 and 5 and the target 30, how many combinations does it add up?",
+    "answer": 77,
+    "tolerance": 0,
+    "explain_correct": "The value 3 can be used 0 to 10 times, which is 11 choices, and the value 5 can be used 0 to 6 times, which is 7 choices. The combinations multiply: 11 * 7 = 77.",
+    "explain_wrong": "Each value contributes target / value + 1 choices, because the count 0 is a choice too. If you got 60 you used 10 * 6 and left out the count 0 for both values. If you got 16 you added 10 + 6 instead of multiplying the two numbers of choices."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc39-cost",
+    "type": "mcq",
+    "prompt": "In the helper of the first problem the recursive call passes i. Suppose it passed i + 1 instead and we run the example with the values 4, 2, 7 and the target 11. What does the program print?",
+    "choices": [
+      "Only 4 + 7, 1 pile",
+      "2 + 2 + 7 and 4 + 7, 2 piles, as before",
+      "No pile at all",
+      "Piles that contain a coin twice, such as 4 + 4 + 3"
+    ],
+    "answer": "Only 4 + 7, 1 pile",
+    "explain_correct": "With i + 1 each coin value can be used at most once. The pile 2 + 2 + 7 needs two coins of value 2, so it disappears, and 4 + 7 stays because it uses each value once.",
+    "explain_wrong": {
+      "2 + 2 + 7 and 4 + 7, 2 piles, as before": "The first pile uses the value 2 twice. Passing i + 1 moves the start index past the coin just used, so the value 2 cannot be taken a second time.",
+      "No pile at all": "The pile 4 + 7 uses each value once, so it is still found: 4 is taken first, then 7 with left 0.",
+      "Piles that contain a coin twice, such as 4 + 4 + 3": "Passing i + 1 prevents reuse rather than allowing more of it. Also, 3 is not one of the coin values."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc40-cost",
+    "type": "mcq",
+    "prompt": "A student writes the skip test of the second problem as i > 0 && c[i] == c[i - 1] instead of i > start && c[i] == c[i - 1]. On the coins 3, 1, 3, 2, 6, 1 with the target 7, what is found?",
+    "choices": [
+      "Only 1 + 6, 1 pile",
+      "All 3 piles, as before",
+      "Only 1 + 1 + 2 + 3 and 1 + 3 + 3",
+      "The same piles, but each one twice"
+    ],
+    "answer": "Only 1 + 6, 1 pile",
+    "explain_correct": "After the first 1 has been taken, the next place starts at index 1, where the second 1 sits. With i > 0 that coin is skipped although it is the first candidate at its place, so 1 + 1 + 2 + 3 is lost. In the same way the second 3 is skipped after the first 3, so 1 + 3 + 3 is lost. Only 1 + 6 survives.",
+    "explain_wrong": {
+      "All 3 piles, as before": "The test i > start allows an equal coin that is the first candidate at its place. With i > 0 that permission is gone, and the piles with two equal coins are lost.",
+      "Only 1 + 1 + 2 + 3 and 1 + 3 + 3": "These are exactly the two piles that need two equal coins, so they are the ones that disappear.",
+      "The same piles, but each one twice": "A stronger skip test removes more branches, so it cannot create duplicates. It loses piles instead."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc40-cost",
+    "type": "numeric",
+    "prompt": "The brute force of the second problem looks at every bit mask. For the coins 4, 4, 4, 4 and the target 8, how many masks add up to the target?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "A mask adds up to 8 when it takes exactly two of the four coins, and there are 4 * 3 / 2 = 6 ways to choose two coins. All six give the same pile 4 + 4, so the answer of the search is 1 pile.",
+    "explain_wrong": "The mask must take exactly two coins. If you got 4 you counted the single coins, and if you got 12 you counted ordered pairs, which counts each mask twice. The solution with the skip rule reports 1 pile where the brute force finds 6 masks."
+  },
+  {
+    "id": "q5",
+    "after_section": "compare",
+    "type": "mcq",
+    "prompt": "Which time bound describes the worst case of the second problem's search for a list of m coins?",
+    "choices": [
+      "O(m * 2^m), because there are at most 2^m increasing sub-lists and each call does O(m) work",
+      "O(m), because every coin is looked at once",
+      "O(m^2), because there is a loop inside a recursion of depth m",
+      "O(target), because the amount decreases at every call"
+    ],
+    "answer": "O(m * 2^m), because there are at most 2^m increasing sub-lists and each call does O(m) work",
+    "explain_correct": "Each call stands for a different increasing sub-list of the sorted coins. A list of m coins has at most 2^m sub-lists, and a call spends O(m) on its loop and on copying a finished pile. The early stop and the skip rule cut many branches, but the worst case stays exponential.",
+    "explain_wrong": {
+      "O(m), because every coin is looked at once": "A coin is looked at again in every branch where it can appear, so the work grows with the number of sub-lists and depends on far more than m itself.",
+      "O(m^2), because there is a loop inside a recursion of depth m": "The recursion depth is at most m, but each level has a loop that starts many branches, so the calls multiply instead of adding up.",
+      "O(target), because the amount decreases at every call": "The amount decreases by at least 1 per level, which bounds the depth, but the number of calls is not bounded by the target."
+    }
+  }
+]

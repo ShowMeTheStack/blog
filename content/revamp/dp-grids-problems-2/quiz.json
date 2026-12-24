@@ -1,0 +1,70 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc64-trace",
+    "type": "numeric",
+    "prompt": "A grid has two rows. The top row has the costs 1 2 5 and the bottom row has 3 1 1. A robot moves right or down from the top-left cell to the bottom-right cell and pays every cell it stands on. What is the cheapest total?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The totals are 1, 3, 8 in the top row and 4, 4, 5 in the bottom row. The last cell is min(8, 4) + 1 = 5.",
+    "explain_wrong": "Compute the totals row by row: 1, 3, 8 on top and 4, 4, 5 below, and the answer is the last total. Walking along the whole top row and then down pays 1 + 2 + 5 + 1 = 9, which is more."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc64-cost",
+    "type": "mcq",
+    "prompt": "In min_path a student writes row[0] = g[r][0]; in place of row[0] += g[r][0]; for every row below the first. What goes wrong?",
+    "choices": [
+      "The left column holds single costs instead of running sums, so cells next to it can get totals that are too small",
+      "Nothing, because row[0] is only read by the cells of the first column",
+      "The function reads outside the array row",
+      "Every cell is counted twice, so the total is too large"
+    ],
+    "answer": "The left column holds single costs instead of running sums, so cells next to it can get totals that are too small",
+    "explain_correct": "A cell in the first column can be reached only from above, so its total is the running sum of its column. With the plain cost the first column forgets everything paid above it, and the cells next to it read that too-small value as their left neighbour. Their totals, and everything computed from them, can be below the true cheapest cost.",
+    "explain_wrong": {
+      "Nothing, because row[0] is only read by the cells of the first column": "The cell to the right of row[0] reads it as its left neighbour, and the first column of the next row reads it as the cell above. The wrong value spreads across the grid.",
+      "The function reads outside the array row": "Only the value stored in row[0] changes. No index changes, so every access stays inside the array.",
+      "Every cell is counted twice, so the total is too large": "The error goes the other way. The first column pays less than it should, so the totals that depend on it become too small."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc120-trace",
+    "type": "numeric",
+    "prompt": "A triangle has the rows 2; 3 4; 6 5 7. Each step goes to the number directly below or to the one below and to the right. What is the smallest sum of a path from the top to the bottom row?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "Start with best = [6 5 7]. The 3 sits above 6 and 5, so its best sum is 3 + 5 = 8. The 4 sits above 5 and 7, so its best sum is 4 + 5 = 9. The top 2 gets 2 + min(8, 9) = 10, by the path 2, 3, 5.",
+    "explain_wrong": "Work from the bottom row [6 5 7]. The 3 uses the smaller of 6 and 5, which gives 8, and the 4 uses the smaller of 5 and 7, which gives 9. The top number adds the smaller of 8 and 9 to 2. If you got 11, you took a path with the 6 or the 7, which pays more."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc120-cost",
+    "type": "mcq",
+    "prompt": "In triangle_path the inner loop is changed to run j from i down to 0 instead of from 0 up to i. What happens?",
+    "choices": [
+      "The answer can be wrong, because best[j + 1] already holds a sum from the current row when it is read",
+      "The answer is still right, because the minimum of two numbers does not depend on the order of the loop",
+      "The function reads outside the array best",
+      "The function returns the smallest number of the bottom row"
+    ],
+    "answer": "The answer can be wrong, because best[j + 1] already holds a sum from the current row when it is read",
+    "explain_correct": "The update of cell j writes best[j] and reads best[j] and best[j + 1], which must still belong to the row below. Going left to right, best[j + 1] is untouched when it is read. Going right to left, cell j + 1 has just been updated, so the minimum mixes a value from the current row with one from the row below. On the example, the first cell of row 2 would get 5 instead of 3.",
+    "explain_wrong": {
+      "The answer is still right, because the minimum of two numbers does not depend on the order of the loop": "The minimum is symmetric, but the values it receives are not. The order of the loop decides whether best[j + 1] still holds the sum of the row below.",
+      "The function reads outside the array best": "The indices stay inside the array. The fault lies in which values are read.",
+      "The function returns the smallest number of the bottom row": "The function still returns best[0]. Only the values written into best change."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "shapes",
+    "type": "numeric",
+    "prompt": "The brute force tri_from makes 2 to the power n minus 1 calls on a triangle with n rows. How many calls does it make for 25 rows?",
+    "answer": 33554431,
+    "tolerance": 0,
+    "explain_correct": "2 to the power 25 is 33554432, and one less is 33554431. The triangle has only 325 numbers, so most of these calls repeat work that the table does once.",
+    "explain_wrong": "Each step down has two choices, and the call tree has 2 to the power n minus 1 nodes. For 25 rows that is 2 to the power 25 minus 1. If you got 16777215, you used the exponent 24."
+  }
+]

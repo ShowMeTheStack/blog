@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc994-cost",
+    "type": "numeric",
+    "prompt": "A crate is a single row with 7 cells: 2 1 1 1 1 1 2. How many minutes until no fresh fruit is left?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Both ends are spoiled, so the rot moves in from both sides at once. The cells get the minutes 0, 1, 2, 3, 2, 1, 0 from the nearer end, and the largest is 3 for the middle fruit.",
+    "explain_wrong": "The answer is the largest distance to the nearest spoiled fruit. If you got 5, you counted from one end only, which ignores the second source. If you got 6, you added the two sides instead of letting them work together."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc994-cost",
+    "type": "mcq",
+    "prompt": "In the fruit solution a cell is marked by writing its distance when it is pushed into the queue. What goes wrong if the mark is written only when the cell is popped?",
+    "choices": [
+      "A cell can be pushed several times and the work grows far beyond the number of cells",
+      "The answer is always one minute too small",
+      "The queue becomes empty too early and fruit is reported as unreachable",
+      "Nothing changes, the two versions are the same"
+    ],
+    "answer": "A cell can be pushed several times and the work grows far beyond the number of cells",
+    "explain_correct": "Until a cell is popped it has no mark, so each of its neighbours that is processed earlier pushes it again. Cells then enter the queue once per neighbour, and the time and queue size are no longer proportional to the number of cells.",
+    "explain_wrong": {
+      "The answer is always one minute too small": "The distances are still computed from the queue order, so the minutes are not shifted by one. The damage is repeated work and a queue that can overflow its array.",
+      "The queue becomes empty too early and fruit is reported as unreachable": "Marking later causes more pushes. Reachable fruit is still reached.",
+      "Nothing changes, the two versions are the same": "They differ: with the late mark, up to four neighbours can push the same cell before it is popped, so the queue holds duplicates."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc542-cost",
+    "type": "numeric",
+    "prompt": "The nearest-zero BFS runs on a grid with 4 rows and 5 columns that holds at least one 0. How many cells does it take out of the queue?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "Every cell is pushed exactly once, because it is marked at the moment it is pushed and every cell is reachable in a grid without walls. Each pushed cell is popped once, so there are 4 times 5 = 20 pops.",
+    "explain_wrong": "Count the cells. Each cell enters the queue once and leaves once. If you got 80, you counted the 4 neighbour checks of every pop as pops."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc542-cost",
+    "type": "mcq",
+    "prompt": "Which change makes the nearest-zero solution slow and quadratic in the number of cells?",
+    "choices": [
+      "Running a separate BFS from every cell that holds a 1, stopping at the first 0",
+      "Starting the queue with all the zeros at distance 0",
+      "Storing the distances in the grid that serves as the visited mark",
+      "Using arrays qr and qc of size equal to the number of cells"
+    ],
+    "answer": "Running a separate BFS from every cell that holds a 1, stopping at the first 0",
+    "explain_correct": "Each separate BFS may explore a large part of the grid, and there can be nearly as many of them as cells. The total is about the square of the number of cells, the same as the brute force.",
+    "explain_wrong": {
+      "Starting the queue with all the zeros at distance 0": "This is the solution itself. One BFS handles all the sources and the total work is proportional to the number of cells.",
+      "Storing the distances in the grid that serves as the visited mark": "This costs nothing extra, since a cell with distance -1 is simply a cell not yet reached.",
+      "Using arrays qr and qc of size equal to the number of cells": "Every cell is queued at most once, so this size is enough and the queue never overflows."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "many-sources",
+    "type": "tf",
+    "prompt": "True or false: if the crate contains no fresh fruit at all, the fruit solution returns -1 because the BFS never reaches anything.",
+    "answer": false,
+    "explain_correct": "The count of fresh fruit is 0 at the start, so the test for leftover fresh fruit fails and the function returns last, which is still 0. An empty or fully spoiled crate needs 0 minutes.",
+    "explain_wrong": "The value -1 is returned only when some fresh fruit is left after the queue is empty. With no fresh fruit there is none left."
+  }
+]

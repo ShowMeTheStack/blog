@@ -1,0 +1,73 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1146-cost",
+    "type": "numeric",
+    "prompt": "One index of the snapshot array has a history of 500 pairs. At most how many rounds does the binary search in snap_get make for that index?",
+    "choices": [],
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Each round keeps at most half of the candidates, so the loop makes at most floor(log2 500) + 1 rounds. Since 2^8 = 256 is below 500 and 2^9 = 512 is above it, floor(log2 500) is 8 and the bound is 9.",
+    "explain_wrong": "The number of rounds is floor(log2 k) + 1 for k pairs. If you answered 500, you counted the steps of a scan. If you answered 8, you left out the final round that is needed when one candidate remains."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1146-cost",
+    "type": "numeric",
+    "prompt": "After the last call of our example, how many pairs are stored in all three histories together?",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Index 0 holds the pairs 0:5, 1:6 and 2:9, because the write of 8 was overwritten by 9 inside snapshot 2. Index 1 holds the single pair 2:7 and index 2 holds none. That gives 3 + 1 + 0 = 4 pairs.",
+    "explain_wrong": "Count the pairs of each list in the trace and add them. If you answered 5, you counted the pair 2:8 that set(0, 9) replaced. If you answered 3, you counted index 0 only."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc2043-cost",
+    "type": "mcq",
+    "prompt": "A student moves the subtraction in bank_transfer before the check that the receiving account exists. Starting from the balances 100, 50 and 0, the call transfer(1, 4, 30) is made. What happens?",
+    "choices": [
+      "It returns 0 and the balance of account 1 has dropped to 70",
+      "It returns 1 and the balance of account 1 is 70",
+      "It returns 0 and every balance is unchanged",
+      "It reads memory outside the array and may crash"
+    ],
+    "answer": "It returns 0 and the balance of account 1 has dropped to 70",
+    "explain_correct": "The payer passes its balance check and loses 30 first. Then the receiver check fails and the call returns 0, but the 30 is already gone. A refused operation must change nothing, which is why every check comes before the first change.",
+    "explain_wrong": {
+      "It returns 1 and the balance of account 1 is 70": "The receiver check still runs and still rejects account 4, so the function returns 0. The damage is in the order of the steps.",
+      "It returns 0 and every balance is unchanged": "That is what the correct order gives. In the changed version the subtraction has already happened when the check fails.",
+      "It reads memory outside the array and may crash": "The write to account 4 never happens, because the receiver check fails before it. The only access outside the array in the correct program would be an account number of 0 or below, and that is also rejected."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc2043-cost",
+    "type": "numeric",
+    "prompt": "The example ends with the balances 0, 5 and 80. Then transfer(3, 1, 50) and withdraw(1, 60) are called. What is the balance of account 1 afterwards?",
+    "choices": [],
+    "answer": 50,
+    "tolerance": 0,
+    "explain_correct": "The transfer is accepted because account 3 holds 80, which is at least 50, so the balances become 50, 5 and 30. The withdrawal asks for 60 from an account holding 50, so it is refused and changes nothing. Account 1 keeps 50.",
+    "explain_wrong": "Do the two calls in order. If you answered 0 or 60 you skipped one of the checks. If you answered 110 you applied the withdrawal in the wrong direction. The withdrawal is refused because 50 is below 60."
+  },
+  {
+    "id": "q5",
+    "after_section": "summary",
+    "type": "mcq",
+    "prompt": "In snap_get the test id[mid] <= sid is changed to id[mid] < sid. In our example, which call now returns a wrong answer?",
+    "choices": [
+      "get(1, 0)",
+      "get(2, 1)",
+      "get(1, 2)",
+      "None of them"
+    ],
+    "answer": "get(1, 2)",
+    "explain_correct": "Index 1 has the single pair 2:7. A write made in snapshot 2 belongs to snapshot 2, so the test must accept an id equal to sid. With the strict test the pair is skipped and the function answers 0 instead of 7.",
+    "explain_wrong": {
+      "get(1, 0)": "The only pair has the id 2, which is larger than 0, so both tests reject it and the answer 0 is right either way.",
+      "get(2, 1)": "Index 2 has no pairs, so the search never compares anything and returns 0 with either test.",
+      "None of them": "The strict test fails whenever sid equals a stored id. get(1, 2) is one such call, and get(0, 0) is another."
+    }
+  }
+]

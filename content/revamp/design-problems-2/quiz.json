@@ -1,0 +1,71 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc146-idea",
+    "type": "mcq",
+    "prompt": "In the LRU cache, why does each entry live in a doubly linked list node and not in a singly linked one?",
+    "choices": [
+      "Moving a node the map has found to the front needs its previous node, and a doubly linked node has it without a walk",
+      "A doubly linked list lets the hash map find a key faster",
+      "A singly linked list cannot hold sentinel nodes",
+      "A doubly linked list keeps the keys sorted"
+    ],
+    "answer": "Moving a node the map has found to the front needs its previous node, and a doubly linked node has it without a walk",
+    "explain_correct": "The hash map hands the cache the node itself. To cut that node out of the middle of the list, the node before it must point past it, and a doubly linked node knows that neighbour through its prev link. A singly linked list would have to walk from the head to find it, which costs time proportional to the list length.",
+    "explain_wrong": {
+      "A doubly linked list lets the hash map find a key faster": "The map finds keys by hashing and does not look at the list at all. The list is there to keep the order of use.",
+      "A singly linked list cannot hold sentinel nodes": "Sentinels work in any linked list. They only remove the special cases for the first and last node.",
+      "A doubly linked list keeps the keys sorted": "The list is ordered by the time of last use and not by key. Keys are found through the hash map."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc146-trace",
+    "type": "numeric",
+    "prompt": "A cache with capacity 2 runs put(1,10), put(2,20), get(1) and put(3,30) in this order. Which key does the last put evict?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "After the two puts the list, newest first, is 2, 1. The get(1) is a use, so key 1 moves to the front and the list becomes 1, 2. The put of the new key 3 finds the cache full and evicts the key at the back, which is 2.",
+    "explain_wrong": "Key 1 was put first, but get(1) counts as a use and moves it to the front. The key used longest ago is then 2. If you answered 1, you ordered the keys by the time of their put and forgot that a get refreshes the key."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc380-idea",
+    "type": "mcq",
+    "prompt": "In the random set, remove(v) copies the last array value into the cell of v and shrinks the array by one. What does this achieve?",
+    "choices": [
+      "The array stays packed without shifting, so removal takes constant time and a random index still hits a value",
+      "The array stays sorted after the removal",
+      "The hash map no longer needs to store indices",
+      "Every value becomes equally likely to be removed"
+    ],
+    "answer": "The array stays packed without shifting, so removal takes constant time and a random index still hits a value",
+    "explain_correct": "A set has no order to preserve, so any value may fill the hole. Taking the last one closes the hole with a single copy, and the used part of the array is again a[0..n-1] with no gaps, which is what the random pick needs. The map entry of the moved value must then be given its new index.",
+    "explain_wrong": {
+      "The array stays sorted after the removal": "The moved value usually lands out of order, and the structure never needs sorted values.",
+      "The hash map no longer needs to store indices": "The opposite holds. The map stores the index of every value, which is how remove finds the hole, and it has to be updated for the value that moved.",
+      "Every value becomes equally likely to be removed": "Removal is by value and the caller chooses which one. The copy only decides how the hole is closed."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc380-trace",
+    "type": "numeric",
+    "prompt": "The set's array holds 5 6 7 8 in cells 0 to 3. After remove(5), what value is in cell 0?",
+    "choices": [],
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The map says 5 is at index 0. The last value, 8, is copied into cell 0, the count drops to 3, and the array is 8 6 7. The map entry of 8 is changed from index 3 to index 0.",
+    "explain_wrong": "Closing the hole by shifting would leave 6 in cell 0, but this structure never shifts. It moves the last value, 8, into the hole. If you answered 5, remember that the removed value is gone and the cell is overwritten."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc380-cost",
+    "type": "tf",
+    "prompt": "True or false: if rset_remove is called with the value stored in the last cell of the array, the usual steps still give a correct result.",
+    "answer": true,
+    "explain_correct": "True. The last value is the removed value itself, so the code copies it onto its own cell and gives its own item the index it already has. Then the count drops by one and the item is unlinked and freed, which leaves the array packed and the map correct.",
+    "explain_wrong": "The steps need no special case. Here the value to move and the value to remove are the same, so the copy and the index update change nothing, and shrinking the count discards the cell. No other value is disturbed."
+  }
+]

@@ -1,0 +1,75 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc371-idea",
+  "type": "numeric",
+  "prompt": "Run the loop of add_bits on a = 6 and b = 3 (110 and 011 in binary). How many rounds does it take until y is 0?",
+  "choices": [],
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Round 1: the AND of 110 and 011 is 010, shifted it is 100, and the XOR is 101. Round 2: the AND of 101 and 100 is 100, shifted it is 1000, and the XOR is 001. Round 3: the AND of 001 and 1000 is 0, so no carry is left and the XOR is 1001, which is 9 and equals 6 + 3. After 3 rounds y is 0.",
+  "explain_wrong": "Count the rounds by writing x and y after each pass. A round is one pass of the loop body, and the loop stops after the pass that leaves y equal to 0. The first pass leaves y = 100, the second leaves y = 1000 and the third leaves y = 0."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc371",
+  "type": "mcq",
+  "prompt": "A student writes the loop of add_bits as while (x != 0) instead of while (y != 0) and changes nothing else. What do the calls add_bits(0, 5) and add_bits(5, 0) do?",
+  "choices": [
+   "add_bits(0, 5) returns 0, and add_bits(5, 0) never terminates",
+   "Both calls return 5",
+   "add_bits(0, 5) never terminates, and add_bits(5, 0) returns 5",
+   "Both calls return 0"
+  ],
+  "answer": "add_bits(0, 5) returns 0, and add_bits(5, 0) never terminates",
+  "explain_correct": "With x = 0 the loop body is skipped at once and the function returns x, which is 0, although the sum is 5. With x = 5 and y = 0 the body changes nothing: the carry is 0, x stays 5 and y stays 0, so x != 0 is true forever. The loop has to continue while carries are left to add, that is while y is not 0.",
+  "explain_wrong": {
+   "Both calls return 5": "The first call does not reach the body at all, since x is 0, and returns 0. The second call loops forever because x never becomes 0.",
+   "add_bits(0, 5) never terminates, and add_bits(5, 0) returns 5": "The two calls are the other way round. With x = 0 the loop test fails immediately, and with x = 5 and y = 0 the test stays true.",
+   "Both calls return 0": "The first call returns 0, but the second never returns: x stays 5, so the loop test is true on every pass."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc29-idea",
+  "type": "numeric",
+  "prompt": "divide_shift(100, 7) tries s from 31 down to 0. At which values of s does the test (ua >> s) >= ub succeed? Give the quotient q that the function returns.",
+  "choices": [],
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "At s = 3, ua >> 3 is 12, which is at least 7, so 7 << 3 = 56 is taken out: ua = 44 and q = 8. At s = 2, ua >> 2 is 11, which is at least 7, so 28 is taken out: ua = 16 and q = 12. At s = 1, ua >> 1 is 8, so 14 is taken out: ua = 2 and q = 14. At s = 0, ua is 2, which is less than 7. The test succeeds at s = 3, 2 and 1, and q = 8 + 4 + 2 = 14, which matches 100 / 7 = 14 with remainder 2.",
+  "explain_wrong": "Follow the steps from the top. For s above 3 the shifted ua is below 7 and nothing happens. Each success at s adds 2 to the power s to q and removes 7 times that power from ua. Add up the bits that were set."
+ },
+ {
+  "id": "q4",
+  "after_section": "lc29",
+  "type": "mcq",
+  "prompt": "The solution compares (ua >> s) with ub. Why is this safer than comparing ua with (ub << s)?",
+  "choices": [
+   "ub << s can lose its high bits for a large s, which makes the comparison wrong, while ua >> s only drops low bits",
+   "A right shift is faster than a left shift on most processors",
+   "ub << s is undefined for every s greater than 0",
+   "ua >> s keeps the sign of ua, which the comparison needs"
+  ],
+  "answer": "ub << s can lose its high bits for a large s, which makes the comparison wrong, while ua >> s only drops low bits",
+  "explain_correct": "For example ub = 5 and s = 31 give 5 times 2 to the 31, which needs 34 bits, so the shift in a 32-bit word loses bits and the shifted value looks small. Shifting ua right can never produce a larger number, and the test (ua >> s) >= ub is true exactly when ua is at least ub times 2 to the s.",
+  "explain_wrong": {
+   "A right shift is faster than a left shift on most processors": "Both shifts take one instruction of the same speed. The reason is correctness.",
+   "ub << s is undefined for every s greater than 0": "For an unsigned operand the shift is defined as long as s is below the word width, and bits shifted out are dropped. The problem is the dropped bits, which change the value.",
+   "ua >> s keeps the sign of ua, which the comparison needs": "ua is unsigned, so it has no sign, and the right shift fills with zeros."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "bit-arithmetic",
+  "type": "tf",
+  "prompt": "True or false: INT_MIN / 1 equals INT_MIN, and divide_shift returns it by naming INT_MIN, because the quotient 2 to the 31 does not fit as a positive int.",
+  "choices": [
+   "True",
+   "False"
+  ],
+  "answer": true,
+  "explain_correct": "The magnitude of the quotient is 2 to the 31 = 2147483648. With neg set the result is -2147483648, which is INT_MIN and fits. The code checks q > INT_MAX in the negative case and returns INT_MIN directly instead of converting the out-of-range value.",
+  "explain_wrong": "The answer is true: INT_MIN divided by 1 is INT_MIN, and the function must return it without negating a value that does not fit in an int."
+ }
+]

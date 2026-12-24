@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc424-idea",
+    "type": "numeric",
+    "prompt": "In the fence AABABBAC, how many repaints does the piece ABBAC (boards 3 to 7) need to become a single letter?",
+    "choices": [],
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The piece has length 5, and its most common letters (A and B) each appear 2 times. Keeping one of them and repainting the other 3 boards costs 5 - 2 = 3 repaints.",
+    "explain_wrong": "A count other than 3 comes from a wrong highest count. The piece ABBAC has two As, two Bs and one C, so the highest count is 2 and the repaints are length minus highest count, 5 - 2 = 3. Using 3 as the highest count (the value the stale maxf holds in the trace) would give 2."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc424-trace",
+    "type": "mcq",
+    "prompt": "At right = 7 in the trace, maxf is 3 while the window ABBAC has highest count 2. Why does the function still return the correct length?",
+    "choices": [
+      "The window only grows in a step where a letter's count has just risen, and then maxf is the true highest count of the window",
+      "maxf is recomputed from all 26 counters in every step, so it is never stale",
+      "maxf is lowered by the code each time the left end drops a board",
+      "The window can never grow again once maxf is stale, so best is already final"
+    ],
+    "answer": "The window only grows in a step where a letter's count has just risen, and then maxf is the true highest count of the window",
+    "explain_correct": "The window keeps its length while it slides. It becomes longer only when the new board raises maxf, and a raised maxf is the real count of that letter inside the current window. So a stale value can never make an invalid longer window look valid.",
+    "explain_wrong": {
+      "maxf is recomputed from all 26 counters in every step, so it is never stale": "That is the exact version, which also gives correct answers. The function in the chapter only raises maxf and never recomputes it, which is why the stale 3 appears in the trace.",
+      "maxf is lowered by the code each time the left end drops a board": "The code drops the board's counter only. maxf is never lowered, and the trace shows it staying at 3.",
+      "The window can never grow again once maxf is stale, so best is already final": "The window can still grow later, for example if three more Bs arrived. It grows exactly when maxf truly rises, which is the argument in the chapter."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc424-cost",
+    "type": "tf",
+    "prompt": "If the test in repaint_run is changed from > k to >= k, the example AABABBAC with k = 2 still gives 5.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "With >= k a window is dropped from as soon as it needs k repaints, so only k - 1 repaints are really allowed. The example then behaves like k = 1 and gives 4.",
+    "explain_wrong": "The statement is false. A window needing exactly 2 repaints, such as AABAB, would be treated as too expensive, so the function would not return 5."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1004-trace",
+    "type": "numeric",
+    "prompt": "For the example log of 10 cells with k = 2, how many moves do the right end and the left end make in total over the whole run of ones_after_flips?",
+    "choices": [],
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "The right end moves once for each of the 10 cells. The left end moves twice, both times at right = 6. The total is 10 + 2 = 12.",
+    "explain_wrong": "Counting only the right end gives 10, and counting the loop passes of the for loop alone misses the 2 drops of the while loop. The left end moved from 0 to 2, which is 2 moves, so the total is 12."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc1004-cost",
+    "type": "mcq",
+    "prompt": "In ones_after_flips the line zeros-- is removed from the while loop. What happens once zeros exceeds k?",
+    "choices": [
+      "zeros never decreases, so left keeps moving and runs past the end of the array",
+      "The function returns the same answer, only slower",
+      "The function returns k",
+      "The window shrinks to length 1 and the answer is 1"
+    ],
+    "answer": "zeros never decreases, so left keeps moving and runs past the end of the array",
+    "explain_correct": "The loop condition zeros > k stays true because zeros is never lowered. left moves on past right and beyond the array, so the function reads memory outside the array, and the result is undefined.",
+    "explain_wrong": {
+      "The function returns the same answer, only slower": "The loop cannot finish normally: its condition depends on zeros, which no longer changes inside it.",
+      "The function returns k": "Nothing in the code produces k. The loop does not terminate in a controlled way.",
+      "The window shrinks to length 1 and the answer is 1": "The window would have to be emptied by moving left past right, and left keeps moving beyond that, so the loop does not stop at any window length."
+    }
+  }
+]
