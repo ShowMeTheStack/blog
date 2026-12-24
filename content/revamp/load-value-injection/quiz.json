@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "direction",
+  "type": "mcq",
+  "prompt": "In Meltdown and data sampling the victim's data flows to the attacker. Which sentence describes the direction of load value injection?",
+  "choices": [
+   "The attacker plants a value in a buffer and the victim's faulting load transiently computes on it",
+   "The attacker's faulting load receives the victim's data from a buffer",
+   "The attacker mistrains the victim's branch predictor to jump to a gadget",
+   "The attacker's load samples the victim's line fill buffer"
+  ],
+  "answer": "The attacker plants a value in a buffer and the victim's faulting load transiently computes on it",
+  "explain_correct": "LVI reverses the direction: the attacker plants A, a legitimate load in the victim is marked as faulting or assisted, and the victim's dependent instructions transiently use A as a pointer, index or branch target.",
+  "explain_wrong": {
+   "The attacker's faulting load receives the victim's data from a buffer": "That is Meltdown and data sampling: the attacker's own load is the one served from the victim's memory or from a buffer.",
+   "The attacker mistrains the victim's branch predictor to jump to a gadget": "That is Spectre. LVI needs no mispredicted branch; the value arrives through a faulting or assisted load.",
+   "The attacker's load samples the victim's line fill buffer": "That is RIDL or ZombieLoad, where the attacker's own load samples a buffer. In LVI the victim's load receives the attacker's value."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "enclaves",
+  "type": "mcq",
+  "prompt": "Why does the SGX threat model make an enclave the natural target for LVI, while an ordinary process is much harder?",
+  "choices": [
+   "The OS is the attacker and controls the enclave's page tables, so it can make a chosen enclave load fault or assist",
+   "Enclaves run at a lower privilege level, so their loads fault more often",
+   "The enclave has no cache, so its loads come from buffers",
+   "The enclave's secrets are stored in the store buffer"
+  ],
+  "answer": "The OS is the attacker and controls the enclave's page tables, so it can make a chosen enclave load fault or assist",
+  "explain_correct": "An SGX adversary already owns the page tables, interrupts and scheduling. It can clear a present bit or an accessed bit, or change a physical page number, so the enclave's own load faults or needs an assist; a fill gadget in the enclave, a sibling thread or the zero page then supplies the attacker's value.",
+  "explain_wrong": {
+   "Enclaves run at a lower privilege level, so their loads fault more often": "Enclaves run in user mode and their loads do not fault more often by themselves; what matters is that the malicious OS writes their page tables.",
+   "The enclave has no cache, so its loads come from buffers": "Enclaves share the cache hierarchy with the host. The cache is where the victim's gadget leaves the secret for the attacker to recover.",
+   "The enclave's secrets are stored in the store buffer": "The attacker plants a value in a buffer; the victim's secrets stay in enclave memory. The transient gadget uses the planted value to reach them."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "phases",
+  "type": "mcq",
+  "prompt": "Which sequence gives the phases of a load value injection attack in the paper's order?",
+  "choices": [
+   "Plant a value in a buffer; make a victim load fault or assist; the victim transiently uses the planted value; a dependent access encodes a secret in the cache; the attacker recovers it",
+   "Mistrain a branch predictor; flush the probe array; call the victim with an out-of-bounds index; reload the probe array",
+   "Evict the victim's cache line; abort a transaction; sample the fill buffer; decode the address",
+   "Clear the accessed bit; flush the TLB; reload the page; read the accessed bit again"
+  ],
+  "answer": "Plant a value in a buffer; make a victim load fault or assist; the victim transiently uses the planted value; a dependent access encodes a secret in the cache; the attacker recovers it",
+  "explain_correct": "The paper's P1 to P3 fill a buffer, provoke the faulting or assisted load and let the transient gadget encode the secret; the attacker then recovers the secret from the cache. Clearing the accessed bit can be part of the second step.",
+  "explain_wrong": {
+   "Mistrain a branch predictor; flush the probe array; call the victim with an out-of-bounds index; reload the probe array": "That is a Spectre v1 sequence. LVI needs no mistrained branch; the victim's load faults or assists.",
+   "Evict the victim's cache line; abort a transaction; sample the fill buffer; decode the address": "Eviction and transaction aborts belong to CacheOut and TAA, which leak data out of buffers. LVI injects a value into the victim.",
+   "Clear the accessed bit; flush the TLB; reload the page; read the accessed bit again": "Clearing an accessed bit can trigger the assist, but the rest of that sequence observes page-table state; it contains no injection and no gadget."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "simulated",
+  "type": "numeric",
+  "prompt": "In the toy model the probe array starts at address 0x4000, each of its 256 slots occupies one 64-byte cache line, and the victim transiently reads the byte 0x53; which cache line number does the transmit load touch?",
+  "answer": 339,
+  "tolerance": 0,
+  "explain_correct": "The byte 0x53 is 83 in decimal, so the transmit load indexes slot 83. That slot starts at 0x4000 + 83 x 64 = 21696, and dividing by the 64-byte line size gives line 339, which the model prints.",
+  "explain_wrong": "The byte 0x53 is 83, so the slot starts at 0x4000 + 83 x 64 = 21696 and the line is 21696 / 64 = 339. If you answered 83 you gave the slot number."
+ },
+ {
+  "id": "q5",
+  "after_section": "simulated",
+  "type": "mcq",
+  "prompt": "In the toy model a cache hit takes 4 cycles and a miss 200, and the core can start one load per cycle. An lfence after every load makes 100 independent L1-hit loads take 400 cycles instead of 103. What does the fence remove?",
+  "choices": [
+   "The overlap of each load's latency with later instructions, including independent loads",
+   "The cache lines the loads filled, so later loads miss again",
+   "The attacker's access to the probe array",
+   "The stale values in the store buffer, as VERW does"
+  ],
+  "answer": "The overlap of each load's latency with later instructions, including independent loads",
+  "explain_correct": "Without fences the 100 loads issue one per cycle and the last result arrives at cycle 103. With a fence after each load, the next load waits for the previous one to finish, so the run becomes 100 x 4 = 400 cycles.",
+  "explain_wrong": {
+   "The cache lines the loads filled, so later loads miss again": "A fence orders instruction issue; it does not evict lines. The lines stay and the cost is the lost overlap.",
+   "The attacker's access to the probe array": "In the fenced victim the dependent and transmit loads never issue because the faulting load faults. The cost in the cost program comes from serialising independent loads.",
+   "The stale values in the store buffer, as VERW does": "Clearing buffers is a different operation. An lfence holds back the victim's own later instructions; it does not erase a value that a faulting load may forward."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "Which option matches Intel's guidance for an x86 ret instruction when the assembler cannot know which register is free?",
+  "choices": [
+   "A no-op read-modify-write of the stack slot, an lfence, then ret",
+   "Pop into a scratch register, an lfence, then jump to the register",
+   "Two xors on a general-purpose register with the memory operand, an lfence, then the indirect jump",
+   "Unfold the return into a loop with an lfence after each iteration"
+  ],
+  "answer": "A no-op read-modify-write of the stack slot, an lfence, then ret",
+  "explain_correct": "Without liveness information an assembler cannot clobber a register, so Intel's guidance uses `shl qword ptr [rsp], 0` to touch the stack slot, an `lfence`, and the `ret`. If the stack access faults or assists, the fault is raised before the return can use the value.",
+  "explain_wrong": {
+   "Pop into a scratch register, an lfence, then jump to the register": "That is the sequence a compiler can emit when it finds a free scratch register; an assembler cannot infer liveness.",
+   "Two xors on a general-purpose register with the memory operand, an lfence, then the indirect jump": "That sequence is for an indirect call or jump through memory when no scratch register is available, and it changes the flags.",
+   "Unfold the return into a loop with an lfence after each iteration": "Unfolding applies to the string instructions rep cmps and rep scas, whose iteration count depends on loaded data."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "Interview question: a colleague proposes to fix LVI in silicon by zeroing the value that a faulting load forwards, because zero cannot be a secret. Why is zeroing not a complete fix?",
+  "choices": [
+   "Zero can be a pointer or jump target; an LVI-NULL gadget with the zero page mapped turns it into attacker-chosen data flow, so dependents must wait or receive nothing",
+   "Zeroing is slower than forwarding stale data, so no processor does it",
+   "Zeroing affects only stores, and loads are unaffected",
+   "The fault handler can read the zeroed value and recover the secret from it"
+  ],
+  "answer": "Zero can be a pointer or jump target; an LVI-NULL gadget with the zero page mapped turns it into attacker-chosen data flow, so dependents must wait or receive nothing",
+  "explain_correct": "Zero is a legitimate value, and in the SGX threat model the OS can map the zero page. Forwarding zero only when the load is next to retire (zero-at-ret) shortens the window; the robust hardware behaviour is no forwarding, and in software an lfence after the load keeps dependent instructions from using the value.",
+  "explain_wrong": {
+   "Zeroing is slower than forwarding stale data, so no processor does it": "Processors do forward zero on some designs. The problem is that zero is a valid value for the victim's dependent instruction, whatever it costs to produce.",
+   "Zeroing affects only stores, and loads are unaffected": "The forwarded value belongs to a faulting load. Stores and the store buffer supply the stale data in the LVI-SB variant.",
+   "The fault handler can read the zeroed value and recover the secret from it": "The fault handler receives the fault rather than the transient value. The leak happens through the victim's transient use of the zero before the fault is handled."
+  }
+ }
+]
