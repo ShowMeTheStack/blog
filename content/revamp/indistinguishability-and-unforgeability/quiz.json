@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "ind-eav",
+  "type": "tf",
+  "prompt": "True or false: for a fixed key the one-time pad maps each message to a single ciphertext, so it cannot be IND-EAV secure.",
+  "answer": false,
+  "explain_correct": "Correct. In the eavesdropper game the adversary sees one ciphertext under the key, and k ⊕ m_b is uniformly random whichever message was chosen. The advantage is exactly 0, even for an unbounded adversary. Determinism only hurts once the adversary sees a second ciphertext under the same key, which is the chosen-plaintext game.",
+  "explain_wrong": "Determinism is harmless when only one ciphertext is ever produced under the key. With a uniform key as long as the message, k ⊕ m_b is uniform for b = 0 and for b = 1, so no adversary can do better than a coin flip. Its advantage in this game is exactly 0."
+ },
+ {
+  "id": "q2",
+  "after_section": "ind-cpa",
+  "type": "mcq",
+  "prompt": "Which of these schemes can be IND-CPA secure?",
+  "choices": [
+   "AES in ECB mode with a secret 128-bit key",
+   "A deterministic, stateless scheme whose key is 256 bits long",
+   "CTR mode with a fresh random nonce for every message",
+   "The one-time pad with one key reused for every message"
+  ],
+  "answer": "CTR mode with a fresh random nonce for every message",
+  "explain_correct": "Correct. The fresh nonce makes each encryption of the same message different, so comparing the challenge with an oracle answer reveals nothing. The other three are deterministic and stateless, and the adversary that encrypts m_0 and compares the result with c* wins every game against them.",
+  "explain_wrong": {
+   "AES in ECB mode with a secret 128-bit key": "ECB is deterministic and stateless. The adversary can even skip the oracle: it submits A‖A and A‖B and checks whether the two blocks of c* are equal, winning every time.",
+   "A deterministic, stateless scheme whose key is 256 bits long": "Key length does not help. Any deterministic, stateless scheme loses to the adversary that asks the oracle for Enc(m_0) and compares it with c*: equal means b = 0. The advantage is 1/2 with one query.",
+   "The one-time pad with one key reused for every message": "With the key reused, the scheme is deterministic and stateless, so encrypting m_0 through the oracle and comparing with c* tells the adversary b every time. The one-time pad is secure only in the eavesdropper game."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "real-or-random",
+  "type": "numeric",
+  "prompt": "Every adversary that sees one challenge ciphertext has advantage at most 2^-90 against a scheme. By the hybrid bound, an adversary that sees 2^30 challenge ciphertexts has advantage at most 2^x. What is x?",
+  "answer": -60,
+  "tolerance": 0,
+  "explain_correct": "Correct. Each hybrid step swaps a single ciphertext, so the bound is q times the one-challenge advantage: 2^30 · 2^-90 = 2^-60.",
+  "explain_wrong": "The multi-message bound multiplies by the number of challenges q: 2^30 · 2^-90 = 2^(30 - 90) = 2^-60. Security does not stay at 2^-90 for free; the loss is one factor of q."
+ },
+ {
+  "id": "q4",
+  "after_section": "ind-cca",
+  "type": "mcq",
+  "prompt": "An attacker may submit ciphertexts to a server's decryption routine only until it intercepts the target ciphertext; after that the routine is out of reach. Which notion models this attacker?",
+  "choices": [
+   "IND-EAV",
+   "IND-CPA",
+   "IND-CCA1 (lunchtime)",
+   "IND-CCA2 (adaptive)"
+  ],
+  "answer": "IND-CCA1 (lunchtime)",
+  "explain_correct": "Correct. CCA1 allows decryption queries before the challenge only, like the employee who uses a decryption device during lunch and later intercepts the target without it. CCA2 also allows queries after the challenge, which is what a padding-oracle attack uses.",
+  "explain_wrong": {
+   "IND-EAV": "The eavesdropper has no oracle at all, while this attacker can get ciphertexts of its choice decrypted for a while.",
+   "IND-CPA": "IND-CPA gives an encryption oracle only. This attacker has a decryption oracle, so the right notion is a chosen-ciphertext one.",
+   "IND-CCA2 (adaptive)": "CCA2 would also let the attacker decrypt ciphertexts after seeing the target. Here the oracle disappears at the challenge, which is the CCA1 (lunchtime) setting."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "padding-oracle",
+  "type": "numeric",
+  "prompt": "A padding oracle leaks whether a decrypted AES-CBC ciphertext has valid PKCS#7 padding. The target ciphertext has 4 blocks of 16 bytes after the IV. At most how many guesses does the byte-by-byte attack need, ignoring the few extra queries that rule out a lucky 02 02 ending?",
+  "answer": 16384,
+  "tolerance": 0,
+  "explain_correct": "Correct. There are 4 · 16 = 64 plaintext bytes, and each costs at most 256 guesses for the matching IV or previous-block byte, so the bound is 256 · 64 = 16384. On average about half that suffices.",
+  "explain_wrong": "Count the bytes, then multiply by the 256 possible values of one byte: 4 blocks of 16 bytes are 64 bytes, and 256 · 64 = 16384. The attack never searches two bytes at once, so the count is linear in the length."
+ },
+ {
+  "id": "q6",
+  "after_section": "euf-cma",
+  "type": "tf",
+  "prompt": "True or false: in the EUF-CMA game, an adversary that outputs a message and tag it received from the tagging oracle has produced a forgery.",
+  "answer": false,
+  "explain_correct": "Correct. The win condition requires m* ∉ Q, so replaying an oracle pair never counts. Without that condition every MAC would be trivially broken. Replays are handled by the protocol, with sequence numbers or timestamps.",
+  "explain_wrong": "The adversary must tag a message it never queried: the game checks m* ∉ Q. A replayed pair is the challenger's own output, so it proves nothing about forging, and allowing it would make every MAC insecure."
+ },
+ {
+  "id": "q7",
+  "after_section": "signatures",
+  "type": "numeric",
+  "prompt": "With the toy textbook RSA key n = 3337, e = 17, an attacker obtains genuine signatures on the messages 5 and 9 and multiplies them modulo n. On which message is the product a valid signature?",
+  "answer": 45,
+  "tolerance": 0,
+  "explain_correct": "Correct. σ_1 σ_2 = 5^d · 9^d = (5 · 9)^d = 45^d mod n, so the product verifies for 45, a message the signer never signed. Hashing before signing breaks this, because H(5) · H(9) is not H(45).",
+  "explain_wrong": "Textbook RSA is multiplicative: 5^d · 9^d = (5 · 9)^d mod n. The product is therefore a signature on 5 · 9 = 45, which is smaller than n, so no reduction is needed."
+ },
+ {
+  "id": "q8",
+  "after_section": "seuf-cma",
+  "type": "mcq",
+  "prompt": "A MAC is EUF-CMA secure but its tagging algorithm is randomised. An adversary queries m and gets t, then outputs (m, t′) with t′ ≠ t and Vrfy(m, t′) = 1. Which statement is right?",
+  "choices": [
+   "This breaks EUF-CMA, because the pair (m, t′) is new",
+   "This breaks sEUF-CMA but not EUF-CMA",
+   "This breaks neither notion, because m was queried",
+   "This cannot happen for any EUF-CMA MAC"
+  ],
+  "answer": "This breaks sEUF-CMA but not EUF-CMA",
+  "explain_correct": "Correct. EUF-CMA only counts forgeries on messages outside Q, and m is in Q. Strong unforgeability counts any valid pair the oracle did not return, and (m, t′) is such a pair. This matters for Encrypt-then-MAC, where a modified tag on the challenge would be a legal decryption query.",
+  "explain_wrong": {
+   "This breaks EUF-CMA, because the pair (m, t′) is new": "EUF-CMA looks only at the message: m* must lie outside Q. Since m was queried, the adversary has not won the EUF-CMA game, although it has won the sEUF-CMA game.",
+   "This breaks neither notion, because m was queried": "Strong unforgeability compares pairs: any valid (m*, t*) that the oracle did not return wins. The new tag t′ makes (m, t′) such a pair, so sEUF-CMA is broken.",
+   "This cannot happen for any EUF-CMA MAC": "It can. Appending a bit that the verifier ignores gives an EUF-CMA MAC in which flipping that bit yields a second valid tag on a queried message. Randomised MACs often have many valid tags per message."
+  }
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "gcm",
+  "type": "numeric",
+  "prompt": "GCM is used on a message with 3 blocks of associated data and 5 blocks of ciphertext. How many multiplications in GF(2^128) does GHASH perform?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "Horner's rule does one multiplication per block of the hash input S. S holds the 3 associated-data blocks, the 5 ciphertext blocks and 1 length block, so there are 9 blocks and 9 multiplications.",
+  "explain_wrong": "Count every block of S: the 3 blocks of associated data, the 5 ciphertext blocks, and the final block that holds the two lengths. Horner's rule multiplies by H once for each of these 9 blocks. Computing H itself is an AES call, which is counted separately."
+ },
+ {
+  "id": "q2",
+  "after_section": "gcm",
+  "type": "mcq",
+  "prompt": "Why does GCM XOR the GHASH output with E_k(J0) before sending it as the tag?",
+  "choices": [
+   "Without the mask, a known message and its tag give an equation in H that the attacker can solve",
+   "The mask is needed so that the receiver can decrypt the ciphertext",
+   "GHASH output is not 128 bits long, and the mask pads it",
+   "The mask makes GHASH run in constant time"
+  ],
+  "answer": "Without the mask, a known message and its tag give an equation in H that the attacker can solve",
+  "explain_correct": "GHASH is a public polynomial in the fixed key H. A bare GHASH tag would let anyone who sees one tagged message write down a polynomial equation with H as the only unknown. The block E_k(J0) is fresh and pseudorandom for each nonce, and XORing it onto the hash works like a one-time pad, so GHASH becomes a one-time MAC.",
+  "explain_wrong": {
+   "The mask is needed so that the receiver can decrypt the ciphertext": "Decryption uses the keystream blocks E_k(J0 + i) for i of 1 and more. The block E_k(J0) is used only for the tag.",
+   "GHASH output is not 128 bits long, and the mask pads it": "GHASH works in GF(2^128) and its output is already a 128-bit block. The XOR does not change the length.",
+   "The mask makes GHASH run in constant time": "Timing depends on how the field multiplication is implemented (tables, bit by bit, or a carry-less multiply instruction). XORing a mask afterwards does not affect it."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "gcm-bounds",
+  "type": "numeric",
+  "prompt": "An attacker can submit 2^20 forgery attempts against GCM with a 32-bit tag. Using the ideal bound of 2^-32 per attempt, what is the probability (in percent, to three significant figures) that at least one attempt succeeds?",
+  "answer": 0.0244,
+  "tolerance": 0.0005,
+  "explain_correct": "The probability is 1 - (1 - 2^-32)^(2^20), which is very close to 2^20 / 2^32 = 2^-12, about 0.0244 percent, or 1 in 4096.",
+  "explain_wrong": "For small probabilities the union bound is accurate: 2^20 attempts times 2^-32 each gives 2^-12 = 1/4096, about 0.0244 percent. A larger answer usually comes from using 2^-16 or 2^-20 per attempt; the tag length t gives 2^-t per attempt."
+ },
+ {
+  "id": "q4",
+  "after_section": "gcm-nonce-reuse",
+  "type": "mcq",
+  "prompt": "A buggy server encrypted two messages with AES-GCM under the same key and nonce, then went back to unique nonces. Which statement about later messages under that key is correct?",
+  "choices": [
+   "An attacker who recovered H can alter later messages under fresh nonces without breaking their tags",
+   "Later messages are safe, because each fresh nonce gives a fresh mask E_k(J0)",
+   "Only the plaintexts of the two messages with the repeated nonce leak; integrity is unaffected",
+   "Later messages are safe unless they use the same associated data"
+  ],
+  "answer": "An attacker who recovered H can alter later messages under fresh nonces without breaking their tags",
+  "explain_correct": "The repeated nonce lets the attacker solve for H, and H = E_k(0^128) is the same for the whole life of the key. Knowing H, they can change a multi-block ciphertext so that its GHASH value stays the same (for example add d to c1 and d times H to c2), so the old tag still verifies even under a nonce that was never reused.",
+  "explain_wrong": {
+   "Later messages are safe, because each fresh nonce gives a fresh mask E_k(J0)": "The mask is fresh, but a forger who keeps GHASH unchanged never needs to know the mask: the original tag stays valid. That requires only H, which the repeat revealed.",
+   "Only the plaintexts of the two messages with the repeated nonce leak; integrity is unaffected": "That is the damage in plain counter mode. In GCM the XOR of the two tags also cancels the mask and gives a polynomial equation for the hash key H.",
+   "Later messages are safe unless they use the same associated data": "The attack on later messages changes ciphertext blocks while keeping GHASH fixed. It works whatever the associated data is, because the attacker knows H."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "poly1305",
+  "type": "mcq",
+  "prompt": "Why does Poly1305 work modulo 2^130 - 5?",
+  "choices": [
+   "It is a prime just below 2^130, above every 17-byte block value, and 2^130 = 5 mod p makes reduction a multiply by 5 and an add",
+   "It is the order of the field GF(2^130), which allows carry-less multiplication",
+   "It is chosen so that the clamped r has exactly 130 free bits",
+   "Any odd modulus works; the choice only affects the tag length"
+  ],
+  "answer": "It is a prime just below 2^130, above every 17-byte block value, and 2^130 = 5 mod p makes reduction a multiply by 5 and an add",
+  "explain_correct": "The modulus must be prime so that a nonzero difference polynomial has few roots. Being just below 2^130 means each block with its appended 0x01 byte (under 2^129) is smaller than p, and because 2^130 is congruent to 5, the high part of a product is folded down by multiplying by 5 and adding.",
+  "explain_wrong": {
+   "It is the order of the field GF(2^130), which allows carry-less multiplication": "Poly1305 uses integers modulo a prime, with ordinary carries. Carry-less multiplication belongs to GHASH and the binary field GF(2^128).",
+   "It is chosen so that the clamped r has exactly 130 free bits": "Clamping leaves 106 free bits in r. The modulus and the clamping are separate choices.",
+   "Any odd modulus works; the choice only affects the tag length": "The security argument counts roots of a polynomial, which needs a field, so the modulus must be prime. A composite modulus can have polynomials with many roots."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "construction",
+  "type": "mcq",
+  "prompt": "A ChaCha20-Poly1305 implementation reuses one nonce for two messages. Which statement is correct?",
+  "choices": [
+   "Plaintext XOR leaks and forgeries are possible under that nonce, but messages under other nonces stay unforgeable",
+   "Nothing leaks, because Poly1305 is information-theoretically secure",
+   "The attacker learns a key that lets them forge under every nonce, as in GCM",
+   "Only the tags are affected; the ciphertexts reveal nothing"
+  ],
+  "answer": "Plaintext XOR leaks and forgeries are possible under that nonce, but messages under other nonces stay unforgeable",
+  "explain_correct": "The keystream repeats, so c1 XOR c2 = m1 XOR m2, and so does the one-time key (r, s), which the attacker can solve for. Other nonces derive their own (r, s) from their own ChaCha20 block 0, so the damage is confined to the repeated nonce. It is still a serious bug.",
+  "explain_wrong": {
+   "Nothing leaks, because Poly1305 is information-theoretically secure": "That guarantee holds only when each key (r, s) authenticates one message. With a repeated nonce the key is reused, and the keystream repeats as well.",
+   "The attacker learns a key that lets them forge under every nonce, as in GCM": "GCM's H is fixed for the key's life, but the Poly1305 key is derived fresh from block 0 for each nonce. What leaks is tied to the one repeated nonce.",
+   "Only the tags are affected; the ciphertexts reveal nothing": "Both messages were encrypted with the same keystream, so XORing the ciphertexts gives the XOR of the plaintexts, the classic two-time-pad leak."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "A team is choosing an AEAD for firmware on a low-cost microcontroller with no AES instructions, where an attacker can measure timing. What is the best default?",
+  "choices": [
+   "ChaCha20-Poly1305",
+   "AES-128-GCM with table-based GHASH",
+   "AES-256-GCM, because it is always faster",
+   "AES-128-GCM with a 32-bit tag to save bandwidth"
+  ],
+  "answer": "ChaCha20-Poly1305",
+  "explain_correct": "Without AES instructions, ChaCha20-Poly1305 is faster than AES-GCM and runs in constant time with plain add, rotate and XOR operations, so it does not leak through cache timing.",
+  "explain_wrong": {
+   "AES-128-GCM with table-based GHASH": "Software AES and table-based GHASH both use lookups whose addresses depend on secrets, which is exactly what a timing attacker measures. Without hardware support it is also slower.",
+   "AES-256-GCM, because it is always faster": "AES-GCM is faster only where AES and carry-less multiply instructions exist. In plain software it is several times slower than ChaCha20-Poly1305.",
+   "AES-128-GCM with a 32-bit tag to save bandwidth": "Short GCM tags make forgery far easier, and the side-channel and speed problems of software AES remain."
+  }
+ }
+]

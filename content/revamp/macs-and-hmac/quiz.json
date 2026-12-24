@@ -1,0 +1,115 @@
+[
+ {
+  "id": "q1",
+  "after_section": "tampering",
+  "type": "tf",
+  "prompt": "True or false: if a payment order is encrypted with a stream cipher under a key the attacker does not know, the attacker cannot change the amount the bank decrypts.",
+  "answer": false,
+  "explain_correct": "Right. A stream cipher XORs the message with a keystream, so XORing a chosen difference into the ciphertext XORs the same difference into the decrypted text. The attacker needs to know only the layout of the order, and the key stays secret throughout.",
+  "explain_wrong": "Secrecy does not give integrity. Flipping ciphertext bit i flips plaintext bit i, so an attacker who guesses the layout of the order can change the amount without the key. Detecting the change needs a MAC."
+ },
+ {
+  "id": "q2",
+  "after_section": "suf-cma",
+  "type": "mcq",
+  "prompt": "A randomised MAC is attacked. The adversary asks for a tag on m, receives t, and then outputs (m, t2) with t2 different from t, and the pair verifies. Which security notion does this attack break?",
+  "choices": [
+   "Both EUF-CMA and SUF-CMA",
+   "SUF-CMA only",
+   "EUF-CMA only",
+   "Neither, because m was queried"
+  ],
+  "answer": "SUF-CMA only",
+  "explain_correct": "Correct. EUF-CMA requires a forgery on a message outside the query set Q, and m is in Q. SUF-CMA counts any valid pair that the challenger did not return, and (m, t2) is such a pair.",
+  "explain_wrong": {
+   "Both EUF-CMA and SUF-CMA": "EUF-CMA only counts forgeries on messages that were never queried. The message m was queried, so this is not an EUF-CMA forgery, although it is an SUF-CMA forgery.",
+   "EUF-CMA only": "It is the other way round. EUF-CMA ignores new tags on queried messages, and SUF-CMA is the notion that counts them.",
+   "Neither, because m was queried": "Strong unforgeability compares whole pairs, and a message alone is not enough to rule a pair out. The pair (m, t2) was never returned by the challenger, so it is a valid SUF-CMA forgery."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "replay",
+  "type": "mcq",
+  "prompt": "A remote control sends a command with an HMAC tag over the command alone. Which change stops an attacker from replaying a recorded command?",
+  "choices": [
+   "Include a counter in the MAC input and have the receiver remember the last counter it accepted",
+   "Encrypt the command and its tag with AES",
+   "Use HMAC-SHA512 instead of HMAC-SHA256",
+   "Send the counter next to the tag, outside the MAC input"
+  ],
+  "answer": "Include a counter in the MAC input and have the receiver remember the last counter it accepted",
+  "explain_correct": "Correct. A replayed message is a valid old pair, which no MAC rejects by itself. With a counter inside the tagged data and a stored last value, an old pair fails the counter test and a raised counter fails the tag test.",
+  "explain_wrong": {
+   "Encrypt the command and its tag with AES": "A recorded ciphertext can be replayed just as well as a recorded plaintext. The receiver needs state that tells old messages from new ones.",
+   "Use HMAC-SHA512 instead of HMAC-SHA256": "A longer tag makes guessing harder, but a replayed tag is a genuine one, so it verifies under any MAC.",
+   "Send the counter next to the tag, outside the MAC input": "If the counter is not tagged, the attacker can raise it freely and reuse the old tag. The counter must be part of the data the MAC covers."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "tag-length",
+  "type": "numeric",
+  "prompt": "A service has 2³⁰ users with independent keys. Each key tags 2⁴⁰ messages with a block-cipher MAC whose forgery term for one user is q²/2¹²⁸. The multi-user bound gives a total of 2ᵉ. What is e?",
+  "answer": -18,
+  "tolerance": 0,
+  "explain_correct": "For one user, q²/2¹²⁸ = 2⁸⁰/2¹²⁸ = 2⁻⁴⁸. Multiplying by u = 2³⁰ users gives 2⁻¹⁸, so e = −18.",
+  "explain_wrong": "Square the number of queries first: q² = 2⁸⁰, so each user contributes 2⁸⁰/2¹²⁸ = 2⁻⁴⁸. The multi-user bound multiplies by the number of users, which adds 30 to the exponent and gives 2⁻¹⁸."
+ },
+ {
+  "id": "q5",
+  "after_section": "mac-vs-signature",
+  "type": "tf",
+  "prompt": "True or false: Bob receives a contract from Alice with a valid HMAC tag under the key they share. Bob can use the tag to convince a judge that Alice wrote the contract.",
+  "answer": false,
+  "explain_correct": "Right. Bob holds the same key and could have computed the tag himself, so the tag proves nothing to a third party. Non-repudiation needs a digital signature, made with a private key that Alice alone has.",
+  "explain_wrong": "A MAC key is shared, so either party could have made any valid tag. The judge cannot tell whether Alice or Bob computed it. Only a signature, made with a key that Alice alone holds, gives non-repudiation."
+ },
+ {
+  "id": "q6",
+  "after_section": "secret-prefix",
+  "type": "mcq",
+  "prompt": "Why is Mac_k(m) = H(k || m) insecure with SHA-256 but secure with SHA3-256?",
+  "choices": [
+   "A SHA-256 digest is the whole final chaining value, so an attacker can continue hashing from it; a SHA-3 digest hides the capacity part of the sponge state",
+   "SHA-256 has collisions that can be found in practice and SHA3-256 has none",
+   "SHA3-256 has a longer output than SHA-256",
+   "SHA-256 cannot take a key, while SHA3-256 has a key input"
+  ],
+  "answer": "A SHA-256 digest is the whole final chaining value, so an attacker can continue hashing from it; a SHA-3 digest hides the capacity part of the sponge state",
+  "explain_correct": "Correct. Length extension needs the full internal state at the end of the hash. Merkle-Damgård hashes such as SHA-256 output exactly that state, and the sponge in SHA-3 never outputs its capacity, so the attack has nowhere to start.",
+  "explain_wrong": {
+   "SHA-256 has collisions that can be found in practice and SHA3-256 has none": "No SHA-256 collision is known. The prefix attack needs no collision at all, only the chaining value that the digest reveals.",
+   "SHA3-256 has a longer output than SHA-256": "Both give 256-bit digests. The difference is structural: a SHA-256 digest is its whole final state, and a SHA-3 digest is not.",
+   "SHA-256 cannot take a key, while SHA3-256 has a key input": "Neither plain hash has a key input; the construction simply prepends the key to the message. What matters is whether the digest exposes enough state to keep hashing."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "hmac-security",
+  "type": "mcq",
+  "prompt": "MD5 collisions can be found in seconds. Why does this not give a practical forgery attack on HMAC-MD5?",
+  "choices": [
+   "HMAC's proof needs the compression function to be a PRF, a weaker assumption that MD5 collisions do not break",
+   "HMAC hides collisions by hashing the message twice",
+   "The HMAC key is longer than an MD5 digest",
+   "The collision attacks work only on messages shorter than one block"
+  ],
+  "answer": "HMAC's proof needs the compression function to be a PRF, a weaker assumption that MD5 collisions do not break",
+  "explain_correct": "Correct. The 2006 proof assumes only that the compression function, keyed by its chaining value, is pseudorandom. Collision attacks work with a known IV and no secret, and they do not show that keyed MD5 compression is distinguishable from random. The margin is thin, so new designs still avoid MD5.",
+  "explain_wrong": {
+   "HMAC hides collisions by hashing the message twice": "Double hashing alone does not hide collisions: if the inner hash collided, so would the outer hash. The point is that with a secret key the attacker cannot compute the inner hash to search for collisions at all.",
+   "The HMAC key is longer than an MD5 digest": "Key length is not the reason. HMAC-MD5 survives because its security rests on pseudorandomness of the keyed compression function, which collision attacks do not break.",
+   "The collision attacks work only on messages shorter than one block": "MD5 collision attacks produce messages of one or more full blocks and work at any length. They need a known chaining value, which HMAC keeps secret."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "hkdf",
+  "type": "tf",
+  "prompt": "True or false: a Diffie-Hellman shared secret can be passed straight to HKDF-Expand as the PRK, because the Extract step only adds a salt.",
+  "answer": false,
+  "explain_correct": "Right. Expand assumes a pseudorandom key. A Diffie-Hellman secret is a group element with structure and is far from uniform, so Extract first concentrates its entropy into a short pseudorandom PRK.",
+  "explain_wrong": "Extract does more than add a salt: it turns non-uniform keying material into a pseudorandom key. Expand needs that pseudorandom input, so a raw Diffie-Hellman secret should go through Extract first."
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "identification",
+  "type": "mcq",
+  "prompt": "In Schnorr's identification protocol a prover sends R only after it has received the challenge c. What can a prover who does not know x now do?",
+  "choices": [
+   "Pass every time, by picking s first and setting R = g^s y^(-c)",
+   "Nothing more than before, because s = r + cx still needs x",
+   "Pass with probability 1/2, by guessing one bit of x",
+   "Learn x from the verifier's challenge"
+  ],
+  "answer": "Pass every time, by picking s first and setting R = g^s y^(-c)",
+  "explain_correct": "With c known in advance, the cheater chooses any s and solves the check g^s = R y^c for R. The triple passes without any knowledge of x. Committing to R before the challenge exists is what prevents this.",
+  "explain_wrong": {
+   "Nothing more than before, because s = r + cx still needs x": "The honest formula needs x, but the verifier only checks g^s = R y^c. A cheater who knows c can pick s and compute a matching R, so it never needs the formula.",
+   "Pass with probability 1/2, by guessing one bit of x": "No guessing is needed at all. Knowing c before choosing R lets the cheater pick any s and solve for R, so it passes with certainty.",
+   "Learn x from the verifier's challenge": "The challenge is a random number chosen by the verifier and carries no information about x. The danger is that the cheater can forge a passing transcript while learning nothing."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sigma",
+  "type": "numeric",
+  "prompt": "In the subgroup of order q = 11 modulo 23 with g = 2, a prover with public key y = 9 answered two challenges for the same commitment R = 16. The transcripts (R, c, s) were (16, 2, 3) and (16, 5, 7). What is the prover's secret x?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "x = (s1 - s2)(c1 - c2)^(-1) mod 11 = (3 - 7)(2 - 5)^(-1) = (-4)(-3)^(-1). Modulo 11 this is 7 times 8^(-1), and 8^(-1) = 7 because 56 = 5 * 11 + 1, so x = 49 mod 11 = 5. Check: 2^5 = 32 = 23 + 9, so y = 9.",
+  "explain_wrong": "Subtract the two responses: s1 - s2 = (c1 - c2) x modulo 11, so x = (3 - 7) / (2 - 5) = (-4) / (-3) = 4 / 3 mod 11. The inverse of 3 modulo 11 is 4, so x = 16 mod 11 = 5. You can check it: 2^5 mod 23 = 9 = y."
+ },
+ {
+  "id": "q3",
+  "after_section": "security",
+  "type": "numeric",
+  "prompt": "A forger against Schnorr signatures succeeds with probability 2^(-30) after 2^50 hash queries. The forking-lemma reduction turns it into a discrete-log solver whose success probability is about epsilon^2 / q_H. What is the base-2 logarithm of that probability?",
+  "answer": -110,
+  "tolerance": 0,
+  "explain_correct": "epsilon^2 = 2^(-60), and dividing by q_H = 2^50 gives 2^(-110). The loss is quadratic in the forger's success and linear in its hash queries, which is why the bound says little at realistic parameter sizes.",
+  "explain_wrong": "Square the forger's success probability first: (2^(-30))^2 = 2^(-60). Then divide by the number of hash queries, 2^50, which subtracts 50 from the exponent: 2^(-60 - 50) = 2^(-110). Answers such as -80 forget the square, and -10 adds the exponents instead of subtracting."
+ },
+ {
+  "id": "q4",
+  "after_section": "musig",
+  "type": "mcq",
+  "prompt": "Why does MuSig multiply each public key y_i by a coefficient a_i = H(y_1 || ... || y_n || y_i) before combining them?",
+  "choices": [
+   "So that a signer cannot choose its key as a function of the others' keys to control the aggregate key",
+   "So that the final signature is shorter than an ordinary Schnorr signature",
+   "So that each signer's nonce is fixed before the message is known",
+   "So that verifiers can tell how many people signed"
+  ],
+  "answer": "So that a signer cannot choose its key as a function of the others' keys to control the aggregate key",
+  "explain_correct": "Without coefficients, Mallory can publish y_2 = g^(x') y_1^(-1), making the product g^(x'), a key she controls alone. With coefficients, her own a_2 depends on the y_2 she is choosing, so she cannot cancel Alice's key.",
+  "explain_wrong": {
+   "So that the final signature is shorter than an ordinary Schnorr signature": "The signature (R, s) has exactly the size of an ordinary Schnorr signature, with or without coefficients. The coefficients protect the aggregate key.",
+   "So that each signer's nonce is fixed before the message is known": "Nonces are handled by MuSig's commitment round, which exchanges hashes of the R_i before revealing them. The key coefficients defend against rogue keys.",
+   "So that verifiers can tell how many people signed": "A MuSig signature is an ordinary Schnorr signature under the aggregate key Y, so a verifier cannot tell that several people signed."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "nonce-reuse",
+  "type": "numeric",
+  "prompt": "A DSA signer in the toy group (p = 23, q = 11, g = 2) reused its nonce. The signatures are (r, s) = (5, 4) on a message with H(m) = 3 and (5, 2) on a message with H(m) = 6. What is the private key x?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "k = (H1 - H2)/(s1 - s2) = (3 - 6)/(4 - 2) = -3/2 mod 11. The inverse of 2 is 6, so k = 8 * 6 = 48 mod 11 = 4. Then x = (s1 k - H1)/r = (16 - 3)/5 = 13/5 = 2 * 9 = 18 mod 11 = 7, since 5 * 9 = 45 = 4 * 11 + 1.",
+  "explain_wrong": "Subtract the signing equations s_i k = H_i + x r to get k = (3 - 6)(4 - 2)^(-1) mod 11 = 8 * 6 = 48 mod 11 = 4. Then substitute: x = (4 * 4 - 3) * 5^(-1) = 13 * 9 mod 11. Since 13 is 2 mod 11, that is 18 mod 11 = 7."
+ },
+ {
+  "id": "q6",
+  "after_section": "malleability",
+  "type": "mcq",
+  "prompt": "An ECDSA signature (r, s) on m is valid and s > q/2. Which statement is correct?",
+  "choices": [
+   "(r, q - s) is also a valid signature on m, and a low-s verifier accepts only that one",
+   "(q - r, s) is also a valid signature on m",
+   "No other valid signature on m with the same r exists",
+   "(r, q - s) is a valid signature on a different message"
+  ],
+  "answer": "(r, q - s) is also a valid signature on m, and a low-s verifier accepts only that one",
+  "explain_correct": "Negating s negates u1 and u2, so verification computes -[k]G, which has the same x-coordinate as [k]G. The low-s rule keeps only the copy with s at most q/2.",
+  "explain_wrong": {
+   "(q - r, s) is also a valid signature on m": "r is the x-coordinate of [k]G reduced mod q and is checked directly against the point verification computes, so changing it breaks the signature. It is s that can be negated.",
+   "No other valid signature on m with the same r exists": "ECDSA is malleable: (r, q - s) also verifies, because a point and its negative share an x-coordinate. That is why it is EUF-CMA but not SUF-CMA without the low-s rule.",
+   "(r, q - s) is a valid signature on a different message": "The message hash enters u1 = H(m) w unchanged, so (r, q - s) verifies on the same message m. Malleability gives a second signature on the same message."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "nonce-generation",
+  "type": "tf",
+  "prompt": "True or false: with RFC 6979 deterministic nonces, an attacker who induces a fault while the signer signs the same message twice gains nothing, because both runs use the same nonce.",
+  "answer": false,
+  "explain_correct": "False. Repeating a deterministic computation is exactly what fault attacks exploit: one correct and one faulty signature over the same nonce can give equations that reveal the key. Hedged nonces add fresh randomness so the two runs differ.",
+  "explain_wrong": "The statement is false. RFC 6979 prevents accidental nonce repetition across different messages, but signing one message twice repeats the whole computation, and a fault in one of the runs gives a correct and a faulty result for the same nonce. Hedged nonces mix in fresh randomness to stop this."
+ },
+ {
+  "id": "q8",
+  "after_section": "ecdsa-proofs",
+  "type": "mcq",
+  "prompt": "In an interview you are asked why Schnorr signatures have a clean random-oracle proof while ECDSA does not. Which answer is best?",
+  "choices": [
+   "ECDSA's r = x1 mod q maps a point to a scalar with no useful structure, and its hash covers only the message, so the forking argument does not apply",
+   "ECDSA uses an elliptic curve, and the discrete logarithm problem is easier on curves",
+   "ECDSA signatures are larger, so the reduction loses more",
+   "Schnorr uses a random nonce and ECDSA does not"
+  ],
+  "answer": "ECDSA's r = x1 mod q maps a point to a scalar with no useful structure, and its hash covers only the message, so the forking argument does not apply",
+  "explain_correct": "Schnorr's challenge comes from hashing R together with m, a step that the forking lemma can reprogram. ECDSA hashes only m and turns the commitment into r through the x-coordinate map, which is why its proofs need the generic group model or a bijective random oracle.",
+  "explain_wrong": {
+   "ECDSA uses an elliptic curve, and the discrete logarithm problem is easier on curves": "Schnorr signatures also run on curves (BIP 340 uses secp256k1), and on well-chosen curves discrete logarithms are harder for a given key size than modulo p. The obstacle is the structure of ECDSA's equation.",
+   "ECDSA signatures are larger, so the reduction loses more": "An ECDSA signature on P-256 is 64 bytes, the same as a BIP 340 Schnorr signature. Size has nothing to do with the existence of a proof.",
+   "Schnorr uses a random nonce and ECDSA does not": "Both schemes need a fresh secret nonce for each signature, random or derived deterministically. The difference is in how the commitment enters the signing equation."
+  }
+ }
+]

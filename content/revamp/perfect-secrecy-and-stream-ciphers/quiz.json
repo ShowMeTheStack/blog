@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "equivalent",
+  "type": "tf",
+  "prompt": "True or false: if, under a uniform prior on messages, every ciphertext is equally likely, then the scheme is perfectly secret.",
+  "answer": false,
+  "explain_correct": "False. Take the scheme that ignores its key and outputs the message unchanged. Under a uniform prior the ciphertext is uniform too, yet it reveals the message completely. Perfect secrecy needs the ciphertext distribution to be the same for each fixed message (form ii), which then makes Pr[C = c] equal for every prior.",
+  "explain_wrong": "A uniform ciphertext on average says nothing about how the ciphertext depends on the message. The identity scheme, which outputs the message itself, has uniform ciphertexts under a uniform prior and no secrecy at all. The test is form (ii): Pr[Enc_K(m) = c] must not depend on m."
+ },
+ {
+  "id": "q2",
+  "after_section": "otp",
+  "type": "mcq",
+  "prompt": "A one-time pad ciphertext byte is 11011101. Which key would make it decrypt to the letter B, which is 01000010 in ASCII?",
+  "choices": [
+   "10110100",
+   "10011100",
+   "10011111",
+   "01000010"
+  ],
+  "answer": "10011111",
+  "explain_correct": "The key is c XOR m = 11011101 XOR 01000010 = 10011111. Every byte has exactly one key like this, which is why the ciphertext reveals nothing on its own.",
+  "explain_wrong": {
+   "10110100": "That is the key that decrypts 11011101 to the letter i (01101001). For B the key must be c XOR m = 10011111.",
+   "10011100": "That is the key that decrypts 11011101 to the letter A (01000001). B differs from A in two bits, so its key differs in the same two bits: 10011111.",
+   "01000010": "That is the message itself. The key is the XOR of ciphertext and message: 11011101 XOR 01000010 = 10011111."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "shannon-bound",
+  "type": "numeric",
+  "prompt": "A scheme must be perfectly secret for every message of exactly 1024 bytes. What is the smallest key length, in bits, that Shannon's bound allows?",
+  "answer": 8192,
+  "tolerance": 0,
+  "explain_correct": "There are 2^8192 messages of 1024 bytes, so the key space needs at least 2^8192 keys, which means a key of at least 1024 times 8 = 8192 bits. A 128-bit key, ample for computational security, is far too short for perfect secrecy.",
+  "explain_wrong": "Shannon's bound says the key space is at least as large as the message space. With 1024 bytes of 8 bits there are 2^8192 possible messages, so the key needs at least 8192 bits, however strong a shorter key may be against efficient attackers."
+ },
+ {
+  "id": "q4",
+  "after_section": "reduction",
+  "type": "mcq",
+  "prompt": "In the reduction from the PRG stream cipher to its generator, the challenger gives B a truly random string z. With what probability does A guess the bit b correctly?",
+  "choices": [
+   "1/2 plus A's advantage against the stream cipher",
+   "Exactly 1/2",
+   "1, because B knows b",
+   "It depends on the generator G"
+  ],
+  "answer": "Exactly 1/2",
+  "explain_correct": "With a uniform z, A receives m_b XOR z, a one-time pad encryption. The pad is perfectly secret, so A's view is the same for b = 0 and b = 1 and it guesses right with probability exactly 1/2, whatever it does.",
+  "explain_wrong": {
+   "1/2 plus A's advantage against the stream cipher": "That is the probability when z = G(k), where A plays the real game. With a uniform z, A faces a one-time pad, which is perfectly secret, so its probability is exactly 1/2.",
+   "1, because B knows b": "B knows b, but the question is about A, which sees only m_b XOR z. With uniform z that ciphertext is independent of b, so A succeeds with probability exactly 1/2.",
+   "It depends on the generator G": "In the random case G is not used at all: z is a uniform string, the ciphertext is a one-time pad encryption, and A's probability is exactly 1/2."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "many-messages",
+  "type": "mcq",
+  "prompt": "Why is the cipher Enc_k(m) = m XOR G(k) insecure when one key encrypts several messages, even if G is a perfectly secure PRG?",
+  "choices": [
+   "A PRG's output becomes predictable after the first n bits",
+   "XOR leaks the Hamming weight of the key",
+   "Shannon's bound forbids any key shorter than the total traffic",
+   "It is deterministic, so a query on m0 identifies the challenge"
+  ],
+  "answer": "It is deterministic, so a query on m0 identifies the challenge",
+  "explain_correct": "Every message is XORed with the same G(k). The adversary asks for the encryption of m0 and XORs it with the challenge: the result is all zeros exactly when the challenge encrypts m0. It wins with probability 1.",
+  "explain_wrong": {
+   "A PRG's output becomes predictable after the first n bits": "Each message uses the same first n bits of G(k); nothing beyond them is produced. The problem is that the same keystream protects every message, so encryption is deterministic.",
+   "XOR leaks the Hamming weight of the key": "XOR with a pseudorandom string leaks nothing about the key's weight. The weakness is that the keystream repeats from message to message, so an oracle query on m0 identifies the challenge.",
+   "Shannon's bound forbids any key shorter than the total traffic": "Shannon's bound concerns perfect secrecy. Computational security allows short keys; the nonce-based cipher is IND-CPA secure with a short key. This cipher fails because its encryption is deterministic."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "nonces",
+  "type": "numeric",
+  "prompt": "A protocol draws a fresh random 64-bit nonce for every message under one key. After about 2^x messages a repeated nonce becomes likely. What is x?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "By the birthday bound, r-bit random values start to collide after about 2^(r/2) draws, here 2^32, about 4.3 billion messages. A counter would avoid repeats for all 2^64 values.",
+  "explain_wrong": "Random nonces collide long before the space is used up. The birthday bound puts the first likely repeat near 2^(r/2) draws, which for r = 64 is 2^32 messages."
+ },
+ {
+  "id": "q7",
+  "after_section": "nonces",
+  "type": "tf",
+  "prompt": "True or false: a CBC initialisation vector may be a simple counter, because like a nonce it only needs to be unique.",
+  "answer": false,
+  "explain_correct": "False. CBC needs an IV that is random and unpredictable to the adversary. TLS 1.0 used predictable IVs, and the BEAST attack turned that into a chosen-plaintext attack. Uniqueness is the requirement for nonces in CTR mode and ChaCha20.",
+  "explain_wrong": "A nonce must be unique, but a CBC IV must also be unpredictable. When an attacker can predict the next IV, it can choose a plaintext that cancels the IV and test guesses about earlier blocks, which is what BEAST did against TLS 1.0."
+ },
+ {
+  "id": "q8",
+  "after_section": "reuse",
+  "type": "mcq",
+  "prompt": "Two files were encrypted with AES in counter mode under the same key and the same nonce. One is a PNG image, whose first 16 bytes are a standard header. What can an eavesdropper holding both ciphertexts learn at once?",
+  "choices": [
+   "The AES key",
+   "Nothing, since AES is a secure block cipher",
+   "The first 16 bytes of the other file",
+   "Only the lengths of the two files"
+  ],
+  "answer": "The first 16 bytes of the other file",
+  "explain_correct": "Both files were XORed with the same keystream, so c1 XOR c2 = m1 XOR m2. XORing in the known PNG header gives the other file's first 16 bytes. The key itself stays hidden, but the keystream for those positions is exposed as well.",
+  "explain_wrong": {
+   "The AES key": "The attacker learns keystream bytes (ciphertext XOR known plaintext), but recovering the AES key from them would be a break of AES. The immediate loss is the other file's first 16 bytes.",
+   "Nothing, since AES is a secure block cipher": "AES's security does not help when the same keystream is used twice: c1 XOR c2 = m1 XOR m2, and the known PNG header reveals the other file's first 16 bytes.",
+   "Only the lengths of the two files": "Lengths leak in any case, but the reused keystream leaks much more: with the known header, the other file's first 16 bytes follow from c1 XOR c2 XOR m1."
+  }
+ }
+]

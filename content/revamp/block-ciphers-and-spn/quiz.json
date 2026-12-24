@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "definition",
+  "type": "mcq",
+  "prompt": "Why must every E_k of a block cipher be a bijection on the set of n-bit blocks?",
+  "choices": [
+   "If two plaintexts had the same ciphertext, no decryption could be correct for both",
+   "So that the keys together reach every permutation of n-bit blocks",
+   "So that encrypting the same block twice gives different ciphertexts",
+   "Because the key must be exactly as long as the block"
+  ],
+  "answer": "If two plaintexts had the same ciphertext, no decryption could be correct for both",
+  "explain_correct": "Correctness forces E_k to be injective: the receiver of c must recover one plaintext. An injective map from a finite set to itself is onto as well, so it is a bijection.",
+  "explain_wrong": {
+   "So that the keys together reach every permutation of n-bit blocks": "No real cipher comes close to that. AES-256 reaches at most 2^256 of the (2^128)! permutations, and security only asks that its permutations look random.",
+   "So that encrypting the same block twice gives different ciphertexts": "A block cipher is deterministic: the same key and block always give the same output. Varying ciphertexts come from a mode of operation.",
+   "Because the key must be exactly as long as the block": "Key length and block length are independent. AES-256 has a 256-bit key and a 128-bit block."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "counting",
+  "type": "numeric",
+  "prompt": "How many different permutations of 3-bit blocks are there?",
+  "answer": 40320,
+  "tolerance": 0,
+  "explain_correct": "There are 2^3 = 8 blocks, and a permutation orders them: 8! = 40320.",
+  "explain_wrong": "Count the blocks first: 3 bits give 8 blocks. The first block has 8 possible images, the next 7, and so on, so the count is 8! = 40320. The answer 8 counts blocks, and 2^8 counts subsets."
+ },
+ {
+  "id": "q3",
+  "after_section": "prp",
+  "type": "mcq",
+  "prompt": "A server decrypts every ciphertext it receives and answers either 'padding error' or 'ok'. Which property of the block cipher does a security proof for this setting need?",
+  "choices": [
+   "Strong PRP security",
+   "PRP security against chosen plaintexts only",
+   "A 256-bit key",
+   "Security in the ideal cipher model for one fixed key"
+  ],
+  "answer": "Strong PRP security",
+  "explain_correct": "The server's answers depend on D_k applied to ciphertexts the attacker chose, so the attacker effectively holds a decryption oracle. Only the strong PRP game gives the adversary the inverse as well.",
+  "explain_wrong": {
+   "PRP security against chosen plaintexts only": "The plain PRP game gives the adversary only E_k. It says nothing about an attacker who can submit ciphertexts and learn something about their decryption.",
+   "A 256-bit key": "A longer key raises the cost of exhaustive search, but a decryption oracle leaks plaintext information without any key search.",
+   "Security in the ideal cipher model for one fixed key": "The ideal cipher model is about many keys, all random and independent, and with one fixed key it adds nothing. The notion that covers decryption queries under one key is the strong PRP."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "switching",
+  "type": "numeric",
+  "prompt": "You encrypt 2^40 blocks under one AES key (n = 128). The switching-lemma bound q^2/2^(n+1) equals 2^x. What is x?",
+  "answer": -49,
+  "tolerance": 0,
+  "explain_correct": "q^2 = 2^80 and 2^(n+1) = 2^129, so the bound is 2^(80 - 129) = 2^-49, still negligible.",
+  "explain_wrong": "Square q first: (2^40)^2 = 2^80. Then divide by 2^129, which subtracts exponents: 80 - 129 = -49. A common slip is to forget to square q, which gives -89."
+ },
+ {
+  "id": "q5",
+  "after_section": "birthday",
+  "type": "tf",
+  "prompt": "Moving from AES-128 to AES-256 doubles the number of blocks that may safely be encrypted under one key in CBC mode.",
+  "answer": false,
+  "explain_correct": "The birthday bound depends on the block size, and both AES-128 and AES-256 use 128-bit blocks. Collisions become likely after about 2^64 blocks with either key length.",
+  "explain_wrong": "The longer key makes exhaustive search harder, but ciphertext collisions in CBC depend only on the 128-bit block. Both key sizes reach the birthday bound at about 2^64 blocks."
+ },
+ {
+  "id": "q6",
+  "after_section": "sboxes",
+  "type": "numeric",
+  "prompt": "For any 4-bit S-box, what does each row of the difference distribution table add up to?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "Each of the 16 inputs x gives exactly one output difference S(x) xor S(x xor dx), so it is counted once in the row.",
+  "explain_wrong": "Each entry counts inputs x, and every one of the 16 inputs produces exactly one output difference for a given dx. The row therefore sums to 16 whatever the S-box."
+ },
+ {
+  "id": "q7",
+  "after_section": "mixing",
+  "type": "numeric",
+  "prompt": "A linear map on four bytes has branch number 5. An input difference has exactly two nonzero bytes. At least how many output bytes are nonzero?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The branch number bounds the sum: w(x) + w(theta(x)) >= 5. With w(x) = 2 the output has at least 3 nonzero bytes.",
+  "explain_wrong": "Use the definition: the number of nonzero input bytes plus the number of nonzero output bytes is at least the branch number, 5. Two input bytes leave at least 5 - 2 = 3 for the output."
+ },
+ {
+  "id": "q8",
+  "after_section": "round-keys",
+  "type": "mcq",
+  "prompt": "A 64-bit block cipher uses the same round key in each of its 32 rounds. About how many known plaintexts does a slide attack need?",
+  "choices": [
+   "About 2^32, whatever the number of rounds",
+   "About 2^64",
+   "About 32 times 2^32, one batch per round",
+   "About 2^16, because each round halves the work"
+  ],
+  "answer": "About 2^32, whatever the number of rounds",
+  "explain_correct": "Among N known pairs there are about N^2 ordered pairs, each slid with probability 2^-64, so N near 2^32 gives a slid pair. The count does not involve the number of rounds.",
+  "explain_wrong": {
+   "About 2^64": "That would be every possible block. The attack only needs one slid pair among about N^2 ordered pairs, so N near 2^32 suffices.",
+   "About 32 times 2^32, one batch per round": "The slid pair links the whole cipher to one round regardless of how many rounds there are. Adding rounds does not add data.",
+   "About 2^16, because each round halves the work": "Rounds play no part in the count. The data comes from the birthday argument over 64-bit blocks, which gives about 2^32."
+  }
+ }
+]

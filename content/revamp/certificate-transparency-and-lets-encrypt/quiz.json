@@ -1,0 +1,145 @@
+[
+ {
+  "id": "q1",
+  "after_section": "inclusion-proofs",
+  "type": "numeric",
+  "prompt": "A log holds 5,000,000 TLS certificates and uses SHA-256. At most how many bytes of hashes does an inclusion proof contain?",
+  "answer": 736,
+  "tolerance": 0,
+  "explain_correct": "The proof has one 32-byte hash per level, and the tree has ceil(log2 5,000,000) = 23 levels below the root, because 2^22 = 4,194,304 is too small and 2^23 = 8,388,608 is enough. That gives 23 × 32 = 736 bytes.",
+  "explain_wrong": "Count levels, then multiply by 32 bytes. 2^22 = 4,194,304 is below five million and 2^23 = 8,388,608 is above it, so there are 23 levels and 23 × 32 = 736 bytes. The answer 704 uses 22 levels, which would hold only about 4.2 million entries."
+ },
+ {
+  "id": "q2",
+  "after_section": "inclusion-proofs",
+  "type": "mcq",
+  "prompt": "In the eight-entry log of Figure 2, which three hashes form the inclusion proof for entry 6?",
+  "choices": [
+   "h7, H45, H0-3",
+   "h5, H67, H0-3",
+   "h7, H67, H4-7",
+   "h6, H45, H0-3"
+  ],
+  "answer": "h7, H45, H0-3",
+  "explain_correct": "The proof is the sibling at each level on the path from h6 to the root: h7 next to h6, H45 next to H67, and H0-3 next to H4-7.",
+  "explain_wrong": {
+   "h5, H67, H0-3": "These are not siblings on the path of entry 6. The sibling of h6 is h7, and H67 is a node the verifier computes itself from h6 and h7.",
+   "h7, H67, H4-7": "H67 and H4-7 lie on the path of entry 6, so the verifier computes them. A proof contains the siblings of the path nodes: h7, H45 and H0-3.",
+   "h6, H45, H0-3": "The verifier computes h6 from entry 6 itself, so the log never needs to send it. The leaf-level sibling it needs is h7."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "consistency-proofs",
+  "type": "mcq",
+  "prompt": "A log signs a head for 6 entries on Monday and a head for 8 entries on Tuesday. Which claim does a valid consistency proof between the two heads establish?",
+  "choices": [
+   "The first 6 entries of Tuesday's tree are exactly Monday's entries, in the same order",
+   "Every TLS certificate in the log was issued legitimately",
+   "The log showed the same heads to every other client",
+   "Entries 6 and 7 are TLS certificates that browsers will accept"
+  ],
+  "answer": "The first 6 entries of Tuesday's tree are exactly Monday's entries, in the same order",
+  "explain_correct": "The proof lets the auditor rebuild both roots from shared pieces, which succeeds only if the old tree is a prefix of the new one: nothing was removed, altered or reordered.",
+  "explain_wrong": {
+   "Every TLS certificate in the log was issued legitimately": "The log records whatever authorities submit. Deciding whether an entry was legitimate is the job of monitors and domain owners.",
+   "The log showed the same heads to every other client": "A proof involves only the two heads you hold. A split view is caught by comparing heads with other parties, which is what gossip is for.",
+   "Entries 6 and 7 are TLS certificates that browsers will accept": "A consistency proof shows that history was kept and says nothing about the new entries themselves. Acceptance depends on the browser's own checks of chain, name, dates and SCTs."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "sct-delivery",
+  "type": "mcq",
+  "prompt": "A log that issued one of a site's SCTs is retired. Which way of delivering SCTs lets the operator replace that SCT without obtaining a new TLS certificate?",
+  "choices": [
+   "Sending SCTs in the signed_certificate_timestamp TLS extension",
+   "Embedding SCTs in an X.509 extension of the TLS certificate",
+   "Submitting a precertificate with a poison extension",
+   "None: an SCT can only be changed by reissuing"
+  ],
+  "answer": "Sending SCTs in the signed_certificate_timestamp TLS extension",
+  "explain_correct": "With the TLS extension the server sends SCTs alongside its TLS certificate, so the operator can submit the same certificate to another log and send the new SCT without touching the certificate. A stapled OCSP response would also work, but only if the certificate authority refreshes it.",
+  "explain_wrong": {
+   "Embedding SCTs in an X.509 extension of the TLS certificate": "Embedded SCTs are covered by the authority's signature, so changing them means a new TLS certificate.",
+   "Submitting a precertificate with a poison extension": "The precertificate is how embedded SCTs are obtained before issuance; the SCTs then end up inside the signed TLS certificate.",
+   "None: an SCT can only be changed by reissuing": "That holds for embedded SCTs only. SCTs sent in the TLS extension or in a stapled OCSP response sit outside the TLS certificate."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "monitors-auditors",
+  "type": "mcq",
+  "prompt": "An attacker copies the private key of example.com's genuine TLS certificate from a badly configured server and uses it to impersonate the site. What does Certificate Transparency contribute?",
+  "choices": [
+   "Nothing directly: no new TLS certificate is issued, so nothing new appears in the logs",
+   "The domain owner's monitor reports a new entry for example.com",
+   "Browsers reject the TLS certificate because its SCTs are now invalid",
+   "Auditors detect the theft through a failed consistency proof"
+  ],
+  "answer": "Nothing directly: no new TLS certificate is issued, so nothing new appears in the logs",
+  "explain_correct": "CT records issuance. The attacker reuses a TLS certificate that was issued and logged legitimately, so the logs look normal. Key theft is handled by revocation and by short lifetimes.",
+  "explain_wrong": {
+   "The domain owner's monitor reports a new entry for example.com": "A monitor reports new entries, and the theft creates none: the attacker presents the existing, logged TLS certificate.",
+   "Browsers reject the TLS certificate because its SCTs are now invalid": "The SCTs are still valid signatures by the logs. Nothing about the TLS certificate has changed, only who holds its key.",
+   "Auditors detect the theft through a failed consistency proof": "Consistency proofs concern the log's history, which the attacker has not touched."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "dane",
+  "type": "mcq",
+  "prompt": "Which attacker does SSH's trust on first use fail to stop?",
+  "choices": [
+   "One who intercepts the very first connection to a new server",
+   "One who intercepts a later connection to a server the client already knows",
+   "One who replaces the server's key after the client has stored it",
+   "One who records encrypted sessions to read them later"
+  ],
+  "answer": "One who intercepts the very first connection to a new server",
+  "explain_correct": "TOFU gives key continuity without authenticating the first key. If the attacker is in the middle at first contact, the client stores the attacker's key and later warns only if the real key appears.",
+  "explain_wrong": {
+   "One who intercepts a later connection to a server the client already knows": "This is exactly what TOFU stops: the stored key will not match the attacker's key and the client stops with a warning.",
+   "One who replaces the server's key after the client has stored it": "A changed key is what triggers the warning, so this attacker is caught, provided the user does not ignore it.",
+   "One who records encrypted sessions to read them later": "Reading recorded traffic later is a question of the key exchange and forward secrecy. It has nothing to do with how the client decided to trust the host key."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "challenges",
+  "type": "mcq",
+  "prompt": "A company needs a wildcard TLS certificate for *.example.com. Which ACME challenge type must it use?",
+  "choices": [
+   "DNS-01",
+   "HTTP-01",
+   "TLS-ALPN-01",
+   "Any of the three"
+  ],
+  "answer": "DNS-01",
+  "explain_correct": "A wildcard covers names that may not exist yet, so the authority needs proof of control over the zone itself. A TXT record at _acme-challenge.example.com shows that control.",
+  "explain_wrong": {
+   "HTTP-01": "Serving a file on one host shows control of that host only and says nothing about every other name under the domain, so authorities refuse HTTP-01 for wildcards.",
+   "TLS-ALPN-01": "Like HTTP-01 it proves control of one host's port 443 and cannot issue wildcards.",
+   "Any of the three": "Only DNS-01 shows control of the DNS zone, which is what a wildcard requires."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "dv-attacks",
+  "type": "mcq",
+  "prompt": "An interviewer asks why Let's Encrypt chose 90-day TLS certificates. Which answer is best?",
+  "choices": [
+   "A short lifetime limits the damage of a stolen key or a wrong TLS certificate and makes operators automate renewal",
+   "A 90-day signature is cheaper to compute than a one-year signature",
+   "Certificate Transparency logs cannot store TLS certificates valid for longer than 90 days",
+   "ACME cannot renew a TLS certificate before it expires"
+  ],
+  "answer": "A short lifetime limits the damage of a stolen key or a wrong TLS certificate and makes operators automate renewal",
+  "explain_correct": "A compromised or mis-issued TLS certificate stays usable at most until it expires, and short lifetimes make manual renewal impractical, so renewal gets automated and stops causing outages.",
+  "explain_wrong": {
+   "A 90-day signature is cheaper to compute than a one-year signature": "The validity period is just a field of the signed data. Signing costs the same whatever dates it contains.",
+   "Certificate Transparency logs cannot store TLS certificates valid for longer than 90 days": "Logs accept TLS certificates of any permitted lifetime. Many logs accept only those expiring in a given year, which limits how long a log runs and has nothing to do with lifetimes.",
+   "ACME cannot renew a TLS certificate before it expires": "Clients renew early on purpose, usually after about 60 days, so that a failed renewal can be fixed before expiry."
+  }
+ }
+]

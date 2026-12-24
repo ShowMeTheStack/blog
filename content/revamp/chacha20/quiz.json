@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "arx",
+  "type": "mcq",
+  "prompt": "Why does a straightforward ChaCha20 implementation resist cache-timing attacks, while a table-based AES implementation does not?",
+  "choices": [
+   "ChaCha20 never uses secret data to choose a memory address, and its additions, XORs and fixed rotations take the same time for every input.",
+   "ChaCha20's 256-bit key is too long for a timing attack to recover.",
+   "ChaCha20's S-boxes are small enough to stay in the L1 cache.",
+   "ChaCha20 runs 20 rounds, so the timing differences of individual rounds average out."
+  ],
+  "answer": "ChaCha20 never uses secret data to choose a memory address, and its additions, XORs and fixed rotations take the same time for every input.",
+  "explain_correct": "A cache-timing attack needs a memory access whose address depends on the key, as an AES table lookup does. ChaCha20 has no tables, and its three operations run in data-independent time, so its running time depends only on the message length.",
+  "explain_wrong": {
+   "ChaCha20's 256-bit key is too long for a timing attack to recover.": "Timing attacks recover a key piece by piece, so key length alone does not stop them; AES-256 tables leak just as AES-128 tables do. What protects ChaCha20 is that nothing in its timing depends on the key.",
+   "ChaCha20's S-boxes are small enough to stay in the L1 cache.": "ChaCha20 has no S-boxes at all. It is an ARX design: addition, rotation and XOR only.",
+   "ChaCha20 runs 20 rounds, so the timing differences of individual rounds average out.": "Averaging does not remove a leak; attackers repeat measurements to make small differences visible. ChaCha20 has no data-dependent timing differences to average in the first place."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "state",
+  "type": "numeric",
+  "prompt": "An eavesdropper knows the algorithm, sees the nonce sent with a message and knows which block counter was used. How many of the 16 words of the ChaCha20 input state are unknown to her?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The four constants are public, and so are the counter word and the three nonce words. Only the eight key words, the 256-bit key, are secret.",
+  "explain_wrong": "List the rows: row 0 holds the four public constants, rows 1 and 2 the eight key words, and row 3 the counter and three nonce words, all public. That leaves the eight key words unknown. Answering 11 or 12 treats the nonce or the counter as secret, which they are not."
+ },
+ {
+  "id": "q3",
+  "after_section": "rounds",
+  "type": "mcq",
+  "prompt": "Which four words does the diagonal-round quarter-round that starts at x2 work on?",
+  "choices": [
+   "x2, x7, x8, x13",
+   "x2, x6, x10, x14",
+   "x2, x5, x8, x15",
+   "x2, x3, x8, x9"
+  ],
+  "answer": "x2, x7, x8, x13",
+  "explain_correct": "From x2, step one row down and one column right each time, wrapping around the right edge: x7 in row 1, then column 4 wraps to column 0 in row 2 (x8), then x13 in row 3. Each word comes from a different column.",
+  "explain_wrong": {
+   "x2, x6, x10, x14": "Those four words form column 2, which the column round mixes. A diagonal must take one word from each column.",
+   "x2, x5, x8, x15": "Going down and to the left from x2 gives x5 and x8, and x15 does not continue that line. ChaCha's diagonals run down and to the right, wrapping around the right edge: x2, x7, x8, x13.",
+   "x2, x3, x8, x9": "These are two pairs of horizontal neighbours, x2 and x3 in row 0 and x8 and x9 in row 2. A diagonal takes one word from each row and from each column."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "feed-forward",
+  "type": "mcq",
+  "prompt": "Suppose ChaCha20 dropped the feed-forward and output the state after its 20 rounds. What could an attacker who knows one 64-byte block of plaintext and its ciphertext now do?",
+  "choices": [
+   "Recover the key by running the 20 rounds backwards from the keystream block.",
+   "Nothing more than before, because 20 rounds of ARX are nonlinear.",
+   "Learn the nonce, which is otherwise secret.",
+   "Decrypt other blocks only where they reuse the same counter value."
+  ],
+  "answer": "Recover the key by running the 20 rounds backwards from the keystream block.",
+  "explain_correct": "Plaintext XOR ciphertext gives the keystream block, which would be the permuted state. Every step of the rounds is invertible without the key, so running them backwards yields the input state, whose words 4 to 11 are the key.",
+  "explain_wrong": {
+   "Nothing more than before, because 20 rounds of ARX are nonlinear.": "Nonlinear does not mean hard to invert. Subtraction undoes addition, XOR undoes itself and a right rotation undoes a left one, so the rounds form a keyless permutation that anyone can run backwards.",
+   "Learn the nonce, which is otherwise secret.": "The nonce is public in every case; it is sent along with the ciphertext. The real loss is far worse: the key.",
+   "Decrypt other blocks only where they reuse the same counter value.": "Reusing a counter value is a problem with or without the feed-forward. Without it the attacker recovers the key itself and can decrypt every block under that key."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "keystream",
+  "type": "numeric",
+  "prompt": "A message is encrypted with ChaCha20 starting at counter 1, as RFC 8439 does. Bytes are numbered from 0. Which counter value produces the keystream for byte 1000 of the message?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "Byte 1000 lies in 64-byte piece number floor(1000 / 64) = 15, counting from 0, so it uses counter 1 + 15 = 16, at offset 1000 mod 64 = 40 inside that block.",
+  "explain_wrong": "Divide by the block size and round down: floor(1000 / 64) = 15. Then add the starting counter, 1, to get 16. The answer 15 forgets that the counter starts at 1, and 17 rounds up instead of down."
+ },
+ {
+  "id": "q6",
+  "after_section": "xchacha20",
+  "type": "mcq",
+  "prompt": "Why does XChaCha20 exist?",
+  "choices": [
+   "So that applications can pick nonces at random without a realistic risk of a repeat.",
+   "Because a 256-bit key is too short against quantum computers.",
+   "To add authentication to ChaCha20.",
+   "Because HChaCha20 makes each block faster to compute."
+  ],
+  "answer": "So that applications can pick nonces at random without a realistic risk of a repeat.",
+  "explain_correct": "With 96-bit random nonces a repeat becomes likely around 2^48 messages. XChaCha20's 192-bit nonce pushes that to around 2^96, so random nonces are safe in practice.",
+  "explain_wrong": {
+   "Because a 256-bit key is too short against quantum computers.": "XChaCha20 uses the same 256-bit key as ChaCha20. It changes only the nonce length.",
+   "To add authentication to ChaCha20.": "XChaCha20 is still only a stream cipher. Authentication comes from pairing it with Poly1305, as in XChaCha20-Poly1305.",
+   "Because HChaCha20 makes each block faster to compute.": "HChaCha20 is extra work: one more run of the 20 rounds per message to derive the subkey. What it buys is a longer nonce."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "performance",
+  "type": "mcq",
+  "prompt": "A TLS server with AES-NI serves laptops with AES instructions and low-end phones without them. Which AEAD should the phones ask for first, and why?",
+  "choices": [
+   "ChaCha20-Poly1305, because without AES instructions it is about twice as fast as AES and runs in constant time.",
+   "AES-GCM, because AES is faster than ChaCha20 on every processor.",
+   "AES-GCM, because TLS 1.3 does not allow ChaCha20-Poly1305.",
+   "ChaCha20-Poly1305, because the server's AES-NI makes AES-GCM slow for the client."
+  ],
+  "answer": "ChaCha20-Poly1305, because without AES instructions it is about twice as fast as AES and runs in constant time.",
+  "explain_correct": "Each end encrypts and decrypts on its own processor. On a phone without AES instructions, ChaCha20 runs at roughly half the cycles per byte of AES-CTR, and it avoids the cache-timing risk of table-based AES.",
+  "explain_wrong": {
+   "AES-GCM, because AES is faster than ChaCha20 on every processor.": "AES is faster only with AES instructions. In software, AES-128-CTR takes about 7.5 cycles per byte against about 3.5 for ChaCha20.",
+   "AES-GCM, because TLS 1.3 does not allow ChaCha20-Poly1305.": "TLS 1.3 defines TLS_CHACHA20_POLY1305_SHA256 and says implementations should support it.",
+   "ChaCha20-Poly1305, because the server's AES-NI makes AES-GCM slow for the client.": "The server's instructions do not affect the phone's speed. The phone's lack of AES instructions is what makes ChaCha20 the better choice for it."
+  }
+ }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "feistel",
+  "type": "numeric",
+  "prompt": "A toy Feistel network has 4-bit halves and the round function F(R, k) = (R + k) mod 16. With L0 = 9, R0 = 6 and round key k1 = 5, what is R1, in decimal?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "F(6, 5) = 11, which is 1011 in binary. R1 = L0 XOR F(R0, k1) = 1001 XOR 1011 = 0010, which is 2. The new left half L1 is simply R0 = 6.",
+  "explain_wrong": "The new right half is the old left half XORed with F of the old right half: R1 = L0 XOR F(R0, k1). Compute F(6, 5) = 11 first, then XOR it into L0 = 9 bit by bit."
+ },
+ {
+  "id": "q2",
+  "after_section": "decryption",
+  "type": "tf",
+  "prompt": "For Feistel decryption to work, every round function F_i must be a permutation of its w-bit input.",
+  "answer": false,
+  "explain_correct": "False. Decryption evaluates F_i on the same input it saw during encryption, and the two outputs cancel under XOR. F_i is never inverted, so it can be many-to-one, like the squaring function in the chapter or the DES S-boxes.",
+  "explain_wrong": "Look at the proof: the decryption round computes R_i XOR F_i(L_i, k_i), and since L_i equals the previous right half, the same output of F_i appears twice and cancels. Nothing ever runs F_i backwards."
+ },
+ {
+  "id": "q3",
+  "after_section": "luby-rackoff",
+  "type": "mcq",
+  "prompt": "An attacker may ask for encryptions and for decryptions. What is the smallest number of Feistel rounds, with independent pseudorandom round functions, that the Luby-Rackoff theorems prove secure in this setting?",
+  "choices": [
+   "2",
+   "3",
+   "4",
+   "16"
+  ],
+  "answer": "4",
+  "explain_correct": "Four rounds give a strong pseudorandom permutation, secure against chosen-ciphertext attacks. Three rounds are enough only when the attacker can ask for encryptions alone.",
+  "explain_wrong": {
+   "2": "Two rounds are not even a pseudorandom permutation: two plaintexts with the same right half give outputs whose second halves differ by the difference of the left halves.",
+   "3": "Three rounds are a pseudorandom permutation against chosen plaintexts, but two encryptions and one decryption distinguish them from a random permutation with probability close to 1.",
+   "16": "DES uses 16 rounds, but that is a design margin for fixed, weak round functions. The theorem needs only four rounds when the round functions are independent and pseudorandom."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "variations",
+  "type": "mcq",
+  "prompt": "Why did AES, an SPN, replace DES, a Feistel network?",
+  "choices": [
+   "AES has a larger block, longer keys and better speed in software.",
+   "SPNs are structurally stronger than Feistel networks.",
+   "Feistel networks cannot be implemented in hardware efficiently.",
+   "The Luby-Rackoff theorem showed that 16 Feistel rounds are insecure."
+  ],
+  "answer": "AES has a larger block, longer keys and better speed in software.",
+  "explain_correct": "DES had a 64-bit block and a 56-bit key, both too small, and SPNs suit software because each round works on the whole block. The structure itself was never the problem; Camellia and Twofish are strong Feistel ciphers.",
+  "explain_wrong": {
+   "SPNs are structurally stronger than Feistel networks.": "Neither structure is stronger in general. Feistel networks even have the Luby-Rackoff proof, which SPNs lack an equivalent of.",
+   "Feistel networks cannot be implemented in hardware efficiently.": "The opposite holds: one Feistel circuit encrypts and decrypts, which saves silicon.",
+   "The Luby-Rackoff theorem showed that 16 Feistel rounds are insecure.": "Luby-Rackoff is a positive result: three or four rounds with good round functions already give a pseudorandom permutation."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "des-properties",
+  "type": "numeric",
+  "prompt": "How many DES keys are weak or semi-weak, counting both keys of every semi-weak pair?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "There are 4 weak keys and 6 semi-weak pairs, which are 12 keys, so 4 + 12 = 16 keys out of 2⁵⁶.",
+  "explain_wrong": "Count the 4 weak keys, whose round keys are all equal, and then both members of each of the 6 semi-weak pairs."
+ },
+ {
+  "id": "q6",
+  "after_section": "key-search",
+  "type": "numeric",
+  "prompt": "An attacker knows the DES ciphertexts of a plaintext P and of its complement, and performs 10¹² trial encryptions per second. Using the complement property, how many hours does a search of the whole key space take? Give one decimal.",
+  "answer": 10.0,
+  "tolerance": 0.05,
+  "explain_correct": "The complement property halves the work to 2⁵⁵ trial encryptions. 2⁵⁵ / 10¹² is about 36,029 seconds, which is about 10.0 hours, half of the 20 hours for 2⁵⁶ keys.",
+  "explain_wrong": "Each trial encryption tests a key and its complement, so only 2⁵⁵ encryptions are needed. Divide 2⁵⁵ by 10¹² to get seconds, then by 3600 to get hours."
+ },
+ {
+  "id": "q7",
+  "after_section": "double-des",
+  "type": "mcq",
+  "prompt": "Double DES uses two independent 56-bit keys. About how many cipher operations does a known-plaintext attacker with enough memory need to recover both keys?",
+  "choices": [
+   "2⁵⁷",
+   "2¹¹²",
+   "2⁸⁰",
+   "2⁵⁶ squared"
+  ],
+  "answer": "2⁵⁷",
+  "explain_correct": "Meet in the middle: 2⁵⁶ encryptions fill a table and 2⁵⁶ decryptions search it, 2⁵⁷ operations in all, plus about an exabyte of memory.",
+  "explain_wrong": {
+   "2¹¹²": "That is the cost of trying every key pair. The attack splits the search at the middle value and handles each key separately.",
+   "2⁸⁰": "About 2⁸⁰ is the strength NIST assigns to two-key triple DES, a different scheme.",
+   "2⁵⁶ squared": "2⁵⁶ squared is 2¹¹², the naive search over key pairs. The costs of the two searches add up; they do not multiply."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "triple-des",
+  "type": "mcq",
+  "prompt": "Why does triple DES use encrypt-decrypt-encrypt (EDE) instead of three encryptions?",
+  "choices": [
+   "With all three keys equal, EDE reduces to single DES, so it works with old systems.",
+   "A decryption step adds more security than an encryption step.",
+   "Three encryptions in a row would be open to meet in the middle, but EDE is not.",
+   "DES decryption is faster than encryption."
+  ],
+  "answer": "With all three keys equal, EDE reduces to single DES, so it works with old systems.",
+  "explain_correct": "If k1 = k2 = k3, the first encryption and the decryption cancel, leaving one DES encryption. That backward compatibility is the reason; the security is the same as for three encryptions.",
+  "explain_wrong": {
+   "A decryption step adds more security than an encryption step.": "DES decryption is the same network with the keys reversed, so it is just as strong as encryption and no stronger.",
+   "Three encryptions in a row would be open to meet in the middle, but EDE is not.": "Meet in the middle applies to both forms and gives about 2¹¹² for three keys in either case.",
+   "DES decryption is faster than encryption.": "Both run the same 16 rounds; only the order of the round keys differs."
+  }
+ }
+]

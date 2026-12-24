@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "padding",
+  "type": "numeric",
+  "prompt": "With PKCS#7 padding and 16-byte blocks, how many padding bytes are added to a message of exactly 32 bytes?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "The length is a multiple of the block size, so p = 16 - (32 mod 16) = 16: a whole extra block of 16 bytes, each 0x10. Without it, a message ending in 0x01 could not be told apart from a padded one.",
+  "explain_wrong": "When the length is already a multiple of 16, PKCS#7 still adds padding: p = 16 - (32 mod 16) = 16 bytes, each 0x10. Zero bytes of padding would make removal ambiguous."
+ },
+ {
+  "id": "q2",
+  "after_section": "ecb-in-practice",
+  "type": "mcq",
+  "prompt": "An adversary in the IND-CPA game against ECB makes no encryption queries. Which challenge pair and rule win with advantage 1?",
+  "choices": [
+   "m0 = B‖B and m1 = B‖B′ with B ≠ B′; answer m0 when the two ciphertext blocks are equal.",
+   "m0 = B and m1 = B′, one block each; answer m0 when the first ciphertext bit is 0.",
+   "m0 = B‖B′ and m1 = B′‖B; answer m0 when the two ciphertext blocks are equal.",
+   "None: if the block cipher is a secure pseudorandom permutation, ECB is IND-CPA secure."
+  ],
+  "answer": "m0 = B‖B and m1 = B‖B′ with B ≠ B′; answer m0 when the two ciphertext blocks are equal.",
+  "explain_correct": "Under m0 both blocks encrypt to E_k(B), so they are equal. Under m1 they are E_k(B) and E_k(B′), which differ because E_k is a permutation. The rule is always right.",
+  "explain_wrong": {
+   "m0 = B and m1 = B′, one block each; answer m0 when the first ciphertext bit is 0.": "For a good block cipher the first bit of E_k(B) looks like a coin toss, and the adversary cannot compute it without the key. This rule has advantage close to 0.",
+   "m0 = B‖B′ and m1 = B′‖B; answer m0 when the two ciphertext blocks are equal.": "Both messages consist of two different blocks, so neither ciphertext has two equal blocks and the rule never fires. The winning pair puts a repeated block in one message only.",
+   "None: if the block cipher is a secure pseudorandom permutation, ECB is IND-CPA secure.": "ECB is deterministic and maps equal blocks to equal blocks whatever the cipher, so it fails IND-CPA even with a perfect block cipher."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "predictable-iv",
+  "type": "tf",
+  "prompt": "CBC that uses a message counter as its IV (0, 1, 2, and so on) is IND-CPA secure, because the IV never repeats.",
+  "answer": false,
+  "explain_correct": "False. CBC needs an unpredictable IV. An attacker who knows the next IV can choose a first block that cancels it and test a guess about an earlier secret block, exactly as in the BEAST attack.",
+  "explain_wrong": "Uniqueness is not enough for CBC. If the attacker can predict the next IV, it submits a first block equal to the predicted IV XOR the previous IV XOR its guess; the ciphertext then repeats an earlier block exactly when the guess is right."
+ },
+ {
+  "id": "q4",
+  "after_section": "cbc-properties",
+  "type": "mcq",
+  "prompt": "In a 10-block CBC ciphertext, one bit of c5 is flipped in transit. What does decryption give?",
+  "choices": [
+   "m5 is garbled and m6 has exactly one bit flipped; every other block is correct.",
+   "m5 through m10 are all garbled, because the error travels down the chain.",
+   "Only m5 is affected, in exactly one bit.",
+   "m4 and m5 are garbled; m6 onwards is correct."
+  ],
+  "answer": "m5 is garbled and m6 has exactly one bit flipped; every other block is correct.",
+  "explain_correct": "m5 = D_k(c5′) XOR c4 is unrelated to the real block, and m6 = D_k(c6) XOR c5′ has exactly the flipped bit wrong. From m7 on, only unchanged ciphertext is used.",
+  "explain_wrong": {
+   "m5 through m10 are all garbled, because the error travels down the chain.": "The chain matters for encryption. In decryption each block uses only c_i and c_(i-1), so the damage stops after the next block.",
+   "Only m5 is affected, in exactly one bit.": "That describes OFB or CTR. In CBC the changed block goes through D_k, which scrambles it completely, and the flipped bit also reaches the next block through the XOR.",
+   "m4 and m5 are garbled; m6 onwards is correct.": "Decrypting m4 uses c4 and c3, which are both intact. The block after the damaged one is affected, in a single bit."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "padding-oracle",
+  "type": "numeric",
+  "prompt": "At most how many padding-oracle queries does the byte-by-byte attack need to decrypt a 3-block CBC ciphertext with AES? Ignore the confirming queries.",
+  "answer": 12288,
+  "tolerance": 0,
+  "explain_correct": "At most 256 guesses for each of 16 bytes gives 4096 queries per block, and 3 blocks need 3 x 4096 = 12288.",
+  "explain_wrong": "Each byte needs at most 256 guesses and an AES block has 16 bytes, so one block costs at most 4096 queries and 3 blocks at most 12288."
+ },
+ {
+  "id": "q6",
+  "after_section": "lucky-thirteen",
+  "type": "mcq",
+  "prompt": "Which change removes padding oracles at their root?",
+  "choices": [
+   "Authenticate the ciphertext first, with Encrypt-then-MAC or an AEAD mode, so forged ciphertexts are rejected before decryption.",
+   "Return the same error message for bad padding and for a bad MAC.",
+   "Switch from PKCS#7 to another padding scheme.",
+   "Use a longer AES key."
+  ],
+  "answer": "Authenticate the ciphertext first, with Encrypt-then-MAC or an AEAD mode, so forged ciphertexts are rejected before decryption.",
+  "explain_correct": "If the receiver verifies a MAC over the ciphertext before decrypting, every forged ciphertext is rejected and the padding check never runs on attacker data. This is why TLS 1.3 kept only AEAD modes.",
+  "explain_wrong": {
+   "Return the same error message for bad padding and for a bad MAC.": "This closes the obvious channel but leaves timing. Lucky Thirteen recovered plaintext from TLS stacks that already sent a single alert, by measuring a microsecond difference.",
+   "Switch from PKCS#7 to another padding scheme.": "Any padding that the receiver checks after decrypting can leak whether the check passed. The flaw is that unauthenticated ciphertext reaches the decryption and padding code.",
+   "Use a longer AES key.": "The attack never touches the key. It uses the server as a decryption helper, so the key length makes no difference."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "ofb-cfb",
+  "type": "mcq",
+  "prompt": "Which modes use only the forward direction E_k of the block cipher, both to encrypt and to decrypt?",
+  "choices": [
+   "OFB, CFB and CTR",
+   "ECB and CBC",
+   "CBC and CFB",
+   "All five modes discussed in this chapter"
+  ],
+  "answer": "OFB, CFB and CTR",
+  "explain_correct": "OFB, CFB and CTR use E_k to make a keystream and XOR it with the data, so decryption computes the same keystream with E_k. Hardware then needs only the encryption circuit.",
+  "explain_wrong": {
+   "ECB and CBC": "These two are the modes that do need D_k: ECB decrypts with m_i = D_k(c_i) and CBC with m_i = D_k(c_i) XOR c_(i-1).",
+   "CBC and CFB": "CFB uses only E_k, but CBC decryption needs D_k. The forward-only modes are the keystream modes OFB, CFB and CTR.",
+   "All five modes discussed in this chapter": "ECB and CBC decryption apply D_k to ciphertext blocks. Only the keystream modes avoid it."
+  }
+ }
+]

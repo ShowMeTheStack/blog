@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "period",
+  "type": "numeric",
+  "prompt": "An LFSR of length 5 has a primitive feedback polynomial. How many output bits does one full period contain?",
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "A primitive polynomial makes the register visit every nonzero 5-bit state once per period, and there are 2^5 - 1 = 31 of them. One bit leaves per state, so the period is 31 bits.",
+  "explain_wrong": "Count the states the register passes through. There are 2^5 = 32 states, but the all-zero state maps to itself and never appears in a nonzero run, so a maximal register cycles through 32 - 1 = 31 states and outputs 31 bits before repeating. The answer 32 includes the excluded zero state, and 5 is only the register length."
+ },
+ {
+  "id": "q2",
+  "after_section": "berlekamp-massey",
+  "type": "numeric",
+  "prompt": "An eavesdropper knows that a keystream comes from a single LFSR of length 64 but does not know its taps. How many consecutive keystream bits are enough for Berlekamp-Massey to predict the rest of the stream?",
+  "answer": 128,
+  "tolerance": 0,
+  "explain_correct": "Twice the register length suffices: with N >= 2n bits the shortest LFSR the algorithm finds generates the whole sequence. For n = 64 that is 128 bits.",
+  "explain_wrong": "With unknown taps, the attacker must learn both the 64 coefficients and the 64 state bits, and 2n = 128 consecutive bits give enough equations for both. Only 64 bits would suffice if the taps were already known, since those bits are the state itself."
+ },
+ {
+  "id": "q3",
+  "after_section": "linear-complexity",
+  "type": "mcq",
+  "prompt": "A string of 2000 bits is drawn uniformly at random. What is its linear complexity most likely to be?",
+  "choices": [
+   "About 2000",
+   "About 45, roughly the square root of 2000",
+   "About 1000",
+   "Exactly 1, because random bits follow no rule"
+  ],
+  "answer": "About 1000",
+  "explain_correct": "A random sequence of N bits has linear complexity close to N/2, so about 1000 here. An LFSR keystream of length n stays at n however long it grows, which is what the distinguisher detects.",
+  "explain_wrong": {
+   "About 2000": "Linear complexity N is possible, but it is the extreme case, reached by strings such as 1999 zeros followed by a one. Random strings concentrate near N/2.",
+   "About 45, roughly the square root of 2000": "No square root appears here. Berlekamp-Massey on random bits grows the length to about half the number of bits read, so the answer is about 1000.",
+   "Exactly 1, because random bits follow no rule": "Length 1 would mean every bit equals the previous one (or the string is constant). Having no simple rule means a long shortest LFSR, about N/2 = 1000."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "correlation",
+  "type": "numeric",
+  "prompt": "A combiner uses three LFSRs of lengths 10, 12 and 14, and its output agrees with each register's output more often than half the time. Roughly how many seeds does a correlation attack try in total (count 2^n seeds for a register of length n)?",
+  "answer": 21504,
+  "tolerance": 0,
+  "explain_correct": "Divide and conquer attacks each register on its own: 2^10 + 2^12 + 2^14 = 1024 + 4096 + 16384 = 21504 trials, instead of 2^36 for the three seeds together.",
+  "explain_wrong": "The point of the attack is that the costs add instead of multiply. Exhaustive search tries 2^(10+12+14) = 2^36 triples, but correlation lets each register be scored separately, giving 2^10 + 2^12 + 2^14 = 21504."
+ },
+ {
+  "id": "q5",
+  "after_section": "rc4-attacks",
+  "type": "mcq",
+  "prompt": "The same secret byte m2 is sent as the second byte of many messages, each encrypted with RC4 under a different key. How does an eavesdropper recover m2?",
+  "choices": [
+   "XOR all the second ciphertext bytes together",
+   "Take the most frequent value of the second ciphertext byte",
+   "Run Berlekamp-Massey on the second ciphertext bytes",
+   "It cannot, because each message uses a fresh key"
+  ],
+  "answer": "Take the most frequent value of the second ciphertext byte",
+  "explain_correct": "The second keystream byte is 0 with probability about 2/256, twice any other value. Since c2 = m2 XOR z2, the value m2 appears in c2 about twice as often as any other value.",
+  "explain_wrong": {
+   "XOR all the second ciphertext bytes together": "The XOR of many ciphertext bytes mixes many independent keystream bytes and gives nothing useful. The bias shows up in the frequency of values.",
+   "Run Berlekamp-Massey on the second ciphertext bytes": "Berlekamp-Massey finds linear recurrences in one bit sequence. RC4 is not an LFSR, and bytes from different keys form no recurrence. The weakness is a statistical bias.",
+   "It cannot, because each message uses a fresh key": "Fresh keys do not help, because the bias holds for almost every key: z2 = 0 about twice as often as uniform, so counting reveals m2 (Mantin and Shamir's broadcast attack)."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "ind-cpa",
+  "type": "mcq",
+  "prompt": "A key encrypts q = 2^40 messages under random 96-bit nonces, and the PRF advantage is 2^-128. Which term dominates the IND-CPA bound, and about how large is it?",
+  "choices": [
+   "The PRF term, 2^-128",
+   "The nonce-collision term, about 2^-56",
+   "Neither: with random nonces the bound is 0",
+   "The nonce-collision term, about 2^-17"
+  ],
+  "answer": "The nonce-collision term, about 2^-17",
+  "explain_correct": "q^2 / 2^(r+1) = 2^80 / 2^97 = 2^-17, which dwarfs 2^-128. That is far too large: a key should be retired well before this many random 96-bit nonces.",
+  "explain_wrong": {
+   "The PRF term, 2^-128": "The PRF term is tiny. The collision term is (2^40)^2 / 2^97 = 2^-17, many orders of magnitude bigger.",
+   "The nonce-collision term, about 2^-56": "That forgets to square q. The term is q^2 / 2^(r+1) = 2^80 / 2^97 = 2^-17.",
+   "Neither: with random nonces the bound is 0": "The collision term is zero for counter nonces. Random nonces can collide, and the term is q^2 / 2^(r+1) = 2^-17 here."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "malleability",
+  "type": "mcq",
+  "prompt": "An attacker wants to change the ciphertext of the amount \"500\" into the ciphertext of \"700\" without the key. What should it XOR into the first byte of the amount?",
+  "choices": [
+   "0x07",
+   "0x35",
+   "0x02",
+   "Nothing works without the key"
+  ],
+  "answer": "0x02",
+  "explain_correct": "The digit 5 is 0x35 and 7 is 0x37, and 0x35 XOR 0x37 = 0x02, so XORing 0x02 into the ciphertext byte XORs it into the plaintext byte, which turns 5 into 7.",
+  "explain_wrong": {
+   "0x07": "That is the numeric value of the new digit. The change needed is 0x35 XOR 0x37 = 0x02 for these two ASCII bytes.",
+   "0x35": "0x35 is the ASCII code of 5. XORing it in would turn 5 into the byte 0x00 instead. The right delta, 0x02, is the XOR of the old and new bytes.",
+   "Nothing works without the key": "Malleability needs no key: (c XOR delta) XOR keystream = m XOR delta. Knowing the old value and its position is enough."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "aead",
+  "type": "tf",
+  "prompt": "True or false: a receiver that uses ChaCha20-Poly1305 correctly, with unique nonces and tag checking, automatically rejects an exact copy of a message it accepted earlier.",
+  "answer": false,
+  "explain_correct": "False. A replayed nonce, ciphertext and tag are genuine, so the tag verifies. Rejecting replays is the protocol's job, with sequence numbers or timestamps that the receiver tracks.",
+  "explain_wrong": "The AEAD scheme only checks that the ciphertext was produced by someone holding the key, and a replay was. Unique nonces are a rule for the sender; the receiver must remember which sequence numbers it has seen to catch a copy."
+ }
+]

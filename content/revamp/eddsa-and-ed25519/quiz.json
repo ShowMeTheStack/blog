@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "ed25519",
+  "type": "mcq",
+  "prompt": "An Ed25519 signature is 64 bytes long. What do its two 32-byte halves hold?",
+  "choices": [
+   "The encoded nonce point R, then the scalar s",
+   "The public key A, then the scalar s",
+   "The nonce r, then the challenge c",
+   "The SHA-512 digest of the message, split in two"
+  ],
+  "answer": "The encoded nonce point R, then the scalar s",
+  "explain_correct": "The signer publishes R = [r]B as a compressed point and s = r + ca mod l as a little-endian integer. The verifier recomputes c from R, A and m and checks [s]B = R + [c]A.",
+  "explain_wrong": {
+   "The public key A, then the scalar s": "A is sent or stored separately, as the public key. The verifier needs R in the signature to recompute c = H(R || A || m).",
+   "The nonce r, then the challenge c": "Publishing r would give away the key, since a = (s - r) / c mod l. The signature carries the point R = [r]B, from which r cannot be computed, and c is recomputed by the verifier.",
+   "The SHA-512 digest of the message, split in two": "A digest alone proves nothing about who signed; anyone can compute it. The signature holds R and s, which only the holder of a can produce together."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "clamping",
+  "type": "numeric",
+  "prompt": "The first byte of the SHA-512 output of a seed is 0x5F, which is 95 in decimal. What is this byte after clamping? Give the answer in decimal.",
+  "answer": 88,
+  "tolerance": 0,
+  "explain_correct": "Clamping clears the three lowest bits of the first byte, which is an AND with 248. In binary 95 is 01011111, and clearing the last three bits gives 01011000, which is 88, a multiple of 8.",
+  "explain_wrong": "Only the three lowest bits of the first byte change: they are cleared, so the result is 95 AND 248. Bits 254 and 255 are in the last byte and do not affect the first one."
+ },
+ {
+  "id": "q3",
+  "after_section": "determinism",
+  "type": "mcq",
+  "prompt": "Interview question: Ed25519 signs deterministically, so the same message always gives the same signature. Why does this not open the nonce-reuse attack that breaks ECDSA?",
+  "choices": [
+   "Equal nonces only occur for equal messages, which have equal challenges, so the two signatures are identical",
+   "The nonce is reduced modulo l, which hides it",
+   "The verifier rejects a signature it has seen before",
+   "SHA-512 output is too long for the attack equations"
+  ],
+  "answer": "Equal nonces only occur for equal messages, which have equal challenges, so the two signatures are identical",
+  "explain_correct": "The attack needs one nonce used with two different challenges, giving two equations s = r + ca with different c. With r = H(prefix || m), a repeated r means a repeated m, hence the same c and the same s: no new equation. Only a fault that changes c inside one signing recreates the attack.",
+  "explain_wrong": {
+   "The nonce is reduced modulo l, which hides it": "ECDSA reduces its nonce in the same way and is still broken by reuse. The reduction does nothing to separate two signatures that share a nonce.",
+   "The verifier rejects a signature it has seen before": "Verifiers keep no history. The protection lies in how the signer derives r.",
+   "SHA-512 output is too long for the attack equations": "The attack works modulo l whatever the hash length: two values of s with the same r and different c give a = (s - s') / (c - c') mod l. A glitch that makes c differ triggers exactly this."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "variants",
+  "type": "mcq",
+  "prompt": "Which RFC 8032 variant gives up collision resilience in exchange for reading the message only once?",
+  "choices": ["Ed25519ph", "Ed25519 (pure)", "Ed25519ctx", "Ed448"],
+  "answer": "Ed25519ph",
+  "explain_correct": "Ed25519ph signs SHA-512(m) in place of m. Two messages with the same digest then have the same signature, as with ECDSA, so a collision in SHA-512 would become a forgery.",
+  "explain_wrong": {
+   "Ed25519 (pure)": "Pure Ed25519 hashes R || A || m with the whole message, and R depends on m through the secret nonce, so a collision found in advance is useless. The price is reading the message twice.",
+   "Ed25519ctx": "Ed25519ctx adds a context string for domain separation but still hashes the whole message, so it keeps collision resilience.",
+   "Ed448": "Ed448 is a different curve with the same pure design; it also has a prehashed variant, Ed448ph, which is the one that would lose collision resilience."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "batch",
+  "type": "mcq",
+  "prompt": "Why does batch verification multiply each equation by an independent random 128-bit weight instead of simply adding the equations?",
+  "choices": [
+   "Without weights, errors in different signatures can cancel and an invalid batch would pass",
+   "The weights make the multi-scalar multiplication faster",
+   "The weights hide which signatures are in the batch",
+   "Adding the equations without weights would reject valid batches"
+  ],
+  "answer": "Without weights, errors in different signatures can cancel and an invalid batch would pass",
+  "explain_correct": "With all weights equal to 1, adding 5 to one s and subtracting 5 from another leaves the sum unchanged, so two invalid signatures pass. With random weights an invalid batch passes with probability at most 2^-128.",
+  "explain_wrong": {
+   "The weights make the multi-scalar multiplication faster": "The weights cost a little time, since each term gets a 128-bit scalar. They are there for soundness.",
+   "The weights hide which signatures are in the batch": "Batch verification has no privacy goal: the verifier already holds every signature, message and key.",
+   "Adding the equations without weights would reject valid batches": "If every signature is valid, every equation holds and so does their plain sum. The danger is the opposite: accepting invalid batches."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "sizes",
+  "type": "numeric",
+  "prompt": "A TLS server sends a chain of only two TLS certificates, each with an RSA-3072 public key and an RSA-3072 signature. Counting only those fields, how many bytes is that?",
+  "answer": 1536,
+  "tolerance": 0,
+  "explain_correct": "An RSA-3072 key and an RSA-3072 signature each take 3072 / 8 = 384 bytes, so two TLS certificates carry 2 x (384 + 384) = 1536 bytes.",
+  "explain_wrong": "Each TLS certificate holds one 384-byte public key and one 384-byte signature, 768 bytes, and there are two of them. With ECDSA P-256 the same chain would need 2 x (33 + 64) = 194 bytes."
+ },
+ {
+  "id": "q7",
+  "after_section": "post-quantum",
+  "type": "mcq",
+  "prompt": "Which standardised post-quantum signature has a public key as small as Ed25519's but the largest signature, and why is it considered the most conservative choice?",
+  "choices": [
+   "SLH-DSA, because its security rests only on the hash function",
+   "ML-DSA, because lattices have been studied the longest",
+   "FN-DSA, because its floating-point sampling is exact",
+   "Ed448, because its 224-bit level resists quantum attacks"
+  ],
+  "answer": "SLH-DSA, because its security rests only on the hash function",
+  "explain_correct": "SLH-DSA-128s has a 32-byte public key and a 7856-byte signature. It needs no number-theoretic or lattice assumption, only the security of its hash function, which is why it is the conservative choice.",
+  "explain_wrong": {
+   "ML-DSA, because lattices have been studied the longest": "ML-DSA-44 has a 1312-byte public key, far larger than 32 bytes. It is the main recommendation, but its security rests on a lattice assumption, which is less conservative than a hash function.",
+   "FN-DSA, because its floating-point sampling is exact": "FN-DSA has the smallest lattice signatures, and its floating-point sampling is its weak point, being hard to implement in constant time.",
+   "Ed448, because its 224-bit level resists quantum attacks": "Shor's algorithm breaks Ed448 like every other elliptic-curve scheme; a larger classical security level does not help against it."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "A team builds a new signing service with no legacy clients, no NIST compliance requirement and no post-quantum requirement yet. What does the decision tree recommend?",
+  "choices": ["Ed25519", "ECDSA P-256 with random nonces", "RSA-PSS with 2048-bit keys", "SLH-DSA"],
+  "answer": "Ed25519",
+  "explain_correct": "With no post-quantum and no legacy constraint the tree ends at Ed25519: fast, small, deterministic and hard to misuse. The team should still plan how it will migrate to a post-quantum scheme.",
+  "explain_wrong": {
+   "ECDSA P-256 with random nonces": "ECDSA P-256 is the choice when NIST compatibility is required, and then with RFC 6979 nonces, since random nonces put the key at the mercy of the random number generator.",
+   "RSA-PSS with 2048-bit keys": "RSA-PSS is for legacy RSA environments, and then with 3072 bits or more for the 128-bit level. Its signing is also the slowest in the table.",
+   "SLH-DSA": "SLH-DSA is the conservative post-quantum choice. Without a post-quantum requirement its 7856-byte signatures cost more than they protect today."
+  }
+ }
+]

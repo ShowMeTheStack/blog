@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "selection",
+    "type": "mcq",
+    "prompt": "Which statement about Rijndael and AES is correct?",
+    "choices": [
+      "AES is Rijndael with the block fixed at 128 bits; the three key sizes are kept.",
+      "AES and Rijndael are the same cipher under two names.",
+      "AES is Rijndael with the key fixed at 128 bits; the three block sizes are kept.",
+      "AES is a Feistel cipher derived from Rijndael."
+    ],
+    "answer": "AES is Rijndael with the block fixed at 128 bits; the three key sizes are kept.",
+    "explain_correct": "Rijndael allows 128-, 192- and 256-bit blocks. The standard kept only the 128-bit block and kept all three key lengths, 128, 192 and 256 bits.",
+    "explain_wrong": {
+      "AES and Rijndael are the same cipher under two names.": "Rijndael is the larger family. It also defines 192-bit and 256-bit blocks, which AES does not include.",
+      "AES is Rijndael with the key fixed at 128 bits; the three block sizes are kept.": "It is the other way round. AES has three key sizes and a single block size of 128 bits.",
+      "AES is a Feistel cipher derived from Rijndael.": "Rijndael and AES are substitution-permutation networks: every round transforms the whole block. Among the finalists, Twofish and RC6 were the Feistel designs."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "state",
+    "type": "mcq",
+    "prompt": "Why does the final round of AES leave out MixColumns?",
+    "choices": [
+      "MixColumns and the final AddRoundKey are both linear, so a final MixColumns could be undone by anyone and adds no security.",
+      "MixColumns would make the ciphertext depend on the key in a way that decryption cannot undo.",
+      "Without it, the last round runs faster, at the cost of a small loss of security.",
+      "MixColumns is not invertible, so it cannot be the last step."
+    ],
+    "answer": "MixColumns and the final AddRoundKey are both linear, so a final MixColumns could be undone by anyone and adds no security.",
+    "explain_correct": "M(x) XOR K equals M(x XOR M^-1(K)). Since M is public, an attacker can apply M^-1 to the ciphertext and see x XOR K' for an equivalent key K'. Dropping the step costs nothing and lets decryption share the encryption round shape.",
+    "explain_wrong": {
+      "MixColumns would make the ciphertext depend on the key in a way that decryption cannot undo.": "MixColumns uses no key at all, and its inverse matrix exists. Decryption undoes it in every other round.",
+      "Without it, the last round runs faster, at the cost of a small loss of security.": "The speed gain is real, but there is no loss of security: a final MixColumns could be stripped off by anyone, because it is a public linear map applied after the last key.",
+      "MixColumns is not invertible, so it cannot be the last step.": "MixColumns is invertible; its inverse is the circulant matrix with first row `0e 0b 0d 09`."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "subbytes",
+    "type": "numeric",
+    "prompt": "For a nonzero input difference a and an output difference b, how many of the 256 inputs x can satisfy S(x) XOR S(x XOR a) = b at most, for the AES S-box?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The S-box has differential uniformity 4, inherited from field inversion. The best one-S-box differential therefore holds with probability 4/256, which is 2⁻⁶.",
+    "explain_wrong": "Solutions come in pairs, because x and x XOR a give the same output difference, so the count is always even. For the inverse map on 8-bit bytes the largest count is 4, the smallest possible for a power permutation; a count of 2 for every pair would need an APN permutation, which field inversion is not."
+  },
+  {
+    "id": "q4",
+    "after_section": "mixcolumns",
+    "type": "mcq",
+    "prompt": "In GF(2⁸) with the AES polynomial, what is 0x03 · 0x87?",
+    "choices": [
+      "0x92",
+      "0x15",
+      "0x0e",
+      "0x89"
+    ],
+    "answer": "0x92",
+    "explain_correct": "0x87 is `10000111`, with top bit 1, so 0x02 · 0x87 = 0x0e XOR 0x1b = 0x15, and adding the byte itself gives 0x03 · 0x87 = 0x15 XOR 0x87 = 0x92 in the field.",
+    "explain_wrong": {
+      "0x15": "0x15 is 0x02 · 0x87 only. Multiplying by 0x03 adds one more XOR with the byte itself, and 0x15 XOR 0x87 = 0x92 in the field.",
+      "0x0e": "0x0e is the shifted byte alone. The top bit of 0x87 was 1, so the shift must be followed by an XOR with 0x1b, giving 0x02 · 0x87 = 0x15 and then 0x03 · 0x87 = 0x15 XOR 0x87 = 0x92 in the field.",
+      "0x89": "0x89 comes from XORing 0x87 with the unreduced shift 0x0e, which skips the reduction. With the XOR by 0x1b first, 0x02 · 0x87 = 0x15, so 0x03 · 0x87 = 0x15 XOR 0x87 = 0x92 in the field."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "key-schedule",
+    "type": "numeric",
+    "prompt": "How many S-box lookups does the AES-256 key schedule make to expand one key into all its round-key words?",
+    "answer": 52,
+    "tolerance": 0,
+    "explain_correct": "The schedule computes W[8] to W[59]. RotWord and SubWord run at i = 8, 16, ..., 56 (7 times), and the extra SubWord at i = 12, 20, ..., 52 (6 times). That is 13 SubWords of 4 lookups, 52 in total.",
+    "explain_wrong": "Count the words W[8] to W[59] for which i mod 8 is 0 (7 of them) or 4 (6 of them). Each SubWord makes 4 lookups, so 13 × 4 = 52. Forgetting the AES-256 extra step gives 28; using the AES-128 rule of one SubWord per round key gives 56."
+  },
+  {
+    "id": "q6",
+    "after_section": "whole-cipher",
+    "type": "tf",
+    "prompt": "True or false: if ShiftRows were removed from AES, the 10 rounds of MixColumns would still spread a change in one plaintext byte to all 16 bytes of the ciphertext.",
+    "answer": false,
+    "explain_correct": "False. MixColumns mixes only within a column. Without ShiftRows no byte ever leaves its column, so a change stays in 4 bytes forever, and AES becomes four independent 32-bit ciphers.",
+    "explain_wrong": "MixColumns spreads a change only to the four bytes of its own column. Moving bytes between columns is ShiftRows's job, and without it the experiment in the chapter shows the change still confined to column 0 after nine rounds."
+  },
+  {
+    "id": "q7",
+    "after_section": "variants",
+    "type": "mcq",
+    "prompt": "Besides speed, what does AES-NI give an implementation that a fast table-based software AES lacks?",
+    "choices": [
+      "Constant time with no key-dependent memory accesses, so no cache-timing leak",
+      "A larger security margin, because the hardware runs more rounds",
+      "Protection against the related-key attack on AES-256",
+      "A longer effective key, because the round keys are kept in hardware"
+    ],
+    "answer": "Constant time with no key-dependent memory accesses, so no cache-timing leak",
+    "explain_correct": "Table-based AES reads tables at addresses that depend on key bytes, and the cache reveals which lines were used. AES-NI computes each round inside the processor without such lookups, so the access pattern says nothing about the key.",
+    "explain_wrong": {
+      "A larger security margin, because the hardware runs more rounds": "AESENC computes exactly one standard AES round, so the cipher and its rounds are unchanged. The gain is in speed and in removing the cache-timing leak.",
+      "Protection against the related-key attack on AES-256": "That attack depends on the key schedule, which AES-NI computes exactly as the standard specifies. Using properly generated, unrelated keys is what defeats it.",
+      "A longer effective key, because the round keys are kept in hardware": "The round keys are ordinary data in registers or memory, derived from the same key. The key length and the security level do not change."
+    }
+  }
+]

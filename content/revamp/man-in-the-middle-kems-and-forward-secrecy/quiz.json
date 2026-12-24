@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "mitm",
+  "type": "mcq",
+  "prompt": "What must Mallory be able to do to run the man-in-the-middle attack on plain Diffie-Hellman between Alice and Bob?",
+  "choices": [
+   "Intercept the messages and replace them with her own, in both directions",
+   "Solve the discrete logarithm problem for Alice's public value",
+   "Record the traffic and analyse it afterwards",
+   "Know Alice's or Bob's long-term private key"
+  ],
+  "answer": 0,
+  "explain_correct": "The attack needs active control of the path: Mallory swaps A for her own M1 and B for her own M2, then relays and rewrites every message. She computes both keys with exponents she chose herself, so she needs no hard problem solved and no stolen key.",
+  "explain_wrong": {
+   "Solve the discrete logarithm problem for Alice's public value": "Mallory never learns a or b. She computes K_A as A raised to her own m2, and K_B as B raised to her own m1, which needs only ordinary exponentiation.",
+   "Record the traffic and analyse it afterwards": "A passive recorder is Eve, and against Eve plain Diffie-Hellman is secure as long as the computational Diffie-Hellman problem is hard. The attack only works if Mallory changes messages while they travel.",
+   "Know Alice's or Bob's long-term private key": "Plain Diffie-Hellman has no long-term keys at all, which is exactly why the attack works. Stolen keys matter once a protocol adds authentication."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sts",
+  "type": "mcq",
+  "prompt": "In a signed Diffie-Hellman exchange, Bob signs only his own value g^b, not the pair (g^a, g^b). What does this leave open?",
+  "choices": [
+   "Mallory can recover b from the signature",
+   "An eavesdropper can compute g^ab without changing any message",
+   "His signed value can be replayed into another run, which leads to identity misbinding",
+   "Nothing; a signature on g^b is enough"
+  ],
+  "answer": 2,
+  "explain_correct": "A signature on g^b alone means the same thing in every run, so it can be carried into another run where it vouches for a value Bob is not using. Signing Alice's fresh value too makes the signature valid in one run only; binding identities to the key (full STS or SIGMA) then stops the insider relay as well.",
+  "explain_wrong": {
+   "Mallory can recover b from the signature": "A secure signature reveals nothing about the signed value's discrete logarithm. The weakness lies in what the signature covers.",
+   "An eavesdropper can compute g^ab without changing any message": "Against a passive eavesdropper the exchange is as strong as plain Diffie-Hellman. The problem appears only with an active attacker who replays messages.",
+   "Nothing; a signature on g^b is enough": "A signature that does not mention the partner's fresh value is not tied to one run, so it can be replayed. This is why STS signs both values."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pake",
+  "type": "mcq",
+  "prompt": "Which statement describes an augmented PAKE such as OPAQUE or SRP?",
+  "choices": [
+   "Both parties keep the same password in plaintext, as in CPace",
+   "The server stores only a verifier, so a thief who copies its database still needs a dictionary attack per account",
+   "It derives the key as a SHA-256 hash of the password",
+   "An eavesdropper can test password guesses offline against one recorded handshake"
+  ],
+  "answer": 1,
+  "explain_correct": "Augmented PAKEs are built for clients and servers. The server's verifier cannot be used to log in directly, so stealing it forces the attacker into an offline guessing attack for every account, which slows a breach down.",
+  "explain_wrong": {
+   "Both parties keep the same password in plaintext, as in CPace": "That describes a balanced PAKE such as CPace or SPAKE2, where both sides hold the same password. Augmented PAKEs exist so that the server does not hold it.",
+   "It derives the key as a SHA-256 hash of the password": "Hashing a password into a key and using it to authenticate a handshake is the design that the PIN program breaks offline. A PAKE avoids giving the eavesdropper anything to test.",
+   "An eavesdropper can test password guesses offline against one recorded handshake": "Resisting exactly this is the defining property of a PAKE. Each guess requires an online run with the real party, which can be rate-limited."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "kem-vs-ka",
+  "type": "mcq",
+  "prompt": "Alice's random number generator is broken and always returns the same value. In which exchange does the resulting key still carry fresh randomness from Bob?",
+  "choices": [
+   "A KEM in which Alice encapsulates to Bob's public key",
+   "Both of them",
+   "Neither of them",
+   "Ephemeral Diffie-Hellman, where Bob picks a fresh b"
+  ],
+  "answer": 3,
+  "explain_correct": "Diffie-Hellman is contributory: the key g^ab depends on Bob's fresh b as well, so Alice's broken generator does not make it predictable to an outsider who lacks b.",
+  "explain_wrong": {
+   "A KEM in which Alice encapsulates to Bob's public key": "In a KEM only the encapsulator's randomness goes into the key. With Alice's generator broken, Encaps produces the same key every time, whatever Bob does.",
+   "Both of them": "The KEM takes no randomness from Bob: he only decapsulates. Only key agreement mixes in both parties' entropy.",
+   "Neither of them": "Diffie-Hellman still mixes in Bob's fresh b. This is the practical benefit of the contributory property."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "hybrid",
+  "type": "numeric",
+  "prompt": "How many bytes of key shares cross the network in one hybrid X25519 + ML-KEM-768 handshake, counting the client's share and the server's share together?",
+  "answer": 2336,
+  "tolerance": 0,
+  "explain_correct": "The client sends 32 + 1184 = 1216 bytes (an X25519 value and an ML-KEM-768 public key) and the server sends 32 + 1088 = 1120 bytes (an X25519 value and an ML-KEM-768 ciphertext), 2336 bytes in all.",
+  "explain_wrong": "Add the two shares. The client's is the X25519 value plus the ML-KEM-768 public key, 1216 bytes; the server's is the X25519 value plus the ML-KEM-768 ciphertext, 1120 bytes. The shared secret is not sent."
+ },
+ {
+  "id": "q6",
+  "after_section": "forward-secrecy",
+  "type": "tf",
+  "prompt": "True or false: with forward secrecy, an attacker who steals a server's long-term signing key cannot impersonate that server in future connections.",
+  "answer": false,
+  "explain_correct": "False. Forward secrecy protects connections that finished before the theft. With the signing key the attacker can sign fresh ephemeral values and pose as the server from then on, until the key is revoked.",
+  "explain_wrong": "Forward secrecy looks backwards in time: earlier connections stay secret because their ephemeral secrets were erased. Future impersonation is exactly the damage that a stolen long-term key still causes."
+ },
+ {
+  "id": "q7",
+  "after_section": "ratchet",
+  "type": "mcq",
+  "prompt": "An attacker copies Alice's complete Signal state once and then loses access. What ensures that the attacker cannot read her messages after the next exchange of fresh Diffie-Hellman values?",
+  "choices": [
+   "Forward secrecy from the symmetric ratchet",
+   "Implicit authentication from static keys",
+   "Post-compromise security from the DH ratchet",
+   "The 0-RTT mode of TLS 1.3"
+  ],
+  "answer": 2,
+  "explain_correct": "The DH ratchet mixes a Diffie-Hellman output that the attacker cannot compute into the root key. After that step the attacker's copied state is useless, which is post-compromise security.",
+  "explain_wrong": {
+   "Forward secrecy from the symmetric ratchet": "The symmetric ratchet protects earlier message keys. Going forwards, anyone holding the current chain key can follow the chain, as the program showed for key 4.",
+   "Implicit authentication from static keys": "Static keys give no way to heal: a stolen static key stays useful to the attacker indefinitely.",
+   "The 0-RTT mode of TLS 1.3": "0-RTT is a TLS feature for sending early data, and it weakens forward secrecy. It has no role in Signal's ratchets."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "zero-rtt",
+  "type": "mcq",
+  "prompt": "Interview question: which request is reasonable to send as TLS 1.3 0-RTT early data?",
+  "choices": [
+   "A POST request that transfers money",
+   "A GET request for a public news page",
+   "A request that places an order in a shop",
+   "A request that deletes a file"
+  ],
+  "answer": 1,
+  "explain_correct": "Early data can be replayed by an attacker, and anyone who later learns the pre-shared key can decrypt it. Fetching a public page twice does no harm, and its content is not secret.",
+  "explain_wrong": {
+   "A POST request that transfers money": "Mallory can replay the first flight, so the server might carry out the transfer twice. State-changing requests should wait for the full handshake.",
+   "A request that places an order in a shop": "A replay could place the order twice. Only idempotent requests belong in 0-RTT data.",
+   "A request that deletes a file": "Deleting changes state, and a replay delivered later could delete a file created in the meantime. Such requests should wait for the full handshake."
+  }
+ }
+]

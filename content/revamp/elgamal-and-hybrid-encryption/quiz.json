@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "assumptions",
+  "type": "mcq",
+  "prompt": "Which of these implications between the DLP, CDH and DDH is known to hold in every cyclic group?",
+  "choices": [
+   "An efficient algorithm for DDH gives an efficient algorithm for CDH.",
+   "An efficient algorithm for CDH gives an efficient algorithm for the DLP.",
+   "An efficient algorithm for the DLP gives an efficient algorithm for CDH.",
+   "The three problems are equally hard in every group."
+  ],
+  "answer": "An efficient algorithm for the DLP gives an efficient algorithm for CDH.",
+  "explain_correct": "A DLP solver recovers a from g^a, and then (g^b)^a = g^ab. The same idea one level down shows that a CDH solver decides DDH.",
+  "explain_wrong": {
+   "An efficient algorithm for DDH gives an efficient algorithm for CDH.": "This is the converse of a known implication, and it is not known in general. Groups with a symmetric pairing have an easy DDH while CDH still appears hard.",
+   "An efficient algorithm for CDH gives an efficient algorithm for the DLP.": "Computing g^ab without learning a or b is not known to reveal the exponents. This converse is open in general, although it has been shown for some groups under extra conditions.",
+   "The three problems are equally hard in every group.": "In the full group of integers modulo a prime, DDH is easy because squareness leaks the parity of the exponents, while the DLP and CDH can still be hard."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "example",
+  "type": "numeric",
+  "prompt": "In the example group (p = 23, g = 2, secret key x = 7), decrypt the ciphertext (16, 8). What is the message?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The mask is s = 16^7 mod 23 = 18. Its inverse is 9, since 18 · 9 = 162 = 7 · 23 + 1. Then m = 8 · 9 = 72 = 3 · 23 + 3, so m = 3. Check: 3 is a square modulo 23 and lies in the group.",
+  "explain_wrong": "Compute s = c1^x = 16^7 mod 23 first (16^2 ≡ 3, 16^4 ≡ 9, so 16^7 ≡ 9 · 3 · 16 = 432 ≡ 18), then multiply c2 = 8 by the inverse of s, which is 9. A common slip is to multiply by s instead of dividing by it."
+ },
+ {
+  "id": "q3",
+  "after_section": "ddh-fails",
+  "type": "mcq",
+  "prompt": "Why must ElGamal over the integers modulo a prime p work in a subgroup of prime order q instead of in the whole group of p − 1 units?",
+  "choices": [
+   "In the whole group, decryption is not always correct.",
+   "In the whole group, Euler's criterion reveals whether exponents are even, so g^ab can be told apart from a random element and DDH fails.",
+   "In the whole group, discrete logarithms are always easy.",
+   "A subgroup of prime order makes encryption deterministic, which is required for security."
+  ],
+  "answer": "In the whole group, Euler's criterion reveals whether exponents are even, so g^ab can be told apart from a random element and DDH fails.",
+  "explain_correct": "g^k is a square exactly when k is even, and squareness is cheap to test. A genuine g^ab is a square exactly when g^a or g^b is one, which a random element obeys only half the time: a distinguishing advantage of one half. In a prime-order subgroup every element is a square and the test learns nothing.",
+  "explain_wrong": {
+   "In the whole group, decryption is not always correct.": "The correctness calculation c2 · c1^(−x) = m holds in any group, the whole group included. The problem is security, since DDH is false there.",
+   "In the whole group, discrete logarithms are always easy.": "With p − 1 = 2q for a large prime q, the DLP in the whole group is as hard as in the subgroup of order q. Only the decisional problem becomes easy.",
+   "A subgroup of prime order makes encryption deterministic, which is required for security.": "ElGamal is randomised in every group, and randomisation is what IND-CPA security requires. Deterministic encryption can never be IND-CPA."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "malleability",
+  "type": "mcq",
+  "prompt": "In the IND-CCA game the challenger decrypts anything except the ElGamal challenge c* = (c1, c2). Which single query lets the adversary learn the challenge message?",
+  "choices": [
+   "Ask for (c1, c2) itself.",
+   "Ask for (1, c2) and read the message off the answer.",
+   "Ask for a fresh encryption of m0 that the adversary made itself.",
+   "Ask for (c1, c2 · g) and multiply the answer by the inverse of g."
+  ],
+  "answer": "Ask for (c1, c2 · g) and multiply the answer by the inverse of g.",
+  "explain_correct": "(c1, c2 · g) is a different ciphertext, so the oracle answers. It decrypts to m_b · g, and one multiplication by the inverse of g gives m_b. The adversary wins with probability 1.",
+  "explain_wrong": {
+   "Ask for (c1, c2) itself.": "That is the challenge ciphertext, the one query the game refuses.",
+   "Ask for (1, c2) and read the message off the answer.": "With c1 = 1 the mask computed by decryption is 1^x = 1, so the oracle returns c2 = h^y · m_b. Without h^y, which needs the secret key or y, that product says nothing about m_b.",
+   "Ask for a fresh encryption of m0 that the adversary made itself.": "The adversary already knows what its own ciphertext contains, and the answer is unrelated to the challenge, which uses an independent y."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "exponential",
+  "type": "mcq",
+  "prompt": "Why is exponential ElGamal used for encrypted vote tallies but not for encrypting arbitrary 256-bit messages?",
+  "choices": [
+   "Exponential ElGamal is not IND-CPA secure, so it is safe only for yes/no values.",
+   "The product of two ciphertexts encrypts the product of the messages, which only makes sense for 0 and 1.",
+   "Decryption returns g^m, and recovering m is a discrete logarithm, which is feasible only when m is known to be small.",
+   "Its ciphertexts are four group elements long, too large for long messages."
+  ],
+  "answer": "Decryption returns g^m, and recovering m is a discrete logarithm, which is feasible only when m is known to be small.",
+  "explain_correct": "A tally is at most the number of voters, so trying 0, 1, 2, ... or baby-step giant-step finishes quickly. For a 256-bit message that search would itself be a hard discrete-logarithm problem.",
+  "explain_wrong": {
+   "Exponential ElGamal is not IND-CPA secure, so it is safe only for yes/no values.": "It is exactly as IND-CPA secure as ordinary ElGamal under DDH, since g^m is just a group element being encrypted.",
+   "The product of two ciphertexts encrypts the product of the messages, which only makes sense for 0 and 1.": "With the message in the exponent, multiplying ciphertexts adds the messages: the result encrypts m1 + m2. That additive property is what a tally needs.",
+   "Its ciphertexts are four group elements long, too large for long messages.": "An exponential ElGamal ciphertext is two group elements, the same as ordinary ElGamal."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "hybrid-theorem",
+  "type": "numeric",
+  "prompt": "In a hybrid scheme, the best KEM adversary within some time budget has advantage at most 0.001 and the best one-time DEM adversary at most 0.0005. What upper bound does the composition theorem give on the hybrid adversary's advantage?",
+  "answer": 0.0025,
+  "tolerance": 1e-05,
+  "explain_correct": "The bound is 2 · Adv_KEM + Adv_DEM = 2 · 0.001 + 0.0005 = 0.0025. The factor 2 comes from the first game hop, where the KEM adversary's distinguishing gap is twice its advantage.",
+  "explain_wrong": "Use Adv_Hyb ≤ 2 · Adv_KEM + Adv_DEM. Forgetting the factor 2 gives 0.0015; doubling both terms gives 0.003."
+ },
+ {
+  "id": "q7",
+  "after_section": "fo",
+  "type": "mcq",
+  "prompt": "In Fujisaki-Okamoto decapsulation the receiver decrypts c to m′ and then re-encrypts m′ with the coins H(m′). What does this re-encryption check achieve?",
+  "choices": [
+   "It makes decapsulation faster by reusing the encryption algorithm.",
+   "It throws away every ciphertext that differs from the deterministic encryption of the plaintext it decrypts to, so altered ciphertexts teach the attacker nothing.",
+   "It lets the receiver recover the sender's identity.",
+   "It replaces the random-oracle model, so the KEM is secure in the standard model."
+  ],
+  "answer": "It throws away every ciphertext that differs from the deterministic encryption of the plaintext it decrypts to, so altered ciphertexts teach the attacker nothing.",
+  "explain_correct": "With coins derived from the message, every valid ciphertext is a deterministic function of its plaintext. A mauled ciphertext decrypts to some m′, but Enc(pk, m′; H(m′)) differs from it, so it is rejected and the decapsulation oracle becomes useless to the attacker.",
+  "explain_wrong": {
+   "It makes decapsulation faster by reusing the encryption algorithm.": "The check costs an extra encryption, so decapsulation becomes slower. The cost buys chosen-ciphertext security.",
+   "It lets the receiver recover the sender's identity.": "FO adds no sender authentication. Authenticated modes such as HPKE's Auth mode need the sender's own key pair.",
+   "It replaces the random-oracle model, so the KEM is secure in the standard model.": "The FO proof models H and G as random oracles. Cramer-Shoup is the classic standard-model construction."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "protocols",
+  "type": "mcq",
+  "prompt": "A browser and a server run X25519 and ML-KEM-768 in parallel and feed both shared secrets into the key derivation. When does the session key stay secret?",
+  "choices": [
+   "Only if both KEMs remain unbroken.",
+   "Only if ML-KEM-768 remains unbroken, since X25519 adds nothing.",
+   "Only until a quantum computer exists, whatever happens to ML-KEM-768.",
+   "As long as at least one of the two KEMs remains unbroken."
+  ],
+  "answer": "As long as at least one of the two KEMs remains unbroken.",
+  "explain_correct": "The key derivation mixes both secrets, so an attacker must learn both. A future quantum computer that breaks X25519 still faces ML-KEM, and an unexpected flaw in the newer lattice scheme still leaves X25519.",
+  "explain_wrong": {
+   "Only if both KEMs remain unbroken.": "That would make the combination weaker than either part. Deriving the key from both secrets means the attacker needs both of them.",
+   "Only if ML-KEM-768 remains unbroken, since X25519 adds nothing.": "X25519 is the hedge against a flaw in the new lattice scheme. Against classical attackers it alone still protects the key.",
+   "Only until a quantum computer exists, whatever happens to ML-KEM-768.": "A quantum computer breaks X25519 but, as far as is known, not ML-KEM, so the derived key stays secret."
+  }
+ }
+]

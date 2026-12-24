@@ -1,0 +1,127 @@
+[
+  {
+    "id": "q1",
+    "after_section": "seeds",
+    "type": "mcq",
+    "prompt": "Anyone can recompute the coefficient b of P-256 from its published seed with SHA-1. What does that check establish?",
+    "choices": [
+      "That b was derived from the seed, so nobody chose b directly; it says nothing about how the seed was chosen",
+      "That the curve contains no backdoor of any kind",
+      "That the seed itself was generated at random",
+      "That the group order of P-256 is prime"
+    ],
+    "answer": "That b was derived from the seed, so nobody chose b directly; it says nothing about how the seed was chosen",
+    "explain_correct": "The procedure ties b to the seed through a hash, which rules out picking b by hand. Whoever picked the seed could still have tried many seeds until one produced a curve with some property they wanted, and the origin of the NIST seeds was never explained.",
+    "explain_wrong": {
+      "That the curve contains no backdoor of any kind": "The check limits how b could have been chosen, but a designer who knew of a rare weak class of curves could have searched over seeds. No weakness is known; the check simply cannot prove its absence.",
+      "That the seed itself was generated at random": "Nothing in the procedure constrains the seed. That is exactly the gap in the NIST curves that rigid designs such as Curve25519 close.",
+      "That the group order of P-256 is prime": "The seed procedure produces b. The group order is a separate published number, checked by counting points or by verifying that n times G is the point at infinity."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "x25519",
+    "type": "numeric",
+    "prompt": "X25519 clamps a 32-byte secret before using it as a scalar. How many of the 256 bits of the clamped scalar still come from the random secret?",
+    "answer": 251,
+    "tolerance": 0,
+    "explain_correct": "Clamping fixes five bits: bits 0, 1 and 2 are cleared, bit 255 is cleared and bit 254 is set. The other 256 - 5 = 251 bits are random, which is still far more than the 128-bit security level needs.",
+    "explain_wrong": "Count the forced bits: three low bits (the scalar becomes a multiple of the cofactor 8) and two high bits (bit 255 cleared, bit 254 set). That is 5 fixed bits, leaving 256 - 5 = 251 random ones."
+  },
+  {
+    "id": "q3",
+    "after_section": "edwards",
+    "type": "mcq",
+    "prompt": "Why do designers value complete addition formulas, such as those of Ed25519?",
+    "choices": [
+      "One formula handles every pair of points, so there are no secret-dependent branches or rarely tested special cases",
+      "They make the discrete logarithm problem harder on the curve",
+      "They allow the curve to have prime order",
+      "They let the ladder use only the y-coordinate"
+    ],
+    "answer": "One formula handles every pair of points, so there are no secret-dependent branches or rarely tested special cases",
+    "explain_correct": "Weierstrass code must branch for the identity, for P = -Q and for P = Q. Each branch can leak timing, can be reached by crafted inputs, and can be forgotten. A complete formula removes all three risks without changing the group.",
+    "explain_wrong": {
+      "They make the discrete logarithm problem harder on the curve": "The formulas change how points are added and leave the group unchanged. Birationally equivalent curves such as Curve25519 and Ed25519 have exactly the same discrete logarithm problem.",
+      "They allow the curve to have prime order": "The opposite holds: every twisted Edwards curve has a point of order 2 and an order divisible by 4, so Edwards curves always have a cofactor.",
+      "They let the ladder use only the y-coordinate": "The x-only (u-only) ladder belongs to Montgomery curves. Edwards formulas are used for full point additions, as in signatures."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "twist",
+    "type": "numeric",
+    "prompt": "An elliptic curve over the field with 103 elements has 97 points, counting the point at infinity. How many points does its quadratic twist have?",
+    "answer": 111,
+    "tolerance": 0,
+    "explain_correct": "The counts of a curve and its twist add up to 2p + 2, so the twist has 2 * 103 + 2 - 97 = 111 points. Since 111 = 3 * 37, the twist has small subgroups, and an implementation that does not validate x-coordinates would leak the key modulo 3 and 37, up to sign.",
+    "explain_wrong": "Use the identity #E + #E' = 2p + 2. Each x gives two points to exactly one of the two curves, or one to each when the right-hand side is zero, and each curve has its point at infinity. With p = 103 the twist has 208 - 97 = 111 points."
+  },
+  {
+    "id": "q5",
+    "after_section": "checklist",
+    "type": "mcq",
+    "prompt": "A team designs a new messaging protocol with no legacy or compliance constraints. Which pair of choices matches current recommendations?",
+    "choices": [
+      "X25519 for key exchange and Ed25519 for signatures",
+      "P-256 for key exchange and secp256k1 for signatures",
+      "Brainpool curves for both, because their constants come from pi",
+      "RSA-2048 for key exchange and P-256 ECDSA for signatures"
+    ],
+    "answer": "X25519 for key exchange and Ed25519 for signatures",
+    "explain_correct": "Both use the same rigid curve, run fast with constant-time ladders or complete formulas, and forgive common mistakes better than the alternatives. X448 and Ed448 are the higher-margin versions.",
+    "explain_wrong": {
+      "P-256 for key exchange and secp256k1 for signatures": "Both are sound but have branching Weierstrass formulas, and secp256k1 offers no benefit outside blockchains. P-256 is the choice when compliance requires it.",
+      "Brainpool curves for both, because their constants come from pi": "Brainpool's constants are trustworthy, but its primes have no special form and its curves lack fast complete formulas, so it is slower and harder to implement safely.",
+      "RSA-2048 for key exchange and P-256 ECDSA for signatures": "RSA-2048 gives only about 112-bit security, and RSA key transport has no forward secrecy; TLS 1.3 removed it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "key-sizes",
+    "type": "numeric",
+    "prompt": "At the 192-bit security level, the RSA modulus is how many times longer than the elliptic-curve group order?",
+    "answer": 20,
+    "tolerance": 0,
+    "explain_correct": "The table gives 7680 bits for RSA and 384 bits for a curve, and 7680 / 384 = 20. The ratio keeps growing with the level because factoring is sub-exponential while Pollard's rho is fully exponential.",
+    "explain_wrong": "Take the 192-bit row of the table: an RSA modulus of 7680 bits and a curve of 384 bits (twice the level). Divide: 7680 / 384 = 20."
+  },
+  {
+    "id": "q7",
+    "after_section": "quantum",
+    "type": "mcq",
+    "prompt": "Suppose a large quantum computer becomes available. Which statement is correct?",
+    "choices": [
+      "RSA-3072 and P-256 are both broken by Shor's algorithm, while AES-128 keeps about 64-bit security against Grover's algorithm",
+      "P-256 survives because curves are harder than factoring, but RSA-3072 is broken",
+      "All three are broken, because Grover's algorithm breaks AES in polynomial time",
+      "Moving from P-256 to P-521 restores 128-bit security against the quantum attacker"
+    ],
+    "answer": "RSA-3072 and P-256 are both broken by Shor's algorithm, while AES-128 keeps about 64-bit security against Grover's algorithm",
+    "explain_correct": "Shor's algorithm solves factoring and discrete logarithms in any of these groups in polynomial time. Grover's algorithm only takes a square root of brute-force search, so a k-bit key keeps about k/2 bits, and AES-256 keeps about 128.",
+    "explain_wrong": {
+      "P-256 survives because curves are harder than factoring, but RSA-3072 is broken": "Curves are harder for classical attackers only. Shor's algorithm solves the elliptic-curve discrete logarithm too, in time polynomial in the key length.",
+      "All three are broken, because Grover's algorithm breaks AES in polynomial time": "Grover's speed-up is quadratic. Against AES-128 it still needs about 2^64 steps, and AES-256 remains out of reach.",
+      "Moving from P-256 to P-521 restores 128-bit security against the quantum attacker": "Shor's cost grows only polynomially with the curve size, so a larger curve buys almost nothing. Post-quantum schemes such as ML-KEM are the answer."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "failures",
+    "type": "mcq",
+    "prompt": "A TLS server does ephemeral-static ECDH on P-256 with a long-term key. Which check on the client's point stops an invalid-curve attack?",
+    "choices": [
+      "Check that the coordinates are in range, that the point satisfies the P-256 equation, and that it is not the point at infinity",
+      "Check that the x-coordinate is smaller than the group order n",
+      "Clamp the server's scalar to a multiple of 8",
+      "Derive the server's scalar deterministically with RFC 6979"
+    ],
+    "answer": "Check that the coordinates are in range, that the point satisfies the P-256 equation, and that it is not the point at infinity",
+    "explain_correct": "The addition formulas never use b, so a point from another curve with a small-order subgroup is processed silently and the result leaks the key modulo that small order. Checking the curve equation rejects such points; P-256 has cofactor 1, so no further subgroup check is needed.",
+    "explain_wrong": {
+      "Check that the x-coordinate is smaller than the group order n": "A range check alone does not show that the point lies on P-256. Points of other curves have coordinates in the same range.",
+      "Clamp the server's scalar to a multiple of 8": "Clamping handles the small subgroup of Curve25519's cofactor 8. P-256 has cofactor 1, and the invalid points in this attack come from other curves with other small orders.",
+      "Derive the server's scalar deterministically with RFC 6979": "RFC 6979 makes ECDSA nonces deterministic to prevent nonce reuse. It does nothing about which points a key-exchange implementation accepts."
+    }
+  }
+]

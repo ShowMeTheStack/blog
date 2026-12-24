@@ -1,0 +1,97 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cbc-mac",
+  "type": "tf",
+  "prompt": "A designer picks a fresh random IV for every CBC-MAC tag and sends the IV along with the tag, as CBC encryption does. Does CBC-MAC stay secure?",
+  "answer": false,
+  "explain_correct": "Right. The attacker can XOR the same difference into the IV and into the first block: the input to the first cipher call, and so the whole chain and the tag, stay the same. The receiver then accepts a first block the sender never wrote. CBC-MAC needs the fixed all-zero starting value.",
+  "explain_wrong": "A random IV helps CBC encryption hide repeated plaintexts, but in a MAC the IV is under the attacker's control. Changing the IV by some difference and the first block by the same difference leaves their XOR, the first cipher input, unchanged, so the old tag verifies on a changed message."
+ },
+ {
+  "id": "q2",
+  "after_section": "forgery",
+  "type": "mcq",
+  "prompt": "Under one key, an attacker learns the raw CBC-MAC tag t1 of the one-block message a and the tag t2 of the one-block message b. Which two-block message also has the tag t2?",
+  "choices": [
+   "a || (b XOR t1)",
+   "b || (a XOR t1)",
+   "(a XOR t1) || b",
+   "a || (b XOR t2)"
+  ],
+  "answer": "a || (b XOR t1)",
+  "explain_correct": "The chain on a gives the chaining value t1. The second cipher input is then (b XOR t1) XOR t1 = b, so the output is E_k(b) = t2.",
+  "explain_wrong": {
+   "b || (a XOR t1)": "After the first block b the chaining value is t2, so the second cipher input is a XOR t1 XOR t2, which is not a known message. Its output is unpredictable.",
+   "(a XOR t1) || b": "The first cipher input would be a XOR t1, a value nobody has asked about, so the chain leaves the known values at once.",
+   "a || (b XOR t2)": "After a the chaining value is t1, not t2, so the second input is b XOR t2 XOR t1. To cancel the chaining value the attacker must XOR in t1, the tag of the first block."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "cmac",
+  "type": "mcq",
+  "prompt": "Why does CMAC derive two subkeys, k1 for a complete last block and k2 for a padded one, instead of one?",
+  "choices": [
+   "So that a short last block after padding and a complete block with the same bits give different tags",
+   "Because k1 masks the first block and k2 masks the last block",
+   "Because AES needs a longer key than CMAC is given, and the subkeys extend it",
+   "So that the blocks of a message can be processed in parallel"
+  ],
+  "answer": "So that a short last block after padding and a complete block with the same bits give different tags",
+  "explain_correct": "Padding turns a short block such as ab into ab 80 00 ... 00, which is also a valid complete block. With one subkey those two different messages would have the same tag. Using k1 for one case and k2 for the other separates them.",
+  "explain_wrong": {
+   "Because k1 masks the first block and k2 masks the last block": "Only the last block is masked, with exactly one of the two subkeys. The first block enters the chain as in CBC-MAC.",
+   "Because AES needs a longer key than CMAC is given, and the subkeys extend it": "AES uses one key, the CMAC key itself. The subkeys are masks derived from L, the encryption of the zero block; they are never used as cipher keys.",
+   "So that the blocks of a message can be processed in parallel": "CMAC is a chain and stays sequential whatever its subkeys. Parallel processing is what PMAC's offsets provide."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "pmac",
+  "type": "numeric",
+  "prompt": "PMAC tags a 100-block message on a machine with 4 processors that can run cipher calls at the same time. Counting the call for L and the final call, how many cipher calls must run one after another?",
+  "answer": 27,
+  "tolerance": 0,
+  "explain_correct": "The block calls take ceil(100/4) = 25 rounds of parallel calls. Add one call for L = E_k(0) and the final call: 25 + 2 = 27. CBC-MAC would need 100 calls in a row.",
+  "explain_wrong": "Use ceil(l/p) + 2 with l = 100 and p = 4. The 25 rounds of parallel block calls come between the call that computes L and the final call that produces the tag, giving 27."
+ },
+ {
+  "id": "q5",
+  "after_section": "universal-hashing",
+  "type": "numeric",
+  "prompt": "The hash h_r(m) = m1*r + m2*r^2 + m3*r^3 mod 13 has no constant term. For two fixed, different messages, at most how many of the 13 keys r make them collide?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The difference of the two hashes is a nonzero polynomial in r of degree at most 3. Over the field Z_13 it has at most 3 roots, so at most 3 keys collide and the family is 3/13-almost universal.",
+  "explain_wrong": "The answer comes from counting roots. The difference h_r(m) - h_r(m') is a polynomial in r of degree at most 3, and it is not the zero polynomial because the messages differ. A nonzero polynomial of degree 3 over a field has at most 3 roots."
+ },
+ {
+  "id": "q6",
+  "after_section": "nonce-reuse",
+  "type": "mcq",
+  "prompt": "A ChaCha20-Poly1305 sender encrypts two different messages under one key with the same nonce. What does an attacker who sees both ciphertexts and tags gain?",
+  "choices": [
+   "That nonce's Poly1305 key (r, s), so it can forge messages under that nonce",
+   "The ChaCha20 key, so it can decrypt every message",
+   "Nothing, because Poly1305 is information-theoretically secure",
+   "The ability to forge messages under every nonce of that key"
+  ],
+  "answer": "That nonce's Poly1305 key (r, s), so it can forge messages under that nonce",
+  "explain_correct": "The same nonce gives the same (r, s). Subtracting the tags removes s and leaves a polynomial in r whose roots reveal it; then s follows, and the attacker can tag anything under that nonce. It also learns the XOR of the two plaintexts from the repeated keystream.",
+  "explain_wrong": {
+   "The ChaCha20 key, so it can decrypt every message": "The repeat exposes keystream and the one-time key (r, s) derived from it. Neither reveals the ChaCha20 key itself, which a PRF output does not give away.",
+   "Nothing, because Poly1305 is information-theoretically secure": "That guarantee holds for one message per (r, s). Two tags under the same (r, s) give an equation in r, and the one-time guarantee no longer applies.",
+   "The ability to forge messages under every nonce of that key": "In ChaCha20-Poly1305 each nonce gets its own (r, s), so the damage stays with the repeated nonce. Forgeries on every message are the GCM case, where one hash key H serves the whole key."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "vmac-siphash",
+  "type": "tf",
+  "prompt": "SipHash is a keyed PRF, so it is a good choice for authenticating network messages in place of HMAC-SHA256.",
+  "answer": false,
+  "explain_correct": "Right. SipHash is built for short inputs and hash tables, and its 64-bit output could be guessed or hit by birthday collisions far too easily for a message MAC. HMAC, CMAC or Poly1305 give 128-bit or longer tags.",
+  "explain_wrong": "SipHash's purpose is to keep hash-table buckets unpredictable, which needs only modest security. A 64-bit tag on network messages is too short: about 2³² tagged messages already give a birthday collision, and its security argument covers inputs of only a few hundred bytes."
+ }
+]

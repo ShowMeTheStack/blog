@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "key-count",
+  "type": "numeric",
+  "prompt": "A company of 400 staff gives every pair of employees its own secret key. One more employee joins. How many new keys must be created and delivered?",
+  "answer": 400,
+  "tolerance": 0,
+  "explain_correct": "The newcomer needs one key shared with each of the 400 existing staff, and no other pair changes. The total grows from 400 * 399 / 2 = 79,800 to 401 * 400 / 2 = 80,200, a difference of 400.",
+  "explain_wrong": "Count only the pairs that include the newcomer: one per existing employee. Recomputing the whole total n(n - 1)/2 for 401 people gives the new total, which is not the number of new keys; the difference between the two totals is the answer."
+ },
+ {
+  "id": "q2",
+  "after_section": "pke",
+  "type": "mcq",
+  "prompt": "Why can no deterministic public-key encryption scheme be IND-CPA secure?",
+  "choices": [
+   "The adversary can encrypt m0 with the public key and compare the result with the challenge ciphertext.",
+   "A deterministic scheme cannot decrypt correctly.",
+   "The challenger has to reuse the same key pair for every game.",
+   "The adversary can ask the decryption oracle for the challenge."
+  ],
+  "answer": "The adversary can encrypt m0 with the public key and compare the result with the challenge ciphertext.",
+  "explain_correct": "The adversary holds pk, so it can compute Enc(pk, m0) itself. With a deterministic Enc this equals the challenge exactly when b = 0, so the adversary always wins.",
+  "explain_wrong": {
+   "A deterministic scheme cannot decrypt correctly.": "Textbook RSA is deterministic and decrypts every message correctly. Correctness and security are separate requirements.",
+   "The challenger has to reuse the same key pair for every game.": "Each game may use a fresh key pair and the attack still works, because it needs only the public key of the current game.",
+   "The adversary can ask the decryption oracle for the challenge.": "The IND-CPA game has no decryption oracle, and even IND-CCA2 forbids asking for the challenge itself. The attack uses only encryption, which the public key allows."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "cca",
+  "type": "mcq",
+  "prompt": "Which scheme is IND-CPA secure but not IND-CCA2 secure?",
+  "choices": [
+   "Textbook RSA",
+   "RSA-OAEP",
+   "ElGamal",
+   "Cramer-Shoup"
+  ],
+  "answer": "ElGamal",
+  "explain_correct": "Under DDH, ElGamal meets IND-CPA, but its ciphertexts are malleable: a scaled challenge decrypts to a scaled message, and one decryption query on it reveals the plaintext.",
+  "explain_wrong": {
+   "Textbook RSA": "Textbook RSA is deterministic, so it fails IND-CPA as well as IND-CCA2.",
+   "RSA-OAEP": "OAEP padding lifts RSA to IND-CCA2 security, with a proof that models the hash functions as random oracles, and IND-CCA2 includes IND-CPA.",
+   "Cramer-Shoup": "Cramer-Shoup adds structure to ElGamal precisely so that modified ciphertexts are rejected; it is IND-CCA2 secure under DDH."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "keygen",
+  "type": "numeric",
+  "prompt": "An RSA key uses p = 47, q = 59 and e = 17. What is the private exponent d = e^-1 mod phi(N), taken between 1 and phi(N)?",
+  "answer": 157,
+  "tolerance": 0,
+  "explain_correct": "phi(N) = 46 * 58 = 2668, and 17 * 157 = 2669 = 2668 + 1, so d = 157.",
+  "explain_wrong": "First compute phi(N) = (p - 1)(q - 1) = 46 * 58 = 2668; using N = 2773 itself gives a wrong modulus. Then find d with 17d = 1 mod 2668: since 2668 = 156 * 17 + 16, try 157 and check that 17 * 157 = 2669."
+ },
+ {
+  "id": "q5",
+  "after_section": "textbook",
+  "type": "numeric",
+  "prompt": "A key uses the public exponent e = 257. How many modular multiplications, counting squarings, does left-to-right square-and-multiply need to encrypt one message?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "257 = 2^8 + 1 has 9 bits, 100000001 in binary. Eight squarings follow the leading bit, and the final 1 bit adds one multiplication: 9 in all.",
+  "explain_wrong": "Write 257 in binary, 100000001. Square once for each bit after the leading one (8 squarings) and multiply once for each 1 bit after the leading one (1 multiplication). The leading bit itself costs nothing, since the computation starts from the base."
+ },
+ {
+  "id": "q6",
+  "after_section": "crt",
+  "type": "mcq",
+  "prompt": "With schoolbook multiplication, why is CRT decryption of a 2048-bit RSA ciphertext about four times faster than computing c^d mod N directly?",
+  "choices": [
+   "Each half has an exponent of half the length on numbers of half the length, so it is about 8 times cheaper, and there are two halves.",
+   "The CRT halves the exponent, and halving the exponent alone gives a factor of four.",
+   "The CRT replaces exponentiation by two modular inverses.",
+   "The CRT lets decryption use the public exponent 65537 instead of d."
+  ],
+  "answer": "Each half has an exponent of half the length on numbers of half the length, so it is about 8 times cheaper, and there are two halves.",
+  "explain_correct": "Half as many multiplications, each a quarter of the cost, makes one half about 8 times cheaper than the full exponentiation. Two halves bring the saving to about 4.",
+  "explain_wrong": {
+   "The CRT halves the exponent, and halving the exponent alone gives a factor of four.": "Halving the exponent only halves the number of multiplications. The other factor comes from the smaller numbers: a 1024-bit multiplication costs about a quarter of a 2048-bit one.",
+   "The CRT replaces exponentiation by two modular inverses.": "Both halves still exponentiate, with d_p and d_q. The only inverse, q^-1 mod p, is computed once and stored with the key.",
+   "The CRT lets decryption use the public exponent 65537 instead of d.": "Decryption still needs the secret exponent; the CRT only reduces it modulo p - 1 and q - 1. The public exponent appears only in the fault check."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "assumption",
+  "type": "tf",
+  "prompt": "True or false: it is known that any efficient algorithm for taking e-th roots modulo N (the RSA problem) can be turned into an efficient algorithm for factoring N.",
+  "answer": false,
+  "explain_correct": "False. Factoring is known to be equivalent to computing phi(N) or d, but whether the RSA problem is equivalent to factoring is open. A reduction is known only for algorithms limited to generic ring operations.",
+  "explain_wrong": "The proven equivalence is between factoring N and computing the private exponent d. An algorithm might take e-th roots without ever finding d, and no one has shown that such an algorithm would yield the factors."
+ }
+]

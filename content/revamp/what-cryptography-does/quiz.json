@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "four-goals",
+  "type": "mcq",
+  "prompt": "Alice and Bob share an HMAC key. Bob receives a message from Alice with a valid tag and wants a judge to accept that the message is Alice's. Why does the tag not convince the judge?",
+  "choices": [
+   "Bob holds the same key, so he could have computed the tag himself.",
+   "Anyone who sees the message can compute an HMAC tag for it.",
+   "An HMAC tag covers only the first block of the message.",
+   "A MAC gives authentication but no integrity, so the message may have changed."
+  ],
+  "answer": "Bob holds the same key, so he could have computed the tag himself.",
+  "explain_correct": "A valid tag tells Bob that one of the two key holders made it, and he knows it was not him. The judge cannot exclude Bob, so the MAC gives authentication without non-repudiation. A signature, made with a key only Alice holds, would convince the judge.",
+  "explain_wrong": {
+   "Anyone who sees the message can compute an HMAC tag for it.": "Computing the tag needs the secret key. Without it, forging a tag is infeasible; that is what makes a MAC useful at all.",
+   "An HMAC tag covers only the first block of the message.": "HMAC hashes the whole message, so changing any byte changes the tag. The problem is who holds the key.",
+   "A MAC gives authentication but no integrity, so the message may have changed.": "A MAC gives both integrity and authentication. What it lacks is non-repudiation, because both parties can make tags."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "four-goals",
+  "type": "tf",
+  "prompt": "True or false: if a message is encrypted with a secure cipher and sent with nothing else, the recipient will notice when an attacker changes the ciphertext.",
+  "answer": false,
+  "explain_correct": "False. Encryption gives confidentiality only. With a stream cipher, flipping a ciphertext bit flips the same plaintext bit, and decryption succeeds without any error. Detecting changes needs a MAC or authenticated encryption.",
+  "explain_wrong": "Decryption has no way to tell a changed ciphertext from the original: it simply produces a different plaintext. In the program in this section the order to pay 100 became an order to pay 900 and decrypted without complaint. Only an integrity tag catches the change."
+ },
+ {
+  "id": "q3",
+  "after_section": "attack-models",
+  "type": "mcq",
+  "prompt": "A server decrypts every CBC ciphertext it receives and answers either \"bad padding\" or \"bad MAC\" when a check fails. An attacker sends many modified ciphertexts and watches the answers. Which attack model describes her power?",
+  "choices": [
+   "COA (ciphertexts only)",
+   "KPA (known pairs)",
+   "CPA (chosen plaintexts)",
+   "CCA (chosen ciphertexts)"
+  ],
+  "answer": "CCA (chosen ciphertexts)",
+  "explain_correct": "She submits ciphertexts of her choice and learns something about their decryptions from the server's answers. That is the power the chosen-ciphertext model grants, and the padding-oracle attack turns it into full decryption.",
+  "explain_wrong": {
+   "COA (ciphertexts only)": "She does more than observe ciphertexts: she makes the server decrypt ciphertexts she built and tells which check failed.",
+   "KPA (known pairs)": "She is not given plaintext and ciphertext pairs. She learns about decryptions of ciphertexts she chose.",
+   "CPA (chosen plaintexts)": "Chosen-plaintext attacks obtain encryptions. Here the server is decrypting, which is the stronger power."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "attack-models",
+  "type": "mcq",
+  "prompt": "Which of these statements is true?",
+  "choices": [
+   "A scheme secure against chosen-plaintext attacks is also secure against known-plaintext attacks.",
+   "A scheme secure against known-plaintext attacks is also secure against chosen-plaintext attacks.",
+   "A scheme secure against ciphertext-only attacks is also secure against chosen-ciphertext attacks.",
+   "Security against chosen-plaintext and against chosen-ciphertext attacks are the same requirement."
+  ],
+  "answer": "A scheme secure against chosen-plaintext attacks is also secure against known-plaintext attacks.",
+  "explain_correct": "An attacker who can choose plaintexts can in particular choose the ones she would merely have known, so any known-plaintext attack is also a chosen-plaintext attack. Security against the stronger attacker therefore covers the weaker one.",
+  "explain_wrong": {
+   "A scheme secure against known-plaintext attacks is also secure against chosen-plaintext attacks.": "The implication runs the other way. Choosing plaintexts is a stronger power, and some schemes that survive known plaintext fall to chosen plaintext.",
+   "A scheme secure against ciphertext-only attacks is also secure against chosen-ciphertext attacks.": "Ciphertext-only is the weakest attacker. Surviving her says nothing about an attacker who can also get decryptions.",
+   "Security against chosen-plaintext and against chosen-ciphertext attacks are the same requirement.": "The chosen-ciphertext attacker can also get decryptions, which is strictly more power. Padding oracles break schemes that resist chosen plaintext."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "kerckhoffs",
+  "type": "mcq",
+  "prompt": "A vendor keeps the design of its door-lock cipher secret and says this makes the locks safer. Which is the strongest reason to disagree?",
+  "choices": [
+   "Once the design leaks, every lock in the field must be replaced, whereas a leaked key can be changed at once.",
+   "Secret algorithms are always slower than published ones.",
+   "Publishing an algorithm makes brute-force search of its keys impossible.",
+   "A secret algorithm cannot use a key."
+  ],
+  "answer": "Once the design leaks, every lock in the field must be replaced, whereas a leaked key can be changed at once.",
+  "explain_correct": "Designs leak through reverse engineering and people, and a cipher whose security depends on its design then fails everywhere at once. Kerckhoffs' principle puts all the secrecy in the key, which is small and cheap to replace. Secret designs also miss public review, which is why ciphers such as Crypto-1 collapsed once they were known.",
+  "explain_wrong": {
+   "Secret algorithms are always slower than published ones.": "Speed has nothing to do with secrecy. The objection to obscurity is about what happens when the secret leaks.",
+   "Publishing an algorithm makes brute-force search of its keys impossible.": "Publishing changes nothing about brute force. A large key space is what makes exhaustive search infeasible.",
+   "A secret algorithm cannot use a key.": "Secret algorithms usually do use keys. The problem is that their security depends on the design staying secret as well."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "symmetric",
+  "type": "numeric",
+  "prompt": "A club of 50 members wants every pair of members to share its own symmetric key. How many keys are needed?",
+  "answer": 1225,
+  "tolerance": 0,
+  "explain_correct": "Each key belongs to one pair, and there are 50 × 49 / 2 = 1225 pairs. With public-key cryptography the club would need only 50 key pairs.",
+  "explain_wrong": "Count pairs: each of the 50 members pairs with 49 others, and that counts every pair twice, so the number is 50 × 49 / 2 = 1225. The answer 2450 counts each pair twice; 50 is the public-key count."
+ },
+ {
+  "id": "q7",
+  "after_section": "public-key",
+  "type": "mcq",
+  "prompt": "Bob fetches Alice's public key from a web page that Mallory controls. What can Mallory do, and what prevents it?",
+  "choices": [
+   "Substitute his own public key and read Bob's messages; a public-key certificate signed by an authority Bob already trusts prevents it.",
+   "Nothing: a public key needs no protection of any kind.",
+   "Compute Alice's secret key from the public key; a longer key prevents it.",
+   "Read Bob's messages only by breaking RSA; nothing more is needed to stop him."
+  ],
+  "answer": "Substitute his own public key and read Bob's messages; a public-key certificate signed by an authority Bob already trusts prevents it.",
+  "explain_correct": "Bob would encrypt to Mallory's key, and Mallory could decrypt, read and re-encrypt to Alice: a man-in-the-middle attack. A public key needs no secrecy, but it needs authenticity, which a signed public-key certificate supplies.",
+  "explain_wrong": {
+   "Nothing: a public key needs no protection of any kind.": "It needs no secrecy, but it does need authenticity. Bob must know the key really is Alice's.",
+   "Compute Alice's secret key from the public key; a longer key prevents it.": "Recovering the secret key from a properly sized public key is believed infeasible. The attack here replaces the key rather than breaking it.",
+   "Read Bob's messages only by breaking RSA; nothing more is needed to stop him.": "Mallory does not have to break RSA; it is enough to make Bob use the wrong public key."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "ecosystem",
+  "type": "mcq",
+  "prompt": "Heartbleed let attackers read private keys out of servers' memory, although TLS and the ciphers it used were sound. In which layer was the failure?",
+  "choices": [
+   "The primitives",
+   "The protocol",
+   "The system (the implementation)",
+   "None: it was a weak key"
+  ],
+  "answer": "The system (the implementation)",
+  "explain_correct": "Heartbleed was a missing bounds check in OpenSSL's C code that returned server memory to anyone who asked. The protocol and the primitives did what they promised; the code that implemented them did not.",
+  "explain_wrong": {
+   "The primitives": "The ciphers and hash functions in use were strong. Nothing about AES or SHA-256 was involved.",
+   "The protocol": "The heartbeat feature was harmless as specified. The bug was in how OpenSSL handled the length field of a heartbeat request.",
+   "None: it was a weak key": "The keys were of normal strength. The attacker did not search for them; the server's memory handed them over."
+  }
+ }
+]

@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "field",
+  "type": "mcq",
+  "prompt": "Why are the integers modulo 6 not a field?",
+  "choices": [
+   "Because 2 · 3 ≡ 0, so 2 is a zero divisor and has no multiplicative inverse",
+   "Because addition modulo 6 is not associative",
+   "Because a field must have an odd number of elements",
+   "Because a field must have characteristic 0"
+  ],
+  "answer": "Because 2 · 3 ≡ 0, so 2 is a zero divisor and has no multiplicative inverse",
+  "explain_correct": "A field has no zero divisors: if ab = 0 and a is nonzero, multiplying by the inverse of a gives b = 0. In Z/6Z the product 2 · 3 is 0, so 2 cannot have an inverse; indeed 2b mod 6 is only ever 0, 2 or 4.",
+  "explain_wrong": {
+   "Because addition modulo 6 is not associative": "Addition and multiplication modulo 6 inherit associativity, commutativity and distributivity from the integers. The only rule that fails is the existence of inverses for every nonzero element.",
+   "Because a field must have an odd number of elements": "GF(2), GF(4) and GF(256) all have an even number of elements. What matters is that the order is a prime power, and 6 = 2 · 3 is not.",
+   "Because a field must have characteristic 0": "Q, R and C have characteristic 0, but every finite field has a prime characteristic, such as 7 for GF(7) and 2 for GF(256). The characteristic of Z/6Z would be 6, which is not prime, and that is a symptom of the zero divisors."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "orders",
+  "type": "numeric",
+  "prompt": "How many integers q with 2 ≤ q ≤ 30 are the order of some finite field?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "A finite field of order q exists exactly when q is a prime power. The primes up to 30 give ten orders (2, 3, 5, 7, 11, 13, 17, 19, 23, 29), and the higher prime powers add 4, 8, 16, 9, 27 and 25, which makes 16.",
+  "explain_wrong": "Count the prime powers p^k with k ≥ 1 between 2 and 30. Counting only the primes gives 10 and misses 4, 8, 9, 16, 25 and 27. Those fields exist even though Z/4Z, Z/8Z and the others are not fields; they are built from polynomials."
+ },
+ {
+  "id": "q3",
+  "after_section": "special-primes",
+  "type": "numeric",
+  "prompt": "Reduce 5000 modulo the Mersenne prime 127 = 2^7 − 1 by folding: split off the low 7 bits, add the high part to them, and repeat until the result is below 127. What do you get?",
+  "answer": 47,
+  "tolerance": 0,
+  "explain_correct": "5000 = 39 · 128 + 8, so the first fold gives 39 + 8 = 47, which is already below 127. Check: 127 · 39 = 4953 and 5000 − 4953 = 47.",
+  "explain_wrong": "Since 2^7 ≡ 1 modulo 127, the high part counts as ones. The high part of 5000 is 5000 >> 7 = 39 and the low 7 bits hold 8, so the result is 39 + 8 = 47. A common slip is to divide by 127 instead of shifting by 7 bits; the fold never divides."
+ },
+ {
+  "id": "q4",
+  "after_section": "binary-fields",
+  "type": "tf",
+  "prompt": "True or false: GF(2^8) and Z/256Z are the same field, since both have 256 elements stored in a byte.",
+  "answer": false,
+  "explain_correct": "False. Z/256Z is not a field at all: 2 · 128 ≡ 0, and only the odd numbers have inverses. GF(2^8) adds with XOR and multiplies polynomials modulo an irreducible polynomial, so 0x57 + 0x83 is 0xD4 there and 0xDA in Z/256Z.",
+  "explain_wrong": "Having the same number of elements is not enough. Z/256Z has zero divisors (2 · 128 ≡ 0), so it is not a field, and its addition carries between bits while GF(2^8) uses XOR."
+ },
+ {
+  "id": "q5",
+  "after_section": "gf16",
+  "type": "mcq",
+  "prompt": "In GF(16) with modulus x^4 + x + 1 and α = x, what is α^7 · α^12 as a 4-bit string?",
+  "choices": ["0011", "1000", "0110", "0001"],
+  "answer": "0011",
+  "explain_correct": "Add the exponents modulo 15: 7 + 12 = 19 ≡ 4, and α^4 = α + 1 = 0011.",
+  "explain_wrong": {
+   "1000": "That is α^3, from reducing 19 modulo 16. The nonzero elements form a cycle of length 15, so exponents are reduced modulo 15, giving α^4 = 0011.",
+   "0110": "That is α^5, from subtracting the exponents, which divides instead of multiplying. Multiplication adds them: 7 + 12 = 19 ≡ 4.",
+   "0001": "That is α^0 = 1, which would need 7 + 12 to be a multiple of 15. It is 19, which is 4 more than 15, so the product is α^4 = 0011."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "xtime",
+  "type": "mcq",
+  "prompt": "In the AES field, what is xtime(0x80), that is, 0x80 · 0x02?",
+  "choices": ["0x1B", "0x00", "0x100", "0x9B"],
+  "answer": "0x1B",
+  "explain_correct": "Shifting 1000 0000 left pushes the 1 out of bit 7 and leaves 0x00 in the byte. The lost bit stands for x^8, which the AES polynomial replaces by x^4 + x^3 + x + 1, so XORing it in gives 0x1B as the result.",
+  "explain_wrong": {
+   "0x00": "This drops the bit that fell out without reducing. That bit is x^8, which is not zero in the field; it equals x^4 + x^3 + x + 1, so the answer is 0x1B as the result.",
+   "0x100": "This is the shift without the reduction. The result must be a byte, and x^8 is replaced by x^4 + x^3 + x + 1, giving 0x1B as the result.",
+   "0x9B": "This XORs 0x1B into the byte before shifting, or keeps the old top bit. xtime shifts first and then XORs 0x1B into the shifted byte only if a 1 fell out, giving 0x00 ⊕ 0x1B = 0x1B as the result."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "inverses",
+  "type": "numeric",
+  "prompt": "In GF(2^8), what is the smallest positive exponent e such that a^e is the inverse of a for every nonzero a?",
+  "answer": 254,
+  "tolerance": 0,
+  "explain_correct": "The nonzero elements form a cyclic group of order 255, so a^255 = 1 and a^254 · a = 1. A smaller e would need a^(e+1) = 1 for a generator, whose order is 255, so e + 1 must be a multiple of 255.",
+  "explain_wrong": "Use the group order: there are 2^8 − 1 = 255 nonzero elements, so a^255 = 1 and the inverse is a^(255 − 1). The answer 255 gives 1, and 256 gives a itself."
+ },
+ {
+  "id": "q8",
+  "after_section": "which-field",
+  "type": "mcq",
+  "prompt": "Why is reduction modulo the Curve25519 prime 2^255 − 19 cheap?",
+  "choices": [
+   "Because 2^255 ≡ 19, the high part of a product is multiplied by 19 and added to the low part",
+   "Because 2^255 − 19 is a Mersenne prime",
+   "Because the field has characteristic 2, so reduction is a single XOR",
+   "Because elements are kept below 2^255 and no reduction is ever needed"
+  ],
+  "answer": "Because 2^255 ≡ 19, the high part of a product is multiplied by 19 and added to the low part",
+  "explain_correct": "For a pseudo-Mersenne prime 2^k − c, writing a = a_hi · 2^k + a_lo gives a ≡ a_hi · c + a_lo. With c = 19 that is one small multiplication and an addition instead of a long division.",
+  "explain_wrong": {
+   "Because 2^255 − 19 is a Mersenne prime": "A Mersenne prime has the form 2^k − 1. This prime is pseudo-Mersenne, 2^k − c with c = 19, so the fold multiplies the high part by 19.",
+   "Because the field has characteristic 2, so reduction is a single XOR": "GF(2^255 − 19) is a prime field, so its characteristic is the prime itself. XOR arithmetic belongs to binary fields such as GF(2^8).",
+   "Because elements are kept below 2^255 and no reduction is ever needed": "Elements are below the prime, but the product of two of them has up to about 510 bits and must be reduced. The special form makes that reduction cheap; it does not remove it."
+  }
+ }
+]

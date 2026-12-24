@@ -1,0 +1,112 @@
+[
+ {
+  "id": "q1",
+  "after_section": "protocol",
+  "type": "numeric",
+  "prompt": "Alice and Bob use p = 23 and g = 5 again. This time Alice picks a = 3, and Bob, who still picks b = 9, sends her B = 11. What shared value K does Alice compute?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "Alice computes K = 11^3 mod 23. Since 11^3 = 1331 and 1331 = 57 · 23 + 20, K = 20. Bob gets the same: Alice now sends A = 5^3 mod 23 = 10, and 10^9 mod 23 is also 20.",
+  "explain_wrong": "Alice raises the value she received to her own secret: K = B^a = 11^3 mod 23. Compute 11^3 = 1331 and reduce it modulo 23. A common slip is to use A or Bob's old shared value 9; the new exponent a = 3 changes K."
+ },
+ {
+  "id": "q2",
+  "after_section": "assumptions",
+  "type": "mcq",
+  "prompt": "Someone publishes a fast algorithm that solves the computational Diffie-Hellman problem in a group, and nothing more. Which other problem can you then certainly solve fast in that group?",
+  "choices": [
+   "Decisional Diffie-Hellman",
+   "The discrete logarithm problem",
+   "Both the decisional problem and the discrete logarithm",
+   "Neither of them"
+  ],
+  "answer": "Decisional Diffie-Hellman",
+  "explain_correct": "Given (g^a, g^b, Z), compute g^ab with the CDH algorithm and compare it with Z. So a CDH solver decides DDH. Turning it into a discrete-log solver is known for many groups (Maurer's result), but no such reduction is known for every group.",
+  "explain_wrong": {
+   "The discrete logarithm problem": "That direction is the open one. A discrete-log solver gives a CDH solver, but a CDH solver is known to give discrete logarithms only in many specific groups, through Maurer's reduction, and not in general.",
+   "Both the decisional problem and the discrete logarithm": "The decisional problem follows, because you can compute g^ab and compare. The discrete logarithm does not follow in general, since the reduction from CDH to DLP is proven only for many specific groups.",
+   "Neither of them": "Deciding is easier than computing. With g^ab in hand you simply compare it with the third element of the DDH tuple, so DDH falls as soon as CDH does."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "offline",
+  "type": "mcq",
+  "prompt": "Alice sends offline Bob a message encrypted under HKDF(B^a), where a is fresh and B is Bob's long-term public key. She deletes a right after sending. A year later Bob's long-term secret b leaks. Who can now read the recorded message?",
+  "choices": [
+   "Anyone who recorded A and the ciphertext",
+   "Nobody, because Alice deleted a",
+   "Only Alice",
+   "Only someone who also learns Alice's identity key"
+  ],
+  "answer": "Anyone who recorded A and the ciphertext",
+  "explain_correct": "The key is HKDF(A^b), and A was sent in the clear. With b, an attacker recomputes A^b and the key. This one-sided form has no forward secrecy; X3DH adds DH values between short-lived keys on both sides for that reason.",
+  "explain_wrong": {
+   "Nobody, because Alice deleted a": "Deleting a protects only Alice's half. Bob's half of the computation, A^b, gives the same value, and A is on the wire, so b alone is enough.",
+   "Only Alice": "Alice deleted a and cannot recompute the key herself any more. The attacker uses Bob's side of the equation instead: A^b with the leaked b.",
+   "Only someone who also learns Alice's identity key": "This one-pass scheme does not use an identity key of Alice at all. The key depends only on a, b and the public values, so b and the recorded A suffice."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "logjam",
+  "type": "mcq",
+  "prompt": "Why did one widely shared 1024-bit Diffie-Hellman prime make such an attractive target in the Logjam analysis?",
+  "choices": [
+   "The costly phase of the number field sieve depends only on the prime, so one precomputation serves every exchange in that group",
+   "A 1024-bit safe prime has a smooth group order, so Pohlig-Hellman is fast",
+   "Index calculus works in every group, so a curve of any size would have been as weak",
+   "TLS sends the shared secret encrypted under the prime, so knowing the prime reveals it"
+  ],
+  "answer": "The costly phase of the number field sieve depends only on the prime, so one precomputation serves every exchange in that group",
+  "explain_correct": "Index calculus first computes the logarithms of a factor base, which depends only on p and g and dominates the cost. After that, each individual logarithm is cheap, so the work is amortised over every server and connection that uses the same prime.",
+  "explain_wrong": {
+   "A 1024-bit safe prime has a smooth group order, so Pohlig-Hellman is fast": "A safe prime p = 2q + 1 has group order 2q with q prime, the opposite of smooth. Pohlig-Hellman gains only one bit there; the danger was the sub-exponential sieve and its reusable precomputation.",
+   "Index calculus works in every group, so a curve of any size would have been as weak": "Index calculus needs smooth elements and a factor base, which points on an elliptic curve do not have. That is why curve groups can be much smaller.",
+   "TLS sends the shared secret encrypted under the prime, so knowing the prime reveals it": "The shared secret never travels in Diffie-Hellman, and the prime is public by design. Logjam had to compute a discrete logarithm; precomputation made that cheap."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "small-subgroup",
+  "type": "mcq",
+  "prompt": "A server uses the safe prime p = 23 with q = 11 and accepts a received value A only if 2 ≤ A ≤ 21 and A^11 ≡ 1 (mod 23). Which of these values does it accept?",
+  "choices": ["13", "1", "22", "7"],
+  "answer": "13",
+  "explain_correct": "13 is in range, and 13 = 6^2 mod 23 is a square, so 13^11 ≡ 1. It lies in the subgroup of prime order 11, where no small subgroup can trap the server's secret.",
+  "explain_wrong": {
+   "1": "1 is the identity. The range check rejects it, since an attacker who sends 1 forces the shared value 1 and knows the session key.",
+   "22": "22 is -1, the element of order 2. The range check rejects it, because it would reveal the parity of the server's secret.",
+   "7": "7 passes the range check but fails the power check: 7^11 mod 23 = 22, so 7 is not a square and lies outside the order-11 subgroup."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "x25519",
+  "type": "numeric",
+  "prompt": "The last byte (byte 31) of 32 random bytes meant as an X25519 private key is 0x9A, which is 154 in decimal. What is that byte after clamping, in decimal?",
+  "answer": 90,
+  "tolerance": 0,
+  "explain_correct": "Byte 31 is ANDed with 127, which clears bit 255 of the key, and then ORed with 64, which sets bit 254. 154 is 10011010 in binary; clearing the top bit gives 00011010 = 26, and setting the next bit gives 01011010 = 90.",
+  "explain_wrong": "Only the top two bits of byte 31 change: the highest bit is cleared (AND 127) and the next one is set (OR 64). The three low bits that clamping clears belong to byte 0. So compute (154 AND 127) OR 64."
+ },
+ {
+  "id": "q7",
+  "after_section": "invalid-curve",
+  "type": "mcq",
+  "prompt": "An ECDH server on a Weierstrass curve y^2 = x^3 + ax + b skips the on-curve check. Why can a point sent by an attacker leak the server's secret scalar, even though the server runs its own correct formulas?",
+  "choices": [
+   "The formulas never use b, so they compute on another curve whose group the attacker chose to have small order",
+   "The formulas fail on such points, and the error messages leak the key bit by bit",
+   "The server's scalar is reduced modulo the attacker's prime, which reveals it",
+   "Off-curve points make the ladder run in variable time"
+  ],
+  "answer": "The formulas never use b, so they compute on another curve whose group the attacker chose to have small order",
+  "explain_correct": "Addition and doubling use only a, so a point on y^2 = x^3 + ax + b' is processed correctly on that curve. If the attacker picks b' so that the point has small order r, the result reveals the secret modulo r, and several such curves give the whole key by the CRT.",
+  "explain_wrong": {
+   "The formulas fail on such points, and the error messages leak the key bit by bit": "The danger is that the formulas do not fail. They compute a valid result on a different curve, and that result depends only on the secret modulo a small order.",
+   "The server's scalar is reduced modulo the attacker's prime, which reveals it": "The field stays the same; only the curve constant changes. The leak comes from the small order of the attacker's point on that other curve.",
+   "Off-curve points make the ladder run in variable time": "Timing is a separate issue. The invalid-curve attack works against perfectly constant-time code, because the arithmetic result itself depends only on the secret modulo a small number."
+  }
+ }
+]

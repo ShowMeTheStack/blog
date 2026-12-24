@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "goals",
+  "type": "mcq",
+  "prompt": "Security definitions for encryption are written so that the attacker must fail at which goal?",
+  "choices": [
+   "Total break: recovering the key",
+   "Message recovery: finding the whole plaintext",
+   "Distinguishing: telling an encryption of m0 from one of m1",
+   "Partial information, but only about the first bit"
+  ],
+  "answer": "Distinguishing: telling an encryption of m0 from one of m1",
+  "explain_correct": "Correct. The goals form a chain: the key gives the message, the message gives any fact about it, and a fact that differs between m0 and m1 tells them apart. Stopping the weakest goal, distinguishing, therefore stops all the others with one definition.",
+  "explain_wrong": {
+   "Total break: recovering the key": "Stopping key recovery is far too little. ECB mode keeps its key secret and still shows which blocks repeat, so a scheme can be broken while its key is safe.",
+   "Message recovery: finding the whole plaintext": "An attacker who learns one bit of a sealed bid has broken the scheme even without the whole message. A definition against message recovery would call such a leaky scheme secure.",
+   "Partial information, but only about the first bit": "Any fact about the plaintext counts, its length or whether it repeats an earlier message as much as its first bit. Distinguishing captures all of these at once, because each such fact tells some pair m0, m1 apart."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "leaks",
+  "type": "tf",
+  "prompt": "True or false: AES-128 in ECB mode gives secure encryption of long messages as long as the key never leaks.",
+  "answer": false,
+  "explain_correct": "Correct. ECB encrypts each 16-byte block separately under the same key, so equal plaintext blocks give equal ciphertext blocks. The key stays secret, yet the pattern of repeats, such as the outline of an image, is visible to anyone.",
+  "explain_wrong": "ECB is a fixed function of each block. Equal plaintext blocks produce equal ciphertext blocks, so an eavesdropper learns which blocks repeat without touching the key. That is partial information, and a scheme that leaks it is broken."
+ },
+ {
+  "id": "q3",
+  "after_section": "models",
+  "type": "mcq",
+  "prompt": "A server decrypts every message it receives and replies with one error for bad padding and a different error for a bad MAC. Which attack model does this server hand to an attacker?",
+  "choices": [
+   "Chosen plaintext",
+   "Ciphertext only",
+   "Chosen ciphertext",
+   "Known plaintext"
+  ],
+  "answer": "Chosen ciphertext",
+  "explain_correct": "Correct. The attacker submits ciphertexts of its choice and learns something about their decryption from the error, which is a (partial) decryption oracle. Vaudenay's padding-oracle attack turns exactly this into the decryption of any CBC ciphertext.",
+  "explain_wrong": {
+   "Ciphertext only": "The attacker does more than watch: it sends modified ciphertexts and observes how the server reacts to decrypting them. That reaction is information about decryptions of chosen ciphertexts.",
+   "Known plaintext": "No plaintext is handed over here. What leaks is a fact about the decryption of a ciphertext the attacker chose, which is the defining power of the chosen-ciphertext model.",
+   "Chosen plaintext": "Chosen plaintext means the attacker gets encryptions of its messages. Here the server decrypts the attacker's ciphertexts and reveals something about the result, which is a decryption oracle."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "wep",
+  "type": "numeric",
+  "prompt": "A WEP access point sends 2000 packets per second and uses the 24-bit IVs in order, so none repeats until all are used. After how many hours must an IV repeat? Give one decimal place.",
+  "answer": 2.3,
+  "tolerance": 0.05,
+  "explain_correct": "Correct. There are 2^24 = 16,777,216 IVs. At 2000 packets per second they last 8388.6 seconds, which is about 2.3 hours. With random IVs a repeat comes much sooner, after about 5000 packets by the birthday bound.",
+  "explain_wrong": "Divide the number of IVs, 2^24 = 16,777,216, by the packet rate: 16,777,216 / 2000 = 8388.6 seconds. Dividing by 3600 seconds per hour gives about 2.3 hours."
+ },
+ {
+  "id": "q5",
+  "after_section": "security-parameter",
+  "type": "mcq",
+  "prompt": "Why is the key generator written Gen(1^λ), with the security parameter in unary, instead of receiving λ as a binary number?",
+  "choices": [
+   "Unary input makes polynomial time in the input length mean polynomial time in λ",
+   "Unary strings are harder for the adversary to guess",
+   "Binary input would reveal the key length to the adversary",
+   "It halves the running time of key generation"
+  ],
+  "answer": "Unary input makes polynomial time in the input length mean polynomial time in λ",
+  "explain_correct": "Correct. Running time is measured against input length. The string 1^λ has length λ, so honest algorithms may take poly(λ) steps. With λ in binary the input has about log2 λ bits, and polynomial time would allow only poly(log λ) steps, too few to write a λ-bit key.",
+  "explain_wrong": {
+   "Unary strings are harder for the adversary to guess": "The security parameter is public; nothing about it is secret. The notation is about how running time is measured.",
+   "Binary input would reveal the key length to the adversary": "The key length is public anyway, by Kerckhoffs' principle everything but the key is. The unary form fixes how running time is counted, against an input of length λ.",
+   "It halves the running time of key generation": "Unary input makes the input longer and changes no algorithm's speed. Its purpose is that 'polynomial in the input length' then means 'polynomial in λ'."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "baselines",
+  "type": "mcq",
+  "prompt": "Adversary A forges a valid MAC tag with probability 0.4. Adversary B wins an IND-CPA game with probability 0.9. What are their advantages?",
+  "choices": [
+   "A: 0.4, B: 0.4",
+   "A: 0.1, B: 0.4",
+   "A: 0.4, B: 0.9",
+   "A: 0.1, B: 0.9"
+  ],
+  "answer": "A: 0.4, B: 0.4",
+  "explain_correct": "Correct. A forgery game has baseline 0, so A's advantage is its forging probability, 0.4. An indistinguishability game has baseline 1/2, so B's advantage is |0.9 - 0.5| = 0.4.",
+  "explain_wrong": {
+   "A: 0.1, B: 0.4": "A's figure subtracts 1/2, but the baseline of a forgery game is 0: an adversary that does nothing never forges. A's advantage is 0.4.",
+   "A: 0.4, B: 0.9": "B's figure forgets the baseline. Guessing a random bit already wins an indistinguishability game half the time, so B's advantage is 0.9 - 0.5 = 0.4.",
+   "A: 0.1, B: 0.9": "Both baselines are swapped. Forgery has baseline 0, giving A advantage 0.4; indistinguishability has baseline 1/2, giving B advantage 0.4."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "negligible",
+  "type": "mcq",
+  "prompt": "Which of these functions of λ is negligible?",
+  "choices": [
+   "1/λ",
+   "λ^-100",
+   "2^-√λ",
+   "1/(1000 λ^2)"
+  ],
+  "answer": "2^-√λ",
+  "explain_correct": "Correct. For every c, the exponent √λ eventually exceeds c·log2 λ, so 2^-√λ drops below λ^-c and stays there. The thresholds are large (λ > 256 for c = 2), which is why it can look larger than λ^-2 at moderate sizes.",
+  "explain_wrong": {
+   "1/λ": "1/λ is an inverse polynomial itself: it is never below λ^-2 for λ ≥ 1, so the definition fails at c = 2.",
+   "λ^-100": "Small as it is, λ^-100 is an inverse polynomial. It stays above λ^-101 for every λ > 1, so the definition fails at c = 101.",
+   "1/(1000 λ^2)": "A constant factor does not change the rate of decay. This function is above λ^-3 once λ > 1000, so the definition fails at c = 3."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "concrete",
+  "type": "numeric",
+  "prompt": "An attack succeeds with probability 2^-128 per attempt, so about 2^128 attempts are needed. A machine makes 2^60 attempts per second. The time needed is 2^x seconds. What is x?",
+  "answer": 68,
+  "tolerance": 0,
+  "explain_correct": "Correct. 2^128 / 2^60 = 2^68 seconds, about 9.4 × 10^12 years, hundreds of times the age of the universe.",
+  "explain_wrong": "Divide powers of two by subtracting exponents: 2^128 / 2^60 = 2^(128 - 60) = 2^68 seconds."
+ }
+]

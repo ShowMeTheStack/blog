@@ -1,0 +1,125 @@
+[
+  {
+    "id": "q1",
+    "after_section": "field-failures",
+    "type": "mcq",
+    "prompt": "Under one key and one nonce N, a nonce-misuse-resistant AEAD encrypts (N, A, m1), then (N, A, m2) with m2 different from m1, then (N, A, m1) again. What may an eavesdropper learn from the three outputs?",
+    "choices": [
+      "That the first and third messages are equal, and nothing more",
+      "The XOR of m1 and m2",
+      "The authentication key",
+      "Nothing at all, not even that two messages were equal"
+    ],
+    "answer": "That the first and third messages are equal, and nothing more",
+    "explain_correct": "The first and third inputs are the same triple, so a deterministic scheme gives the same output for them. The definition allows exactly this leak and no other: the second output looks unrelated to the first.",
+    "explain_wrong": {
+      "The XOR of m1 and m2": "That is what plain CTR or GCM leaks under a repeated nonce. In a misuse-resistant scheme different messages get unrelated synthetic IVs and therefore unrelated keystreams.",
+      "The authentication key": "Losing the hash key is the GCM failure. A misuse-resistant scheme keeps integrity when nonces repeat, which rules out exposing the key that protects it.",
+      "Nothing at all, not even that two messages were equal": "No scheme without fresh randomness can hide this. The same key, nonce, associated data and message give the algorithm nothing that could make the two outputs differ."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "siv",
+    "type": "tf",
+    "prompt": "SIV encryption can send its first ciphertext block before it has read the last byte of the plaintext.",
+    "answer": false,
+    "explain_correct": "Correct, it cannot. The SIV is a PRF of the whole message and is also the starting counter for CTR, so no keystream exists until the last byte has been read.",
+    "explain_wrong": "The first keystream block is E(k2, SIV), and the SIV depends on every bit of the message. Encryption has to finish the first pass over the whole message before it can output anything, which is why SIV is called offline."
+  },
+  {
+    "id": "q3",
+    "after_section": "aes-siv",
+    "type": "mcq",
+    "prompt": "Why does S2V double the running value before adding the CMAC of each new string, instead of simply XORing the CMACs of all the strings?",
+    "choices": [
+      "So that reordering the strings or moving bytes between them changes the result",
+      "So that S2V runs faster than a plain XOR",
+      "Because CMAC outputs are not uniformly distributed",
+      "To clear the two counter bits that CTR needs"
+    ],
+    "answer": "So that reordering the strings or moving bytes between them changes the result",
+    "explain_correct": "Each string's CMAC ends up multiplied by a different power of x. A plain XOR is symmetric, so swapping two header fields would give the same value; with doubling the positions are bound into the result.",
+    "explain_wrong": {
+      "So that S2V runs faster than a plain XOR": "Doubling is cheap, but it adds work. It is there for security: it binds each string to its position in the vector.",
+      "Because CMAC outputs are not uniformly distributed": "CMAC is a PRF, so its outputs already look uniform. The problem with a plain XOR is that it ignores order.",
+      "To clear the two counter bits that CTR needs": "Bits 63 and 31 are cleared after S2V, when the SIV is turned into the first counter block. Doubling happens inside S2V and has a different purpose."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "polyval",
+    "type": "mcq",
+    "prompt": "AES-GCM-SIV clears the top bit of the last byte before encrypting the POLYVAL value into the tag, and sets that bit in every counter block. What does this achieve?",
+    "choices": [
+      "The tag encryption never uses an AES input that a counter block also uses",
+      "It shortens the tag by one bit to make room for a flag",
+      "It records whether AES-128 or AES-256 is in use",
+      "It stops the 32-bit counter from wrapping around"
+    ],
+    "answer": "The tag encryption never uses an AES input that a counter block also uses",
+    "explain_correct": "Both uses of AES run under the same key k_enc. Tag inputs always have the bit at 0 and counter blocks always have it at 1, so the two sets of inputs are disjoint and a keystream block can never equal a tag.",
+    "explain_wrong": {
+      "It shortens the tag by one bit to make room for a flag": "The bit is cleared in the input to AES. The tag is the full 16-byte AES output.",
+      "It records whether AES-128 or AES-256 is in use": "The key length is fixed by the key-generating key itself. The bit separates the tag computation from the keystream.",
+      "It stops the 32-bit counter from wrapping around": "The counter is the first four bytes and is allowed to wrap modulo 2^32; the RFC even has a test vector for it. The top bit sits in the last byte, outside the counter."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "gcm-siv-reuse",
+    "type": "mcq",
+    "prompt": "A nonce is repeated with two different messages. How do AES-GCM and AES-GCM-SIV differ?",
+    "choices": [
+      "GCM leaks m1 XOR m2 and lets the hash key be recovered; GCM-SIV gives unrelated ciphertexts and keeps k_auth secret",
+      "GCM-SIV derives different keys for the two messages, while GCM uses the same key",
+      "Both leak m1 XOR m2, but GCM-SIV still prevents forgeries",
+      "They behave the same, since both encrypt with CTR mode"
+    ],
+    "answer": "GCM leaks m1 XOR m2 and lets the hash key be recovered; GCM-SIV gives unrelated ciphertexts and keeps k_auth secret",
+    "explain_correct": "GCM-SIV starts CTR at a tag computed from the message, so different messages get different keystreams, and the POLYVAL value is encrypted with AES before it becomes the tag, so the tags give no equation in k_auth.",
+    "explain_wrong": {
+      "GCM-SIV derives different keys for the two messages, while GCM uses the same key": "The derived keys depend only on the master key and the nonce, so a repeated nonce gives the same k_auth and k_enc. The protection comes from the message-dependent tag.",
+      "Both leak m1 XOR m2, but GCM-SIV still prevents forgeries": "GCM-SIV's keystream starts at the tag, which differs for different messages, so the XOR of ciphertexts is unrelated to the XOR of plaintexts.",
+      "They behave the same, since both encrypt with CTR mode": "Both use CTR, but GCM starts it from the nonce and GCM-SIV from a tag that depends on the message. That one difference is the whole point of SIV."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "cost",
+    "type": "numeric",
+    "prompt": "A 64-byte message with no associated data is encrypted with AES-GCM-SIV under a 32-byte key. How many AES block encryptions does this take in total, counting key derivation, the tag and the keystream?",
+    "answer": 11,
+    "tolerance": 0,
+    "explain_correct": "The message is 4 blocks. With a 32-byte key, derivation encrypts 6 blocks, the tag is 1 more, and the keystream needs 4: 6 + 1 + 4 = 11, which is the RFC's p + 7 with p = 4.",
+    "explain_wrong": "Count three parts. A 32-byte key means AES-256 and 6 derivation blocks (counters 0 to 5); the tag is one AES call under k_enc; and 64 bytes of message need 4 keystream blocks. The total is 6 + 1 + 4 = 11."
+  },
+  {
+    "id": "q7",
+    "after_section": "online-offline",
+    "type": "mcq",
+    "prompt": "Which of these is the worst fit for AES-SIV?",
+    "choices": [
+      "Encrypting a live video stream while it is being recorded",
+      "Wrapping a data-encryption key under a master key",
+      "Encrypting a session token",
+      "Encrypting one field of a database row"
+    ],
+    "answer": "Encrypting a live video stream while it is being recorded",
+    "explain_correct": "AES-SIV is offline: no ciphertext can be sent until the whole message has been read. A live stream never ends, so it would have to be cut into segments, each a separate message, or encrypted with an online AEAD.",
+    "explain_wrong": {
+      "Wrapping a data-encryption key under a master key": "Key wrapping is what SIV was invented for. The message is short and random, and no nonce is even needed.",
+      "Encrypting a session token": "Tokens are short and self-contained, so reading them twice costs almost nothing, and misuse resistance protects against nonce mistakes on busy servers.",
+      "Encrypting one field of a database row": "A field is small and fits in memory, which suits a two-pass scheme. The row's identifier can serve as associated data."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "key-commitment",
+    "type": "tf",
+    "prompt": "Because AES-GCM-SIV derives fresh keys for every nonce, one of its ciphertexts can only be valid under a single master key.",
+    "answer": false,
+    "explain_correct": "Correct, it is false. Per-nonce key derivation protects against repeated nonces and raises the data limit, but an attacker who chooses two master keys can still build a ciphertext that both accept. GCM-SIV is not key-committing.",
+    "explain_wrong": "Key derivation is a public procedure run on the attacker's chosen keys, so it gives no barrier. Ciphertexts valid under two chosen AES-GCM-SIV keys have been built; commitment needs a key hash or a committing design such as CTX."
+  }
+]

@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "negligible",
+  "type": "tf",
+  "prompt": "True or false: the function f(λ) = 1/λ^100 is negligible, because at λ = 128 it is already as small as 2^-700.",
+  "answer": false,
+  "explain_correct": "Correct. Negligible means smaller than 1/p(λ) for every polynomial p, eventually. For p(λ) = λ^101 the function 1/λ^100 stays above 1/p(λ) for every λ > 1. An attacker allowed λ^100 attempts, still a polynomial number, could turn this success chance into a constant one.",
+  "explain_wrong": "Being small at one value of λ does not decide the question. The definition compares f with the reciprocal of every polynomial as λ grows, and 1/λ^100 loses to the polynomial λ^101 for every λ > 1, so it is not negligible."
+ },
+ {
+  "id": "q2",
+  "after_section": "union-bound",
+  "type": "numeric",
+  "prompt": "An attacker makes 2^30 forgery attempts against a MAC. Each attempt succeeds with probability at most 2^-64, and the attempts may depend on one another. The union bound limits the chance that at least one succeeds to 2^x. What is x?",
+  "answer": -34,
+  "tolerance": 0,
+  "explain_correct": "The union bound adds the 2^30 individual bounds: 2^30 · 2^-64 = 2^-34. It needs no independence, which is why it applies to adaptive attempts.",
+  "explain_wrong": "Add the probabilities: 2^30 attempts times 2^-64 each is 2^(30 - 64) = 2^-34. Multiplying the probabilities, or assuming independence, is not needed and gives the wrong kind of answer."
+ },
+ {
+  "id": "q3",
+  "after_section": "conditional",
+  "type": "numeric",
+  "prompt": "One network session in 10,000 is an attack. An intrusion detector raises an alarm on 99% of attacks and on 1% of benign sessions. Given an alarm, what is the probability, in percent, that it marks a real attack? Give two decimal places.",
+  "answer": 0.98,
+  "tolerance": 0.01,
+  "explain_correct": "Pr[alarm] = 0.99 · 0.0001 + 0.01 · 0.9999 = 0.000099 + 0.009999 = 0.010098, and Bayes' rule gives 0.000099 / 0.010098 ≈ 0.0098, about 0.98%. Benign sessions are so common that false alarms outnumber real ones about 100 to 1.",
+  "explain_wrong": "The 99% detection rate is Pr[alarm | attack], the reverse of what is asked. Use Bayes' rule: Pr[attack | alarm] = 0.99 · 0.0001 / (0.99 · 0.0001 + 0.01 · 0.9999) ≈ 0.0098, which is 0.98%."
+ },
+ {
+  "id": "q4",
+  "after_section": "statistical-distance",
+  "type": "numeric",
+  "prompt": "A faulty generator outputs a single bit that is 1 with probability 0.6. What is its statistical distance from a fair bit?",
+  "answer": 0.1,
+  "tolerance": 0.001,
+  "explain_correct": "Half the sum of the gaps: (|0.6 - 0.5| + |0.4 - 0.5|) / 2 = 0.1. The best distinguisher outputs 1 when it sees a 1, with advantage 0.6 - 0.5 = 0.1.",
+  "explain_wrong": "Remember the factor one half: the gaps are 0.1 on the outcome 1 and 0.1 on the outcome 0, so the distance is (0.1 + 0.1) / 2 = 0.1. The answer 0.2 forgets the half; it would be the L1 distance."
+ },
+ {
+  "id": "q5",
+  "after_section": "hybrids",
+  "type": "mcq",
+  "prompt": "A distinguisher tells 1000 real encryptions from 1000 random strings with advantage 0.01. What does the hybrid argument guarantee?",
+  "choices": [
+   "Some pair of neighbouring hybrids is told apart with advantage at least 0.00001",
+   "Every pair of neighbouring hybrids is told apart with advantage at least 0.00001",
+   "A single encryption can be told from random with advantage 0.01",
+   "Nothing, because the argument only works for a single message"
+  ],
+  "answer": "Some pair of neighbouring hybrids is told apart with advantage at least 0.00001",
+  "explain_correct": "The 1000 gaps between neighbouring hybrids add up to at least 0.01, so at least one of them is at least 0.01/1000 = 0.00001. That pair differs in one ciphertext, which gives an attack on single-message security.",
+  "explain_wrong": {
+   "Every pair of neighbouring hybrids is told apart with advantage at least 0.00001": "The triangle inequality only says the gaps sum to at least 0.01. One gap could carry all of it and the others could be zero.",
+   "A single encryption can be told from random with advantage 0.01": "The argument loses a factor equal to the number of hybrids. It guarantees 0.01/1000 for one message, and in general no better.",
+   "Nothing, because the argument only works for a single message": "The argument handles any number n of hybrids. It loses a factor n, so 1000 hybrids still guarantee a neighbouring pair at advantage at least 0.01/1000."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "variance",
+  "type": "mcq",
+  "prompt": "X and Y are random variables that depend on each other. Which statement always holds?",
+  "choices": [
+   "E[X + Y] = E[X] + E[Y]",
+   "Var[X + Y] = Var[X] + Var[Y]",
+   "E[XY] = E[X] · E[Y]",
+   "Pr[X = 1 and Y = 1] = Pr[X = 1] · Pr[Y = 1]"
+  ],
+  "answer": "E[X + Y] = E[X] + E[Y]",
+  "explain_correct": "Linearity of expectation needs no independence: the sum defining E[X + Y] splits term by term over the outcomes.",
+  "explain_wrong": {
+   "Var[X + Y] = Var[X] + Var[Y]": "Variances add only for independent (more precisely, uncorrelated) variables. With Y = X, Var[2X] = 4 Var[X], which is twice Var[X] + Var[Y].",
+   "E[XY] = E[X] · E[Y]": "The product rule for expectations needs independence. With Y = X and X a fair 0/1 bit, E[X^2] = 1/2 while E[X]^2 = 1/4.",
+   "Pr[X = 1 and Y = 1] = Pr[X = 1] · Pr[Y = 1]": "That product rule is the definition of independence for these two events, so it fails in general for dependent variables."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "birthday-in-practice",
+  "type": "numeric",
+  "prompt": "A block cipher with 64-bit blocks should encrypt well under 2^32 blocks with one key. How many gibibytes (2^30 bytes) of data are 2^32 such blocks?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "Each block is 8 bytes, so 2^32 blocks are 2^35 bytes, and 2^35 / 2^30 = 32 GiB. A long-lived 3DES connection can carry that much, which is what Sweet32 exploited.",
+  "explain_wrong": "A 64-bit block is 8 = 2^3 bytes. Then 2^32 · 2^3 = 2^35 bytes, which is 2^5 = 32 GiB. The answer 4 forgets the block size and counts 2^32 bytes."
+ },
+ {
+  "id": "q8",
+  "after_section": "tail-bounds",
+  "type": "mcq",
+  "prompt": "You know only that X ≥ 0 and E[X] = 2^-60, nothing about its variance or how it is built. Which tail bound can you use for Pr[X ≥ 1]?",
+  "choices": [
+   "Markov, giving at most 2^-60",
+   "Chebyshev, giving at most 2^-120",
+   "Chernoff, giving at most e^(-2^-60 / 3)",
+   "None of them, without more information"
+  ],
+  "answer": "Markov, giving at most 2^-60",
+  "explain_correct": "Markov needs only non-negativity and the mean: Pr[X ≥ 1] ≤ E[X] / 1 = 2^-60.",
+  "explain_wrong": {
+   "Chebyshev, giving at most 2^-120": "Chebyshev needs the variance, which you do not know. Squaring the mean does not give the variance.",
+   "Chernoff, giving at most e^(-2^-60 / 3)": "Chernoff needs X to be a sum of independent terms bounded in [0, 1]. Nothing says X has that form, and the expression would be close to 1 anyway.",
+   "None of them, without more information": "Markov applies to any non-negative random variable with a known mean, so a bound is available."
+  }
+ }
+]

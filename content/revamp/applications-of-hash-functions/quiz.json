@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "integrity",
+  "type": "mcq",
+  "prompt": "A download page shows a file and, just below it, the file's SHA-256 digest, both served by the same web server. Which threat does the digest on that page protect against?",
+  "choices": [
+   "A download that was cut short or corrupted on the way",
+   "An attacker who has taken over the web server",
+   "An attacker who can find SHA-256 collisions but not second preimages",
+   "Any attacker, because SHA-256 is second-preimage resistant"
+  ],
+  "answer": "A download that was cut short or corrupted on the way",
+  "explain_correct": "A digest catches accidental changes. Against an attacker it helps only if it arrives over a channel the attacker cannot change, such as a signed file of digests checked with a key obtained in advance.",
+  "explain_wrong": {
+   "An attacker who has taken over the web server": "Whoever controls the server replaces the file and the digest together. The new digest matches the new file, so the comparison succeeds.",
+   "An attacker who can find SHA-256 collisions but not second preimages": "This attacker does not need any hash attack at all when the digest sits on a page they control. The weakness is the channel, and the strength of the hash does not repair it.",
+   "Any attacker, because SHA-256 is second-preimage resistant": "Second-preimage resistance matters only when the digest is trusted. An attacker who can rewrite the digest never has to find a second preimage."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "commitments",
+  "type": "mcq",
+  "prompt": "A sealed-bid auction asks each bidder to post H(bid), with no random string, where bids are whole numbers from 1 to 10000. Which property of a commitment fails?",
+  "choices": [
+   "Hiding, because anyone can hash all 10000 possible bids and compare",
+   "Binding, because a bidder can open H(bid) to a different bid",
+   "Both hiding and binding",
+   "Neither: SHA-256 is preimage resistant, so H(bid) hides the bid"
+  ],
+  "answer": "Hiding, because anyone can hash all 10000 possible bids and compare",
+  "explain_correct": "Preimage resistance protects inputs that are hard to guess. A bid from a small set is easy to guess, so a search over the set finds it. A random 256-bit r makes the input unguessable, which is why the commitment is H(bid || r).",
+  "explain_wrong": {
+   "Binding, because a bidder can open H(bid) to a different bid": "Opening to a different bid would need a second input with the same digest, which collision resistance rules out. Binding still holds.",
+   "Both hiding and binding": "Binding does not depend on r: two bids with the same digest would be a collision. Only hiding fails.",
+   "Neither: SHA-256 is preimage resistant, so H(bid) hides the bid": "Preimage resistance says that a digest of an unpredictable input cannot be inverted. With only 10000 candidates the attacker simply tries them all."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "merkle-trees",
+  "type": "numeric",
+  "prompt": "A Merkle tree built with SHA-256 holds 65536 data items. How many bytes is an inclusion proof for one item?",
+  "answer": 512,
+  "tolerance": 0,
+  "explain_correct": "65536 is 2^16, so the path from a leaf to the root has 16 levels and the proof holds 16 sibling hashes of 32 bytes each: 16 x 32 = 512 bytes.",
+  "explain_wrong": "The proof holds one sibling hash per level, and a tree of 2^16 leaves has 16 levels below the root. Each SHA-256 hash is 32 bytes, so the proof is 16 x 32 = 512 bytes. Answers such as 2 MiB come from sending every leaf hash."
+ },
+ {
+  "id": "q4",
+  "after_section": "merkle-trees",
+  "type": "mcq",
+  "prompt": "Why does RFC 6962 hash leaves as H(0x00 || d) and internal nodes as H(0x01 || left || right)?",
+  "choices": [
+   "So that the concatenation of two child hashes cannot be presented as a data item whose leaf hash equals their parent",
+   "So that the tree can hold an odd number of leaves",
+   "To make the root shorter than a SHA-256 digest",
+   "To prevent length extension attacks on SHA-256"
+  ],
+  "answer": "So that the concatenation of two child hashes cannot be presented as a data item whose leaf hash equals their parent",
+  "explain_correct": "Without prefixes, the 64-byte string l0 || l1 hashes to the node h01, so it would verify as a leaf with the path of that node. With different prefixes a leaf hash and a node hash come from inputs that differ in the first byte, and only a collision could make them equal.",
+  "explain_wrong": {
+   "So that the tree can hold an odd number of leaves": "RFC 6962 handles any number of leaves by splitting at the largest power of 2 below n. The prefixes are about telling leaves and nodes apart.",
+   "To make the root shorter than a SHA-256 digest": "Every node, including the root, is a full SHA-256 digest of 32 bytes. A prefix byte lengthens the input and leaves the output size unchanged.",
+   "To prevent length extension attacks on SHA-256": "A Merkle tree hashes public data with no secret, so length extension gives the attacker nothing here. The prefixes stop a node from posing as a leaf."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "timestamping",
+  "type": "numeric",
+  "prompt": "A proof-of-work puzzle needs a hash with 20 leading zero bits. A miner has already made 2^19 unsuccessful tries. What is the expected number of further tries until success?",
+  "answer": 1048576,
+  "tolerance": 0,
+  "explain_correct": "Each try succeeds with probability 2^-20 independently of all earlier tries, so the expected number of further tries is 2^20 = 1048576 no matter how many have failed. This is what progress-free means.",
+  "explain_wrong": "Past failures do not bring success closer: tries are independent and each succeeds with probability 2^-20. The expected number of further tries is still 2^20 = 1048576. The answer 2^19 = 524288 treats the work as a fixed amount that is half done."
+ },
+ {
+  "id": "q6",
+  "after_section": "passwords",
+  "type": "mcq",
+  "prompt": "A site stores SHA-256(salt || password), with one salt shared by all of its users. What does an attacker who steals the database still gain, compared with per-user salts?",
+  "choices": [
+   "One pass of guessing tests each candidate against every user at once, and users with equal passwords have equal hashes",
+   "Nothing: any salt stops precomputed tables, so per-user salts add no protection",
+   "The attacker can reverse SHA-256 and read every password directly",
+   "The attacker can use rainbow tables computed before the site chose its salt"
+  ],
+  "answer": "One pass of guessing tests each candidate against every user at once, and users with equal passwords have equal hashes",
+  "explain_correct": "A shared salt only stops tables built before the attack. The attacker hashes each guess with the one salt and compares it with all stored hashes, so the cost is shared across every user. A unique salt per password forces a separate search for each user, and a fast hash like SHA-256 should be replaced by bcrypt, scrypt or Argon2id as well.",
+  "explain_wrong": {
+   "Nothing: any salt stops precomputed tables, so per-user salts add no protection": "Precomputed tables are one attack. The other is one guessing run against many users, and only per-user salts stop that.",
+   "The attacker can reverse SHA-256 and read every password directly": "SHA-256 is preimage resistant. The attacker guesses passwords and hashes the guesses, and the danger is how fast SHA-256 makes those guesses.",
+   "The attacker can use rainbow tables computed before the site chose its salt": "Tables computed in advance do not include the site's salt, so they do not match. The shared salt defeats them but leaves the one-run-for-all-users attack."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "random-oracle",
+  "type": "tf",
+  "prompt": "True or false: Canetti, Goldreich and Halevi showed that there are schemes secure in the random oracle model that are insecure with every concrete hash function, so a proof in the random oracle model does not guarantee security for SHA-256.",
+  "answer": true,
+  "explain_correct": "True. Their schemes are artificial, built to misbehave when given the code of the hash they use, and no practical attack on a deployed scheme has been traced to this gap. The result shows that a random-oracle proof is evidence of a sound design, and it is weaker than a proof that assumes only concrete properties of the hash.",
+  "explain_wrong": "The statement is true. The separation shows that no concrete hash can stand in for a random oracle in every scheme. It does not show that SHA-256 breaks any deployed scheme: the counterexamples are artificial."
+ },
+ {
+  "id": "q8",
+  "after_section": "fiat-shamir",
+  "type": "mcq",
+  "prompt": "A developer implements Schnorr signatures with the challenge e = H(m), leaving out the commitment R. What can an attacker who knows only the public key y do?",
+  "choices": [
+   "Sign any message: pick s, compute e = H(m), and set R = g^s y^e",
+   "Nothing, because e still depends on the message",
+   "Recover the secret key x from one signature",
+   "Only replay signatures that the real signer produced"
+  ],
+  "answer": "Sign any message: pick s, compute e = H(m), and set R = g^s y^e",
+  "explain_correct": "The challenge is known before R is chosen, which is exactly the cheating strategy of the interactive protocol when the prover learns e early. The pair (R, s) satisfies g^s y^e = R by construction. Hashing R into the challenge prevents this, because R must be fixed before e can be computed.",
+  "explain_wrong": {
+   "Nothing, because e still depends on the message": "Depending on the message is not enough. The challenge must also depend on R, or the forger can choose R after seeing e.",
+   "Recover the secret key x from one signature": "The forger never needs x. One honest signature (R, s) with e = H(m) does not reveal x, because k is unknown. The flaw is forgery without the key.",
+   "Only replay signatures that the real signer produced": "The forgery works for messages the signer never signed. The attacker chooses s, computes e from the new message, and solves for R."
+  }
+ }
+]

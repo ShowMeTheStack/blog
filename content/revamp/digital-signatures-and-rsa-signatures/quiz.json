@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "syntax",
+  "type": "mcq",
+  "prompt": "Alice and Bob share an HMAC key. Bob shows a judge a message with a valid tag and claims Alice sent it. Why does the tag not prove his claim?",
+  "choices": [
+   "Bob holds the same key, so he could have computed the tag himself.",
+   "HMAC tags can be forged by anyone who sees enough tagged messages.",
+   "The judge cannot check an HMAC tag at all.",
+   "HMAC is deterministic, so the tag does not depend on who computed it."
+  ],
+  "answer": "Bob holds the same key, so he could have computed the tag himself.",
+  "explain_correct": "Tagging and verifying use the same key. Whoever can check the tag can also create it, so a valid tag points to Alice or Bob, and Bob is the one making the claim. Non-repudiation needs a key that only the signer holds.",
+  "explain_wrong": {
+   "HMAC tags can be forged by anyone who sees enough tagged messages.": "HMAC is EUF-CMA secure: outsiders cannot forge tags, however many they see. The problem is the insider who shares the key.",
+   "The judge cannot check an HMAC tag at all.": "The judge could check it if given the key. Even then, the check only shows that a key holder made the tag, and Bob is one of the two key holders.",
+   "HMAC is deterministic, so the tag does not depend on who computed it.": "Determinism is not the issue. A randomised MAC would have the same problem, because both parties would still hold the key that creates tags."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "euf-cma",
+  "type": "mcq",
+  "prompt": "A scheme lets an attacker who sees one signature on a message m compute a second, different valid signature on the same m, and nothing else. Which notion does the scheme fail?",
+  "choices": [
+   "SUF-CMA only",
+   "EUF-CMA only",
+   "Both EUF-CMA and SUF-CMA",
+   "Neither; this is not an attack"
+  ],
+  "answer": "SUF-CMA only",
+  "explain_correct": "The new pair has a message that was already signed, so it does not count as an EUF-CMA forgery. It is a pair the challenger never returned, so it wins the SUF-CMA game. Such malleability matters where signatures are part of the data, as in blockchain transaction identifiers.",
+  "explain_wrong": {
+   "EUF-CMA only": "An EUF-CMA forgery needs a message that was never signed. Here the message was signed, so EUF-CMA is not broken.",
+   "Both EUF-CMA and SUF-CMA": "EUF-CMA requires a new message. A new signature on an old message breaks only the strong notion.",
+   "Neither; this is not an attack": "SUF-CMA counts exactly this: a valid pair that differs from every pair the oracle returned."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "applications",
+  "type": "mcq",
+  "prompt": "A scheme signs H(m) for a hash H. Which property of H does an attacker exploit by getting a harmless contract signed and then presenting a harmful contract with the same signature?",
+  "choices": [
+   "A collision: two different messages with the same hash",
+   "A preimage: a message with a given hash value",
+   "The hash output being shorter than the RSA modulus",
+   "Length extension of the hash"
+  ],
+  "answer": "A collision: two different messages with the same hash",
+  "explain_correct": "The attacker prepares two contracts with H(m1) = H(m2) in advance. A signature on H(m1) is a signature on H(m2), so it verifies for both. This is why signatures need collision-resistant hashes and why SHA-1 was retired after the 2017 collision.",
+  "explain_wrong": {
+   "A preimage: a message with a given hash value": "A preimage attack would let the attacker match a hash someone else chose. Here the attacker chooses both contracts, which needs only a collision, a much easier task.",
+   "The hash output being shorter than the RSA modulus": "A short output affects the full-domain requirement of the proof, but it does not let one signature cover two chosen contracts.",
+   "Length extension of the hash": "Length extension forges hashes of extended secret-prefix inputs. The attack here needs two messages with equal digests."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "forgeries",
+  "type": "numeric",
+  "prompt": "With the toy key N = 143, e = 7, the signer has released the textbook signatures 63 on the message 2 and 16 on the message 3. What is the valid signature on the message 6 that follows from them?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Signatures multiply: (63 * 16)^7 = 63^7 * 16^7 = 2 * 3 = 6 modulo 143. The product is 63 * 16 = 1008 = 7 * 143 + 7, so the forged signature is 7, the same value the signer itself would produce for 6.",
+  "explain_wrong": "Multiply the two signatures and reduce modulo 143; do not add them or multiply the messages. 63 * 16 = 1008, and 1008 - 7 * 143 = 7. Check: 7^7 mod 143 = 6."
+ },
+ {
+  "id": "q5",
+  "after_section": "fdh-proof",
+  "type": "numeric",
+  "prompt": "An RSA-FDH proof loses a factor q_H. If attackers may make 2^40 hash queries, how many bits of RSA security are needed to guarantee 100-bit security for the signatures through this bound?",
+  "answer": 140,
+  "tolerance": 0,
+  "explain_correct": "The reduction turns a forger with success epsilon into an RSA inverter with success epsilon / 2^40. To rule out forgers up to 2^100 work, the RSA problem must withstand 2^(100 + 40) = 2^140 work: 140 bits.",
+  "explain_wrong": "The loss adds to the required RSA security: 100 + 40 = 140 bits. Subtracting gives the security left after the loss, and multiplying the exponents has no meaning here."
+ },
+ {
+  "id": "q6",
+  "after_section": "pss",
+  "type": "mcq",
+  "prompt": "Where does the tightness of the RSA-PSS security proof come from?",
+  "choices": [
+   "The random salt lets the reduction answer every signing query and still embed the RSA challenge in every hash query the forger makes itself.",
+   "PSS uses MGF1, which is a stronger hash than SHA-256.",
+   "The trailer byte BC detects forgeries.",
+   "PSS signs with a larger private exponent than FDH."
+  ],
+  "answer": "The random salt lets the reduction answer every signing query and still embed the RSA challenge in every hash query the forger makes itself.",
+  "explain_correct": "In FDH the reduction must bet on one hash query, losing a factor q_H. In PSS the reduction chooses the salt of each signing query, so it programs those hash points with values whose signatures it knows, and it plants y in all the others. Every forgery then inverts RSA.",
+  "explain_wrong": {
+   "PSS uses MGF1, which is a stronger hash than SHA-256.": "MGF1 is built from the same hash and only stretches its output. The proof's tightness has nothing to do with hash strength.",
+   "The trailer byte BC detects forgeries.": "BC is a fixed format marker. It helps reject garbage, but a forger can always put BC in the right place.",
+   "PSS signs with a larger private exponent than FDH.": "Both use the ordinary RSA key. What PSS changes is the block that gets signed, which now carries a salt."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "pkcs1-v15",
+  "type": "mcq",
+  "prompt": "What did Bleichenbacher's 2006 forgery against PKCS #1 v1.5 signatures exploit?",
+  "choices": [
+   "Verifiers that checked the prefix and the hash but ignored the bytes after the hash, combined with e = 3",
+   "A padding oracle that reveals whether a ciphertext decrypts correctly",
+   "A collision in SHA-256",
+   "Knowledge of the factorisation of N"
+  ],
+  "answer": "Verifiers that checked the prefix and the hash but ignored the bytes after the hash, combined with e = 3",
+  "explain_correct": "With junk allowed after the hash, the forger only needs an integer whose cube starts with the right prefix. Rounding up the cube root of the prefix followed by zeros gives one, with no private key. A verifier that rebuilds the full block and compares every byte rejects it.",
+  "explain_wrong": {
+   "A padding oracle that reveals whether a ciphertext decrypts correctly": "That is his 1998 attack on PKCS #1 v1.5 encryption. The 2006 attack forges signatures and needs no oracle at all.",
+   "A collision in SHA-256": "The forgery uses the genuine SHA-256 hash of the forged message. No hash weakness is involved.",
+   "Knowledge of the factorisation of N": "The forger never uses d, p or q. It computes an integer cube root, which needs only the public exponent 3."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "key-sizes",
+  "type": "numeric",
+  "prompt": "What RSA modulus length, in bits, do current standards recommend for 128-bit security in new long-term RSA-PSS keys?",
+  "answer": 3072,
+  "tolerance": 0,
+  "explain_correct": "NIST pairs 3072-bit RSA with 128-bit security. Because the PSS proof is tight, 128-bit RSA security carries over to the signatures directly.",
+  "explain_wrong": "2048 bits gives about 112-bit security, the current minimum, and 7680 bits corresponds to 192 bits. The 128-bit level is 3072 bits."
+ }
+]

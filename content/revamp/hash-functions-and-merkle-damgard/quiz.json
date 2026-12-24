@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "what-a-hash-does",
+    "type": "mcq",
+    "prompt": "Why does every hash function H with 256-bit output have collisions, however well it is designed?",
+    "choices": [
+      "There are infinitely many inputs and only 2^256 possible digests, so some digest is shared by many inputs",
+      "Rounding errors in the arithmetic of the compression function make some outputs coincide",
+      "Collisions exist only for inputs longer than 256 bits, and those are rare",
+      "They do not: a well-designed hash is one to one"
+    ],
+    "answer": "There are infinitely many inputs and only 2^256 possible digests, so some digest is shared by many inputs",
+    "explain_correct": "Right. This is the pigeonhole principle. Security therefore means that no efficient algorithm can find a collision, since collisions certainly exist.",
+    "explain_wrong": {
+      "Rounding errors in the arithmetic of the compression function make some outputs coincide": "Hash functions work with exact integer and bit operations; nothing is rounded. Collisions come from counting: more inputs than outputs.",
+      "Collisions exist only for inputs longer than 256 bits, and those are rare": "Long inputs are where collisions are guaranteed, and they are not rare: there are infinitely many of them. Even among inputs of exactly 257 bits, each digest is hit about twice on average.",
+      "They do not: a well-designed hash is one to one": "A function from an infinite set to a set of 2^256 values cannot be one to one. The design goal is that collisions are hard to find."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "collision-resistance",
+    "type": "mcq",
+    "prompt": "Why is a chosen-prefix collision more dangerous than an identical-prefix collision such as SHAttered?",
+    "choices": [
+      "The two colliding messages may begin with different, meaningful content chosen by the attacker, such as two X.509 certificates for different names",
+      "It produces a preimage of any given digest",
+      "It works without computing the hash function at all",
+      "It finds collisions in the full digest, while identical-prefix attacks find only near-collisions"
+    ],
+    "answer": "The two colliding messages may begin with different, meaningful content chosen by the attacker, such as two X.509 certificates for different names",
+    "explain_correct": "Right. With an identical prefix, both documents share their beginning and differ only in the attacker's colliding blocks. A chosen prefix lets the two documents say different things, which is what the rogue certificate authority and Flame relied on.",
+    "explain_wrong": {
+      "It produces a preimage of any given digest": "A chosen-prefix collision is still a collision: the attacker picks both prefixes and finds both suffixes. It does not invert a digest someone else chose.",
+      "It works without computing the hash function at all": "Chosen-prefix attacks are expensive computations of the hash, about 2^63.4 SHA-1 evaluations in the 2020 SHA-1 attack.",
+      "It finds collisions in the full digest, while identical-prefix attacks find only near-collisions": "SHAttered was a full collision of SHA-1: two different PDF files with the same 160-bit digest. The difference lies in what the attacker controls, the prefixes."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "preimages",
+    "type": "tf",
+    "prompt": "If a hash function is second-preimage resistant, it must also be collision resistant.",
+    "answer": false,
+    "explain_correct": "Correct, the implication goes the other way. A collision finder chooses both messages and can use the birthday attack at about 2^(n/2), while a second-preimage attack must match one given digest and costs about 2^n generically. The function H''(m) = H(m without its last bit) is hard to invert yet collides trivially.",
+    "explain_wrong": "Collision resistance implies second-preimage resistance, and the reverse implication fails. A function can resist second preimages at about 2^n work while its collisions are easy, for example H''(m) = H(m with its last bit deleted), where m||0 and m||1 always collide."
+  },
+  {
+    "id": "q4",
+    "after_section": "birthday-attack",
+    "type": "numeric",
+    "prompt": "A system tags records with SHA-256 truncated to 64 bits. About how many billion hash evaluations does a generic birthday attack need for a 50% chance of finding a collision? (Use q = 1.177 times the square root of the number of digests.)",
+    "answer": 5.06,
+    "tolerance": 0.1,
+    "explain_correct": "Right: q = 1.177 × 2^32 ≈ 5.06 × 10^9, about 5 seconds at 10^9 hashes per second. A 64-bit digest gives only 32 bits of collision resistance.",
+    "explain_wrong": "The number of possible digests is N = 2^64, so the square root is 2^32 ≈ 4.29 × 10^9. Multiplying by 1.177 gives about 5.06 × 10^9 evaluations, that is 5.06 billion. Using 2^64 itself would give the preimage cost, which is far larger than the collision cost."
+  },
+  {
+    "id": "q5",
+    "after_section": "rho",
+    "type": "mcq",
+    "prompt": "Compared with the table-based birthday attack on an n-bit hash, what does the rho method with Floyd's cycle finding change?",
+    "choices": [
+      "Memory drops from about 2^(n/2) stored digests to two values; time stays about 2^(n/2)",
+      "Time drops from about 2^(n/2) to about 2^(n/4); memory stays the same",
+      "Both time and memory drop to a constant",
+      "It finds preimages instead of collisions"
+    ],
+    "answer": "Memory drops from about 2^(n/2) stored digests to two values; time stays about 2^(n/2)",
+    "explain_correct": "Right. The walk x -> H(x) enters a cycle after about 2^(n/2) steps, and Floyd's tortoise and hare find the point where the tail joins the cycle while storing only two values. The time is a small constant factor above the table attack.",
+    "explain_wrong": {
+      "Time drops from about 2^(n/2) to about 2^(n/4); memory stays the same": "The walk still needs about 2^(n/2) steps before a value repeats, by the same birthday reasoning. Rho saves memory and leaves the time unchanged.",
+      "Both time and memory drop to a constant": "A constant-time collision finder would break every hash. Only the memory becomes constant; the time stays about 2^(n/2).",
+      "It finds preimages instead of collisions": "The join point of the rho has two different predecessors, one on the tail and one on the cycle, with the same image. That is a collision. Preimages still cost about 2^n."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "merkle-damgard",
+    "type": "mcq",
+    "prompt": "In the proof that Merkle-Damgård preserves collision resistance, what does the length field in the padding guarantee?",
+    "choices": [
+      "Two messages of different lengths end in different final blocks, so their last compression calls have different inputs",
+      "The compression function becomes invertible, which the proof needs",
+      "Every message fits in a single block",
+      "The IV changes with the message length, so different lengths start from different values"
+    ],
+    "answer": "Two messages of different lengths end in different final blocks, so their last compression calls have different inputs",
+    "explain_correct": "Right. If the lengths differ, the final blocks differ, and equal digests then mean a collision of f in the last call. If the lengths are equal, the proof walks back to the last call whose inputs differ.",
+    "explain_wrong": {
+      "The compression function becomes invertible, which the proof needs": "The proof never inverts f; an invertible f would in fact be a weak compression function. The length field only makes final blocks of different-length messages differ.",
+      "Every message fits in a single block": "The length field is one 64-bit field at the end; long messages still take many blocks.",
+      "The IV changes with the message length, so different lengths start from different values": "The IV is a fixed public constant, the same for every message. The length enters at the end, in the last block."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "length-extension",
+    "type": "mcq",
+    "prompt": "A server sends tag = SHA-256(k || m) along with m. What does a length-extension attacker need in order to compute a valid tag for m || pad || m'?",
+    "choices": [
+      "The tag and the length of k || m (in practice, a guess of the key length)",
+      "The key k",
+      "A collision of SHA-256",
+      "The tags of at least two different messages"
+    ],
+    "answer": "The tag and the length of k || m (in practice, a guess of the key length)",
+    "explain_correct": "Right. The tag is the final chaining value, so the attacker restarts the chain from it. The length is needed to rebuild the padding and to write the new length field. The key length is usually small and easy to guess.",
+    "explain_wrong": {
+      "The key k": "The point of the attack is that the key is never needed. The chain continues from the tag, which already depends on the key.",
+      "A collision of SHA-256": "No collision is involved. The attack uses the structure of Merkle-Damgård, and it works on a hash that is fully collision resistant.",
+      "The tags of at least two different messages": "One observed tag is enough. Each additional suffix m' gives another forgery from the same tag."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "strengthened",
+    "type": "mcq",
+    "prompt": "SHA-512/256 and SHA-224 both output fewer bits than their internal state. Which statement is correct?",
+    "choices": [
+      "SHA-512/256 hides 256 state bits, so length extension needs about 2^256 guesses, while SHA-224 hides only 32 bits",
+      "Both hide the same number of state bits, so they resist length extension equally",
+      "Truncation has no effect on length extension, because the attacker can always recompute the missing bits",
+      "SHA-224 is a wide-pipe hash, and SHA-512/256 is not"
+    ],
+    "answer": "SHA-512/256 hides 256 state bits, so length extension needs about 2^256 guesses, while SHA-224 hides only 32 bits",
+    "explain_correct": "Right. SHA-512/256 keeps a 512-bit state and outputs 256 bits, a wide-pipe design. SHA-224 keeps a 256-bit state and outputs 224 bits, so an attacker must guess 2^32 possibilities, a thin margin.",
+    "explain_wrong": {
+      "Both hide the same number of state bits, so they resist length extension equally": "The hidden part is the state size minus the output size: 512 - 256 = 256 bits for SHA-512/256 and 256 - 224 = 32 bits for SHA-224.",
+      "Truncation has no effect on length extension, because the attacker can always recompute the missing bits": "The missing bits are part of the final chaining value and depend on the secret key; the attacker can only guess them.",
+      "SHA-224 is a wide-pipe hash, and SHA-512/256 is not": "It is the other way round. SHA-224's state is only 32 bits larger than its output; SHA-512/256's state is twice its output."
+    }
+  }
+]

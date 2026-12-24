@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "malleability",
+  "type": "mcq",
+  "prompt": "In the IND-CPA game against textbook RSA, the adversary picks two messages and gets back a ciphertext of one of them. What is the best strategy, and how often does it win?",
+  "choices": [
+   "Encrypt both messages with the public key and compare with the challenge; it wins every time",
+   "Guess at random; no strategy beats probability 1/2 without the private key",
+   "Multiply the challenge by 2^e and ask for a decryption; it wins every time",
+   "Compute the Jacobi symbol of the challenge; it wins with probability 3/4"
+  ],
+  "answer": "Encrypt both messages with the public key and compare with the challenge; it wins every time",
+  "explain_correct": "Textbook RSA is deterministic and the public key lets anyone encrypt, so the adversary simply recomputes the encryption of the first message. A match means the challenge hides it; otherwise the challenge hides the second message.",
+  "explain_wrong": {
+   "Guess at random; no strategy beats probability 1/2 without the private key": "The private key is never needed. Encryption is public and deterministic, so the adversary can reproduce the challenge ciphertext itself.",
+   "Multiply the challenge by 2^e and ask for a decryption; it wins every time": "That uses a decryption query, which the IND-CPA game does not offer. It is a chosen-ciphertext idea, and in the CPA game a simpler strategy already wins.",
+   "Compute the Jacobi symbol of the challenge; it wins with probability 3/4": "The Jacobi symbol leaks one bit, which helps only when the two messages have different symbols. Re-encrypting both messages wins in every case."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "common-modulus",
+  "type": "numeric",
+  "prompt": "Two users share the modulus N = 3233 and have public exponents 7 and 11. The same message is sent to both, giving the ciphertexts 1567 (exponent 7) and 2150 (exponent 11). Recover the message.",
+  "answer": 500,
+  "tolerance": 0,
+  "explain_correct": "Since (-3)(7) + (2)(11) = 1, the message is the inverse of 1567 cubed times 2150 squared, modulo 3233. The inverse of 1567 is 2090, and 2090^3 times 2150^2 mod 3233 is 500.",
+  "explain_wrong": "Find a and b with 7a + 11b = 1 (a = -3, b = 2), then compute c1^a c2^b mod 3233. The negative power means: invert 1567 modulo 3233 (the inverse is 2090), then cube it. Multiplying by 2150 squared and reducing gives the message."
+ },
+ {
+  "id": "q3",
+  "after_section": "small-e",
+  "type": "tf",
+  "prompt": "True or false: if a sender with e = 3 gives each of several recipients a different but publicly known linear padding a_i m + b_i of the same message m, the broadcast attack no longer works.",
+  "answer": false,
+  "explain_correct": "False. Håstad showed that known linear paddings can still be undone, and Coppersmith's small-roots method recovers m from e recipients. Only padding that is random and fresh for every encryption stops the attack.",
+  "explain_wrong": "The paddings are public, so the attacker knows each polynomial (a_i x + b_i)^3 - c_i that has m as a root. The CRT combines them into one polynomial with a small root modulo the product of the moduli, and Coppersmith's method finds it."
+ },
+ {
+  "id": "q4",
+  "after_section": "small-d",
+  "type": "mcq",
+  "prompt": "For a 2048-bit modulus, Wiener's bound allows d up to about 510 bits. A designer chooses a 560-bit d to speed up decryption, reasoning that it is safely above the bound. Which statement is right?",
+  "choices": [
+   "The key is still weak: the Boneh-Durfee attack reaches d < N^0.292, about 598 bits",
+   "The key is safe, because no attack works above Wiener's bound",
+   "The key is safe if e = 65537",
+   "The key is weak only if p and q are within a factor 2 of each other"
+  ],
+  "answer": "The key is still weak: the Boneh-Durfee attack reaches d < N^0.292, about 598 bits",
+  "explain_correct": "0.292 times 2048 is about 598, so a 560-bit d lies inside the range that the lattice attack of Boneh and Durfee recovers. Fast decryption should come from the CRT with a full-size d.",
+  "explain_wrong": {
+   "The key is safe, because no attack works above Wiener's bound": "Wiener's continued-fraction bound was improved with lattice methods. Boneh and Durfee recover d up to N^0.292, which is about 598 bits for a 2048-bit modulus.",
+   "The key is safe if e = 65537": "When d is chosen small, e is computed from it and is a full-size number; it cannot also be 65537. The size of e is not what protects the key here.",
+   "The key is weak only if p and q are within a factor 2 of each other": "That condition appears in the proof of Wiener's bound. The Boneh-Durfee attack does not depend on it in this way, and balanced primes are the normal case anyway."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "bleichenbacher",
+  "type": "mcq",
+  "prompt": "In Bleichenbacher's attack, the attacker sends c · s^e mod N to the server. What does a reply of \"valid padding\" tell the attacker?",
+  "choices": [
+   "That m · s mod N lies in [2B, 3B), which confines m to a few short intervals",
+   "The first two bytes of m itself",
+   "The value of s · d mod N",
+   "Nothing, unless the server also returns the decrypted message"
+  ],
+  "answer": "That m · s mod N lies in [2B, 3B), which confines m to a few short intervals",
+  "explain_correct": "The modified ciphertext decrypts to m · s mod N. Valid padding means that this number starts with 00 02, so 2B ≤ ms − rN < 3B for some integer r, and that bounds m. Repeating with new values of s shrinks the bounds to a single value.",
+  "explain_wrong": {
+   "The first two bytes of m itself": "The target m is known to start with 00 02 from the outset. Each answer concerns the product m · s mod N, and that is what carries new information.",
+   "The value of s · d mod N": "The private exponent never enters the reply. The answer is one bit about the plaintext of the modified ciphertext.",
+   "Nothing, unless the server also returns the decrypted message": "One bit per query is enough. Each valid reply bounds m, and on the order of a million such bits decrypt a 2048-bit ciphertext completely."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "timing",
+  "type": "mcq",
+  "prompt": "A server decrypts c' = c · r^e mod N with a fresh random r and multiplies the result by r^-1 mod N. Why does this defeat Kocher's timing attack?",
+  "choices": [
+   "The exponentiation runs on a value the attacker neither knows nor chooses, so timings cannot be matched to predictions",
+   "It makes every decryption take exactly the same time",
+   "It changes the private exponent d for every decryption",
+   "It doubles the work, which hides the timing differences in noise"
+  ],
+  "answer": "The exponentiation runs on a value the attacker neither knows nor chooses, so timings cannot be matched to predictions",
+  "explain_correct": "Kocher's attack predicts, for each guessed bit, which inputs should be slow, and compares with measurements. With blinding, the input to the exponentiation is c · r^e for an unknown random r, so the predictions no longer apply.",
+  "explain_wrong": {
+   "It makes every decryption take exactly the same time": "Blinding does not equalise running time; square-and-multiply still costs more for some inputs. It breaks the link between the attacker's chosen input and the value being exponentiated.",
+   "It changes the private exponent d for every decryption": "Message blinding leaves d unchanged. Exponent blinding, which adds a random multiple of the group order to d, is a separate defence used on smart cards.",
+   "It doubles the work, which hides the timing differences in noise": "The extra cost is one small exponentiation by e and two multiplications. Averaging over many measurements removes noise, so added work alone would not stop the attack."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "oaep-standard",
+  "type": "numeric",
+  "prompt": "What is the longest message, in bytes, that RSA-OAEP with SHA-256 can encrypt under a 3072-bit key?",
+  "answer": 318,
+  "tolerance": 0,
+  "explain_correct": "A 3072-bit modulus has k = 384 bytes and SHA-256 has h = 32 bytes, so the limit is 384 − 64 − 2 = 318 bytes.",
+  "explain_wrong": "Use k − 2h − 2 with k = 3072 / 8 = 384 and h = 32. A common slip is to subtract the hash length only once: the block holds the seed and the label hash, both one hash long, plus the leading 00 and the 01 separator."
+ },
+ {
+  "id": "q8",
+  "after_section": "rom",
+  "type": "mcq",
+  "prompt": "What was wrong with the security proof in the original 1994 OAEP paper?",
+  "choices": [
+   "It effectively proved only non-adaptive chosen-ciphertext security, and Shoup showed in 2001 that the IND-CCA2 argument could not work as written",
+   "It assumed SHA-256, which did not yet exist",
+   "OAEP turned out to be insecure, and RFC 8017 replaced it with a different padding",
+   "It proved only IND-CPA security, and no CCA proof is known today"
+  ],
+  "answer": "It effectively proved only non-adaptive chosen-ciphertext security, and Shoup showed in 2001 that the IND-CCA2 argument could not work as written",
+  "explain_correct": "The 1994 argument covered IND-CCA1. Shoup found the gap in the IND-CCA2 claim, and Fujisaki, Okamoto, Pointcheval and Stern then gave a correct IND-CCA2 proof for RSA-OAEP with G and H modelled as random oracles, with a looser reduction, published in a journal in 2004.",
+  "explain_wrong": {
+   "It assumed SHA-256, which did not yet exist": "The proof models G and H as random oracles and names no particular hash. The flaw was in the reasoning about adaptive decryption queries.",
+   "OAEP turned out to be insecure, and RFC 8017 replaced it with a different padding": "OAEP itself was proved secure for RSA in the end, and RFC 8017 standardises it. Only the original proof was flawed.",
+   "It proved only IND-CPA security, and no CCA proof is known today": "The 1994 argument did reach non-adaptive chosen-ciphertext security, and a correct IND-CCA2 proof in the random oracle model has existed since 2001."
+  }
+ }
+]

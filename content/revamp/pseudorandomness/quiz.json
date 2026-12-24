@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "stretch",
+  "type": "tf",
+  "prompt": "True or false: G(s) = s || s is a secure PRG, because each half of its output is a uniform λ-bit string when s is uniform.",
+  "answer": false,
+  "explain_correct": "Correct. Each half is uniform on its own, but the two halves are always equal. The test that checks whether they match outputs 1 on every output of G and on a uniform 2λ-bit string only with probability 2^-λ, so its advantage is 1 - 2^-λ.",
+  "explain_wrong": "Uniform halves do not make a uniform whole. A distinguisher that checks whether the two halves are equal says 1 on every output of G and with probability 2^-λ on a uniform string, an advantage of 1 - 2^-λ."
+ },
+ {
+  "id": "q2",
+  "after_section": "next-bit",
+  "type": "numeric",
+  "prompt": "A predictor sees the first 40 bits of a generator's output and guesses bit 41 correctly with probability 0.55. What advantage does the distinguisher built from it have? Give a decimal.",
+  "answer": 0.05,
+  "tolerance": 0.0001,
+  "explain_correct": "Correct. The distinguisher outputs 1 when the guess matches bit 41. That happens with probability 0.55 on generator output and exactly 0.5 on a uniform string, because a uniform bit is independent of the bits before it. The advantage is 0.55 - 0.5 = 0.05.",
+  "explain_wrong": "On a uniform string bit 41 is independent of the first 40, so any guess is right with probability exactly 0.5. The advantage is the difference, 0.55 - 0.5 = 0.05."
+ },
+ {
+  "id": "q3",
+  "after_section": "prf",
+  "type": "numeric",
+  "prompt": "How many bits does it take to write down the full table of a random function from 10-bit inputs to 4-bit outputs?",
+  "answer": 4096,
+  "tolerance": 0,
+  "explain_correct": "Correct. There are 2^10 = 1024 inputs and each needs its own 4-bit value, so the table takes 4 · 1024 = 4096 bits. A PRF with a 128-bit key describes a function on the same inputs with far fewer bits.",
+  "explain_wrong": "The table lists one m-bit value for each of the 2^n inputs, so it takes m · 2^n bits. Here that is 4 · 2^10 = 4 · 1024 = 4096 bits."
+ },
+ {
+  "id": "q4",
+  "after_section": "ggm",
+  "type": "mcq",
+  "prompt": "In the GGM construction with 3-bit inputs, which path computes F_k(011), and how many PRG calls does a 64-bit input cost?",
+  "choices": [
+   "left, right, right; 64 calls",
+   "right, left, left; 64 calls",
+   "left, right, right; 6 calls",
+   "left, right, right; one call"
+  ],
+  "answer": "left, right, right; 64 calls",
+  "explain_correct": "Correct. Bit 0 keeps the left half and bit 1 the right half, so 011 goes left, right, right. Every input bit needs one PRG call, so a 64-bit input costs 64 calls.",
+  "explain_wrong": {
+   "right, left, left; 64 calls": "That path computes F_k(100). Bit 0 keeps the left half of G(s) and bit 1 the right half, so 011 goes left, right, right.",
+   "left, right, right; 6 calls": "The path is right, but the count is off: GGM makes one PRG call per input bit, so a 64-bit input takes 64 calls.",
+   "left, right, right; one call": "One call per input is what a block cipher such as AES costs. GGM needs one PRG call per input bit, 64 calls for a 64-bit input."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "luby-rackoff",
+  "type": "mcq",
+  "prompt": "A scheme's chosen-ciphertext proof needs its block cipher to be a strong PRP. Which Feistel network with independent PRF round functions is guaranteed to suffice by the Luby-Rackoff theorem?",
+  "choices": [
+   "Four rounds",
+   "Three rounds",
+   "Two rounds",
+   "One round"
+  ],
+  "answer": "Four rounds",
+  "explain_correct": "Correct. A strong PRP must survive queries in both directions. Three rounds give a PRP, but with an inverse oracle three queries break them; four rounds give a strong PRP.",
+  "explain_wrong": {
+   "Three rounds": "Three rounds give a PRP against forward queries only. With the inverse oracle, two encryptions and one decryption reveal the relation R3 = S1 XOR S2 XOR R. A strong PRP needs four rounds.",
+   "Two rounds": "Two rounds are not even a PRP: with the same right half, the left halves of two outputs XOR to L1 XOR L2. A strong PRP needs four rounds.",
+   "One round": "One round leaves the right half of the input in plain view as the left half of the output, so it is not even a PRP. A strong PRP needs four rounds."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "numbers",
+  "type": "numeric",
+  "prompt": "A proof treats a 64-bit block cipher as a random function. After q = 2^28 blocks, what is the birthday term q^2/2^(n+1)? Give a decimal.",
+  "answer": 0.001953125,
+  "tolerance": 1e-06,
+  "explain_correct": "Correct. q^2 = 2^56 and 2^(n+1) = 2^65, so the term is 2^-9 = 0.001953125, about one in 512. That is already too large for many uses, after only 2^31 bytes, which is 2 GiB.",
+  "explain_wrong": "Square q to get 2^56, divide by 2^(64+1) = 2^65, and the term is 2^-9 = 0.001953125."
+ },
+ {
+  "id": "q7",
+  "after_section": "existence",
+  "type": "mcq",
+  "prompt": "Which link between the primitives holds only up to a birthday term rather than as a construction with a polynomial loss?",
+  "choices": [
+   "Using a PRP as a PRF",
+   "Building a PRF from a PRG with the GGM tree",
+   "Building a PRP from a PRF with a Feistel network",
+   "Building a PRG from a PRF in counter mode"
+  ],
+  "answer": "Using a PRP as a PRF",
+  "explain_correct": "Correct. A PRP never repeats an output, so a distinguisher can tell it from a random function once collisions become likely. The switching lemma bounds the gap by q^2/2^(n+1), which is small only while q is far below 2^(n/2).",
+  "explain_wrong": {
+   "Building a PRF from a PRG with the GGM tree": "GGM is a construction whose proof loses a factor of n, the input length, which is polynomial. The birthday term appears when a PRP is used as a PRF.",
+   "Building a PRP from a PRF with a Feistel network": "Luby-Rackoff is a construction: three rounds give a PRP and four a strong PRP. The birthday term appears when a PRP is used as a PRF.",
+   "Building a PRG from a PRF in counter mode": "Counter mode queries the PRF at distinct inputs, where a random function gives independent uniform values, so it is a PRG with no extra term. The birthday term appears when a PRP is used as a PRF."
+  }
+ }
+]

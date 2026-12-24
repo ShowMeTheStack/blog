@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "md5-sha1",
+    "type": "mcq",
+    "prompt": "The rogue certificate authority of 2008 needed an MD5 collision between a harmless website certificate and a CA certificate with different names. Which kind of collision does that take?",
+    "choices": [
+      "A chosen-prefix collision",
+      "An identical-prefix collision",
+      "A pseudo-collision of the compression function",
+      "A second preimage of the CA's digital certificate"
+    ],
+    "answer": "A chosen-prefix collision",
+    "explain_correct": "The two TLS certificates start with different contents that the attacker chose (two names, two roles), and the attack must still find endings that make the digests equal. That is a chosen-prefix collision, which Stevens, Lenstra and de Weger had made practical for MD5 the year before.",
+    "explain_wrong": {
+      "An identical-prefix collision": "An identical-prefix collision makes two messages that agree up to the colliding blocks. The two TLS certificates had to differ from the start, in the subject name and in whether they were a CA, so a shared prefix is not enough.",
+      "A pseudo-collision of the compression function": "A pseudo-collision uses two different chaining values that the attacker picks. MD5 always starts from its fixed initial value, so a pseudo-collision gives no colliding pair of real messages.",
+      "A second preimage of the CA's digital certificate": "A second preimage would match a digest fixed in advance, which costs about 2^128 for MD5 and is still out of reach. The attack only needed two documents that collide with each other, and it was the attacker who chose both."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "sha256-compression",
+    "type": "numeric",
+    "prompt": "SHA-256 pads a message with at least 9 bytes and works on 64-byte blocks of 64 rounds each. How many rounds does it run to hash a 1000-byte message?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "The padded message needs at least 1000 + 9 = 1009 bytes, so it fills 16 blocks of 64 bytes (15 blocks hold only 960). Each block costs 64 rounds, so 16 x 64 = 1024 rounds.",
+    "explain_wrong": "Count blocks first: ceil(1009 / 64) = 16, because the 0x80 byte and the 8-byte length must fit after the message. Then multiply by 64 rounds per block to get 1024. The tempting 1000 comes from forgetting that rounds are counted per whole block."
+  },
+  {
+    "id": "q3",
+    "after_section": "sha2-status",
+    "type": "mcq",
+    "prompt": "A 64-bit server whose processor has the SHA extensions (SHA-NI) must hash large files with 128-bit collision security as fast as possible. Which hash should it use?",
+    "choices": ["SHA-256", "SHA-512/256", "SHA-512", "SHA-384"],
+    "answer": "SHA-256",
+    "explain_correct": "SHA-NI accelerates SHA-256 to about 2 GB/s, while the SHA-512 family stays near 450 MB/s in software. SHA-256 also gives exactly the 128-bit collision security required.",
+    "explain_wrong": {
+      "SHA-512/256": "SHA-512/256 beats SHA-256 only when SHA-256 runs in software. With SHA-NI present, SHA-256 is several times faster, because the extensions do not cover the SHA-512 compression function.",
+      "SHA-512": "SHA-512 is faster than software SHA-256 on 64-bit machines, but SHA-NI does not accelerate it, so here it is the slower choice. Its 256-bit collision security is also more than the requirement.",
+      "SHA-384": "SHA-384 runs the SHA-512 compression function and so gets no help from SHA-NI. It is slower here and gives 192-bit collision security that was not asked for."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "sponge",
+    "type": "numeric",
+    "prompt": "A new sponge on the 1600-bit Keccak-f permutation must resist generic attacks up to 192 bits of security. What is the largest rate r, in bits, that it can use?",
+    "answer": 1216,
+    "tolerance": 0,
+    "explain_correct": "Generic attacks cost about 2^(c/2), so 192-bit security needs c = 384. The rate is what remains of the state: r = 1600 - 384 = 1216 bits. This is the rate of no SHA-3 function; SHA3-384 uses a larger capacity because its output also sets the preimage bound.",
+    "explain_wrong": "The capacity must be twice the security level, c = 2 x 192 = 384 bits, and r + c = 1600 gives r = 1216. Answering 1408 (1600 - 192) forgets the factor 2; answering 832 copies SHA3-384, whose capacity of 768 bits gives 384-bit generic security."
+  },
+  {
+    "id": "q5",
+    "after_section": "keccak-f",
+    "type": "mcq",
+    "prompt": "Which step of a Keccak-f round is the only nonlinear one?",
+    "choices": ["χ (chi)", "θ (theta)", "ρ (rho)", "ι (iota)"],
+    "answer": "χ (chi)",
+    "explain_correct": "Chi computes A[x,y] XOR (NOT A[x+1,y] AND A[x+2,y]) along each row. The AND of two state bits makes it nonlinear, of algebraic degree 2, and without it the whole permutation would be a linear map that linear algebra could invert.",
+    "explain_wrong": {
+      "θ (theta)": "Theta XORs column parities into each bit. XOR is linear over GF(2), so theta spreads bits quickly but adds no nonlinearity.",
+      "ρ (rho)": "Rho only rotates each lane by a fixed amount. A rotation moves bits around and is linear.",
+      "ι (iota)": "Iota XORs a fixed constant into one lane. Adding a constant is affine, which keeps the map linear in the sense that matters; its job is to make the rounds differ from each other."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "xof",
+    "type": "mcq",
+    "prompt": "HMAC hashes twice, with an inner and an outer key block. Why can KMAC compute its tag in a single pass of cSHAKE?",
+    "choices": [
+      "The sponge never outputs its capacity, so a tag cannot be extended to a longer message",
+      "KMAC uses keys at least twice as long as HMAC keys",
+      "KMAC always truncates its output to half the state",
+      "cSHAKE is a block cipher, so the key can be used directly"
+    ],
+    "answer": "The sponge never outputs its capacity, so a tag cannot be extended to a longer message",
+    "explain_correct": "HMAC's outer pass exists to stop length extension, which a Merkle-Damgård digest allows. A sponge hides its capacity, so a key placed at the start of the input is safe, and KMAC needs only one pass.",
+    "explain_wrong": {
+      "KMAC uses keys at least twice as long as HMAC keys": "Key length has nothing to do with the structure. KMAC accepts keys of any length, and a longer key would not stop length extension in a Merkle-Damgård hash.",
+      "KMAC always truncates its output to half the state": "KMAC returns whatever length is requested, from a few bytes to many kilobytes. Its safety comes from the hidden capacity, which is never part of the output at any length.",
+      "cSHAKE is a block cipher, so the key can be used directly": "cSHAKE is a sponge over a fixed, keyless permutation. The key is fed in as data, encoded and padded to a full block, in front of the message."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "blake3",
+    "type": "mcq",
+    "prompt": "Why can BLAKE3 spread one large file over many processor cores while SHA-256 cannot?",
+    "choices": [
+      "It hashes 1 KiB chunks independently and combines them in a binary tree",
+      "It uses 7 rounds where SHA-256 uses 64",
+      "It works on 64-bit words",
+      "It is an extendable-output function"
+    ],
+    "answer": "It hashes 1 KiB chunks independently and combines them in a binary tree",
+    "explain_correct": "In a Merkle-Damgård chain every block needs the chaining value of the block before it, so one file is hashed strictly in order. BLAKE3's chunks do not depend on each other, so all of them can be compressed at once, and only the small tree of parents is done afterwards.",
+    "explain_wrong": {
+      "It uses 7 rounds where SHA-256 uses 64": "Fewer rounds make each compression cheaper, which helps a single core. They do not remove the dependency between blocks, which is what prevents parallel hashing of one file.",
+      "It works on 64-bit words": "BLAKE3's compression works on 32-bit words, like BLAKE2s. Word size affects per-core speed only.",
+      "It is an extendable-output function": "Being an XOF means the root can produce any length of output. It says nothing about how the input is split up, which is where the parallelism comes from."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "choosing",
+    "type": "numeric",
+    "prompt": "The Brassard-Høyer-Tapp algorithm finds collisions of an n-bit hash in about 2^(n/3) steps. To the nearest whole bit, how many bits of collision resistance does SHA-256 keep against it?",
+    "answer": 85,
+    "tolerance": 0.5,
+    "explain_correct": "256 / 3 is about 85.3, so the attack costs about 2^85. NIST considers this acceptable because the algorithm needs an enormous quantum memory; SHA-384 or SHA3-384 gives the full 128 bits even under this attack.",
+    "explain_wrong": "Divide the digest length by 3: 256 / 3 is about 85.3, which rounds to 85. The answer 128 is the classical birthday bound (n/2), and also the post-quantum preimage resistance from Grover's search, but collisions fall to n/3."
+  }
+]

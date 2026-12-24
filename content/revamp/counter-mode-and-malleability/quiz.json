@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "ctr",
+    "type": "numeric",
+    "prompt": "A 37-byte message is encrypted with AES in counter mode. How many bytes of ciphertext are produced, leaving out the nonce?",
+    "answer": 37,
+    "tolerance": 0,
+    "explain_correct": "Counter mode XORs the message with keystream and simply drops the unused part of the last keystream block, so the ciphertext is exactly as long as the message.",
+    "explain_wrong": "Counter mode needs no padding. The answer 48 is what CBC with PKCS#7 padding gives, rounding 37 bytes up to three full 16-byte blocks; CTR uses only the first 5 bytes of the third keystream block and keeps the ciphertext at 37 bytes."
+  },
+  {
+    "id": "q2",
+    "after_section": "random-access",
+    "type": "numeric",
+    "prompt": "A disk encrypted with AES in counter mode uses 512-byte sectors. How many AES calls does it take to decrypt sector 9000 alone?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "A 512-byte sector holds 512/16 = 32 AES blocks, and each block's keystream is one cipher call on its own counter value, wherever the sector lies.",
+    "explain_wrong": "The sector number does not matter, because every keystream block depends only on the nonce and its index. Divide the sector size by the 16-byte AES block: 512/16 = 32."
+  },
+  {
+    "id": "q3",
+    "after_section": "ctr-security",
+    "type": "mcq",
+    "prompt": "In the bound Adv(CTR) <= Adv_prf(E) + sigma^2/2^n for counter mode with random nonces, what does the term sigma^2/2^n account for?",
+    "choices": [
+      "The chance that two encryptions use overlapping counter values",
+      "The advantage of distinguishing the block cipher from a random function",
+      "The chance of guessing the key by exhaustive search",
+      "The cost of the IND-CPA adversary's running time"
+    ],
+    "answer": "The chance that two encryptions use overlapping counter values",
+    "explain_correct": "With a truly random function, CTR is a perfect one-time pad unless some counter value is used twice. The ranges of two messages overlap with probability below (t_a + t_b)/2^n, and summing over all pairs gives at most sigma^2/2^n.",
+    "explain_wrong": {
+      "The advantage of distinguishing the block cipher from a random function": "That is the first term, Adv_prf(E). It pays for the step from AES to a random function; the second term pays for counter collisions after that step.",
+      "The chance of guessing the key by exhaustive search": "Key search is part of the PRF advantage of the block cipher, the first term. The second term would be there even for a perfect random function.",
+      "The cost of the IND-CPA adversary's running time": "Running time enters through the PRF adversary B, which runs in about the same time as A. The term sigma^2/2^n is a probability that depends only on the amount of data."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "data-limits",
+    "type": "numeric",
+    "prompt": "A server encrypts 2 million messages per second under one AES-GCM key with random 96-bit nonces. After how many minutes does it reach the limit of 2^32 random-nonce encryptions per key? Give the answer to one decimal place.",
+    "answer": 35.8,
+    "tolerance": 0.1,
+    "explain_correct": "2^32 is about 4.295 billion. At 2 million per second that takes about 2147 seconds, which is 35.8 minutes. The key must be changed at least that often, or the nonces must be counters.",
+    "explain_wrong": "Divide 2^32 = 4294967296 by 2 million to get seconds (about 2147), then divide by 60. A common slip is to use the birthday threshold 2^48, which gives years; the standard's cap is the much smaller 2^32."
+  },
+  {
+    "id": "q5",
+    "after_section": "ctr-malleability",
+    "type": "numeric",
+    "prompt": "An attacker knows that byte 0 of a CTR-encrypted message is the ASCII letter A (0x41) and wants the receiver to read B (0x42) instead. Which value, as a decimal number, must be XORed into byte 0 of the ciphertext?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The plaintext changes by exactly the mask, so the mask is the XOR of old and new plaintext: 0x41 XOR 0x42 = 0x03, which is 3.",
+    "explain_wrong": "The change needed is the XOR of the old and new characters. 0x41 and 0x42 differ only in their two lowest bits, so the mask has exactly those two bits set: 0x03, which is 3."
+  },
+  {
+    "id": "q6",
+    "after_section": "cbc-malleability",
+    "type": "mcq",
+    "prompt": "A CBC ciphertext has blocks c1, c2, c3, c4. An attacker flips bit 3 of c2 and leaves the rest alone. What does the receiver get after decryption?",
+    "choices": [
+      "Bit 3 of m3 flips and m2 becomes garbage",
+      "Bit 3 of m2 flips and m3 becomes garbage",
+      "Bit 3 of m2 flips and nothing else changes",
+      "Every block from m2 onwards becomes garbage"
+    ],
+    "answer": "Bit 3 of m3 flips and m2 becomes garbage",
+    "explain_correct": "m3 = D(c3) XOR c2, so the flip in c2 passes straight into m3. Block m2 = D(c2) XOR c1 now decrypts a different c2, which gives an unpredictable result.",
+    "explain_wrong": {
+      "Bit 3 of m2 flips and m3 becomes garbage": "This has the two effects swapped. The changed block c2 goes through D to produce garbage in m2, and is XORed unchanged-but-flipped into m3.",
+      "Bit 3 of m2 flips and nothing else changes": "That describes counter mode, where ciphertext block i affects only plaintext block i. In CBC, c2 is used twice: decrypted for m2 and XORed into m3.",
+      "Every block from m2 onwards becomes garbage": "CBC decryption errors do not spread. m4 = D(c4) XOR c3 uses neither c2 nor anything derived from it, so m4 is untouched."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "aead",
+    "type": "tf",
+    "prompt": "In an AEAD scheme, the associated data is encrypted along with the message, so an eavesdropper cannot read the packet header.",
+    "answer": false,
+    "explain_correct": "Associated data is authenticated but not encrypted. It travels in the clear so that routers and other parties can read it, and any change to it makes decryption return the reject symbol.",
+    "explain_wrong": "The header must stay readable, so AEAD only authenticates it: the tag depends on it, and decryption fails if a single bit changes, but the header itself is sent unencrypted."
+  },
+  {
+    "id": "q8",
+    "after_section": "compositions",
+    "type": "mcq",
+    "prompt": "A designer has an IND-CPA secure cipher and a strongly unforgeable MAC with independent keys. Which composition is guaranteed to be IND-CCA secure, whatever cipher and MAC are used?",
+    "choices": [
+      "Encrypt-then-MAC: tag the ciphertext",
+      "MAC-then-encrypt: encrypt the message and its tag",
+      "Encrypt-and-MAC: tag the plaintext and send it beside the ciphertext",
+      "All three, since each uses a secure cipher and a secure MAC"
+    ],
+    "answer": "Encrypt-then-MAC: tag the ciphertext",
+    "explain_correct": "Any change to the ciphertext or the tag is a new message-tag pair for the MAC, so it is rejected before decryption. The decryption oracle becomes useless and IND-CPA carries over to IND-CCA.",
+    "explain_wrong": {
+      "MAC-then-encrypt: encrypt the message and its tag": "The receiver must decrypt before it can check the tag, which can expose padding or other errors on forged data, as in the padding-oracle and Lucky Thirteen attacks. It is secure for some ciphers only.",
+      "Encrypt-and-MAC: tag the plaintext and send it beside the ciphertext": "The tag is computed on the plaintext and is sent in the clear. A deterministic MAC reveals when a message repeats, and a MAC is not required to hide its input at all.",
+      "All three, since each uses a secure cipher and a secure MAC": "Secure parts do not make every arrangement secure. Bellare and Namprempre showed that only encrypt-then-MAC is secure for every such pair."
+    }
+  }
+]

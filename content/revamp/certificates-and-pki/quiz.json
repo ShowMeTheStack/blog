@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "distribution-problem",
+    "type": "mcq",
+    "prompt": "Alice encrypts to the RSA key she found on Bob's web page, and Mallory reads the message. Which statement explains how?",
+    "choices": [
+      "Mallory replaced the key on the page with her own, so Alice encrypted to Mallory",
+      "Mallory factored Bob's modulus",
+      "RSA encryption leaks the message to anyone on the network path",
+      "Mallory guessed Bob's private exponent from the public exponent"
+    ],
+    "answer": "Mallory replaced the key on the page with her own, so Alice encrypted to Mallory",
+    "explain_correct": "Key substitution needs no cryptanalysis. Alice used a key that carried no proof of whose it was, Mallory decrypted with her own private key and re-encrypted to Bob, and neither endpoint noticed.",
+    "explain_wrong": {
+      "Mallory factored Bob's modulus": "Factoring a real 2048-bit modulus is out of reach. The attack works because Mallory never needs Bob's private key: Alice encrypted to Mallory's key.",
+      "RSA encryption leaks the message to anyone on the network path": "Under the right key, RSA with proper padding hides the message from eavesdroppers. The failure is that Alice used the wrong key.",
+      "Mallory guessed Bob's private exponent from the public exponent": "The private exponent cannot be computed from the public key without factoring the modulus. Mallory used her own key pair instead."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "trusted-third-party",
+    "type": "numeric",
+    "prompt": "A company of 200 people wants every pair of employees to authenticate each other's public keys directly, without a CA. How many pairs need an authenticated exchange?",
+    "answer": 19900,
+    "tolerance": 0,
+    "explain_correct": "The number of pairs is 200 choose 2 = 200 × 199 / 2 = 19,900. With one CA, only the CA's key needs a trusted path to each of the 200 people.",
+    "explain_wrong": "Count unordered pairs: n(n - 1)/2 with n = 200 gives 200 × 199 / 2 = 19,900. The value 40,000 counts each person with everyone including themselves, and 39,800 counts each pair twice."
+  },
+  {
+    "id": "q3",
+    "after_section": "encodings",
+    "type": "mcq",
+    "prompt": "Why are X.509 certificates signed over their DER encoding rather than any valid BER encoding?",
+    "choices": [
+      "DER gives every value exactly one encoding, so signer and verifier hash the same bytes",
+      "DER is shorter than any BER encoding of the same value",
+      "DER encrypts the fields so that only the subject can read them",
+      "BER cannot represent object identifiers"
+    ],
+    "answer": "DER gives every value exactly one encoding, so signer and verifier hash the same bytes",
+    "explain_correct": "A signature covers bytes. With several legal encodings, a verifier that re-encodes the parsed fields could produce different bytes from the CA's and reject an honest X.509 certificate; with DER there is only one choice.",
+    "explain_wrong": {
+      "DER is shorter than any BER encoding of the same value": "DER forbids some longer forms, such as long-form lengths for short contents, but its purpose is uniqueness. Size is a side effect.",
+      "DER encrypts the fields so that only the subject can read them": "DER is an encoding with no secrecy at all; anyone can read the fields of an X.509 certificate.",
+      "BER cannot represent object identifiers": "BER encodes object identifiers exactly as DER does. The difference lies in the freedom BER allows for lengths and some other forms."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "extensions",
+    "type": "tf",
+    "prompt": "True or false: a verifier that meets an extension it does not recognise, marked critical, may ignore it and carry on validating the X.509 certificate.",
+    "answer": false,
+    "explain_correct": "False. RFC 5280 says the verifier must reject the X.509 certificate. Only unrecognised non-critical extensions may be ignored.",
+    "explain_wrong": "The critical flag exists for exactly this case: the issuer marks an extension critical when ignoring it would be unsafe, so an unrecognised critical extension means reject."
+  },
+  {
+    "id": "q5",
+    "after_section": "chains",
+    "type": "mcq",
+    "prompt": "Mallory holds a genuine end-entity TLS certificate for mallory.example and uses its private key to sign one for bank.example. Which check rejects the resulting chain?",
+    "choices": [
+      "Basic Constraints: Mallory's TLS certificate does not have the CA flag set",
+      "Signature: Mallory's signature on the fake TLS certificate does not verify",
+      "Validity period: the fake TLS certificate has not started yet",
+      "Trust store: the root is missing"
+    ],
+    "answer": "Basic Constraints: Mallory's TLS certificate does not have the CA flag set",
+    "explain_correct": "Every signature in the chain verifies and the root is genuine. Only the CA flag, absent from Mallory's leaf, shows that her key may not sign another X.509 certificate.",
+    "explain_wrong": {
+      "Signature: Mallory's signature on the fake TLS certificate does not verify": "It verifies: Mallory signed it with the private key that matches the public key in her own genuine TLS certificate.",
+      "Validity period: the fake TLS certificate has not started yet": "Mallory chooses the validity dates of the X.509 certificate she signs, so she can make them current.",
+      "Trust store: the root is missing": "The chain ends at the genuine root through Mallory's genuine TLS certificate and the genuine intermediate, so the root is present."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "revocation",
+    "type": "mcq",
+    "prompt": "An attacker has stolen a server's private key and the server certificate has been revoked. It does not carry Must-Staple. What does the attacker do so that browsers still accept the stolen key?",
+    "choices": [
+      "Serve the server certificate without an OCSP staple and block the CA's OCSP responder",
+      "Forge a fresh OCSP response saying the server certificate is good",
+      "Wait until the next CRL is published",
+      "Nothing works: stapling makes revocation fail closed"
+    ],
+    "answer": "Serve the server certificate without an OCSP staple and block the CA's OCSP responder",
+    "explain_correct": "Without Must-Staple a missing staple is allowed, and browsers fail open when the responder cannot be reached, so the revoked server certificate is accepted. Must-Staple makes a missing staple fatal.",
+    "explain_wrong": {
+      "Forge a fresh OCSP response saying the server certificate is good": "OCSP responses are signed by the CA or its responder, and the stolen server key cannot produce that signature.",
+      "Wait until the next CRL is published": "Waiting helps the defender: the next CRL lists the revoked serial.",
+      "Nothing works: stapling makes revocation fail closed": "Stapling alone still fails open, because the server can simply omit the staple. Only Must-Staple or a local list such as CRLite closes the gap."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "restricting-cas",
+    "type": "mcq",
+    "prompt": "example.com publishes a CAA record that lists only letsencrypt.org. Who must check that record, and when?",
+    "choices": [
+      "Every publicly trusted CA, before it issues a TLS certificate for example.com",
+      "Every browser, each time it connects to example.com",
+      "The domain's DNS provider, whenever the record changes",
+      "Certificate Transparency logs, before accepting a submitted TLS certificate"
+    ],
+    "answer": "Every publicly trusted CA, before it issues a TLS certificate for example.com",
+    "explain_correct": "Under the Baseline Requirements a CA must look up the CAA record before it signs, and must decline when the record names only other CAs. Browsers do not check CAA, so it protects against honest CAs being tricked, and does nothing against a CA that ignores the rule.",
+    "explain_wrong": {
+      "Every browser, each time it connects to example.com": "Browsers do not consult CAA when validating a chain. The record speaks to CAs at issuance time.",
+      "The domain's DNS provider, whenever the record changes": "The DNS provider only serves the record. The check is the issuing CA's duty.",
+      "Certificate Transparency logs, before accepting a submitted TLS certificate": "Logs accept any TLS certificate that chains to a root they recognise. CAA is checked by the CA before signing."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "weakest-link",
+    "type": "numeric",
+    "prompt": "A trust store holds 120 roots, each with an independent 0.2% chance per year of a serious failure. What is the probability, in percent, that at least one fails in a year? Give one decimal place.",
+    "answer": 21.4,
+    "tolerance": 0.1,
+    "explain_correct": "The chance that none fails is 0.998^120 ≈ 0.786, so at least one fails with probability 1 - 0.786 ≈ 0.214, or 21.4%.",
+    "explain_wrong": "Compute 1 - (1 - 0.002)^120. Adding the probabilities, 120 × 0.2% = 24%, overestimates because it counts years with two failures twice; the exact value is 21.4%."
+  }
+]

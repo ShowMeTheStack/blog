@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "three-orders",
+    "type": "mcq",
+    "prompt": "An attacker sends a forged message to a receiver. In which compositions does the forged data reach the decryption code before any tag check?",
+    "choices": [
+      "Encrypt-then-MAC only",
+      "MAC-then-encrypt only",
+      "MAC-then-encrypt and Encrypt-and-MAC",
+      "None of the three"
+    ],
+    "answer": "MAC-then-encrypt and Encrypt-and-MAC",
+    "explain_correct": "In both, the tag is computed over the plaintext, so the receiver has to decrypt before it can verify. Only Encrypt-then-MAC checks the tag on the ciphertext first.",
+    "explain_wrong": {
+      "Encrypt-then-MAC only": "That order is the safe one: its receiver verifies first and rejects a forgery without decrypting it.",
+      "MAC-then-encrypt only": "Encrypt-and-MAC also computes its tag over the plaintext, so its receiver must decrypt before it can check the tag.",
+      "None of the three": "Two of the three orders tag the plaintext, and a plaintext tag can be checked only after decryption."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "etm-theorem",
+    "type": "mcq",
+    "prompt": "Encrypt-then-MAC is built from an IND-CPA cipher and a MAC that is EUF-CMA but not strongly unforgeable: given a valid tag, anyone can produce a second valid tag on the same input. What can an IND-CCA adversary do?",
+    "choices": [
+      "Give the challenge ciphertext a second valid tag and ask for its decryption",
+      "Nothing, because EUF-CMA already prevents forgeries",
+      "Forge tags on new ciphertexts of its choice",
+      "Recover the encryption key from the tags"
+    ],
+    "answer": "Give the challenge ciphertext a second valid tag and ask for its decryption",
+    "explain_correct": "The new pair differs from the challenge, so the decryption oracle must answer it, and the answer is the challenge plaintext. The adversary wins every time, which is why the theorem needs SUF-CMA.",
+    "explain_wrong": {
+      "Nothing, because EUF-CMA already prevents forgeries": "EUF-CMA only forbids tags on new inputs. A second tag on an old ciphertext is allowed by EUF-CMA, and it is exactly what breaks the CCA game.",
+      "Forge tags on new ciphertexts of its choice": "The MAC is still EUF-CMA, so tags on new inputs remain hard to forge. The attack only needs a new tag on the challenge itself.",
+      "Recover the encryption key from the tags": "The tags are computed with the independent MAC key and reveal nothing about the encryption key. The attack works without any key."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "independent-keys",
+    "type": "tf",
+    "prompt": "True or false: in the same-key example, where the cipher is (r, E_k(r) XOR m) and the MAC is CBC-MAC over (r, c) under the same key, a fresh random r for each message makes the tags of two equal messages differ.",
+    "answer": false,
+    "explain_correct": "False. The first CBC-MAC step gives E_k(r), which cancels the E_k(r) inside c, so the tag is E_k(m) whatever r is. Equal messages always get equal tags.",
+    "explain_wrong": "The randomness does not survive. CBC-MAC computes E_k(E_k(r) XOR c), and c = E_k(r) XOR m, so the two copies of E_k(r) cancel and the tag is E_k(m). With an independent MAC key the cancellation does not happen."
+  },
+  {
+    "id": "q4",
+    "after_section": "gcm-as-etm",
+    "type": "mcq",
+    "prompt": "Viewed as a Carter-Wegman MAC, which value in AES-GCM plays the role of the per-nonce pad F_k(N) that hides the polynomial hash?",
+    "choices": [
+      "E_k(J0), the encryption of the first counter block",
+      "H = E_k(0^128), the hash key",
+      "E_k(J0 + 1), the first keystream block",
+      "The GHASH output itself"
+    ],
+    "answer": "E_k(J0), the encryption of the first counter block",
+    "explain_correct": "The tag is GHASH_H(A, C, lengths) XOR E_k(J0). J0 depends on the nonce, so each nonce gives a fresh pad, and the keystream starts at the block after J0, so the pad is never used for encryption.",
+    "explain_wrong": {
+      "H = E_k(0^128), the hash key": "H is the secret point at which the polynomial is evaluated, the r of a Carter-Wegman MAC. It is the same for every nonce, so it cannot be a per-nonce pad.",
+      "E_k(J0 + 1), the first keystream block": "That block encrypts the first message block. GCM reserves J0 itself for the tag mask so the two jobs never share a block.",
+      "The GHASH output itself": "The GHASH output is the value being hidden. Without the pad it would be a public polynomial in H, and one known tag would give an equation for H."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "single-pass",
+    "type": "numeric",
+    "prompt": "Counter mode with HMAC-SHA-256 seals a 2 KiB message, with the MAC over the ciphertext only. Counting AES calls plus SHA-256 compressions, including HMAC's two key blocks, how many block-function calls are made?",
+    "answer": 164,
+    "tolerance": 0,
+    "explain_correct": "2048 bytes are 128 AES blocks. The inner hash compresses the key block and then 2048 + 9 bytes, which need 33 blocks, so 34 calls; the outer hash needs 2. That is 128 + 34 + 2 = 164.",
+    "explain_wrong": "Count three parts. Counter mode: 2048 / 16 = 128 AES calls. Inner hash: 1 key block plus ceil((2048 + 9) / 64) = 33 blocks, so 34. Outer hash: 1 key block plus 1 block for the 32-byte digest and its padding, so 2. A common slip is to forget the padding block or the two key blocks."
+  },
+  {
+    "id": "q6",
+    "after_section": "wrong-order",
+    "type": "mcq",
+    "prompt": "After TLS servers sent the same alert for bad padding and for a bad MAC, what did the Lucky Thirteen attack observe?",
+    "choices": [
+      "How long the server took, which depended on how many bytes it hashed",
+      "Which of the two alerts the server sent",
+      "The length of the encrypted record",
+      "The CBC initialisation vector of the next record"
+    ],
+    "answer": "How long the server took, which depended on how many bytes it hashed",
+    "explain_correct": "The HMAC input is shorter by the padding length, so a record with valid padding can need one compression fewer than one with bad padding. That difference in time revealed whether the altered plaintext ended in valid padding.",
+    "explain_wrong": {
+      "Which of the two alerts the server sent": "That was the original padding oracle. Lucky Thirteen worked after the alerts had been made identical.",
+      "The length of the encrypted record": "The attacker chooses the record length itself, so observing it tells the attacker nothing new.",
+      "The CBC initialisation vector of the next record": "Predictable IVs were the basis of BEAST, a different attack. Lucky Thirteen used timing."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "timing-compare",
+    "type": "numeric",
+    "prompt": "A service verifies full 32-byte HMAC-SHA-256 tags with an early-exit byte comparison, and an attacker can see how long each check takes. At most how many verification queries does the byte-by-byte attack need to forge a tag?",
+    "answer": 8192,
+    "tolerance": 0,
+    "explain_correct": "At most 256 guesses for each of the 32 positions: 256 × 32 = 8192 queries, compared with about 2^256 for blind guessing.",
+    "explain_wrong": "The attack recovers one byte at a time, trying at most 256 values per byte. With 32 bytes that is 256 × 32 = 8192. The number 2^256 counts blind guessing of the whole tag, which the timing leak avoids."
+  },
+  {
+    "id": "q8",
+    "after_section": "nonce-keys-context",
+    "type": "tf",
+    "prompt": "True or false: two protocols share one HMAC key, and each starts every MAC input with its own fixed-length protocol label. A valid tag from one protocol then cannot be replayed as a valid tag in the other, as long as HMAC is a secure PRF.",
+    "answer": true,
+    "explain_correct": "True. The two protocols now MAC disjoint sets of strings, because every input starts with a different label of the same length. A tag from one protocol is a tag on a string the other never accepts. Deriving separate keys with distinct labels is the cleaner form of the same idea.",
+    "explain_wrong": "It holds. Domain separation makes the inputs of the two protocols disjoint, so a tag that one protocol produced is never on a string the other would verify. The fixed length matters: with labels such as pay and payroll, one could be a prefix of the other."
+  }
+]

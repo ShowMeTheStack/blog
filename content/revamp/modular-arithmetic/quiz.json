@@ -1,0 +1,94 @@
+[
+ {
+  "id": "q1",
+  "after_section": "division",
+  "type": "numeric",
+  "prompt": "In C, what value does the expression -23 % 7 have?",
+  "answer": -2,
+  "tolerance": 0,
+  "explain_correct": "C truncates the quotient toward zero, so -23 / 7 is -3 and the remainder is -23 - (-3)(7) = -2. The remainder takes the sign of the dividend.",
+  "explain_wrong": "The mathematical remainder is 5, because -23 = (-4)(7) + 5, and Python prints 5. C picks the quotient -3 instead, which leaves -2. Adding 7 and reducing again, ((a % n) + n) % n, would turn -2 into 5."
+ },
+ {
+  "id": "q2",
+  "after_section": "congruence",
+  "type": "mcq",
+  "prompt": "Which of these numbers is congruent to 29 modulo 8?",
+  "choices": ["-3", "3", "-5", "19"],
+  "answer": "-3",
+  "explain_correct": "29 - (-3) = 32 = 4 times 8, so 8 divides the difference. Both numbers have remainder 5 modulo 8.",
+  "explain_wrong": {
+   "3": "29 - 3 = 26 is not a multiple of 8. The remainder of 29 is 5 and the remainder of 3 is 3.",
+   "-5": "29 - (-5) = 34 is not a multiple of 8. The remainder of -5 modulo 8 is 3, because -5 = (-1)(8) + 3.",
+   "19": "29 - 19 = 10 is not a multiple of 8. The remainder of 19 modulo 8 is 3."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "ring",
+  "type": "mcq",
+  "prompt": "Interview question: an RSA implementation reduces modulo n after every single multiplication. Why does this give the same result as computing the whole product first and reducing once?",
+  "choices": [
+   "Congruence is compatible with addition and multiplication: replacing a factor by any number congruent to it modulo n leaves the product's class unchanged.",
+   "Because n is the product of two primes; for other moduli the early reductions would change the result.",
+   "It does not give the same result; the difference is accepted because the exact product is too large to compute.",
+   "Because every intermediate value is already smaller than n, so the reductions do nothing."
+  ],
+  "answer": "Congruence is compatible with addition and multiplication: replacing a factor by any number congruent to it modulo n leaves the product's class unchanged.",
+  "explain_correct": "If a is congruent to a' and b to b', then ab is congruent to a'b'. Each early reduction swaps a number for another member of its class, so the final class, and hence the final remainder, is the same. As a bonus, reduced operands keep every product below n squared.",
+  "explain_wrong": {
+   "Because n is the product of two primes; for other moduli the early reductions would change the result.": "The proof uses only the definition of congruence, so it holds for every modulus n > 0, prime, composite or a power of 2.",
+   "It does not give the same result; the difference is accepted because the exact product is too large to compute.": "The two routes agree exactly. If a' = a + sn and b' = b + tn, the products differ by a multiple of n.",
+   "Because every intermediate value is already smaller than n, so the reductions do nothing.": "The product of two numbers below n can be as large as about n squared, so the reductions do real work. They are allowed because they do not change the residue class."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "division-mod-n",
+  "type": "numeric",
+  "prompt": "How many solutions x in {0, 1, ..., 29} does the congruence 12x ≡ 18 (mod 30) have?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "d = gcd(12, 30) = 6 and 6 divides 18, so there are d = 6 solutions. Dividing by 6 gives 2x ≡ 3 (mod 5), whose solution is x ≡ 4 (mod 5), so x is 4, 9, 14, 19, 24 or 29.",
+  "explain_wrong": "Compute d = gcd(12, 30) = 6. Since 6 divides 18 the congruence is solvable, and the reduced congruence 2x ≡ 3 (mod 5) has one solution modulo 5, which gives d = 6 solutions modulo 30. The answer 1 would apply only if 12 were coprime to 30, and 0 only if d did not divide 18."
+ },
+ {
+  "id": "q5",
+  "after_section": "cost",
+  "type": "numeric",
+  "prompt": "With schoolbook arithmetic, modular exponentiation with a k-bit modulus and a k-bit exponent costs O(k^3). About how many times longer does it take when the modulus grows from 2048 to 4096 bits?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Doubling k multiplies k cubed by 2 cubed = 8: twice as many multiplications, each four times as expensive.",
+  "explain_wrong": "The cost is about 2k multiplications of O(k^2) each. Doubling k doubles the number of multiplications and makes each one four times as expensive, so the total grows by 2 times 4 = 8. The answer 2 counts only the extra multiplications and 4 only their larger size."
+ },
+ {
+  "id": "q6",
+  "after_section": "rsa-cost",
+  "type": "numeric",
+  "prompt": "A system uses the public exponent e = 257. Starting the accumulator at r = a for the leading bit, how many modular multiplications (squarings included) does square-and-multiply need?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "257 = 2^8 + 1 is 100000001 in binary: 9 bits, two of them set. After the leading bit there are 8 squarings and 1 multiplication, 9 in all.",
+  "explain_wrong": "Write 257 = 2^8 + 1 = 100000001 in binary. The leading 1 only sets r = a. Each of the remaining 8 bits costs a squaring, and the final 1 bit adds one multiplication, so the total is 8 + 1 = 9. Counting the trivial first squaring and multiplication gives 11, which is the count when the accumulator starts at 1."
+ },
+ {
+  "id": "q7",
+  "after_section": "timing",
+  "type": "mcq",
+  "prompt": "Interview question: why does a plain square-and-multiply implementation leak a secret RSA exponent to an attacker who can time it?",
+  "choices": [
+   "A multiplication happens only for 1 bits, so the running time depends on which exponent bits are 1, and many timed runs let the attacker test guesses bit by bit.",
+   "The squarings take longer for larger moduli, which reveals the size of the modulus.",
+   "The algorithm stores the exponent in memory, where a timing measurement can read it.",
+   "The modular reductions produce negative intermediate values for some bits."
+  ],
+  "answer": "A multiplication happens only for 1 bits, so the running time depends on which exponent bits are 1, and many timed runs let the attacker test guesses bit by bit.",
+  "explain_correct": "The branch on each bit makes the sequence of operations, and so the time, a function of the secret. Kocher's attack predicts the time of the next step under each guess for the next bit and keeps the guess that matches the measurements. Constant-time code, such as the Montgomery ladder with masked swaps, removes the dependence.",
+  "explain_wrong": {
+   "The squarings take longer for larger moduli, which reveals the size of the modulus.": "The size of the modulus is public anyway; it is part of the public key. The leak concerns the secret exponent's bits.",
+   "The algorithm stores the exponent in memory, where a timing measurement can read it.": "Timing measurements do not read memory. They observe how long the work takes, and that duration depends on the exponent bits through the conditional multiplication.",
+   "The modular reductions produce negative intermediate values for some bits.": "Reductions in a correct implementation always return values between 0 and n - 1. Negative remainders are a correctness bug in C code, unrelated to timing."
+  }
+ }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "families",
+    "type": "mcq",
+    "prompt": "An eavesdropper records many plaintext blocks together with their ciphertexts, all encrypted under one key, but cannot choose or influence any of the plaintexts. Which of these attacks can she mount with that data alone?",
+    "choices": [
+      "Linear cryptanalysis",
+      "Differential cryptanalysis",
+      "A related-key attack",
+      "None of them: every attack needs chosen plaintexts"
+    ],
+    "answer": "Linear cryptanalysis",
+    "explain_correct": "Linear cryptanalysis only counts how often a parity equation holds over the pairs it is given, so known plaintexts are enough.",
+    "explain_wrong": {
+      "Differential cryptanalysis": "Differential cryptanalysis needs pairs of plaintexts with a fixed difference. Among random known plaintexts such pairs are too rare, so the attacker must choose them.",
+      "A related-key attack": "A related-key attack needs encryptions under several keys with a known relation. One key and passive observation do not provide that.",
+      "None of them: every attack needs chosen plaintexts": "Linear cryptanalysis works with known plaintexts, and so does exhaustive search. Matsui's attack on DES used only known plaintexts."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "key-search",
+    "type": "numeric",
+    "prompt": "A cipher has an 80-bit key and a 32-bit block. How many known plaintext-ciphertext pairs does exhaustive search need before the expected number of wrong keys that fit all of them drops below 1?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Each pair lets a wrong key through with probability 2^-32. After m pairs about 2^80 · 2^(-32m) wrong keys remain: 2^48 after one pair, 2^16 after two and 2^-16 after three.",
+    "explain_wrong": "Count the wrong keys that survive: 2^80 / 2^32 = 2^48 after one pair, 2^48 / 2^32 = 2^16 after two, and 2^16 / 2^32 = 2^-16 after three. Two pairs still leave about 65536 impostors, so three are needed."
+  },
+  {
+    "id": "q3",
+    "after_section": "linear",
+    "type": "numeric",
+    "prompt": "A linear approximation runs through 4 active S-boxes, each approximated with bias 1/4, and the bits are treated as independent. By the piling-up lemma, about how many known pairs, 1/ε², does the attack need?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "The lemma gives ε = 2^3 · (1/4)^4 = 8/256 = 1/32, so 1/ε² = 32² = 1024.",
+    "explain_wrong": "Use ε = 2^(r-1) times the product of the biases with r = 4: ε = 8 · (1/4)^4 = 1/32. A common slip is to multiply the biases without the factor 2^(r-1), which gives 1/256 and 65536 pairs. The data requirement is 1/ε² = 1024."
+  },
+  {
+    "id": "q4",
+    "after_section": "differential",
+    "type": "mcq",
+    "prompt": "Every round of an SPN XORs an unknown round key into the state. Why can a differential characteristic still be followed through the rounds without knowing those keys?",
+    "choices": [
+      "Both inputs of a pair receive the same key, so the key cancels in their XOR difference",
+      "The S-boxes are linear, so keys pass through them unchanged",
+      "The attacker chooses the round keys as well as the plaintexts",
+      "The bit permutation removes the key bits from the state"
+    ],
+    "answer": "Both inputs of a pair receive the same key, so the key cancels in their XOR difference",
+    "explain_correct": "(x ⊕ k) ⊕ (x' ⊕ k) = x ⊕ x'. Key addition leaves the difference as it was, and only the S-boxes change it, with probabilities read from their difference tables.",
+    "explain_wrong": {
+      "The S-boxes are linear, so keys pass through them unchanged": "The S-boxes are the nonlinear part of the cipher. The key drops out of the difference before the S-box, at the XOR.",
+      "The attacker chooses the round keys as well as the plaintexts": "In differential cryptanalysis the attacker chooses plaintexts only. The keys stay secret, and the last round key is what the attack recovers.",
+      "The bit permutation removes the key bits from the state": "The permutation only moves bits around. It moves key bits along with everything else; the cancellation happens at the XOR."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "related-key",
+    "type": "tf",
+    "prompt": "True or false: because AES-256 has a longer key, it is at least as strong as AES-128 against every known kind of attack.",
+    "answer": false,
+    "explain_correct": "False. In the related-key model the full AES-256 has an attack of cost about 2^99.5, and AES-128 has none, because the AES-256 key schedule spreads differences more slowly. The model is unrealistic for properly derived keys, but the statement is still false.",
+    "explain_wrong": "The related-key attack of Biryukov and Khovratovich breaks the full AES-256 at about 2^99.5 in that model, and no such attack is known on AES-128. A longer key helps only if the key schedule scales with it."
+  },
+  {
+    "id": "q6",
+    "after_section": "trust",
+    "type": "mcq",
+    "prompt": "The biclique attack recovers an AES-128 key with about 2^126.1 operations. What does that mean for a system that uses AES-128 today?",
+    "choices": [
+      "AES-128 is broken in the academic sense, but key recovery is still far out of reach",
+      "AES-128 keys can now be recovered on a large computing cluster",
+      "The attack works only on AES reduced to 7 rounds",
+      "AES-128 must be replaced by AES-256 at once"
+    ],
+    "answer": "AES-128 is broken in the academic sense, but key recovery is still far out of reach",
+    "explain_correct": "The attack is faster than exhaustive search, which makes it a break by definition, but it saves a factor of only about 3.7 on 2^128 trials and needs vast amounts of chosen plaintext.",
+    "explain_wrong": {
+      "AES-128 keys can now be recovered on a large computing cluster": "2^126.1 operations is about as far beyond any cluster as 2^128. The attack measures the design and protects no data less than before.",
+      "The attack works only on AES reduced to 7 rounds": "The biclique attack covers the full 10 rounds. The attacks limited to 7 rounds are the differential, linear, impossible-differential and square attacks.",
+      "AES-128 must be replaced by AES-256 at once": "Nothing in the result threatens AES-128 in practice. AES-256 is chosen for a quantum-search margin, for compliance or for very many users."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "side-channels",
+    "type": "numeric",
+    "prompt": "A T-table holds 256 entries of 4 bytes, and the cache line size is 64 bytes. An attacker learns which line one first-round lookup with index p ⊕ k touched, and knows the plaintext byte p. How many bits of the key byte k does that reveal?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "A line holds 64 / 4 = 16 entries, so the table spans 256 / 16 = 16 lines and the line number is the top 4 bits of the index. XOR with the known top bits of p gives the top 4 bits of k.",
+    "explain_wrong": "Count lines: 1024 bytes / 64 bytes = 16 lines, and telling 16 lines apart gives log2(16) = 4 bits of the index. Within a line the 16 entries are indistinguishable, so the low 4 bits stay hidden."
+  },
+  {
+    "id": "q8",
+    "after_section": "side-channels",
+    "type": "mcq",
+    "prompt": "Which change removes the cache-timing leak of a T-table AES implementation completely?",
+    "choices": [
+      "Using the processor's AES instructions (AES-NI)",
+      "Performing the lookups of each round in a random order",
+      "Adding a random delay after every encryption",
+      "Switching from AES-128 to AES-256"
+    ],
+    "answer": "Using the processor's AES instructions (AES-NI)",
+    "explain_correct": "AES-NI computes the rounds inside the processor with no table in memory, so no cache line depends on the key. Bitsliced constant-time software has the same property.",
+    "explain_wrong": {
+      "Performing the lookups of each round in a random order": "Shuffling changes when each lookup happens, but every lookup still touches a key-dependent line. It adds noise that more measurements average out.",
+      "Adding a random delay after every encryption": "A random delay hides the total time a little, but the set of cache lines touched still depends on the key, and Flush+Reload reads that set directly.",
+      "Switching from AES-128 to AES-256": "AES-256 uses the same T-tables with key-dependent indices, so it leaks in the same way, over more rounds."
+    }
+  }
+]
