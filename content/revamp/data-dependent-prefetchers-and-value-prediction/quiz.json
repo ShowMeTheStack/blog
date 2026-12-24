@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "activation",
+  "type": "numeric",
+  "prompt": "Suppose a DMP used the same test but compared only bits 55 to 36 of a word with those of its address, so that the word and its location must share a 64 GiB region. A word holds a uniformly random 64-bit value. Its chance of passing the test is 1 in how many?",
+  "answer": 1048576,
+  "tolerance": 0,
+  "explain_correct": "Bits 55 down to 36 are 20 bits, and each must match, so a random word passes with probability 2^-20, which is 1 in 1048576. Comparing fewer bits makes accidental activations 16 times more likely than with the 24 bits the M1 compares.",
+  "explain_wrong": "Count the compared bits: from bit 36 to bit 55 inclusive is 55 - 36 + 1 = 20 bits, and a random word matches all of them with probability 2^-20. The top byte is ignored and bits below 36 do not matter, so they do not enter the count. An answer of 16777216 uses the M1's 24 bits."
+ },
+ {
+  "id": "q2",
+  "after_section": "ct-broken",
+  "type": "mcq",
+  "prompt": "The conditional swap leaks its secret bit on a machine with a DMP. Which of the three constant-time rules does the swap break?",
+  "choices": [
+   "None of them",
+   "The rule on addresses",
+   "The rule on branches",
+   "The rule on variable-time instructions"
+  ],
+  "answer": "None of them",
+  "explain_correct": "The swap runs the same loads and stores at the same addresses for both values of the bit and uses only XOR and AND on it. It leaks because the DMP turns a stored value into a fetch, which the rules assume cannot happen. The constant-time rules say nothing about hardware that reads stored values and fetches what they point to, so code that follows every rule can still leak.",
+  "explain_wrong": {
+   "The rule on addresses": "Every address the swap uses is a[i] or b[i] for a public i. The secret decides only which values are written, and the DMP is what turns one of those values into an address.",
+   "The rule on branches": "The loop runs a fixed number of times and has no branch on the secret; the mask is computed with arithmetic.",
+   "The rule on variable-time instructions": "XOR and AND take the same time for any operands on these cores, and under DIT the architecture even promises it. The leak comes from the prefetcher, outside every instruction's timing."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "chosen-input",
+  "type": "numeric",
+  "prompt": "In the Go RSA attack the pointers fill the lowest 448 bits of the 1024-bit field of p, so the guessed prefix can use at most 576 leading positions. With the unknown bits of p uniformly random, what is the probability that, for a 1 at position n = 572 of p, the comparison of c with p reaches the pointer bits? This is GoFetch's upper bound on the chance of misreading that 1 as a 0. Give a decimal.",
+  "answer": 0.0625,
+  "tolerance": 0.0001,
+  "explain_correct": "The comparison reaches the pointers only if every bit of p from position 573 to 576 is also 0. That is 576 - 572 = 4 bits, with probability 2^-4 = 0.0625. A misread also needs the low bits of p to be no larger than the pointer words, which real pointers with zero high bits almost never allow, so the true chance is far smaller. The attack stops at position 560, where the bound is 2^-16.",
+  "explain_wrong": "A 0 bit is always read correctly, because c is then larger than p. For a 1 bit the comparison reaches the pointers only when all positions between n and 576 are 0, which happens with probability 2^-(576 - n). For n = 572 that is 2^-4. If you used 1024 instead of 576, you forgot that the lowest 448 bits hold the pointers."
+ },
+ {
+  "id": "q4",
+  "after_section": "lvp",
+  "type": "mcq",
+  "prompt": "Apple's LVP predicts an 8-byte load only when its value is zero, so it never predicts a pointer. How does FLOP still read an arbitrary 64-bit address?",
+  "choices": [
+   "The predicted load is a short type tag; the confused code then reads a 64-bit pointer from the attacker's array",
+   "The LVP predicts the zero pointer, and the secret lies at address zero",
+   "The DMP dereferences every predicted value",
+   "Safari stores all pointers in 4-byte fields"
+  ],
+  "answer": "The predicted load is a short type tag; the confused code then reads a 64-bit pointer from the attacker's array",
+  "explain_correct": "The LVP only has to fake the result of the type check. Once the core runs the string path on an array, it loads the 8-byte data pointer architecturally from the attacker's slot, and that pointer can name any address. The prediction supplies control of the path, and the attacker's data supplies the address.",
+  "explain_wrong": {
+   "The LVP predicts the zero pointer, and the secret lies at address zero": "Zero-valued 8-byte loads can be predicted, but address zero is unmapped and the attack reads from addresses it chooses; the prediction it needs is the type tag.",
+   "The DMP dereferences every predicted value": "The M3's DMP scans lines filled into L1 for pointer-like words; it plays no part in FLOP, and DIT turns it off on the M3 anyway.",
+   "Safari stores all pointers in 4-byte fields": "The string's data pointer is a full 64-bit pointer in Safari; in FLOP it is loaded architecturally from the attacker's array."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "defences",
+  "type": "tf",
+  "prompt": "On an Apple M3, a thread that sets the DIT bit is protected from the DMP, the load address predictor and the load value predictor.",
+  "answer": false,
+  "explain_correct": "False. On the M3, DIT turns off the DMP (GoFetch) and the LVP (FLOP), but SLAP measured the LAP's speedup unchanged with DIT set on the M2 and M3. The LAP needs a different switch, such as clearing the speculative-store-bypass-safe bit, or code that runs on an efficiency core.",
+  "explain_wrong": "DIT covers two of the three. The SLAP authors set the bit and still saw the striding loads speed up, which shows the LAP still working; they suggested Apple make DIT cover it in future."
+ },
+ {
+  "id": "q6",
+  "after_section": "defences",
+  "type": "numeric",
+  "prompt": "SLAP's in-order kill switch dropped an M2's PassMark score from 8098 to 2873. By what factor did the machine slow down? Give two decimals.",
+  "answer": 2.82,
+  "tolerance": 0.01,
+  "explain_correct": "8098 / 2873 = 2.82, so the machine ran at about a third of its speed. Turning off out-of-order execution removes the LAP, but with it the main source of the core's performance, which is why the authors do not recommend it.",
+  "explain_wrong": "A slowdown factor is the old score divided by the new one, because a higher PassMark score means a faster machine: 8098 / 2873 = 2.82. Dividing the other way gives 0.35, the fraction of the speed that remains."
+ },
+ {
+  "id": "q7",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "An interviewer asks: a stride prefetcher and a DMP both bring in lines the program never asked for. Why does only the DMP break constant-time code?",
+  "choices": [
+   "Its fetches depend on the values in memory, which may depend on secrets; a stride prefetcher's depend only on addresses, which constant-time code keeps public",
+   "The DMP fetches into L2, which attackers can probe, and the stride prefetcher fetches only into L1",
+   "The DMP runs speculatively and its work is squashed, while the stride prefetcher's work is not",
+   "Stride prefetchers stop at page boundaries and DMPs do not"
+  ],
+  "answer": "Its fetches depend on the values in memory, which may depend on secrets; a stride prefetcher's depend only on addresses, which constant-time code keeps public",
+  "explain_correct": "The constant-time rules make the address sequence independent of secrets, so anything computed from addresses alone is safe. A DMP computes its fetches from data, which the rules allow to be secret. That is the whole reason a stored secret-dependent value can leak.",
+  "explain_wrong": {
+   "The DMP fetches into L2, which attackers can probe, and the stride prefetcher fetches only into L1": "Both kinds can fill shared levels, and a public footprint in any level leaks nothing; what matters is whether the footprint depends on a secret.",
+   "The DMP runs speculatively and its work is squashed, while the stride prefetcher's work is not": "Nothing about the DMP is squashed: its prefetch happens on the correct path, which is why it needs no misprediction.",
+   "Stride prefetchers stop at page boundaries and DMPs do not": "Page boundaries limit how far a prefetcher reaches, but a stride prefetcher that crossed pages would still only follow public addresses."
+  }
+ }
+]

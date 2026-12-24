@@ -1,0 +1,87 @@
+[
+ {
+  "id": "q1",
+  "after_section": "why-rtl",
+  "type": "numeric",
+  "prompt": "An average IntroSpectre round on BOOM took 241.81 seconds, of which 206.53 seconds were RTL simulation and the rest test generation and log analysis. If the simulator ran twice as fast and nothing else changed, by what percentage would the average round time fall? Give one decimal place.",
+  "answer": 42.7,
+  "tolerance": 0.1,
+  "explain_correct": "Half of 206.53 seconds is 103.265 seconds saved. The new round takes 241.81 - 103.265 = 138.545 seconds, and 103.265 / 241.81 is about 42.7% of the old time. Because simulation dominates, speeding it up is the most effective lever a fuzzer has.",
+  "explain_wrong": "Only the simulation part halves; generation and analysis stay the same. Take half of 206.53 seconds and divide it by the whole 241.81 seconds. An answer of 50% halves the whole round, and an answer near 85% is the share of simulation in the round, which is a different question."
+ },
+ {
+  "id": "q2",
+  "after_section": "oracles",
+  "type": "mcq",
+  "prompt": "During RTL simulation, a supervisor's secret is still in the line fill buffer while the core runs user code, but no known instruction sequence reads it out. Which oracle reports this?",
+  "choices": ["Value search over a full log of the simulation", "Two runs with two secrets, comparing only the cached lines", "Comparing architectural results on two implementations", "None of them, because nothing leaked"],
+  "answer": "Value search over a full log of the simulation",
+  "explain_correct": "Value search plants recognisable secrets and looks for them anywhere they should not be, including buffers that no known channel reads. That is how IntroSpectre and TEESec found secrets in BOOM's fill buffer. The price is that such a report is a potential leak until someone shows how to extract it.",
+  "explain_wrong": {
+   "Two runs with two secrets, comparing only the cached lines": "The secret sits in a buffer and has not changed any cache line, so the two runs end with the same cached lines and the test is not flagged. A two-run oracle sees only the state it compares.",
+   "Comparing architectural results on two implementations": "The secret never reaches a register or memory architecturally, so both implementations give the same results. This oracle finds architectural bugs such as GhostWrite.",
+   "None of them, because nothing leaked": "Whether it is extractable is a later question, but a secret left in a shared buffer after a privilege change violates isolation, and value search does report it."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "campaign",
+  "type": "numeric",
+  "prompt": "In the random campaign on the leaky design, how many of the programs brought the secret into a transient register without being flagged by the two-run oracle?",
+  "answer": 300,
+  "tolerance": 0,
+  "explain_correct": "302 programs had the secret in a transient register and 2 were flagged, so 302 - 2 = 300 read the secret transiently and then did nothing that depended on it in the cache or the predictor. A value-search oracle would have reported all 302.",
+  "explain_wrong": "Use the seen column for the leaky design (302) and subtract the flagged column (2). The window column (1579) counts every program that opened a transient window, including the many in which the secret was never read."
+ },
+ {
+  "id": "q4",
+  "after_section": "specdoctor",
+  "type": "mcq",
+  "prompt": "What does SpecDoctor compare in its third phase, the one that finds secret-transmitting instructions?",
+  "choices": ["Hashes of the timing-change components after two runs that differ only in the secret", "The attacker's cycle counts after two runs that differ only in the secret", "The architectural registers of the core against an instruction-set simulator", "A log of the run searched for the planted secret value"],
+  "answer": "Hashes of the timing-change components after two runs that differ only in the secret",
+  "explain_correct": "A static pass picks the registers and memories wired to valid signals (334 in BOOM, 101 in NutShell), each is instrumented to fold its contents into a hash, and a test is kept when the hashes differ between the two runs. That shows the secret changed state that could affect timing later.",
+  "explain_wrong": {
+   "The attacker's cycle counts after two runs that differ only in the secret": "That is phase 4, which looks for receiver code once a transmitting test is known.",
+   "The architectural registers of the core against an instruction-set simulator": "That is functional differential testing, the approach of SpecDoctor's predecessor DifuzzRTL. Transient work never changes architectural registers.",
+   "A log of the run searched for the planted secret value": "That is value search, the method of IntroSpectre and TEESec."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "teesec-dejavuzz",
+  "type": "mcq",
+  "prompt": "Why does DejaVuzz run the predictor-training code first and only then swap the transient sequence into the same memory region?",
+  "choices": ["Training code and transient code would otherwise compete for the same addresses and registers", "Swapping encrypts the secret while training runs", "The simulator runs faster on smaller programs, and nothing else changes", "It lets the same test run unchanged on real silicon"],
+  "answer": "Training code and transient code would otherwise compete for the same addresses and registers",
+  "explain_correct": "A training branch may need the address the transient window wants, and setting up a branch condition can be overwritten by training code. Running them at different times in the same region removes the conflict, and each training packet can be removed and the test re-run to drop the ones the window does not need.",
+  "explain_wrong": {
+   "Swapping encrypts the secret while training runs": "Nothing is encrypted. The secret lives in its own region; the swap concerns where code sits.",
+   "The simulator runs faster on smaller programs, and nothing else changes": "Smaller tests do simulate faster, and dropping unneeded training helps, but the reason for swapping is the conflict between training and transient code.",
+   "It lets the same test run unchanged on real silicon": "DejaVuzz runs on RTL simulation with taint tracking added to the design; it is a pre-silicon tool."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "findings",
+  "type": "tf",
+  "prompt": "The 12 timing vulnerabilities WhisperFuzz found in BOOM, Rocket and CVA6 are transient-execution leaks.",
+  "answer": false,
+  "explain_correct": "False. WhisperFuzz looks for instructions whose latency depends on their operands, such as division on CVA6. These are constant-time violations that leak through committed instructions, with no transient window; 8 of them break the data-independent latency the Zkt extension promises.",
+  "explain_wrong": "They come from the same visibility into the RTL, but nothing in them runs on a squashed path. The leak is the running time of an instruction that commits, which is why the Zkt extension, a constant-time promise, is the relevant standard."
+ },
+ {
+  "id": "q7",
+  "after_section": "fixes",
+  "type": "mcq",
+  "prompt": "After an RTL fix, the same differential fuzzer flags 0 of 2680 tests. What can an engineer honestly claim in the review?",
+  "choices": ["No flagged difference in the compared state, for the tests and configurations the fuzzer reached", "The design is free of transient-execution leaks", "The fix also makes the core constant-time", "The fuzzer's coverage of the design is complete"],
+  "answer": "No flagged difference in the compared state, for the tests and configurations the fuzzer reached",
+  "explain_correct": "A fuzzer is evidence, bounded by what it compares, what its generator can reach and which configurations it simulates. The toy buffered design shows the danger: a tester comparing only the cache would have passed it, while the predictor still leaked. A proof needs a formal property over the whole design, and the fuzzer's findings should become regression tests.",
+  "explain_wrong": {
+   "The design is free of transient-execution leaks": "The fuzzer found no difference in the tests it ran, and that says nothing about tests its generator could not produce. SpecDoctor's template could not produce MDS-style tests at all, so a core could pass it and still leak that way.",
+   "The fix also makes the core constant-time": "Data-dependent latency of committed instructions is a separate property, tested by tools such as WhisperFuzz.",
+   "The fuzzer's coverage of the design is complete": "Coverage has to be measured, and even full coverage of a metric does not cover every combination of state and timing."
+  }
+ }
+]

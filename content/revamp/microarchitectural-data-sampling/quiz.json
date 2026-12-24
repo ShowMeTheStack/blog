@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "family",
+  "type": "mcq",
+  "prompt": "A Meltdown attacker chooses the kernel address it reads. What does an MDS attacker choose?",
+  "choices": [
+   "The virtual address of the victim's secret",
+   "When to sample, but not which buffer entry or data it receives",
+   "The index of the fill-buffer entry it wants to read",
+   "The physical address of the line the victim has in flight"
+  ],
+  "answer": "When to sample, but not which buffer entry or data it receives",
+  "explain_correct": "The doomed load is served from whatever entry the core picks, with no address check, so the attacker controls only the moment of sampling (and, at best, the byte offset within an entry). It then repeats and filters until the samples make sense.",
+  "explain_wrong": {
+   "The virtual address of the victim's secret": "That is Meltdown. The address an MDS attacker loads from is its own, and it does not correlate with the data that comes back.",
+   "The index of the fill-buffer entry it wants to read": "No instruction names a fill-buffer entry. The core decides which stale entry a faulting load receives.",
+   "The physical address of the line the victim has in flight": "The sampled data is not selected by any address the attacker supplies. CacheOut later gained control of the L1 set, but only by evicting lines, never by naming the victim's address."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "model",
+  "type": "numeric",
+  "prompt": "Change the model so that the fill buffer has 12 entries, as ZombieLoad measured on Skylake, with the victim's secret line in exactly one entry and the faulting load picking an entry uniformly at random. The attacker takes 96 samples at one offset. How many times is the secret byte expected to appear?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Each sample picks the secret entry with probability 1/12, so the expected count is 96/12 = 8. With more entries the same number of samples gives less signal, which is why real attacks take many more samples and synchronise with the victim.",
+  "explain_wrong": "The expected count is the number of samples times the chance that one sample hits the secret entry, 96 times 1/12. If you answered 24, you kept the model's four entries."
+ },
+ {
+  "id": "q3",
+  "after_section": "fallout",
+  "type": "mcq",
+  "prompt": "The kernel has just stored a secret to an address whose low 16 bits are 0x5a48, and the store still waits in the store buffer. The attacker issues faulting loads from inaccessible user addresses with the low 16 bits below. On a processor with Write Transient Forwarding, which load receives the secret?",
+  "choices": [
+   "0x1a48",
+   "0x5a40",
+   "0x5b48",
+   "0x4a84"
+  ],
+  "answer": "0x1a48",
+  "explain_correct": "Write Transient Forwarding compares only the page offset, the low 12 bits. 0x5a48 and 0x1a48 both have offset 0xa48, so the failed load is treated as a match and receives the store's data.",
+  "explain_wrong": {
+   "0x5a40": "Its offset is 0xa40, eight bytes below the store's 0xa48, so the low 12 bits differ and nothing is forwarded.",
+   "0x5b48": "Its offset is 0xb48. Bits 11:8 are part of the page offset and differ from the store's 0xa48.",
+   "0x4a84": "Its offset is 0xa84, which shares digits with 0xa48 but is a different offset."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "zombieload",
+  "type": "numeric",
+  "prompt": "An array of 4-byte integers ends inside a 64-byte cache line: its last valid element occupies bytes 4 to 7 of that line. A correctly bounds-checked load of that element misses the L1 and brings the whole line through a fill buffer. How many bytes of the line lie past the end of the array and can be sampled?",
+  "answer": 56,
+  "tolerance": 0,
+  "explain_correct": "The array's data in this line ends with byte 7, so bytes 8 to 63 are beyond it: 64 - 8 = 56 bytes. The whole line passes through the fill buffer, and ZombieLoad pointed out that such in-bounds loads can carry out-of-bounds data into reach.",
+  "explain_wrong": "Count the bytes after the last valid one: the element ends at byte 7, so the bytes 8 to 63 remain, 64 - 8. If you answered 60, you subtracted only the last element's 4 bytes; bytes 0 to 3 belong to the array as well."
+ },
+ {
+  "id": "q5",
+  "after_section": "verw",
+  "type": "mcq",
+  "prompt": "Where does Linux execute VERW on the path from a system call back to user space on a processor affected by MDS?",
+  "choices": [
+   "At kernel entry, before the system call is handled",
+   "As late as possible on the exit path, after the user registers are restored",
+   "Only when the kernel switches page tables for KPTI",
+   "Only on processors that report MDS_NO"
+  ],
+  "answer": "As late as possible on the exit path, after the user registers are restored",
+  "explain_correct": "The clearing must come after the last kernel access that could leave data in the buffers, so Linux places it just before the transition to user space. Data the kernel touches after VERW would otherwise stay in the buffers for the user program to sample.",
+  "explain_wrong": {
+   "At kernel entry, before the system call is handled": "Clearing at entry would leave behind everything the kernel loads and stores while it handles the call, which is exactly the data the attacker wants.",
+   "Only when the kernel switches page tables for KPTI": "KPTI's page-table switch is a separate mitigation, and processors with the hardware Meltdown fix run without KPTI, which Fallout showed left the store buffer unflushed.",
+   "Only on processors that report MDS_NO": "MDS_NO means the processor is not affected by the four MDS variants, so the kernel does not clear for MDS there."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "smt",
+  "type": "mcq",
+  "prompt": "Interview question: why does the complete MDS mitigation turn SMT off, even though VERW clears the buffers on every return to user space?",
+  "choices": [
+   "The fill buffers and load ports are shared by the sibling, which refills them while the attacker samples; VERW only runs at one thread's transitions",
+   "VERW does not clear anything when SMT is enabled",
+   "The store buffer is shared between the two hyperthreads",
+   "Faulting loads only sample buffers when two threads are active"
+  ],
+  "answer": "The fill buffers and load ports are shared by the sibling, which refills them while the attacker samples; VERW only runs at one thread's transitions",
+  "explain_correct": "Clearing is an event in one thread's instruction stream. A victim on the sibling thread keeps moving data through the shared fill buffers and load ports after every clear, so the attacker samples it concurrently, as line C of the campaign shows. Disabling SMT, or scheduling only mutually trusting work on siblings, removes that concurrent victim.",
+  "explain_wrong": {
+   "VERW does not clear anything when SMT is enabled": "VERW clears the buffers whether SMT is on or not. The problem is that the sibling refills them right after the clear.",
+   "The store buffer is shared between the two hyperthreads": "The store buffer is statically partitioned, which is why MSBDS does not cross threads except when the buffer is repartitioned at idle.",
+   "Faulting loads only sample buffers when two threads are active": "MDS works within one thread too; RIDL and ZombieLoad leaked across privilege levels without SMT, which is what the clearing at transitions stops."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "cacheout",
+  "type": "mcq",
+  "prompt": "CacheOut leaks a victim's data on a machine that executes VERW at every context switch. Why does the clearing not stop it?",
+  "choices": [
+   "The attacker evicts the victim's line from the L1 after the switch, and the evicted line passes through a fill buffer",
+   "VERW does not touch the fill buffers",
+   "CacheOut reads the L1 data cache directly, without any buffer",
+   "CacheOut only works when the victim runs on the sibling thread"
+  ],
+  "answer": "The attacker evicts the victim's line from the L1 after the switch, and the evicted line passes through a fill buffer",
+  "explain_correct": "VERW empties the buffers at the moment of the switch, but the line the victim wrote its secret to is still in the L1. Filling the secret's set evicts it through a fill buffer after the clear, where a TAA load samples it; line D of the campaign is this case.",
+  "explain_wrong": {
+   "VERW does not touch the fill buffers": "With the MD_CLEAR microcode VERW does overwrite the fill buffers. CacheOut puts new data into them after the clear.",
+   "CacheOut reads the L1 data cache directly, without any buffer": "Loads cannot read another domain's L1 data directly; the leak still needs the fill buffer, which the eviction refills.",
+   "CacheOut only works when the victim runs on the sibling thread": "The paper also leaked data the victim had written across a context switch on one thread (only the variant for data the victim merely reads needs the sibling), which is why disabling SMT makes CacheOut harder but not impossible."
+  }
+ }
+]

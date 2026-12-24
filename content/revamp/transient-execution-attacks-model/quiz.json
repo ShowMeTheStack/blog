@@ -1,0 +1,106 @@
+[
+  {
+    "id": "q1",
+    "after_section": "definition",
+    "type": "tf",
+    "prompt": "A victim function written in constant-time style, with no branch or memory address that depends on a secret in its committed execution, cannot leak that secret through a transient execution attack.",
+    "answer": false,
+    "explain_correct": "Right. Constant-time rules govern the committed execution. A transient attack makes the core run instructions the program never commits, for example past a mispredicted bounds check, and those instructions can touch secret-dependent addresses that the committed code never touches.",
+    "explain_wrong": "Constant-time code removes secret-dependent accesses from the committed execution only. In a transient attack the secret-dependent access happens on a path the core executed by mistake and later squashed, so the victim's code can be correct and constant-time and still leak."
+  },
+  {
+    "id": "q2",
+    "after_section": "five-steps",
+    "type": "numeric",
+    "prompt": "In the model the bound is evicted (the branch resolves in cycle 201), but the secret is not in the cache, so it takes 200 cycles to arrive after the access issues in cycle 1. In which cycle would the transmit issue?",
+    "answer": 202,
+    "tolerance": 0,
+    "explain_correct": "Right. 1 + 200 = 201 for the data, plus one cycle: 202. That is after the squash in cycle 201, so the transmit never issues. This is why step 1 makes sure the secret is cached.",
+    "explain_wrong": "The access issues in cycle 1 and the secret arrives 200 cycles later, in cycle 201. The transmit issues one cycle after that, in cycle 202, which is one cycle after the squash, so it never happens."
+  },
+  {
+    "id": "q4",
+    "after_section": "two-types",
+    "type": "mcq",
+    "prompt": "A processor vendor changes its cores so that a load which fails its permission check passes the value 0 to dependent instructions instead of the data it read. Which attack does this stop?",
+    "choices": [
+      "Meltdown-US only",
+      "Spectre-PHT only",
+      "Both Meltdown-US and Spectre-PHT",
+      "Neither"
+    ],
+    "answer": "Meltdown-US only",
+    "explain_correct": "Right. Meltdown-US depends on the faulting load forwarding forbidden data, and a dummy value gives the receiver only slot 0. Spectre-PHT involves no fault: the victim reads its own data with a legal load past a mispredicted check, so the change does nothing to it.",
+    "explain_wrong": {
+      "Spectre-PHT only": "Spectre-PHT has no faulting load: the transient load is legal for the victim, so a change that only affects faulting loads cannot touch it. It is Meltdown-US that needs the faulting load to forward its data.",
+      "Both Meltdown-US and Spectre-PHT": "The change affects only loads that fail a permission check. Spectre-PHT's transient load is a legal load of the victim's own data past a mispredicted branch, so it still leaks.",
+      "Neither": "Meltdown-US needs the faulting load to hand the forbidden data to its dependents. With a dummy value the receiver sees slot 0 every time and learns nothing, so this change does stop Meltdown-US."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "taxonomy",
+    "type": "mcq",
+    "prompt": "Spectre Variant 1.2 transiently writes to a page marked read-only, and the write later raises a page fault. Where does it belong in the classification tree?",
+    "choices": [
+      "Spectre-PHT",
+      "Spectre-STL",
+      "Meltdown-RW",
+      "Meltdown-US"
+    ],
+    "answer": "Meltdown-RW",
+    "explain_correct": "Right. The transient cause is a page fault on the read/write bit, so it is Meltdown-type, leaf RW, despite its original Spectre-style name.",
+    "explain_wrong": {
+      "Spectre-PHT": "Spectre-PHT needs a mispredicted conditional branch. Variant 1.2's transient instructions follow a faulting write, which makes it Meltdown-type: Meltdown-RW.",
+      "Spectre-STL": "Spectre-STL comes from a mispredicted store-to-load dependence. Here the transient cause is a page fault on a read-only page, the Meltdown-RW leaf.",
+      "Meltdown-US": "Meltdown-US violates the user/supervisor bit. Variant 1.2 violates the read/write bit, so its leaf is Meltdown-RW."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "taxonomy",
+    "type": "mcq",
+    "prompt": "An attacker in one process trains a conditional branch at a different virtual address whose predictor index matches the victim's bounds check in another process, then calls the victim with an out-of-bounds index. What is the systematic name?",
+    "choices": [
+      "PHT-SA-IP",
+      "PHT-CA-OP",
+      "BTB-CA-OP",
+      "PHT-CA-IP"
+    ],
+    "answer": "PHT-CA-OP",
+    "explain_correct": "Right. A conditional branch direction is predicted by the PHT; training from another process is cross-address-space (CA); training a different branch at a congruent address is out-of-place (OP).",
+    "explain_wrong": {
+      "PHT-SA-IP": "SA-IP means the victim's own branch is trained inside the victim's address space, as in the chapter's model run. Here a different branch in another process does the training: cross-address-space, out-of-place.",
+      "BTB-CA-OP": "The BTB predicts branch targets. A bounds check is a conditional branch whose direction is predicted by the PHT, so the attack is PHT-CA-OP.",
+      "PHT-CA-IP": "In-place means a branch at the victim branch's own virtual address (across processes, a shadow branch at that address). Here the attacker's branch sits at a different, congruent address, which is out-of-place."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "Clearing the branch predictors whenever the operating system switches between address spaces stops Spectre-PHT even when the victim's own in-bounds calls train the branch.",
+    "answer": false,
+    "explain_correct": "Right. The flush removes training done in another address space (PHT-CA-OP), but in-place training by the victim's own calls happens after the last switch. In the model the flush_predictor row still leaks 11 for PHT-SA-IP.",
+    "explain_wrong": "The flush only removes state left by another address space. When the victim's own calls train the branch, as in PHT-SA-IP, the training happens after the last switch and the misprediction still occurs; the model's flush_predictor row shows the secret 11 leaking."
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "A compiler places a speculation barrier (lfence) right after a victim's bounds check. Which of the five steps does it break, and does it help against Meltdown-US?",
+    "choices": [
+      "Step 3, access; no effect on Meltdown-US",
+      "Step 4, transmit; also stops Meltdown-US",
+      "Step 1, set up; no effect on Meltdown-US",
+      "Step 2, trigger; no effect on Meltdown-US"
+    ],
+    "answer": "Step 3, access; no effect on Meltdown-US",
+    "explain_correct": "Right. The branch is still mispredicted and the core still starts down the wrong path, but the fence holds the transient load of array[x] until the branch resolves, so the secret is never read and nothing is transmitted. Meltdown's transient code is the attacker's own and contains no fence, so in the model the fence row reads - - 11.",
+    "explain_wrong": {
+      "Step 4, transmit; also stops Meltdown-US": "The transmit never runs because the access before it is held back, so the fence breaks step 3. And it cannot touch Meltdown-US: the attacker writes that transient code and puts no fence in it. The model's fence row still shows 11 for Meltdown-US.",
+      "Step 1, set up; no effect on Meltdown-US": "The fence does nothing to training: the counter still reaches 3 and still predicts in bounds. What it changes is what happens after the prediction: the access load waits for the branch, so it breaks step 3.",
+      "Step 2, trigger; no effect on Meltdown-US": "The misprediction still happens and the core still enters the wrong path; the fence only stops younger instructions, starting with the access load, from executing until the branch resolves. That is step 3."
+    }
+  }
+]

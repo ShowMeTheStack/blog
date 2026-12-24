@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "bti",
+  "type": "mcq",
+  "prompt": "In a branch target injection attack, which load does the attacker make slow so that the transiently executed gadget has time to leave its cache footprint?",
+  "choices": [
+   "The victim's load of the function pointer that holds the real target",
+   "The gadget's read of the secret byte",
+   "The gadget's load from the probe array",
+   "The attacker's own training jump"
+  ],
+  "answer": "The victim's load of the function pointer that holds the real target",
+  "explain_correct": "The core runs the predicted target only until it knows the real one. While the function pointer is on its way from memory, the predicted gadget executes; once it arrives, the wrong path is squashed. Evicting the pointer's line turns a window of a few cycles into hundreds.",
+  "explain_wrong": {
+   "The gadget's read of the secret byte": "A slow secret read would make the window harder to use, because the probe load depends on it. In the model the secret is cached and arrives in 4 cycles; the window comes from the pointer.",
+   "The gadget's load from the probe array": "The probe load is the transmitting step. It must issue before the squash, so making it slow does nothing for the attacker; it only has to start in time.",
+   "The attacker's own training jump": "The training jump runs in the attacker's process before the victim's call and is not timed against anything. What matters is how long the victim waits for its real target."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "retpoline",
+  "type": "mcq",
+  "prompt": "A retpoline replaces an indirect jump through a register. When the core reaches the retpoline's ret, where does the speculatively executed path come from?",
+  "choices": [
+   "The return stack buffer entry pushed by the retpoline's own call, which points at the capture loop",
+   "The BTB entry for the original indirect jump, now filtered by the privilege mode",
+   "The real target, which the mov has already written to the stack",
+   "Nothing: a ret is never predicted"
+  ],
+  "answer": "The return stack buffer entry pushed by the retpoline's own call, which points at the capture loop",
+  "explain_correct": "The call inside the sequence pushes the address of the capture loop onto both the stack and the RSB. The mov then changes only the stack copy to the real target. The ret is predicted from the RSB, so speculation spins harmlessly in the loop until the ret reads the real target from the stack.",
+  "explain_wrong": {
+   "The BTB entry for the original indirect jump, now filtered by the privilege mode": "The point of the retpoline is that the indirect predictor is never asked. The original indirect jump no longer exists in the code; only a direct call and a ret remain.",
+   "The real target, which the mov has already written to the stack": "The stack value is what the ret uses architecturally, once it executes. The prediction is made earlier, at fetch, from the RSB, which still holds the capture loop.",
+   "Nothing: a ret is never predicted": "Returns are predicted, by the return stack buffer. The retpoline relies on that prediction and arranges for it to be harmless."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "controls",
+  "type": "tf",
+  "prompt": "On a core without SMT, an operating system that issues IBPB whenever it switches from process A to process B prevents A's training from steering B's indirect branches, although both run in user mode.",
+  "answer": true,
+  "explain_correct": "True. IBPB guarantees that indirect branches executed before it cannot influence predictions after it, whatever the modes involved. That is why it is the control for separating two programs in the same mode, which IBRS and eIBRS do not do. The same chapter shows that implementations must clear every predictor for this to hold.",
+  "explain_wrong": "IBPB is a barrier in time, independent of privilege: after it, nothing trained before it may steer an indirect branch. IBRS and eIBRS are the controls that work by privilege mode and would not help here. Without SMT there is no sibling thread to train concurrently, so the barrier at the switch covers A."
+ },
+ {
+  "id": "q4",
+  "after_section": "controls",
+  "type": "mcq",
+  "prompt": "A kernel runs with enhanced IBRS set at boot and nothing else. Which pair of domains can still train each other's indirect branch predictions?",
+  "choices": [
+   "Two user processes that take turns on the same core",
+   "A user process and the kernel it calls",
+   "A guest kernel and the hypervisor",
+   "A user process and a kernel thread on the sibling SMT thread of an Intel core"
+  ],
+  "answer": "Two user processes that take turns on the same core",
+  "explain_correct": "eIBRS keeps a less privileged predictor mode from controlling a more privileged one. Two user processes are in the same mode, so one can still train the other's entries; only IBPB at the switch separates them.",
+  "explain_wrong": {
+   "A user process and the kernel it calls": "This is exactly what eIBRS separates: user mode is less privileged than supervisor mode, so user training cannot control the kernel's indirect targets. History injection is a separate problem.",
+   "A guest kernel and the hypervisor": "x86-64 has four predictor modes, and guest supervisor is less privileged than host supervisor, so eIBRS covers this pair.",
+   "A user process and a kernel thread on the sibling SMT thread of an Intel core": "The sibling's kernel code is more privileged, and on Intel eIBRS also gives the protection of STIBP, so neither the mode nor the thread lets the user steer it."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "bhi",
+  "type": "mcq",
+  "prompt": "Interview question: Intel's enhanced IBRS keeps user mode from controlling kernel indirect predictions. Why did Branch History Injection still work?",
+  "choices": [
+   "eIBRS isolates the predicted targets by mode, but the branch history that selects among the kernel's own entries is shared, so user branches choose which kernel entry the kernel reads",
+   "eIBRS was turned off by default in Linux, so the attacker trained kernel entries directly from user mode",
+   "BHI attacks conditional branches, which eIBRS never covered",
+   "The user wrote a new target into a kernel-mode entry by executing a jump at a kernel address"
+  ],
+  "answer": "eIBRS isolates the predicted targets by mode, but the branch history that selects among the kernel's own entries is shared, so user branches choose which kernel entry the kernel reads",
+  "explain_correct": "Every entry the kernel used was written by the kernel itself, so the mode check passed. The user's last taken branches were still in the branch history buffer at the system call, and that history picks the entry. With a kernel-written entry pointing at a leaking target (the eBPF program), the user only had to find a history that steers the dispatch jump there.",
+  "explain_wrong": {
+   "eIBRS was turned off by default in Linux, so the attacker trained kernel entries directly from user mode": "The paper's exploit ran with eIBRS enabled, which was Linux's default on those processors. That is what made the result significant.",
+   "BHI attacks conditional branches, which eIBRS never covered": "BHI targets indirect branches, the kernel's system-call dispatch jump. Conditional branches shape the history, but the injection is of an indirect target.",
+   "The user wrote a new target into a kernel-mode entry by executing a jump at a kernel address": "User code cannot execute at kernel addresses, and its own entries carry the user mode, which eIBRS rejects. The target in the poisoned entry was written by the kernel."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "bhi-fixes",
+  "type": "numeric",
+  "prompt": "A server on a 3 GHz core makes 2 million system calls per second. Suppose the software BHB-clearing sequence costs 60 cycles per system call. What percentage of the core's cycles does it take?",
+  "answer": 4,
+  "tolerance": 0.05,
+  "explain_correct": "Clearing costs 60 cycles on each of 2 million calls, which is 120 million cycles per second. The core has 3 billion cycles per second, and 120 million of them is 4%. The cost grows with the system-call rate, which is why processors from Alder Lake on offer BHI_DIS_S as a control bit instead.",
+  "explain_wrong": "Multiply the system-call rate by the cycles per call to get the cycles spent clearing each second, divide by the cycles the core has per second, and express the result as a percentage."
+ },
+ {
+  "id": "q7",
+  "after_section": "post-barrier",
+  "type": "mcq",
+  "prompt": "On AMD Zen 2, Linux issued an IBPB on every kernel entry, yet PB-Inception leaked kernel memory. What went wrong?",
+  "choices": [
+   "IBPB on those cores does not clear return predictions, and code running before the barrier could be hijacked to plant RSB entries that survived it",
+   "The microcode did not implement IBPB at all on Zen 2",
+   "IBPB clears predictions only for the sibling SMT thread",
+   "The attacker disabled IBPB by writing the prediction command register from user mode"
+  ],
+  "answer": "IBPB on those cores does not clear return predictions, and code running before the barrier could be hijacked to plant RSB entries that survived it",
+  "explain_correct": "The barrier worked as AMD implemented it, flushing indirect predictions, but it left return predictions in place. Because the instructions on the way to the barrier, including a return, were themselves predictable, the attacker poisoned the RSB before the IBPB and used it after. The fix refills the whole RSB right after the barrier.",
+  "explain_wrong": {
+   "The microcode did not implement IBPB at all on Zen 2": "IBPB existed and flushed the indirect predictors. The gap was one structure it does not cover, the return predictions, combined with how the kernel applied it.",
+   "IBPB clears predictions only for the sibling SMT thread": "IBPB acts on the predictions of the thread that issues it; separating siblings is STIBP's job.",
+   "The attacker disabled IBPB by writing the prediction command register from user mode": "Model-specific registers can be written only in supervisor mode. The attacker never touched the barrier; it exploited what the barrier leaves behind."
+  }
+ }
+]

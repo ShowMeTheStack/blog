@@ -1,0 +1,101 @@
+[
+ {
+  "id": "q1",
+  "after_section": "gadget",
+  "type": "mcq",
+  "prompt": "In the gadget, the slot at address 3000 held 1100 (the secret's address) and the store through q writes 1200 into it. The load of the slot runs ahead while the store's address is still unknown. Which value does that load return transiently?",
+  "choices": ["1200", "3000", "1100", "0"],
+  "answer": "1100",
+  "explain_correct": "The bypassing load skips the store whose address is unknown and reads the cache, which still holds the slot's old contents, the pointer 1100 to the secret. Following it reads the letter S, 83.",
+  "explain_wrong": {
+   "1200": "1200 is the value the store writes. The load receives it only after the store's address is known, either by waiting or after the squash; the transient value is the one the store was about to overwrite.",
+   "3000": "3000 is the slot's address, the value held in q. The load names the slot directly, and it returns the slot's contents.",
+   "0": "Nothing zeroes the value. The bypassing load reads a real, stale value from the cache, which is what makes the attack work."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "stale",
+  "type": "tf",
+  "prompt": "A store's address is known early but its data arrives late. A later load from the same address can bypass that store and read the old value from the cache.",
+  "answer": false,
+  "explain_correct": "False. With the address known, the address check finds the overlap at once, so the load waits for the store's data and receives it by forwarding. Only an unknown store address lets a load run past the store.",
+  "explain_wrong": "The bypass needs the store's address to be unknown, so that the core cannot see the overlap and has to predict. When only the data is late, the overlap is visible, and the forwarding rules make the load wait for the data."
+ },
+ {
+  "id": "q3",
+  "after_section": "simulated",
+  "type": "numeric",
+  "prompt": "Suppose q were cached, so its load takes 4 cycles instead of 200 and issues at cycle 1 as before. At which cycle would the store's address be known in the model?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The address is known when q arrives: 1 + 4 = 5. The stale pointer also arrives at cycle 5, so the dependent load p[0] would want to issue at cycle 6, after the squash; nothing transient issues and nothing leaks. A long window needs a slow store address.",
+  "explain_wrong": "The store's address is known when the load of q, issued at cycle 1, delivers its value. With a cache hit of 4 cycles that is cycle 1 + 4 = 5, not 4 (the issue cycle counts) and not 201 (that is the miss case)."
+ },
+ {
+  "id": "q4",
+  "after_section": "sandboxes",
+  "type": "tf",
+  "prompt": "Like Spectre v1 and v2, speculative store bypass needs a mispredicted branch to open its transient window.",
+  "answer": false,
+  "explain_correct": "False. No branch is involved. The prediction that goes wrong is the memory dependence predictor's guess that a load does not overlap an older store whose address is still unknown.",
+  "explain_wrong": "Spectre v4 can run in straight-line code. The transient window opens because a load executes before an older store's address is known, and closes when that address arrives and matches; the branch predictor plays no part."
+ },
+ {
+  "id": "q5",
+  "after_section": "ssbd",
+  "type": "mcq",
+  "prompt": "What does Speculative Store Bypass Disable (SSBD) turn off?",
+  "choices": [
+   "Store-to-load forwarding of any kind",
+   "Loads executing before the addresses of all older stores are known",
+   "The store buffer, so that stores write the cache directly",
+   "Speculative execution past conditional branches"
+  ],
+  "answer": "Loads executing before the addresses of all older stores are known",
+  "explain_correct": "SSBD makes a load wait until every older store has its address, so the overlap is always visible. Forwarding still works once the addresses are known, which is how the model's SSBD run receives 1200 at cycle 205.",
+  "explain_wrong": {
+   "Store-to-load forwarding of any kind": "Forwarding stays on. With SSBD the load waits for the store's address and then receives the store's data by forwarding, as in the model's SSBD run.",
+   "The store buffer, so that stores write the cache directly": "Stores still wait in the store buffer until they retire. SSBD only changes when a younger load may execute.",
+   "Speculative execution past conditional branches": "Branch speculation is untouched; that is the concern of the Spectre v1 defences. SSBD is limited to loads and older stores."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "psf",
+  "type": "mcq",
+  "prompt": "A load is mispredicted by AMD's predictive store forwarding. Which value does it receive transiently?",
+  "choices": [
+   "The old contents of its own address, from before an older store",
+   "A zero, because the forward is cancelled",
+   "The value its address held when the program started",
+   "The data of an older store that writes a different address"
+  ],
+  "answer": "The data of an older store that writes a different address",
+  "explain_correct": "PSF forwards a predicted store's data before the addresses are compared. When the prediction is wrong, the load receives fresh data written to another cell, as the model's load of a[0] receives 100 from the store to a[1].",
+  "explain_wrong": {
+   "The old contents of its own address, from before an older store": "That is speculative store bypass: an old value of the right cell. A wrong PSF prediction gives a new value of the wrong cell.",
+   "A zero, because the forward is cancelled": "Nothing is cancelled until the addresses arrive. Until then the load and its dependants use the forwarded data.",
+   "The value its address held when the program started": "PSF never reads the load's own cell while the prediction stands; the value comes from the store buffer entry the predictor chose."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "cost",
+  "type": "mcq",
+  "prompt": "Interview question: why does Linux by default apply SSBD only to processes that ask for it, instead of to every process?",
+  "choices": [
+   "It only works for one process at a time, because the processor has a single SSBD bit",
+   "It must be set by each application because the kernel cannot write SPEC_CTRL",
+   "It slows every program a little, and it helps mainly code that runs untrusted code in its own address space",
+   "Turning it on for all processes would disable store-to-load forwarding system-wide"
+  ],
+  "answer": "It slows every program a little, and it helps mainly code that runs untrusted code in its own address space",
+  "explain_correct": "Intel reported about 2 to 8 percent on standard benchmarks, paid by every load behind a slow store. Practical variant 4 attacks need the attacker to write or reach code in the victim's address space, as in JIT engines and verifiers, so the cost is worth paying only there.",
+  "explain_wrong": {
+   "It only works for one process at a time, because the processor has a single SSBD bit": "Each hardware thread has its own control, and the kernel sets or clears it on every context switch, so any number of processes can run with it.",
+   "It must be set by each application because the kernel cannot write SPEC_CTRL": "The kernel writes the register; the prctl call only tells the kernel which tasks want it. A boot parameter can also turn it on for everything.",
+   "Turning it on for all processes would disable store-to-load forwarding system-wide": "SSBD keeps forwarding; loads only wait for older store addresses first. The reason is cost against benefit."
+  }
+ }
+]

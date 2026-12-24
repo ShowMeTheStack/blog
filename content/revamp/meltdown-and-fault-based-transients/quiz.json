@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "model",
+  "type": "numeric",
+  "prompt": "In the model, a faulting load squashes younger instructions 30 cycles after it issues, and the transmit load issues one cycle after the forbidden byte arrives. It must issue before the squash. What is the largest data latency, in whole cycles, for which the byte still leaks?",
+  "answer": 28,
+  "tolerance": 0,
+  "explain_correct": "The transmit issues at cycle L + 1 and must satisfy L + 1 < 30, so L can be at most 28. L1 (4 cycles) and L2 (14 cycles) are inside that bound; DRAM (200 cycles) is far outside it.",
+  "explain_wrong": "Write the condition the model checks: the probe load issues at the arrival cycle plus one, and that cycle must be strictly smaller than 30. If you answered 29, the probe load would issue at cycle 30, the same cycle as the squash, which is too late. If you answered 30, you compared the arrival itself with the squash and forgot the cycle the shift takes."
+ },
+ {
+  "id": "q2",
+  "after_section": "which-cores",
+  "type": "mcq",
+  "prompt": "AMD processors were not affected by Meltdown-US, although they execute out of order. Why?",
+  "choices": [
+   "A load that fails the privilege check does not pass the forbidden data to dependent instructions, even speculatively",
+   "AMD processors do not execute instructions after a load until it retires",
+   "Operating systems never mapped the kernel into user address spaces on AMD processors",
+   "AMD caches do not keep lines filled by squashed instructions"
+  ],
+  "answer": "A load that fails the privilege check does not pass the forbidden data to dependent instructions, even speculatively",
+  "explain_correct": "AMD stated that its microarchitecture does not allow memory references, including speculative ones, that would access higher-privileged data and fault. The transient window exists, but the faulting load hands nothing useful into it, so the transmit has no secret to encode.",
+  "explain_wrong": {
+   "AMD processors do not execute instructions after a load until it retires": "They do. The Meltdown authors showed that the basic effect, instructions running transiently after a faulting access, works on the AMD cores they tested. What differs is the value the faulting load hands to those instructions.",
+   "Operating systems never mapped the kernel into user address spaces on AMD processors": "The kernels were the same on every x86 processor and mapped the kernel, including the direct map, into every process. The difference was in the hardware, which is why Linux turns KPTI off by default on AMD.",
+   "AMD caches do not keep lines filled by squashed instructions": "A squash restores registers on every out-of-order core and leaves the cache as it is; that is what makes cache covert channels work for Spectre on AMD too. Meltdown fails on AMD earlier, before any secret-dependent line is filled."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "kpti",
+  "type": "mcq",
+  "prompt": "Why does kernel page-table isolation stop Meltdown-US?",
+  "choices": [
+   "In user mode the kernel's virtual addresses have no translation, so the faulting load has no physical address to read",
+   "It flushes the cache on every return to user mode, so the probe array is empty",
+   "It makes the supervisor-bit check finish before the data arrives",
+   "It marks kernel pages supervisor-only, which they were not before"
+  ],
+  "answer": "In user mode the kernel's virtual addresses have no translation, so the faulting load has no physical address to read",
+  "explain_correct": "Meltdown needs the translation to succeed so that the data is on its way while the permission check is pending. With the kernel unmapped in the user tables, the load faults with nothing to forward. Only the few pages the hardware needs for kernel entry stay mapped.",
+  "explain_wrong": {
+   "It flushes the cache on every return to user mode, so the probe array is empty": "KPTI switches page tables; it does not flush data caches. The probe array is the attacker's own memory, which the attacker flushes and reloads in any case.",
+   "It makes the supervisor-bit check finish before the data arrives": "KPTI is software and cannot change the order of events inside the load unit. That is the hardware fix of later Intel processors, which enumerate RDCL_NO.",
+   "It marks kernel pages supervisor-only, which they were not before": "Kernel pages were always supervisor-only. Meltdown worked despite that mark, because the check result arrived too late to stop the data."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "kpti-cost",
+  "type": "numeric",
+  "prompt": "A core at 2 GHz makes 40,000 system calls per second. Each call costs two CR3 writes of 100 cycles each under KPTI. What percentage of the core do the CR3 writes alone take?",
+  "answer": 0.4,
+  "tolerance": 0.01,
+  "explain_correct": "The writes cost 40,000 x 2 x 100 = 8,000,000 cycles per second, and 8,000,000 / 2,000,000,000 = 0.004, which is 0.4%. Measured overheads at such rates are several times higher, because the entry and exit path costs more than the CR3 writes, and TLB refills add to it when PCID is missing.",
+  "explain_wrong": "Multiply the call rate by the 200 cycles of CR3 writes per call to get cycles per second, then divide by the clock rate of 2,000,000,000 cycles per second and express the fraction as a percentage. An answer of 0.2 counts only one CR3 write per call; an answer of 0.27 uses the 3 GHz clock of the chapter's example instead of 2 GHz."
+ },
+ {
+  "id": "q5",
+  "after_section": "foreshadow",
+  "type": "tf",
+  "prompt": "True or false: Foreshadow can read an enclave secret that is held only in the L2 cache, because L2 is just 6 cycles slower than L1.",
+  "answer": false,
+  "explain_correct": "False. The terminal fault stops the translation, so only the L1 lookup that runs in parallel can supply data. The paper's 98,610 attempts against a secret in L2 all failed. The attacker must first bring the secret into L1, for example by letting the enclave run or by evicting and reloading the page with ewb and eldu.",
+  "explain_wrong": "The latency is not what matters. With the present bit clear the walk aborts, no request goes to L2 or memory, and only a line already in L1 can be forwarded. Meltdown-US on kernel memory differs exactly here: its translation succeeds, so it can read from L2 and beyond."
+ },
+ {
+  "id": "q6",
+  "after_section": "l1tf-fixes",
+  "type": "mcq",
+  "prompt": "A cloud provider runs untrusted virtual machines on affected Intel processors. Which mitigation addresses Foreshadow-VMM?",
+  "choices": [
+   "Flushing the L1 data cache before entering a guest, and keeping other domains off the guest's sibling hardware thread",
+   "Inverting the address bits of not-present page-table entries in the host kernel",
+   "Kernel page-table isolation in the host",
+   "Eager switching of floating-point registers"
+  ],
+  "answer": "Flushing the L1 data cache before entering a guest, and keeping other domains off the guest's sibling hardware thread",
+  "explain_correct": "The guest writes its own page-table entries, so nothing the host does to its tables helps. The hypervisor must make sure L1 holds nothing of other domains while the guest runs: flush it on every VM entry (at a cost Linux reports as 1% to 50%) and prevent a sibling thread from refilling it.",
+  "explain_wrong": {
+   "Inverting the address bits of not-present page-table entries in the host kernel": "PTE inversion protects against Foreshadow-OS, where the kernel itself writes the not-present entries. A malicious guest controls its own entries and will not invert them.",
+   "Kernel page-table isolation in the host": "KPTI removes kernel mappings from user-mode tables. The VMM variant does not use host mappings at all: the guest-physical frame number reaches L1 untranslated.",
+   "Eager switching of floating-point registers": "Eager switching is the fix for Meltdown-NM, the lazy FPU variant. It has no effect on what the L1 data cache holds."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "variants",
+  "type": "mcq",
+  "prompt": "In which of these Meltdown variants do the attacker and the protected data share one process and one privilege level?",
+  "choices": [
+   "Meltdown-US",
+   "Meltdown-GP",
+   "Meltdown-NM",
+   "Meltdown-PK"
+  ],
+  "answer": "Meltdown-PK",
+  "explain_correct": "In Meltdown-PK the attacker and the protected data share one process and one privilege level; only a protection key separates them. The fixes are hardware that hands no data to a load failing the key check, or moving the data to a separate address space.",
+  "explain_wrong": {
+   "Meltdown-US": "Meltdown-US reads supervisor memory from user mode, which crosses the user-kernel boundary. KPTI stops it by unmapping the kernel from the user tables.",
+   "Meltdown-GP": "Meltdown-GP reads system registers reserved for privileged code, so the attacker is reaching across a privilege boundary.",
+   "Meltdown-NM": "Meltdown-NM reads registers left behind by another process. Attacker and victim are different processes, separated by the kernel's isolation, so they do not share one process."
+  }
+ }
+]
