@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "errors",
+    "type": "numeric",
+    "prompt": "A 64-bit stack canary has its lowest byte fixed at zero. A server forks one child per connection, so every child has the same canary, and a child survives an overwrite exactly when the overwritten byte was guessed right. At most how many connections does a byte-by-byte search for the canary need?",
+    "answer": 1792,
+    "tolerance": 0,
+    "explain_correct": "The zero byte is known, so seven bytes are random. Each takes at most 256 guesses, and the search finishes one byte before starting the next, so the counts add: $7 \\times 256 = 1792$.",
+    "explain_wrong": "Count only the random bytes and add the work per byte: $7 \\times 256 = 1792$. The value $2^{56}$ is a blind guess of all seven bytes at once, which the byte-by-byte search avoids, and $8 \\times 256 = 2048$ forgets that the lowest byte is always zero."
+  },
+  {
+    "id": "q2",
+    "after_section": "reuse",
+    "type": "mcq",
+    "prompt": "A server's request loop contains a data-oriented gadget that loads through two attacker-controlled pointers. The process has full ASLR, W^X and a shadow stack. Why can a data-oriented attack still read a secret that is reached through a chain of randomised pointers?",
+    "choices": [
+      "The program's own load gadget follows the randomised pointers inside the process, so the attacker's requests contain only fixed addresses.",
+      "ASLR does not randomise the heap on RV64 Linux.",
+      "The shadow stack lets corrupted returns reach the gadget.",
+      "W^X lets the attacker's requests execute as code."
+    ],
+    "answer": "The program's own load gadget follows the randomised pointers inside the process, so the attacker's requests contain only fixed addresses.",
+    "explain_correct": "Each request makes the loop run one gadget, `reply = *reply`, which follows one link of the chain. The randomised addresses are read and used inside the process, so the attacker never needs to learn them.",
+    "explain_wrong": {
+      "ASLR does not randomise the heap on RV64 Linux.": "A kernel with ASLR randomises the heap too. The attack works because the attacker never needs a randomised address, whatever is randomised.",
+      "The shadow stack lets corrupted returns reach the gadget.": "No return is corrupted. Every transfer in a data-oriented attack is one that a correct run also makes, so the shadow stack has nothing to compare.",
+      "W^X lets the attacker's requests execute as code.": "W^X does the opposite: data pages are not executable. Data-oriented programming runs only the program's own code."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "cfi",
+    "type": "numeric",
+    "prompt": "A program has 2048 bytes of RISC-V code with compressed instructions, and its CFI policy allows on average 4 targets per indirect call site. What is the policy's AIR, in percent, to two decimal places?",
+    "answer": 99.61,
+    "tolerance": 0.01,
+    "explain_correct": "With compressed instructions every 2-byte boundary can start an instruction, so $S = 2048/2 = 1024$ and $\\mathrm{AIR} = 1 - 4/1024 \\approx 99.61\\%$. The high value hides that every site still has 4 targets.",
+    "explain_wrong": "Take $S$ as the number of possible instruction starts, $2048/2 = 1024$ with compressed instructions, and average $1 - |T_j|/S$ over the sites: $1 - 4/1024 \\approx 99.61\\%$. Using $S = 2048$ counts every byte as on x86 and gives 99.80%."
+  },
+  {
+    "id": "q4",
+    "after_section": "zicfi",
+    "type": "mcq",
+    "prompt": "Landing pads are enabled and bits 31 to 12 of `t2` hold the label 0x2a in hexadecimal. Which transfer raises a software-check exception with trap value 2?",
+    "choices": [
+      "`jalr ra, 0(a6)` to an `addi` at the start of a function",
+      "`jalr ra, 0(t0)` to an `addi` at the start of a function",
+      "`ret` to an address that an overflow wrote",
+      "`jalr ra, 0(a6)` to an aligned `lpad 0`"
+    ],
+    "answer": "`jalr ra, 0(a6)` to an `addi` at the start of a function",
+    "explain_correct": "`a6` is not `x1`, `x5` or `x7`, so the call sets ELP, and the `addi` at the target is not a landing pad: cause 18 with trap value 2, landing pad fault.",
+    "explain_wrong": {
+      "`jalr ra, 0(t0)` to an `addi` at the start of a function": "`t0` is `x5`, one of the two link registers, and Zicfilp exempts it, so ELP stays clear and any target is accepted. Compilers never call through `t0` with a loaded pointer for this reason.",
+      "`ret` to an address that an overflow wrote": "Returns use `x1` and are exempt from Zicfilp. A shadow stack catches them, at `sspopchk`, with trap value 3.",
+      "`jalr ra, 0(a6)` to an aligned `lpad 0`": "Label 0 is the wildcard: an aligned `lpad 0` accepts every call site."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "cet-pac-mte",
+    "type": "numeric",
+    "prompt": "An Arm kernel uses 42-bit virtual addresses with Top Byte Ignore on. How many bits does a pointer-authentication code get?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "The PAC takes bits 42 to 54, since bit 55 selects the address range and TBI keeps the top byte for a tag: $55 - 42 = 13$ bits.",
+    "explain_wrong": "The PAC fills the bits between the address and bit 55, which selects the range: $55 - 42 = 13$. Only with TBI off would it also take the 8 bits of the top byte, $13 + 8 = 21$."
+  },
+  {
+    "id": "q6",
+    "after_section": "cet-pac-mte",
+    "type": "mcq",
+    "prompt": "Which MTE tag check mode guarantees that a store whose tag does not match never changes memory?",
+    "choices": [
+      "Synchronous",
+      "Asynchronous",
+      "Asymmetric",
+      "All three, because the check runs before every access completes"
+    ],
+    "answer": "Synchronous",
+    "explain_correct": "In synchronous mode the faulting store raises an exception and is not performed, so the corrupting write never lands. That is why Apple runs its enhanced MTE in this mode.",
+    "explain_wrong": {
+      "Asynchronous": "In asynchronous mode the store is performed and only a sticky bit is set; the signal arrives at the next kernel entry, after the damage.",
+      "Asymmetric": "Asymmetric mode checks loads synchronously but stores asynchronously, so a mismatched store still completes.",
+      "All three, because the check runs before every access completes": "Only synchronous mode blocks the access. The other two report a mismatched store after it has been performed."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "beyond-cfi",
+    "type": "tf",
+    "prompt": "Control-flow attestation stops a hijacked return before the attacker's code runs.",
+    "answer": false,
+    "explain_correct": "False. The recorder only measures; the verifier checks the report after the run, when the hijacked code has already executed. The remote party can then refuse the results, isolate the device or reflash it.",
+    "explain_wrong": "It is false. Control-flow attestation produces evidence for a remote verifier and enforces nothing on the device. Stopping the return before it executes is the job of a shadow stack or another CFI check."
+  },
+  {
+    "id": "q8",
+    "after_section": "beyond-cfi",
+    "type": "numeric",
+    "prompt": "A tagged-memory design keeps one tag bit for every 32-bit word. What fraction of memory do the tags take, in percent?",
+    "answer": 3.125,
+    "tolerance": 0.001,
+    "explain_correct": "One tag bit per 32 data bits is $1/32 = 3.125\\%$, twice HDFI's cost with one bit per 64-bit word.",
+    "explain_wrong": "Divide tag bits by the data bits each tag covers: $1/32 = 3.125\\%$. Dividing by 64 gives HDFI's 1.5625%, which has one bit per 64-bit word, and dividing by 4 counts bytes instead of bits."
+  }
+]

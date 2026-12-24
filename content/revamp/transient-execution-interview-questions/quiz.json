@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "taxonomy",
+  "type": "mcq",
+  "prompt": "An attacker reads past an array bound that the x86 bound instruction checks, during the window before the bound-range-exceeded exception is taken. Which defence stops this attack?",
+  "choices": [
+   "A fence after each bound check",
+   "Flushing the branch predictors at every context switch",
+   "Kernel page-table isolation",
+   "Compiling indirect branches as retpolines"
+  ],
+  "answer": "A fence after each bound check",
+  "explain_correct": "This is Meltdown-BR: the transient window comes from a fault, with no predictor involved, and attacker and data sit in one address space. A fence after the check keeps the out-of-bounds load from running before the check completes.",
+  "explain_wrong": {
+   "Flushing the branch predictors at every context switch": "No predictor guessed wrong here. The window opens because the exception is taken only at retirement, so predictor defences do nothing.",
+   "Kernel page-table isolation": "Page-table isolation removes the kernel from the user's page tables. The array and the code here live in one process, so there is nothing to unmap.",
+   "Compiling indirect branches as retpolines": "Retpolines stop poisoned indirect branch targets. The attack uses no indirect branch at all."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "riscv-barrier",
+  "type": "numeric",
+  "prompt": "A JavaScript engine masks every index into a 50-element array with the array length rounded up to the next power of two, minus one. What is the largest index a transient read can reach?",
+  "answer": 63,
+  "tolerance": 0,
+  "explain_correct": "The length 50 rounds up to 64, so the mask is 63 and any index ANDed with it lies between 0 and 63. The read can go 14 elements past the last valid index, 49, into memory the engine controls.",
+  "explain_wrong": "Round the length up to a power of two: 64. The mask is 64 - 1 = 63, so the masked index is at most 63. The mask bounds the read to a small region; it does not keep it inside the 50 elements."
+ },
+ {
+  "id": "q3",
+  "after_section": "call-depth",
+  "type": "numeric",
+  "prompt": "A 3 GHz core runs 30 million indirect branches per second. Without retpolines 96% are predicted correctly and a misprediction costs 20 cycles; with retpolines every indirect branch costs one misprediction. What percentage of the core's cycles do the retpolines add? Give one decimal place.",
+  "answer": 19.2,
+  "tolerance": 0.05,
+  "explain_correct": "Without retpolines 30 million × 0.04 × 20 = 24 million cycles per second go to mispredictions; with them 30 million × 20 = 600 million. The difference, 576 million, is 19.2% of 3 billion cycles.",
+  "explain_wrong": "Count misprediction cycles both ways. Without retpolines only 4% of the branches pay 20 cycles, 24 million cycles per second; with retpolines all of them pay, 600 million. Subtract and divide by 3 billion cycles per second: 19.2%."
+ },
+ {
+  "id": "q4",
+  "after_section": "ssbd",
+  "type": "mcq",
+  "prompt": "A memory cell holds 3. A store writes 7 into it, and the store's address arrives late. A younger load of the same cell runs ahead of the store. Which value does the load return transiently?",
+  "choices": [
+   "3",
+   "7",
+   "0",
+   "A value from the other hardware thread"
+  ],
+  "answer": "3",
+  "explain_correct": "A bypassing load skips every older store whose address is unknown and reads what was there before them, here the old value 3 from the cache. The core squashes and reloads 7 once the store's address arrives.",
+  "explain_wrong": {
+   "7": "The load would receive 7 by forwarding only if the core knew that the store's address matched. Its address is late, so the load skips the store.",
+   "0": "Zeroing is a defence some cores apply to faulting loads. This load does not fault; it reads the cache.",
+   "A value from the other hardware thread": "That describes data sampling from shared buffers. Speculative store bypass returns the cell's own older value."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "variants",
+  "type": "numeric",
+  "prompt": "Kernel address randomisation places the direct map of physical memory at a random position inside a 1 TiB range. The machine has 32 GiB of memory, and the map is linear. At most how many probes does a Meltdown attacker need to land somewhere inside the map?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "Every step of 32 GiB inside the range lands somewhere in the map, and 1 TiB, which is 1024 GiB, holds 1024 / 32 = 32 such steps.",
+  "explain_wrong": "Step through the range in strides equal to the memory size, 32 GiB, since the map covers that much contiguous space. The number of strides is 1024 GiB / 32 GiB = 32."
+ },
+ {
+  "id": "q6",
+  "after_section": "lvi",
+  "type": "mcq",
+  "prompt": "Which internal buffer does Fallout sample, and what lets a failing load receive data from it?",
+  "choices": [
+   "The store buffer, matched on the low 12 bits of the address",
+   "The line fill buffers, shared by both hyperthreads",
+   "The load ports, through loads that span two cache lines",
+   "The L1 data cache, through a not-present page-table entry"
+  ],
+  "answer": "The store buffer, matched on the low 12 bits of the address",
+  "explain_correct": "Fallout's Write Transient Forwarding: when a load's translation fails and its page offset matches an older store, the core forwards the store's data. The store buffer is split between hyperthreads, so Fallout reads the same thread's stores, such as the kernel's just before a system call returned.",
+  "explain_wrong": {
+   "The line fill buffers, shared by both hyperthreads": "That is RIDL and ZombieLoad. Fallout targets stores that have not yet been written to the L1.",
+   "The load ports, through loads that span two cache lines": "Load-port sampling was shown by RIDL with misaligned and split loads.",
+   "The L1 data cache, through a not-present page-table entry": "That is the L1 terminal fault, Foreshadow, a Meltdown-P attack."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "fuzzing",
+  "type": "tf",
+  "prompt": "A fuzzer that runs each test twice with different secrets and compares only the architectural registers at the end can detect transient leaks.",
+  "answer": false,
+  "explain_correct": "Transient work never reaches architectural registers, so they agree in both runs whatever leaked. The two-run oracle must compare microarchitectural state, such as caches, predictors and buffers, or the timing.",
+  "explain_wrong": "The squash restores the registers exactly. A leak lives in state the squash keeps, so a tester that ignores caches, predictors and timing passes every leaky design."
+ },
+ {
+  "id": "q8",
+  "after_section": "design",
+  "type": "mcq",
+  "prompt": "A secret read by a transient load could leak through contention for an execution port. Which hardware defence closes that channel?",
+  "choices": [
+   "Speculative taint tracking (STT)",
+   "InvisiSpec",
+   "CleanupSpec",
+   "A speculation buffer for cache refills, as on BOOM"
+  ],
+  "answer": "Speculative taint tracking (STT)",
+  "explain_correct": "STT holds back every transmitter whose operand is tainted by an unsafe load, and an instruction whose latency or port use depends on data counts as a transmitter. The secret never reaches the port, whatever the channel.",
+  "explain_wrong": {
+   "InvisiSpec": "InvisiSpec hides the cache changes of unsafe loads. Instructions that use the secret still run and can contend for a port.",
+   "CleanupSpec": "CleanupSpec undoes cache changes after a squash. Contention during the window is not undone.",
+   "A speculation buffer for cache refills, as on BOOM": "The BOOM buffer keeps speculative refills out of the L1, which covers only the cache channel."
+  }
+ }
+]

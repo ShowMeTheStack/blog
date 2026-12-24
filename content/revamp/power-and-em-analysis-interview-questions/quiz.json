@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "leakage",
+    "type": "numeric",
+    "prompt": "A circuit's supply voltage is lowered from 1.0 V to 0.7 V while its switched capacitance, activity and clock frequency stay the same. By what percentage does its dynamic power fall?",
+    "answer": 51,
+    "tolerance": 0.5,
+    "explain_correct": "Dynamic power is proportional to the square of the supply voltage, so it becomes $0.7^2 = 0.49$ of its old value, a fall of 51%. The data-dependent part shrinks by the same factor, so the leak is weaker in absolute terms but still there.",
+    "explain_wrong": "Use $P = \\alpha C V_{DD}^2 f$: only $V_{DD}$ changes, so the power scales by $(0.7/1.0)^2 = 0.49$ and falls by 51%. A fall of 30% comes from forgetting the square."
+  },
+  {
+    "id": "q2",
+    "after_section": "measurement",
+    "type": "numeric",
+    "prompt": "A device clocked at 16 MHz is sampled at 40 MS/s with no anti-aliasing filter. At what frequency, in MHz, does the 48 MHz harmonic of its clock appear in the samples?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The Nyquist frequency is 20 MHz, and a component at 48 MHz folds to its distance from the nearest multiple of the sampling rate, $|48 - 40| = 8$ MHz.",
+    "explain_wrong": "A component above the Nyquist frequency $f_s/2 = 20$ MHz appears at $|f - k f_s|$ for the nearest multiple $k f_s$. The nearest multiple of 40 to 48 is 40, so the harmonic appears at 8 MHz."
+  },
+  {
+    "id": "q3",
+    "after_section": "spa",
+    "type": "mcq",
+    "prompt": "A device protects RSA with square-and-multiply-always, which performs a multiplication for every exponent bit and discards it when the bit is 0. Which attack recovers a bit from one injected fault and a check of whether the output is still correct?",
+    "choices": [
+      "A safe-error attack",
+      "The doubling attack",
+      "A horizontal correlation attack",
+      "A template attack"
+    ],
+    "answer": "A safe-error attack",
+    "explain_correct": "A fault in a discarded multiplication leaves the output correct, and a fault in a used one corrupts it, so the correctness of the output reveals whether the bit was 0 or 1. The Montgomery ladder uses every result and avoids this.",
+    "explain_wrong": {
+      "The doubling attack": "The doubling attack needs no fault: it compares the power traces of runs on m and on m squared to find colliding squarings.",
+      "A horizontal correlation attack": "A horizontal attack correlates the word multiplications inside one trace with a model of the operand; it uses no fault.",
+      "A template attack": "A template attack profiles a copy of the device and classifies traces; it does not inject faults."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "dpa-cpa",
+    "type": "numeric",
+    "prompt": "A device leaks the Hamming weight of the target byte, while one other independent random byte switches in the same cycle and the measurement adds noise of variance 6. What correlation does the correct key approach with the Hamming-weight model of the target byte? Give three decimals.",
+    "answer": 0.447,
+    "tolerance": 0.002,
+    "explain_correct": "The target contributes signal variance 2, and the other byte adds variance 2 of algorithmic noise to the measurement noise of 6. Then $\\mathrm{SNR} = 2/8 = 0.25$ and $\\rho = 1/\\sqrt{1 + 4} \\approx 0.447$.",
+    "explain_wrong": "The unpredicted byte counts as noise. Its 8 bits add variance 2 to the measurement noise of 6, so $\\mathrm{SNR} = 2/(2 + 6) = 0.25$ and $\\rho = 1/\\sqrt{1 + 1/\\mathrm{SNR}} \\approx 0.447$. Ignoring the second byte gives 0.5."
+  },
+  {
+    "id": "q5",
+    "after_section": "evaluation",
+    "type": "tf",
+    "prompt": "Mangard's formula at 99% gives the number of traces at which an attack on one key byte ranks the true key first in 99% of attacks.",
+    "answer": false,
+    "explain_correct": "The formula's 99% is the probability that the correct key beats one uncorrelated wrong key. In the simulation of Question 13, the formula's 50 traces gave the correct key first place in only 0.650 of the attacks; asking for 99% against all 255 wrong keys needed 138 traces.",
+    "explain_wrong": "The formula compares the correct key with a single wrong key. A byte has 255 wrong keys, so ranking first is a much stronger requirement; with the union bound the quantile changes from 2.326 to 3.949."
+  },
+  {
+    "id": "q6",
+    "after_section": "profiled",
+    "type": "mcq",
+    "prompt": "A network trained on Hamming-weight labels of an S-box output reaches 27% accuracy on attack traces. What can the evaluator conclude?",
+    "choices": [
+      "Almost nothing: always answering weight 4 scores about as much, so the attack must be judged by guessing entropy or success rate",
+      "The attack is strong, since 27% is far above the chance level of 1/256",
+      "The attack fails, since a useful classifier needs an accuracy above 50%",
+      "The network overfits, since profiling accuracy is always higher than attack accuracy"
+    ],
+    "answer": "Almost nothing: always answering weight 4 scores about as much, so the attack must be judged by guessing entropy or success rate",
+    "explain_correct": "Weight 4 covers 70 of the 256 byte values, so a constant answer scores about 27.3%. Accuracy hides whether the probabilities carry information; guessing entropy against the number of attack traces shows it.",
+    "explain_wrong": {
+      "The attack is strong, since 27% is far above the chance level of 1/256": "The chance level of 1/256 applies to identity labels. With Hamming-weight labels the most frequent class alone gives about 27.3%.",
+      "The attack fails, since a useful classifier needs an accuracy above 50%": "A classifier far below 50% accuracy can still recover the key, because the attack adds log-probabilities over many traces.",
+      "The network overfits, since profiling accuracy is always higher than attack accuracy": "The prompt says nothing about profiling accuracy, and the question is what the attack accuracy shows, which is almost nothing."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "masking",
+    "type": "numeric",
+    "prompt": "In the model of Question 24, each share leaks its Hamming weight plus Gaussian noise of variance 2. By what factor does second-order CPA on the first-order masked byte need more traces than first-order CPA on the unmasked byte?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "The ratio is $4(2 + \\sigma^2)$ with $\\sigma^2 = 2$, so 16. Little noise means a small factor, which is why masking needs noise.",
+    "explain_wrong": "The trace ratio is $(\\rho_1/\\rho_2)^2 = 4(2 + \\sigma^2)$. With noise variance 2 this is $4 \\times 4 = 16$. Using the standard deviation in place of the variance gives a wrong value."
+  },
+  {
+    "id": "q8",
+    "after_section": "no-probe",
+    "type": "numeric",
+    "prompt": "A ring oscillator on a shared FPGA runs at 500 MHz and is counted over 2000 cycles of a 100 MHz reference clock. A neighbour's activity lowers its frequency by 0.3%. By how many counts does the reading fall?",
+    "answer": 30,
+    "tolerance": 0,
+    "explain_correct": "The window lasts 20 µs, so the oscillator completes 10,000 cycles in it, and 0.3% of that is 30 counts.",
+    "explain_wrong": "First find the window: 2000 reference cycles at 100 MHz last 20 µs. At 500 MHz the oscillator completes 10,000 cycles in that time, and a 0.3% drop removes 30 of them."
+  }
+]

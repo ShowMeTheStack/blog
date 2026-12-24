@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "capacity",
+  "type": "numeric",
+  "prompt": "A covert channel sends 1000 symbols per second and misreads 20% of them, independently. What is the most information it can carry per second without errors, after the best possible coding? Give whole bits per second.",
+  "answer": 278,
+  "tolerance": 1,
+  "explain_correct": "The capacity is 1 - H(0.2) = 1 - 0.7219 = 0.2781 bits per symbol, so the channel carries at most 1000 × 0.2781 ≈ 278 bits per second.",
+  "explain_wrong": "Use the binary symmetric channel: C = 1 - H(p) with H(0.2) = -0.2 log2 0.2 - 0.8 log2 0.8 = 0.7219. Then 1000 × (1 - 0.7219) ≈ 278 bits per second. Multiplying the symbol rate by 0.8, the share of correct symbols, overestimates it, because the receiver does not know which symbols are wrong."
+ },
+ {
+  "id": "q2",
+  "after_section": "blinding",
+  "type": "mcq",
+  "prompt": "An RSA server blinds the base of every decryption with a fresh random factor. Which information can a timing attacker still obtain from the total decryption time?",
+  "choices": [
+   "The Hamming weight of the private exponent, from the average number of multiplications",
+   "The private exponent bit by bit, with Kocher's variance test",
+   "Whether a chosen ciphertext lies above or below a prime factor, as in Schindler's attack",
+   "Nothing at all, because blinding makes every decryption take the same time"
+  ],
+  "answer": "The Hamming weight of the private exponent, from the average number of multiplications",
+  "explain_correct": "Base blinding randomises the operands, which breaks Kocher's and Schindler's predictions, but the exponent and its sequence of squarings and multiplications are unchanged. Exponent blinding removes this leak as well.",
+  "explain_wrong": {
+   "The private exponent bit by bit, with Kocher's variance test": "Kocher's test needs the operands of each multiplication, computed from the known ciphertext. After blinding the exponentiation works on a random value the attacker does not know, so both guesses leave the same variance.",
+   "Whether a chosen ciphertext lies above or below a prime factor, as in Schindler's attack": "Schindler's attack needs the attacker to choose the value that is reduced modulo the prime. Blinding multiplies the ciphertext by a random factor first, so the attacker no longer controls that value.",
+   "Nothing at all, because blinding makes every decryption take the same time": "Blinding does not equalise the time. It removes the attacker's control over the operands, while the number of multiplications still follows the exponent's 1 bits."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "compiler",
+  "type": "mcq",
+  "prompt": "A RISC-V core implements Zkt. Which operation on a secret value can still leak through its timing on that core?",
+  "choices": [
+   "An unsigned division by the secret",
+   "An exclusive OR of the secret with a public value",
+   "A multiplication of the secret by a public value",
+   "A left shift of the secret by a public amount"
+  ],
+  "answer": "An unsigned division by the secret",
+  "explain_correct": "Zkt promises data-independent latency for the base arithmetic, logic and shift instructions, the multiplications and the scalar cryptography instructions. Division and remainder are excluded, as are loads, stores and branches.",
+  "explain_wrong": {
+   "An exclusive OR of the secret with a public value": "XOR is one of the logic instructions that Zkt covers, so its latency does not depend on the operands.",
+   "A multiplication of the secret by a public value": "Zkt covers the multiplication instructions; on such a core they take the same time for every operand. It is division that Zkt leaves out.",
+   "A left shift of the secret by a public amount": "Shifts are covered by Zkt, and here even the shift amount is public."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "pass",
+  "type": "numeric",
+  "prompt": "A timing difference has effect size d = 0.1 (the gap divided by the noise standard deviation). How many calls per class make the expected Welch statistic reach the threshold 4.5, so that half of all tests detect the leak?",
+  "answer": 4050,
+  "tolerance": 1,
+  "explain_correct": "The expected statistic is d √(n/2). Setting 0.1 √(n/2) = 4.5 gives n = 2 × 45² = 4050 calls per class.",
+  "explain_wrong": "With n calls per class the standard error of the difference is σ √(2/n), so the expected t is d √(n/2). Solve 0.1 √(n/2) = 4.5: √(n/2) = 45 and n = 2 × 2025 = 4050. Forgetting the factor 2 gives 2025, which is the total for one class only if the other class had no noise."
+ },
+ {
+  "id": "q5",
+  "after_section": "prime-probe",
+  "type": "numeric",
+  "prompt": "T-table AES uses line-aligned 1 KiB tables of 4-byte entries. On a cache with 128-byte lines, how many bits of each key byte can first-round cache observations reveal at most?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "A 128-byte line holds 32 entries, so the table spans 1024/128 = 8 lines and the line number gives log2 8 = 3 bits of the index p ⊕ k, hence 3 bits of the key byte.",
+  "explain_wrong": "Count lines: 1024 bytes / 128 bytes = 8 lines, and naming one of 8 lines reveals log2 8 = 3 bits. Longer lines reveal fewer bits, because more entries share each line: 64-byte lines give 4 bits and 32-byte lines 5."
+ },
+ {
+  "id": "q6",
+  "after_section": "variants",
+  "type": "mcq",
+  "prompt": "A runtime forbids clflush and gives untrusted code only a timer with 1 ms resolution, with no shared memory between tenants. The processor supports Intel TSX. Which technique can still observe another tenant's use of a cache set with high resolution?",
+  "choices": [
+   "Prime+Abort",
+   "Flush+Reload",
+   "Flush+Flush",
+   "Evict+Reload"
+  ],
+  "answer": "Prime+Abort",
+  "explain_correct": "Prime+Abort needs neither a flush, nor shared memory, nor a timer: the eviction of a line primed inside a TSX transaction aborts the transaction and calls the handler at once. Disabling TSX stops it.",
+  "explain_wrong": {
+   "Flush+Reload": "Flush+Reload needs a flush instruction, a shared page and a fine timer. The runtime removes all three.",
+   "Flush+Flush": "Flush+Flush times clflush itself, which the runtime forbids, and it needs a shared line and a timer fine enough for a gap of about a dozen cycles.",
+   "Evict+Reload": "Evict+Reload replaces the flush with eviction, but it still reloads a shared line and times the reload, so it needs shared memory and a fine timer."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "reduction",
+  "type": "numeric",
+  "prompt": "An attacker reduces a pool of 1000 lines that evicts a target in an 8-way cache by group testing. What is the upper bound N W (W + 1) on the number of memory accesses?",
+  "answer": 72000,
+  "tolerance": 0,
+  "explain_correct": "Each round of W + 1 = 9 tests costs about N W accesses and keeps 8/9 of the lines, so the total is at most N W (W + 1) = 1000 × 8 × 9 = 72000 accesses.",
+  "explain_wrong": "Sum the rounds: the first costs about N W = 8000 accesses and each later round costs 8/9 of the one before, so the geometric series gives N W / (1 - 8/9) = N W (W + 1) = 1000 × 8 × 9 = 72000."
+ },
+ {
+  "id": "q8",
+  "after_section": "frequency",
+  "type": "tf",
+  "prompt": "True or false: code that follows the three constant-time rules on a core with Zkt or DIT cannot leak through its running time measured by a remote client.",
+  "answer": false,
+  "explain_correct": "False. Constant-time rules and instruction-timing promises fix the number of cycles, but a remote client measures seconds. When the frequency follows power and power follows the data, as Hertzbleed showed, the same cycles take data-dependent time.",
+  "explain_wrong": "The rules and promises fix the number of cycles, while the client measures seconds. Under a power limit the frequency depends on how much the data makes the logic switch, so constant-time code can still take data-dependent wall-clock time. Fixing the frequency or rejecting inputs that drive the computation into a low-power state closes that channel."
+ }
+]

@@ -1,0 +1,100 @@
+[
+ {
+  "id": "q1",
+  "after_section": "division",
+  "type": "numeric",
+  "prompt": "On the Ibex model with an entry cost of H = 3 cycles, a 37-cycle division is running and the timer request arrives in its 10th cycle. What latency does the attacker measure, in cycles?",
+  "answer": 31,
+  "tolerance": 0,
+  "explain_correct": "A request in the 10th cycle leaves 37 - 9 = 28 cycles of the division, counting the request cycle, so L = 28 + 3 = 31.",
+  "explain_wrong": "Count the cycles the division still needs, including the cycle of the request: in the 10th cycle, 9 cycles have passed, so w = 37 - 9 = 28. Then add the entry cost: L = w + H = 28 + 3 = 31. Using 37 - 10 = 27 forgets that the request cycle itself is still part of the wait."
+ },
+ {
+  "id": "q2",
+  "after_section": "balanced",
+  "type": "mcq",
+  "prompt": "A secret branch on a simple in-order core has two paths with the same total cycle count but different instructions. Which change removes the interrupt-latency difference between them?",
+  "choices": [
+   "Adding no-ops to the shorter path until both paths take the same number of cycles",
+   "Adding a random delay before the function starts",
+   "Replacing the branch by a branchless selection, so that both values of the secret run the same instruction sequence",
+   "Running the function twice and returning the second result"
+  ],
+  "answer": "Replacing the branch by a branchless selection, so that both values of the secret run the same instruction sequence",
+  "explain_correct": "One interrupt finds the next instruction boundary. Two paths look the same to every single interrupt only when they run the same sequence of instruction lengths, which a branchless selection guarantees.",
+  "explain_wrong": {
+   "Adding no-ops to the shorter path until both paths take the same number of cycles": "The paths already take the same total time. Balancing equalises the sums of the cycle counts, but the interrupt compares the positions of instruction boundaries, which are partial sums.",
+   "Adding a random delay before the function starts": "A delay at the start shifts the whole run. The attacker can still place its interrupt relative to the start, or line the observations up afterwards, so the boundary difference remains.",
+   "Running the function twice and returning the second result": "Both runs execute the same leaky branch, so the attacker gets two chances to measure it instead of one."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "count-key",
+  "type": "numeric",
+  "prompt": "A loop runs 8 times over the bits of a secret byte. A 1 bit runs a path of 2 instructions and a 0 bit a path of 6 instructions, both taking the same number of cycles. A single-stepping attacker counts 36 steps in the loop bodies. How many 1 bits does the byte have?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "With x one bits the bodies take 2x + 6(8 - x) = 48 - 4x steps. Setting 48 - 4x = 36 gives x = 3.",
+  "explain_wrong": "Write the step count as a function of the number of 1 bits x: 2x + 6(8 - x) = 48 - 4x. Solving 48 - 4x = 36 gives x = 3. Dividing 36 by the average path length counts iterations, which are fixed at 8."
+ },
+ {
+  "id": "q4",
+  "after_section": "aex-notify",
+  "type": "numeric",
+  "prompt": "Against a stepping defence, an attacker lands a correct single-step with probability 0.3 and cannot tell which steps succeeded. Each attempt restarts the victim and makes 8 single-steps. On average, how many attempts does it need until one attempt has all 8 steps correct? Round to the nearest whole attempt.",
+  "answer": 15242,
+  "tolerance": 1,
+  "explain_correct": "Eight correct steps in a row happen with probability 0.3^8 = 0.00006561, so the attacker needs on average 1/0.00006561 = 15,242 attempts of 8 steps each.",
+  "explain_wrong": "The steps are independent and all must succeed, so multiply: 0.3^8 = 0.00006561. The expected number of attempts until the first success is the reciprocal, about 15,242. Multiplying 0.3 by 8 instead of raising it to the 8th power treats the steps as alternatives."
+ },
+ {
+  "id": "q5",
+  "after_section": "double",
+  "type": "mcq",
+  "prompt": "A padded enclave processor pads only the interrupt entry to a constant target T. Which measurement still reveals the path of a balanced branch?",
+  "choices": [
+   "The interrupt latency",
+   "The time from the return into the enclave until the enclave finishes",
+   "The total time of an uninterrupted call",
+   "None: entry padding hides every timing difference"
+  ],
+  "answer": "The time from the return into the enclave until the enclave finishes",
+  "explain_correct": "The cycles the interrupted instruction used are hidden before the handler, so the rest of the run is shorter by exactly those cycles. Double padding adds them back after the return.",
+  "explain_wrong": {
+   "The interrupt latency": "Entry padding makes the latency T for every interrupt, as long as T covers the longest instruction.",
+   "The total time of an uninterrupted call": "The branch is balanced, so an uninterrupted call takes the same time on both paths.",
+   "None: entry padding hides every timing difference": "The resume-to-end time still differs, and so does the number of interrupts the enclave accepts when the attacker interrupts right after every return."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "sawtooth",
+  "type": "numeric",
+  "prompt": "On the lab's PicoRV32 design an interrupt at offset d inside an instruction whose last cycle is offset b sees L = 4 + (b - d). A load occupies offsets 4 to 8. What latency does an interrupt at offset 5 see, in cycles?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The load's last cycle is offset 8, so L = 4 + (8 - 5) = 7.",
+  "explain_wrong": "Use the last cycle of the interrupted instruction: b = 8, so L = 4 + (8 - 5) = 7. The load's length of 5 cycles gives only the highest latency of its tooth, 5 + 3 = 8, at offset 4."
+ },
+ {
+  "id": "q7",
+  "after_section": "probe",
+  "type": "numeric",
+  "prompt": "A round-robin bus has a quantum of 3 cycles, and a DMA probe reads the shared bank and then spends 2 cycles writing a timer register. The victim's store was granted the bank one cycle before the probe is issued. What latency does the spy measure, in cycles?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The store holds the bank for 3 cycles, so a probe one cycle later waits the remaining 2. The latency is 2 + 3 + 2 = 7, against 5 without contention.",
+  "explain_wrong": "The probe waits for the rest of the store's quantum, 3 - 1 = 2 cycles, then reads for a quantum of 3 and writes the timer for 2: L = 2 + 3 + 2 = 7. A full wait of 3 cycles applies only to a probe that loses a tie in the store's own cycle."
+ },
+ {
+  "id": "q8",
+  "after_section": "dit-cost",
+  "type": "numeric",
+  "prompt": "An 8,000-cycle routine on Ibex with the fast multiplier and no branch-target ALU executes 500 conditional branches, 380 of them taken, and no division by zero. By what percentage does switching on the data-independent timing mode slow it down?",
+  "answer": 3.0,
+  "tolerance": 0.05,
+  "explain_correct": "The 120 branches that fall through each take 2 more cycles, 240 extra cycles, and 240/8000 = 3.0%.",
+  "explain_wrong": "Only branches that fall through get slower, from 1 to 3 cycles: 500 - 380 = 120 of them add 240 cycles, and 240/8000 = 3.0%. Taken branches already take 3 cycles on this core, so counting all 500 branches overstates the cost."
+ }
+]

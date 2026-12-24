@@ -1,0 +1,93 @@
+[
+ {
+  "id": "q1",
+  "after_section": "injection",
+  "type": "numeric",
+  "prompt": "A register-to-register path has a clock-to-Q delay of 0.3 ns, a longest logic delay of 5.4 ns and a setup time of 0.3 ns. What is the highest clock frequency, in MHz, at which the path still works?",
+  "answer": 166.7,
+  "tolerance": 0.5,
+  "explain_correct": "The period must cover $t_{cq} + t_{\\max} + t_{su} = 0.3 + 5.4 + 0.3 = 6.0$ ns, so the highest frequency is $1/(6.0\\ \\text{ns}) \\approx 166.7$ MHz.",
+  "explain_wrong": "Add all three delays: the data launched at one edge must be stable one setup time before the next edge, so $T \\ge 0.3 + 5.4 + 0.3 = 6.0$ ns and $f_{\\max} = 1/T \\approx 166.7$ MHz. Leaving out the setup time or the clock-to-Q delay gives a frequency that is too high."
+ },
+ {
+  "id": "q2",
+  "after_section": "models",
+  "type": "tf",
+  "prompt": "True or false: a single laser shot that corrupts three bits of one register is a multiple fault.",
+  "answer": false,
+  "explain_correct": "Multiplicity counts fault events. One shot is one event, however many bits it corrupts, so this is a single fault with a multi-bit effect. Two glitches in one run would be a multiple fault.",
+  "explain_wrong": "A multiple fault means several fault events in one execution. One shot that changes three bits is still a single fault; the number of wrong bits belongs to its effect."
+ },
+ {
+  "id": "q3",
+  "after_section": "dfa",
+  "type": "mcq",
+  "prompt": "A fault changes byte 13 of the AES-128 state at the start of round 9 (bytes are numbered column by column). Through which column of round 9's MixColumns does the difference pass?",
+  "choices": ["column 0", "column 1", "column 2", "column 3"],
+  "answer": "column 2",
+  "explain_correct": "Byte 13 sits in row 1 and column 3. ShiftRows moves row 1 left by one position, so the byte goes to column $(3 - 1) \\bmod 4 = 2$, and MixColumns spreads it over that column.",
+  "explain_wrong": {
+   "column 0": "Byte 13 is in row $13 \\bmod 4 = 1$ and column $\\lfloor 13/4 \\rfloor = 3$. ShiftRows moves row 1 left by one, to column 2.",
+   "column 1": "Column 1 is where row 1 would go from column 2. Byte 13 starts in column 3, and row 1 moves left by one, so it reaches column 2.",
+   "column 3": "Column 3 is where the byte starts, before ShiftRows. Row 1 moves left by one position, so the byte enters MixColumns in column 2."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "public-key",
+  "type": "numeric",
+  "prompt": "With the toy key of Question 11 ($N = 2773$, $e = 17$, $m = 100$), a device releases the faulty CRT signature $s' = 1135$, whose fault hit the half modulo $q$. What is $\\gcd(s'^{17} - 100 \\bmod 2773,\\ 2773)$?",
+  "answer": 47,
+  "tolerance": 0,
+  "explain_correct": "A fault in the half modulo $q$ leaves $s'$ correct modulo $p$, so $s'^e - m$ is a multiple of $p$ and of no other factor of $N$, and the gcd is $p = 47$. The program's row for the fault in $s_q$ shows the same value.",
+  "explain_wrong": "The gcd returns the prime whose half was computed correctly. The fault hit the half modulo $q = 59$, so the correct half is the one modulo $p$ and the gcd is 47."
+ },
+ {
+  "id": "q5",
+  "after_section": "rowhammer",
+  "type": "numeric",
+  "prompt": "A DDR5 chip refreshes every row within 32 ms and allows one activation of a bank every 48 ns. About how many activations of one bank fit in one refresh window?",
+  "answer": 666667,
+  "tolerance": 1,
+  "explain_correct": "The budget is $t_{REFW}/t_{RC} = 32\\ \\text{ms}/48\\ \\text{ns} \\approx 666\\,667$ activations, half the DDR4 budget at the same row cycle time because the window is half as long.",
+  "explain_wrong": "Divide the refresh window by the row cycle time, in the same unit: $32 \\times 10^{-3}/(48 \\times 10^{-9}) \\approx 666\\,667$."
+ },
+ {
+  "id": "q6",
+  "after_section": "isolation",
+  "type": "mcq",
+  "prompt": "Which statement about the L (lock) bit of a RISC-V PMP entry is correct?",
+  "choices": ["It makes the entry immune to faults until the next reset", "It stops later software writes, even from machine mode, but a fault can still change the entry or clear L", "It applies the entry to user-mode accesses only", "It makes the hardware compare the entry with a shadow copy"],
+  "answer": "It stops later software writes, even from machine mode, but a fault can still change the entry or clear L",
+  "explain_correct": "L freezes the entry against software and makes it bind machine mode too. A glitch can corrupt the value as it is written, flip it afterwards or clear L itself, as published glitch campaigns on CVA6 and Ibex showed.",
+  "explain_wrong": {
+   "It makes the entry immune to faults until the next reset": "L stops software writes only. A fault can corrupt the written value or clear L, and a fault that sets L can even freeze a wrong configuration.",
+   "It applies the entry to user-mode accesses only": "Without L an entry applies to S-mode and U-mode accesses; setting L makes it bind machine mode as well.",
+   "It makes the hardware compare the entry with a shadow copy": "Shadow copies are a separate hardware countermeasure, such as Ibex's complemented shadow CSRs. The L bit itself adds no redundancy."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "evaluation",
+  "type": "numeric",
+  "prompt": "A campaign of 1000 random injections finds no wrong allow. What is the upper limit of the 95% Wilson interval, as a percentage? Use $z^2 = 3.8415$.",
+  "answer": 0.38,
+  "tolerance": 0.01,
+  "explain_correct": "With zero events the Wilson interval is $[0,\\ z^2/(n + z^2)]$, and $3.8415/1003.8415 \\approx 0.0038$, about 0.38%. The true rate could still be that high.",
+  "explain_wrong": "Use the zero-event form of the Wilson interval, $z^2/(n + z^2) = 3.8415/1003.8415 \\approx 0.38\\%$. The Wald interval would give 0, a certainty that 1000 trials cannot give."
+ },
+ {
+  "id": "q8",
+  "after_section": "countermeasures",
+  "type": "mcq",
+  "prompt": "A configuration register is protected by a second register that holds its complement, and the two are compared every cycle. Which fault escapes the comparison?",
+  "choices": ["Both copies cleared to zero", "The same bit flipped in both copies", "One bit flipped in the main copy", "Both copies set to all ones"],
+  "answer": "The same bit flipped in both copies",
+  "explain_correct": "Flipping the same bit in a value and in its complement keeps one the complement of the other, so the comparison passes with a wrong value.",
+  "explain_wrong": {
+   "Both copies cleared to zero": "Zero is not the complement of zero, so clearing both copies breaks the relation and raises the alarm. That is the reason for storing the complement.",
+   "One bit flipped in the main copy": "A flip in one copy alone breaks the complement relation in that bit, and the comparator catches it.",
+   "Both copies set to all ones": "All ones is not the complement of all ones, so the comparator catches this fault as well."
+  }
+ }
+]
