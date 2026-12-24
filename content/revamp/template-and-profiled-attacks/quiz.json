@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "threat-model",
+    "type": "mcq",
+    "prompt": "An evaluator builds templates on one sample of a smart card and attacks a second sample of the same model with the same probe setup. The attack needs far more traces than it did against the first card. Which explanation fits the published findings best?",
+    "choices": [
+      "Small differences between the two chips, such as a shifted DC level of the traces, make the second card's traces fit the templates worse",
+      "Template attacks only work against the exact chip they were profiled on, because each chip has a different key",
+      "The second card uses a different leakage model, Hamming distance instead of Hamming weight",
+      "The profiling traces were averaged, which removed the information the templates need"
+    ],
+    "answer": "Small differences between the two chips, such as a shifted DC level of the traces, make the second card's traces fit the templates worse",
+    "explain_correct": "Choudary and Kuhn found that profiling on one device and attacking another can substantially reduce the success of a template attack, and that DC offsets between devices and campaigns are a significant cause. The templates still describe the code; they describe the second chip's analogue behaviour less exactly.",
+    "explain_wrong": {
+      "Template attacks only work against the exact chip they were profiled on, because each chip has a different key": "The templates are indexed by the intermediate value, profiled with random keys, so they do not depend on the target's key. Portability fails because of analogue differences between chips, such as DC offsets, and it degrades the attack rather than ruling it out.",
+      "The second card uses a different leakage model, Hamming distance instead of Hamming weight": "Two chips of the same model run the same circuit and code, so their leakage functions are the same. The published cause is analogue variation between devices and campaigns, such as a shifted DC level.",
+      "The profiling traces were averaged, which removed the information the templates need": "Templates are themselves averages (the mean of each group) plus a noise covariance, so averaging is part of profiling. The mismatch comes from differences between the two chips, such as DC offsets."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "gaussian",
+    "type": "numeric",
+    "prompt": "Two one-sample templates share the noise standard deviation 1. Value A has mean 1 and value B has mean 3. The target gives the sample 2.6. By how much does the log-likelihood of B exceed that of A?",
+    "answer": 1.2,
+    "tolerance": 0.01,
+    "explain_correct": "The scores are -(2.6 - 1)^2 / 2 = -1.28 for A and -(2.6 - 3)^2 / 2 = -0.08 for B. B is ahead by 1.2, so it is e^1.2 = 3.3 times as likely.",
+    "explain_wrong": "With equal standard deviations the score is -(x - mu)^2 / 2. For A that is -(1.6)^2 / 2 = -1.28 and for B -(0.4)^2 / 2 = -0.08, a difference of 1.2. Remember the factor 1/2 and square the distances before subtracting."
+  },
+  {
+    "id": "q3",
+    "after_section": "multivariate",
+    "type": "mcq",
+    "prompt": "Two samples have noise with standard deviation 1 each and correlation 0.8. Template A has mean (0, 0) and template B has mean (1, 0). Which template does the maximum-likelihood decision choose for the trace (0.5, -0.5)?",
+    "choices": [
+      "B, because relative to B both samples are 0.5 too low, which correlated noise often produces",
+      "A, because the trace is closer to A in Euclidean distance",
+      "Neither: the trace is equally far from both means, so the decision is a tie",
+      "A, because a negative second sample cannot come from B"
+    ],
+    "answer": "B, because relative to B both samples are 0.5 too low, which correlated noise often produces",
+    "explain_correct": "The squared Mahalanobis distances are (0.25 + 0.25 + 0.4)/0.36 = 2.50 to A and (0.25 + 0.25 - 0.4)/0.36 = 0.28 to B. The deviation from B, (-0.5, -0.5), points along the direction in which the noise spreads; the deviation from A, (0.5, -0.5), points across it.",
+    "explain_wrong": {
+      "A, because the trace is closer to A in Euclidean distance": "The Euclidean distances are equal: 0.5^2 + 0.5^2 = 0.5 to both means. The covariance breaks the tie: the squared Mahalanobis distance is 2.50 to A and 0.28 to B.",
+      "Neither: the trace is equally far from both means, so the decision is a tie": "It is a tie only by a ruler. Measured in noise units, the deviation from B, (-0.5, -0.5), is typical of positively correlated noise, while the deviation from A, (0.5, -0.5), is not, so B wins by 2.50 against 0.28.",
+      "A, because a negative second sample cannot come from B": "Gaussian noise can push any sample below the mean. What matters is the joint deviation: relative to B both samples are low together, which correlated noise produces easily, so B is more likely."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "poi",
+    "type": "tf",
+    "prompt": "True or false: a sample whose SNR is zero carries no information about the targeted value, so adding it to the points of interest cannot improve a template attack.",
+    "answer": false,
+    "explain_correct": "False. If its noise is correlated with the noise at a leaking sample, the template uses it to predict and remove part of that noise. In the simulated device, adding the signal-free samples 11 and 15 lowered the guessing entropy at 10 traces from 2.7 to 1.1.",
+    "explain_wrong": "The SNR judges each sample alone. A signal-free sample whose noise is correlated with a leaking neighbour helps the template cancel noise; in the simulated device, samples 11 and 15 lowered the guessing entropy at 10 traces from 2.7 to 1.1."
+  },
+  {
+    "id": "q5",
+    "after_section": "pooled",
+    "type": "numeric",
+    "prompt": "An attacker builds templates for the 256 values of a byte on 5 points of interest, with one covariance matrix per value. How many distinct covariance entries must she estimate in total?",
+    "answer": 3840,
+    "tolerance": 0,
+    "explain_correct": "A symmetric 5 x 5 matrix has 5 x 6 / 2 = 15 distinct entries, and 256 of them hold 3840 numbers. A pooled covariance needs only 15, estimated from all the profiling traces at once.",
+    "explain_wrong": "Count the distinct entries of one symmetric 5 x 5 matrix: the 5 diagonal entries plus 10 above the diagonal, 15 in all. One matrix per value gives 256 x 15 = 3840."
+  },
+  {
+    "id": "q6",
+    "after_section": "scoring",
+    "type": "mcq",
+    "prompt": "With a pooled covariance, the log-determinant term of the Gaussian log-likelihood is dropped from the template score. Why is that allowed?",
+    "choices": [
+      "It is the same for every template, so it shifts all scores equally and leaves the ranking unchanged",
+      "It is always zero for a covariance matrix",
+      "It is small compared with the Mahalanobis distance",
+      "It only matters when the attacker has a single trace"
+    ],
+    "answer": "It is the same for every template, so it shifts all scores equally and leaves the ranking unchanged",
+    "explain_correct": "All templates share one covariance, so -1/2 ln|Sigma| is a common constant, and each key guess collects it once per trace. Only the Mahalanobis distances decide the ranking.",
+    "explain_wrong": {
+      "It is always zero for a covariance matrix": "ln|Sigma| is zero only when the determinant is 1. It can be dropped because, with a pooled covariance, it is the same constant for every template.",
+      "It is small compared with the Mahalanobis distance": "Its size does not matter. With per-value covariances it must stay even if small, because it differs between templates; with a pooled covariance it is one constant for all of them.",
+      "It only matters when the attacker has a single trace": "With per-value covariances it matters at every number of traces, since each trace adds the term of its predicted template. With a pooled covariance it is the same for every template and every guess, so it never changes the ranking."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "rc4",
+    "type": "mcq",
+    "prompt": "In the RC4 attack of Chari, Rao and Rohatgi, treating the 42 points of interest independently misclassified up to 35% of traces for close key bytes, while multivariate templates at the same points were right about 99.3% of the time. What did the multivariate templates add?",
+    "choices": [
+      "The noise covariance between the points, so correlated noise was no longer counted as evidence several times",
+      "More points of interest, spread over two loop iterations",
+      "Averaging of the target traces before classification",
+      "A Hamming weight model of the key byte"
+    ],
+    "answer": "The noise covariance between the points, so correlated noise was no longer counted as evidence several times",
+    "explain_correct": "Both attempts used the same 42 points and per-value means. The multivariate templates added the covariance of the noise between the points, which tells the classifier which deviations are typical noise and which point to a different key byte.",
+    "explain_wrong": {
+      "More points of interest, spread over two loop iterations": "The 84-point templates over two iterations came later, in the extend-and-prune step. The jump from 35% errors to about 99.3% correct used the same 42 points, now with their noise covariance.",
+      "Averaging of the target traces before classification": "The attack classified a single target trace; there was nothing to average. The improvement came from modelling the noise covariance between the 42 points.",
+      "A Hamming weight model of the key byte": "Templates assume no leakage model: they learn a mean per value. Chari and his co-authors noted that keys with the same Hamming weight were still distinguishable, and the improvement came from the noise covariance."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "Which countermeasure gives the least protection against a template attacker who owns an identical, freely programmable device?",
+    "choices": [
+      "Re-keying after every 10 encryptions, so no key is used for more than 10 traces",
+      "Boolean masking with a mask generator the attacker's copy does not let her read or set",
+      "Shuffling the order of the 16 S-box lookups at random",
+      "Moving key bytes over a dedicated hardware path that shares no bus with other data"
+    ],
+    "answer": "Re-keying after every 10 encryptions, so no key is used for more than 10 traces",
+    "explain_correct": "Limiting traces per key stops attacks that average hundreds of traces, but a template attack is built to need only a few. In the simulated device the pooled templates found the key in 69% of attacks with 10 traces.",
+    "explain_wrong": {
+      "Boolean masking with a mask generator the attacker's copy does not let her read or set": "Without the masks she cannot label the shares during profiling, and first-order templates see no dependence on the value. In the simulated masked device first-order templates stayed near a blind guess even with 5000 traces, and a second-order attack with per-class covariances needs thousands of traces. Masking does not stop her, but it raises the cost from about 10 traces to thousands. This is the defence Chari and his co-authors recommended.",
+      "Shuffling the order of the 16 S-box lookups at random": "Shuffling moves the target byte's leak to a random position, so a fixed point of interest holds it only part of the time, which costs the attacker many more traces.",
+      "Moving key bytes over a dedicated hardware path that shares no bus with other data": "This reduces contamination, the use of sensitive values in the clear, which is the design rule Chari and his co-authors gave against templates. Re-keying after 10 uses does nothing against an attack that needs about 10 traces."
+    }
+  }
+]

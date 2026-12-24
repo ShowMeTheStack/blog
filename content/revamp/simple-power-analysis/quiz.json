@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "one-trace",
+    "type": "mcq",
+    "prompt": "Which of these implementations is the hardest target for simple power analysis?",
+    "choices": [
+      "A hard-wired AES core that computes one full round per clock cycle",
+      "Software DES whose key schedule branches on the bit shifted out of a key register",
+      "A tag comparison that returns at the first mismatching byte",
+      "Square-and-multiply on a microcontroller"
+    ],
+    "answer": "A hard-wired AES core that computes one full round per clock cycle",
+    "explain_correct": "A hard-wired core performs the same operations in every cycle whatever the key, so there is no key-dependent sequence to read. Kocher, Jaffe and Jun noted that most such designs vary too little for SPA to yield key material; they need differential power analysis.",
+    "explain_wrong": {
+      "Software DES whose key schedule branches on the bit shifted out of a key register": "This is one of Kocher, Jaffe and Jun's own examples: the branch for a 1 bit runs different instructions from the branch for a 0 bit, and one trace shows which was taken.",
+      "A tag comparison that returns at the first mismatching byte": "The trace shows where the comparison stopped, which tells the attacker how many leading bytes of her guess were right. It leaks in the trace and in the time.",
+      "Square-and-multiply on a microcontroller": "Its sequence of squarings and multiplications spells out the exponent, which is the classic SPA target."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "reading",
+    "type": "numeric",
+    "prompt": "One trace of left-to-right square-and-multiply, starting from r = m, shows the operations S M S S S M S M. What is the exponent, in decimal?",
+    "answer": 51,
+    "tolerance": 0,
+    "explain_correct": "Write the leading 1, then group: S M, S, S, S M, S M gives the bits 1, 0, 0, 1, 1. The exponent is 110011 in binary, 32 + 16 + 2 + 1 = 51.",
+    "explain_wrong": "Start with the leading 1, which the algorithm uses up by starting from r = m. Then each S M is a 1 bit and each lone S a 0 bit: 1, 0, 0, 1, 1. Reading 110011 in binary gives 51. A common slip is to forget the leading 1, which gives 19."
+  },
+  {
+    "id": "q3",
+    "after_section": "noise",
+    "type": "mcq",
+    "prompt": "Averaging 16 traces with different random inputs let the attack read the exponent at much higher noise. Which countermeasure takes that advantage away?",
+    "choices": [
+      "Exponent blinding, which gives every run a different exponent and so a different sequence",
+      "Choosing a different input for every run",
+      "A faster multiplier",
+      "Lowering the device's supply voltage"
+    ],
+    "answer": "Exponent blinding, which gives every run a different exponent and so a different sequence",
+    "explain_correct": "Averaging works because the exponent fixes the sequence, so the operations of different runs line up. With d + kφ(N) for a fresh k, the sequences differ from run to run, the average smears them, and the attacker is left with one trace per sequence.",
+    "explain_wrong": {
+      "Choosing a different input for every run": "The chapter's averaging already used a different input for every capture and still worked: the input changes the data inside each operation, but the sequence of operations depends only on the exponent.",
+      "A faster multiplier": "A faster multiplier shortens both operations but keeps the sequence the same in every run, so traces still line up and average.",
+      "Lowering the device's supply voltage": "This reduces the signal somewhat, but every run still has the same sequence, so averaging still recovers it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "regular",
+    "type": "numeric",
+    "prompt": "In the chapter's card, a squaring takes 36 cycles, a multiplication 64, and every operation is followed by 8 cycles of loop code, with 8 more before the first. How many cycles does square-and-multiply-always take for a 4-bit exponent starting from r = m?",
+    "answer": 356,
+    "tolerance": 0,
+    "explain_correct": "A 4-bit exponent has 3 bits after the leading 1, and multiply-always performs one S and one M for each: 3 × (36 + 8 + 64 + 8) = 348 cycles, plus the leading 8, gives 356. Figure 4 shows the same length.",
+    "explain_wrong": "Count the operations first: 3 bits after the leading 1, each with one squaring and one multiplication, so 6 operations. Each S costs 36 + 8 cycles and each M 64 + 8. Then add the 8 cycles before the first operation: 3 × 116 + 8 = 356."
+  },
+  {
+    "id": "q5",
+    "after_section": "data-leaks",
+    "type": "mcq",
+    "prompt": "A card runs square-and-multiply-always without blinding. With the input N - 1, its first five squarings are high, low, high, high, low. Its RSA exponent has 6 bits. Which is it?",
+    "choices": [
+      "101101",
+      "10110",
+      "110110",
+      "101100"
+    ],
+    "answer": "101101",
+    "explain_correct": "A squaring is high exactly when the bit handled before it was 1. Squaring 1 shows the leading 1 and squarings 2 to 5 show the next four bits: 1, 0, 1, 1, 0. The last bit is never followed by a squaring, and an RSA private exponent is odd, so it is 1: 101101.",
+    "explain_wrong": {
+      "10110": "These are the bits the five squarings show, but the exponent has 6 bits. The last bit is never followed by a squaring; for RSA it is 1, since d is odd.",
+      "110110": "This reads each squaring as its own bit after an extra leading 1. Squaring 1 already shows the leading 1, so the squarings give 1, 0, 1, 1, 0 and the odd last bit follows.",
+      "101100": "The last bit is not shown by any squaring, but an RSA private exponent is odd, so it must be 1."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "data-leaks",
+    "type": "tf",
+    "prompt": "In square-and-multiply-always, a fault injected into the multiplication of a 0 bit makes the device output a wrong result.",
+    "answer": false,
+    "explain_correct": "False. For a 0 bit the multiplication is a dummy and its result is thrown away, so the output stays correct. That is exactly what the safe-error attack exploits: a correct output after the fault tells the attacker the bit was 0. The Montgomery ladder uses every result, so it has no dummy operations to test.",
+    "explain_wrong": "The multiplication of a 0 bit is a dummy whose result is discarded, so a fault in it leaves the output correct. A correct output after a fault therefore reveals a 0 bit, which is the safe-error attack."
+  },
+  {
+    "id": "q7",
+    "after_section": "blinding",
+    "type": "numeric",
+    "prompt": "A device blinds its exponent with a fresh 20-bit random k on every run, and the doubling attack compares runs on input m with runs on m². With T runs on m and T on m², each pair of runs shares k with probability 1/2²⁰. For what T is the expected number of pairs that share k equal to 1?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "There are 2²⁰ values of k. With 2¹⁰ = 1024 runs on m and 1024 on m², there are 2²⁰ pairs, so one pair is expected to share a k, and comparing all pairs finds it. At this T the chance of at least one shared pair is about 63%.",
+    "explain_wrong": "What matters is the number of pairs of runs. With T runs on each input there are T² pairs, and each pair shares k with probability 1/2²⁰. Setting T² = 2²⁰ gives T = 2¹⁰ = 1024."
+  },
+  {
+    "id": "q8",
+    "after_section": "evaluation",
+    "type": "mcq",
+    "prompt": "A fixed-key against fixed-key test over traces of about 30000 samples gives a largest |t| of 4.6 in one experiment. What should the evaluator conclude?",
+    "choices": [
+      "Nothing yet: with this many samples a value above 4.5 can appear by chance, so a second independent experiment must exceed 4.5 at the same sample",
+      "The device leaks, because 4.6 is above the threshold of 4.5",
+      "The device is secure against simple power analysis",
+      "The threshold should be lowered to 4.0 to be safe"
+    ],
+    "answer": "Nothing yet: with this many samples a value above 4.5 can appear by chance, so a second independent experiment must exceed 4.5 at the same sample",
+    "explain_correct": "Each sample has a small chance of crossing 4.5 with no leak at all, and 30000 samples give many chances. The chapter's own multiply-always test crossed 4.5 once in one experiment, but no sample crossed in both, so it passed.",
+    "explain_wrong": {
+      "The device leaks, because 4.6 is above the threshold of 4.5": "A single crossing in one experiment can happen by chance: over 30000 samples with no leak, about 3 experiments in 10 cross 4.5 somewhere. A leak shows up at the same sample, with the same sign, in two independent experiments.",
+      "The device is secure against simple power analysis": "Even a clean pass only covers the inputs tested. The chapter's regular algorithms passed with random inputs and failed with the input N - 1.",
+      "The threshold should be lowered to 4.0 to be safe": "A lower threshold produces more chance crossings and so less certainty. The remedy for many samples is the second experiment."
+    }
+  }
+]

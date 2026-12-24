@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "energy-counters",
+  "type": "numeric",
+  "prompt": "An energy counter has 32 bits and the default unit of 2^-16 J. A program reads 4,294,967,000 and, 1 ms later, 200. How many millijoules did the domain use in that millisecond? Give two decimals.",
+  "answer": 7.57,
+  "tolerance": 0.01,
+  "explain_correct": "The counter wrapped, so take the difference modulo 2^32: 200 - 4,294,967,000 + 4,294,967,296 = 496 counts. At 2^-16 J per count that is about 7.57 mJ, an average of about 7.57 W over the millisecond.",
+  "explain_wrong": "Subtracting without the modulo gives a huge negative number. The counter rolls over after 2^32 counts, so the difference is 496 counts, about 7.57 mJ."
+ },
+ {
+  "id": "q2",
+  "after_section": "coarse-counter",
+  "type": "mcq",
+  "prompt": "A counter shows only whole counts, and the victim's data changes the energy of one window by 0.1 count. Why can averaging many readings still reveal the difference?",
+  "choices": [
+   "When each window starts at a random point inside a count, a reading's expected value equals the true energy, so the mean converges to it",
+   "The counter stores fractions of a count internally and reports them when it is read often",
+   "Averaging removes the rounding error completely after a fixed number of readings",
+   "It cannot: a difference smaller than one count is invisible to any number of readings"
+  ],
+  "answer": "When each window starts at a random point inside a count, a reading's expected value equals the true energy, so the mean converges to it",
+  "explain_correct": "A window with true energy 163.84 counts reads 164 with probability 0.84 and 163 with probability 0.16 when its start is random, so its mean is 163.84. The random start acts as dither, and the mean of many readings recovers fractions of a count.",
+  "explain_wrong": {
+   "The counter stores fractions of a count internally and reports them when it is read often": "Software sees only the whole count. The fractions come back through statistics: with a random start, the probability of reading the higher count equals the fractional part.",
+   "Averaging removes the rounding error completely after a fixed number of readings": "Rounding adds variance to every reading, about 1/6 of a count squared with a random start; averaging shrinks its effect as 1/sqrt(n) but never removes it in a fixed number of readings.",
+   "It cannot: a difference smaller than one count is invisible to any number of readings": "That is true only when every window starts at the same point and there is no noise; then 163.84 and 163.94 both read 163. With a random start or noise, the mean converges to the true energy."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "platypus",
+  "type": "mcq",
+  "prompt": "Linux made the powercap energy files readable only by root. Which PLATYPUS attacker does this change stop?",
+  "choices": [
+   "The unprivileged process that recovers AES-NI keys from the kernel or an enclave",
+   "The privileged attacker that zero-steps an SGX enclave",
+   "Both attackers",
+   "Neither, because ordinary programs can still read the energy registers directly"
+  ],
+  "answer": "The unprivileged process that recovers AES-NI keys from the kernel or an enclave",
+  "explain_correct": "The unprivileged attacker read the counters only through the powercap files. The privileged attacker reads the registers from a kernel module, so SGX needed a microcode change that filters the reported energy.",
+  "explain_wrong": {
+   "The privileged attacker that zero-steps an SGX enclave": "That attacker controls the operating system and reads the registers in ring 0; file permissions do not bind it. Intel answered it with filtered energy reporting.",
+   "Both attackers": "Only the unprivileged one. An attacker that controls the kernel reads the registers directly, which is why SGX needed filtering in microcode.",
+   "Neither, because ordinary programs can still read the energy registers directly": "The registers are model-specific registers, readable only in ring 0. Ordinary programs reached them only through the powercap files."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "power-to-time",
+  "type": "tf",
+  "prompt": "Code that runs in constant time, with no secret-dependent branches or memory addresses, is safe against Collide+Power.",
+  "answer": false,
+  "explain_correct": "False. Collide+Power reads the Hamming distance between the attacker's data and the victim's data where they meet in a buffer or cache. Constant-time code still loads its secret, so the secret still collides with the attacker's values.",
+  "explain_wrong": "Constant-time code removes timing and access-pattern leaks, but its data still pass through shared buffers and caches. Collide+Power leaks from the energy of those collisions, whatever the algorithm."
+ },
+ {
+  "id": "q5",
+  "after_section": "fpga-sensors",
+  "type": "numeric",
+  "prompt": "A ring oscillator runs at 800 MHz and is counted for 2000 cycles of a 100 MHz reference clock. A neighbour's activity lowers its frequency by 0.5%. By how many counts does the reading fall?",
+  "answer": 80,
+  "tolerance": 0.5,
+  "explain_correct": "The window lasts 2000 cycles at 100 MHz, which is 20 µs, so the count is 800 MHz × 20 µs = 16,000. A 0.5% drop removes 80 counts, well above the one count of quantisation.",
+  "explain_wrong": "The count is the frequency times the window: 800 MHz × 20 µs = 16,000. Then 0.5% of 16,000 is 80 counts."
+ },
+ {
+  "id": "q6",
+  "after_section": "remote-cpa",
+  "type": "numeric",
+  "prompt": "An on-chip sensor gives the correct key guess a correlation of 0.05. About how many readings does Mangard's rule N ≈ 28/ρ² ask for?",
+  "answer": 11200,
+  "tolerance": 50,
+  "explain_correct": "N ≈ 28/0.05² = 28/0.0025 = 11,200 readings. Halving the correlation would quadruple this.",
+  "explain_wrong": "Square the correlation first: 0.05² = 0.0025, and 28/0.0025 = 11,200. Dividing 28 by 0.05 forgets that the trace count grows as the inverse square of the correlation."
+ },
+ {
+  "id": "q7",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "A cloud provider rejects every FPGA design that contains a combinational loop. Why does this not end voltage-sensor attacks between tenants?",
+  "choices": [
+   "Delay-line sensors and misused critical paths contain no loop, and legitimate designs such as ring-oscillator PUFs need loops",
+   "Ring oscillators can be built without any feedback path",
+   "The check itself makes the power network noisier, which helps the attacker",
+   "Fences of unused logic already stop every sensor, so the check adds nothing"
+  ],
+  "answer": "Delay-line sensors and misused critical paths contain no loop, and legitimate designs such as ring-oscillator PUFs need loops",
+  "explain_correct": "The check catches ring oscillators, which are loops by construction. Time-to-digital converters and benign-looking critical paths sense voltage without one, and rejecting all loops would also reject legitimate circuits. It raises the bar without closing the channel.",
+  "explain_wrong": {
+   "Ring oscillators can be built without any feedback path": "A ring oscillator is a loop by definition: an odd number of inverting stages feeding back on itself. The gap in the check is sensors of other kinds.",
+   "The check itself makes the power network noisier, which helps the attacker": "A design check runs before the bitstream is loaded and adds nothing to the power network. Its weakness is that some sensors contain no loop.",
+   "Fences of unused logic already stop every sensor, so the check adds nothing": "Zhao and Suh's fenced sensor still recovered every RSA key, with 8.9 traces on average. Fences weaken the signal; they do not remove it."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "defences",
+  "type": "numeric",
+  "prompt": "In the counter model the background noise is σ = 3 counts and rounding adds 1/6 to the variance. A filter adds noise with standard deviation 6 counts. By what factor does the number of readings an attacker needs grow? Give two decimals.",
+  "answer": 4.93,
+  "tolerance": 0.01,
+  "explain_correct": "Readings needed grow with the variance of one reading. Before: 9 + 1/6 ≈ 9.17. After: 9 + 1/6 + 36 ≈ 45.17. The factor is 45.17/9.17 ≈ 4.93, a constant factor like any added noise.",
+  "explain_wrong": "Compare variances, not standard deviations: (9 + 1/6 + 36)/(9 + 1/6) ≈ 4.93. The ratio of the two standard deviations, or its square, ignores that the filter's noise adds to the variance already there."
+ }
+]

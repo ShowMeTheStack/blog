@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "selection",
+    "type": "numeric",
+    "prompt": "A device leaks a·HW(v) plus noise, with a gain of a = 0.5 mA for each 1 bit. The attacker selects on one bit of v with the correct key guess and uniformly random plaintexts. What does the difference of means converge to at the leaking sample, in mA?",
+    "answer": 0.5,
+    "tolerance": 0.01,
+    "explain_correct": "The selected bit is 1 in one group and 0 in the other, while the other seven bits average 3.5 in both groups. The mean weights are 4.5 and 3.5, so the means differ by the power of one bit, a = 0.5 mA.",
+    "explain_wrong": "Only the selected bit differs between the two groups: the mean weights are 4.5 and 3.5, a difference of 1 bit. The difference of means is therefore 1 × 0.5 mA = 0.5 mA."
+  },
+  {
+    "id": "q2",
+    "after_section": "by-hand",
+    "type": "numeric",
+    "prompt": "Four traces have the samples 5.0, 3.0, 6.0 and 2.0 at one sample index. A key guess predicts the bits 1, 0, 1 and 0 for them. What is the difference of means D for this guess?",
+    "answer": 3.0,
+    "tolerance": 0.01,
+    "explain_correct": "The group with bit 1 holds 5.0 and 6.0, mean 5.5. The group with bit 0 holds 3.0 and 2.0, mean 2.5. D = 5.5 - 2.5 = 3.0.",
+    "explain_wrong": "Average each group separately and subtract: (5.0 + 6.0)/2 = 5.5 for bit 1 and (3.0 + 2.0)/2 = 2.5 for bit 0, so D = 3.0."
+  },
+  {
+    "id": "q3",
+    "after_section": "attack",
+    "type": "numeric",
+    "prompt": "Every sample has standard deviation sqrt(18) across traces, and the selection function splits the traces into two groups of equal size. What is the standard deviation of the noise in D after N = 2000 traces? Give two decimals.",
+    "answer": 0.19,
+    "tolerance": 0.005,
+    "explain_correct": "sigma_D = 2 sigma_t / sqrt(N) = 2 sqrt(18/2000) = 2 × 0.0949, about 0.19.",
+    "explain_wrong": "Each group has N/2 = 1000 traces, so sigma_D = sigma_t sqrt(1/1000 + 1/1000) = 2 sqrt(18/2000), about 0.19."
+  },
+  {
+    "id": "q4",
+    "after_section": "ghosts",
+    "type": "mcq",
+    "prompt": "Why does DPA on AES select a bit of S(p XOR g) rather than a bit of p XOR g?",
+    "choices": [
+      "Before the S-box every guess predicts the true bit or its complement, so all guesses peak equally high",
+      "Before the S-box the correct guess's spike would be only half as tall",
+      "Before the S-box wrong guesses show no ghost peaks, so the attacker loses the extra evidence the ghosts give",
+      "The device never handles p XOR k, so that value cannot leak"
+    ],
+    "answer": "Before the S-box every guess predicts the true bit or its complement, so all guesses peak equally high",
+    "explain_correct": "Bit 0 of p XOR g equals bit 0 of p XOR k, or its complement, depending only on bit 0 of g XOR k. Every guess converges to +1 or -1. The nonlinear S-box scrambles the prediction of a wrong guess instead of flipping it, so only the correct guess keeps the full spike.",
+    "explain_wrong": {
+      "Before the S-box the correct guess's spike would be only half as tall": "The correct guess still converges to 1 before the S-box. The trouble is that every wrong guess converges to +1 or -1 as well, so its spike cannot be told apart.",
+      "Before the S-box wrong guesses show no ghost peaks, so the attacker loses the extra evidence the ghosts give": "The opposite happens: before the S-box every wrong guess converges to +1 or -1, a ghost as tall as the true spike.",
+      "The device never handles p XOR k, so that value cannot leak": "AddRoundKey computes p XOR k, and that value does leak. The problem is that a linear prediction cannot tell the guesses apart."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "traces",
+    "type": "mcq",
+    "prompt": "An attack needs about 3000 traces when the noise has standard deviation 4 (sample variance 2 + 16 = 18). The designer doubles the noise standard deviation to 8 and changes nothing else. About how many traces does the same attack need?",
+    "choices": [
+      "6,000",
+      "11,000",
+      "12,000",
+      "48,000"
+    ],
+    "answer": "11,000",
+    "explain_correct": "The trace count grows with the sample variance. It rises from 2 + 16 = 18 to 2 + 64 = 66, a factor of 66/18, about 3.7, so about 11,000 traces.",
+    "explain_wrong": {
+      "6,000": "The trace count grows with the variance, the square of the standard deviation. Doubling the noise's standard deviation raises the variance from 18 to 66.",
+      "12,000": "That multiplies by 4 as if all of the variance were noise. The data itself contributes a variance of 2, so the variance goes from 18 to 66, a factor of about 3.7.",
+      "48,000": "That would be the fourth power of the noise ratio. One difference of means grows with the variance, so the factor is 66/18, about 3.7."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "On the chapter's simulated device, where each sample leaks the Hamming weight of one value, first-order Boolean masking with a fresh random mask for every encryption makes the difference of means of the correct guess at the masked sample converge to 0, however many traces are used.",
+    "answer": true,
+    "explain_correct": "True. For every value of v, the weight of v XOR m averaged over all masks is 4, so the masked sample does not depend on v and the two groups have the same mean in the limit. A second-order attack that combines two samples is still possible.",
+    "explain_wrong": "The statement is true. The weight of v XOR m averaged over the masks is 4 for every v, so no first-order difference remains. Only an attack that combines the mask sample with the masked sample brings back a dependence on v."
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "An evaluator runs DPA with a bit-0 selection function on one million traces of a masked AES and sees no spike for any guess. What can the evaluator conclude?",
+    "choices": [
+      "Only that this first-order attack fails at this number of traces; second-order attacks and other selection functions still have to be tested",
+      "The device leaks nothing about the key",
+      "The key byte is not one of the 256 guesses",
+      "More traces could not change the result of any attack"
+    ],
+    "answer": "Only that this first-order attack fails at this number of traces; second-order attacks and other selection functions still have to be tested",
+    "explain_correct": "A flat result is evidence only for the attacks tried. Masking is designed to defeat first-order attacks, and a second-order attack that combines the mask sample with the masked sample can still succeed with enough traces. A model-free leakage test complements the attacks.",
+    "explain_wrong": {
+      "The device leaks nothing about the key": "Masking hides the first-order leak but not the joint behaviour of two samples; a second-order attack can still recover the key.",
+      "The key byte is not one of the 256 guesses": "A key byte always has one of the 256 values. The attack failed because the leak it looks for is masked.",
+      "More traces could not change the result of any attack": "Second-order attacks need more traces than first-order ones but do succeed, so more traces can change the outcome."
+    }
+  }
+]

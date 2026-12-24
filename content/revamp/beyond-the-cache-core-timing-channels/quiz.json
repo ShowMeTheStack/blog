@@ -1,0 +1,124 @@
+[
+  {
+    "id": "q1",
+    "after_section": "four-channels",
+    "type": "mcq",
+    "prompt": "Which of the four channels can be read only by an attacker that runs at the same moment as the victim, on the sibling hardware thread of the same core?",
+    "choices": ["Port contention", "TLB sets", "Branch-predictor counters", "Page-walk timing"],
+    "answer": "Port contention",
+    "explain_correct": "A port keeps no state: it is busy in one cycle and free in the next. The only way to see the victim's use of it is to compete for it in the same cycles, and on one core only the sibling hardware thread can do that.",
+    "explain_wrong": {
+      "TLB sets": "A TLB entry stays where it is after the victim stops, so an attacker that takes turns with the victim on one hardware thread can prime the set before and probe it after. TLBleed used the sibling thread, but the channel does not require it.",
+      "Branch-predictor counters": "A counter keeps the value the victim's branch left in it, so the attacker can prime it, let the victim run, and probe it afterwards, whether it runs beside the victim or takes turns with it.",
+      "Page-walk timing": "The prefetch attack and AnC time the attacker's own translations. The walk depth and the cached page-table lines are state, and the attacker needs no victim running beside it at all."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "spy-sim",
+    "type": "numeric",
+    "prompt": "In the simulation, profiling found that one doubling lasts 11.94 fast blocks. Between two slow runs the spy records a fast run of 45 blocks. How many doublings does its decoder read in that run?",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The decoder divides and rounds: 45 / 11.94 is about 3.77, which rounds to 4. Four doublings followed by an addition are the bits 0, 0, 0, 1, because only the last doubling is followed by an addition.",
+    "explain_wrong": "Divide the run length by the length of one doubling and round to the nearest whole number: 45 / 11.94 is about 3.77, so 4. Truncating to 3 would be wrong, because a fast run that follows an addition is a few blocks shorter than its doublings alone, while the victim's last shuffles still wait for port 5."
+  },
+  {
+    "id": "q3",
+    "after_section": "port-defences",
+    "type": "mcq",
+    "prompt": "A signing routine has no secret-dependent memory addresses and takes the same total time for every nonce. For each nonce bit it branches into one of two equally long code paths: one of multiplies, the other of vector shuffles. What does a PortSmash spy on the sibling thread learn?",
+    "choices": [
+      "Nothing, because the total running time is the same for every nonce",
+      "Nothing, because no memory address depends on the nonce",
+      "The nonce bits, because the order in which the two ports are busy follows the bits",
+      "Only the number of 1 bits, from the total running time"
+    ],
+    "answer": "The nonce bits, because the order in which the two ports are busy follows the bits",
+    "explain_correct": "The spy watches the ports cycle by cycle, so it sees when the shuffle port is busy and when it is free. Equal total time hides the count of each kind of path, but the order of the paths is the secret. This is why constant-time code against port contention must fix the instruction sequence, which a branch on a secret does not.",
+    "explain_wrong": {
+      "Nothing, because the total running time is the same for every nonce": "Equal total time defeats an attacker who times whole signatures. The spy times its own blocks while the victim runs and sees which path runs when.",
+      "Nothing, because no memory address depends on the nonce": "Hiding addresses defeats cache attacks. Port contention reads the instruction mix, and the branch still chooses the mix.",
+      "Only the number of 1 bits, from the total running time": "The total time is the same for every nonce here, so it reveals nothing. The leak is in time order, bit by bit."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "tlbleed",
+    "type": "mcq",
+    "prompt": "Why did TLBleed classify the timing of one TLB set over time, instead of asking which TLB set the victim had touched?",
+    "choices": [
+      "A doubling and an addition touch the same TLB sets, so only the moment of the access within the operation differs",
+      "The L1 data TLB is fully associative, so it has no sets to probe",
+      "A single TLB miss is too short to be measured from the sibling thread",
+      "The L1 data TLB is not shared between hyperthreads, so only statistics over time can reveal anything"
+    ],
+    "answer": "A doubling and an addition touch the same TLB sets, so only the moment of the access within the operation differs",
+    "explain_correct": "Pages are 4 KiB, so both functions' code and data fall into the same few TLB sets. The question of which set has the same answer for a 0 bit and a 1 bit. The pattern of misses over time differs, and a support vector machine learned to recognise it.",
+    "explain_wrong": {
+      "The L1 data TLB is fully associative, so it has no sets to probe": "On Skylake the L1 data TLB has 16 sets of 4 ways, and the prime-and-probe example of this section uses one of them.",
+      "A single TLB miss is too short to be measured from the sibling thread": "A miss that hits the STLB costs about 9 cycles more, which the attacker's own timed loads can see. The difficulty lay in what the misses meant.",
+      "The L1 data TLB is not shared between hyperthreads, so only statistics over time can reveal anything": "The L1 data TLB and the STLB are shared between the two hyperthreads; only the L1 instruction TLB is split between them."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "predictors",
+    "type": "tf",
+    "prompt": "True or false: a hardware defence that keeps speculatively executed loads from changing the cache also stops BranchSpec.",
+    "choices": ["True", "False"],
+    "answer": false,
+    "explain_correct": "False. BranchSpec's secret travels in a direction counter of the pattern-history table, which a branch on the wrong path updates and the squash does not restore. No cache line carries the secret, so a cache-only defence leaves the channel open.",
+    "explain_wrong": "BranchSpec never uses the cache: the mispredicted path moves a branch-predictor counter, the squash restores registers but leaves the counter changed, and the spy reads the counter with its own colliding branch."
+  },
+  {
+    "id": "q6",
+    "after_section": "predictors",
+    "type": "mcq",
+    "prompt": "A Montgomery ladder runs one doubling and one addition for every key bit, but uses a branch on the bit to decide which of its two variables receives which result. Which channel of this chapter reads the key bits most directly?",
+    "choices": [
+      "Port contention, because the ladder's instruction mix changes with the bit",
+      "The branch predictor, because the branch's direction is the key bit",
+      "None, because a ladder performs the same operations for every bit",
+      "Page-walk depth, because the two variables sit at different depths of the page tables"
+    ],
+    "answer": "The branch predictor, because the branch's direction is the key bit",
+    "explain_correct": "BranchScope's authors named exactly this case: the ladder equalises the operations, but the branch that routes the results goes one way for a 0 bit and the other for a 1 bit, and a primed counter records which. A branchless conditional swap removes the branch and closes this channel too.",
+    "explain_wrong": {
+      "Port contention, because the ladder's instruction mix changes with the bit": "Each bit runs one doubling and one addition, so the ports are loaded the same way for both values; this is why the simulated ladder defeated the spy.",
+      "None, because a ladder performs the same operations for every bit": "Performing the same operations is not the same as executing the same instructions: the branch that chooses the destination still depends on the bit.",
+      "Page-walk depth, because the two variables sit at different depths of the page tables": "Page-walk attacks reveal the address layout, which does not change with the key bit. The bit decides a branch direction."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "page-walks",
+    "type": "numeric",
+    "prompt": "An AES T-table holds 256 entries of 4 bytes, and cache lines are 64 bytes. XLATE learns, for each of the 16 key bytes, which line of the table the first-round lookup uses. How many key bits is that in total?",
+    "choices": [],
+    "answer": 64,
+    "tolerance": 0,
+    "explain_correct": "The table is 256 × 4 = 1024 bytes, which is 1024 / 64 = 16 lines, so a line number carries 4 bits: the upper 4 bits of the table index, and through the known plaintext byte the upper 4 bits of the key byte. Sixteen key bytes give 16 × 4 = 64 bits.",
+    "explain_wrong": "Count the lines: 256 entries of 4 bytes are 1024 bytes, or 16 lines of 64 bytes, so one line number is 4 bits. Each of the 16 key bytes gives its upper 4 bits, 64 bits in all. The lower 4 bits choose the entry within the line, which a line-granular attack cannot see."
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "Which single defence stops the largest share of this chapter's channels when the secret is data the code computes on, such as a key?",
+    "choices": [
+      "Disabling SMT",
+      "Flushing predictors and TLBs at every switch of security domain",
+      "Constant-time code with a secret-independent instruction sequence, branch pattern and page-access pattern",
+      "Partitioning caches by way"
+    ],
+    "answer": "Constant-time code with a secret-independent instruction sequence, branch pattern and page-access pattern",
+    "explain_correct": "Constant-time code gives the ports, the TLB and the direction counters nothing secret to record, on every processor and against attackers on the sibling thread or taking turns. Its limits are a branch on a mispredicted path (BranchSpec) and secrets that are address layouts, which it cannot hide.",
+    "explain_wrong": {
+      "Disabling SMT": "It removes port contention and the concurrent forms of the TLB and predictor attacks, but an attacker taking turns on one thread still reads the TLB and the counters, and page-walk attacks need no sibling at all.",
+      "Flushing predictors and TLBs at every switch of security domain": "It helps only against attackers that take turns with the victim; it does nothing for port contention, and the shipping predictor barriers flush indirect-branch targets, leaving the direction counters alone.",
+      "Partitioning caches by way": "Cache partitioning leaves ports, TLBs and predictors untouched, and XLATE showed that the page walker can even reach across cache partitions."
+    }
+  }
+]

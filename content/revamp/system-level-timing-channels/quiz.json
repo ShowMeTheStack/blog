@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "covert",
+    "type": "numeric",
+    "prompt": "A row-buffer covert channel takes one timed access every 100 ns and sends one bit per slot of 8 accesses. Its bit error probability is 0.05. What is its capacity as a binary symmetric channel, in Mbit/s? Give two decimals.",
+    "answer": 0.89,
+    "tolerance": 0.01,
+    "explain_correct": "The raw rate is one bit per 8 × 100 = 800 ns, which is 1.25 Mbit/s. The binary entropy of 0.05 is H(0.05) = 0.286, so the capacity is 1.25 × (1 − 0.286) = 0.89 Mbit/s.",
+    "explain_wrong": "First find the raw rate: one bit every 8 × 100 = 800 ns is 1.25 Mbit/s. Then multiply by 1 − H(e), where H(0.05) = −0.05 log2 0.05 − 0.95 log2 0.95 = 0.286. If you answered 1.19, you multiplied by 1 − e instead of 1 − H(e); an error rate of 5% costs far more than 5% of the information."
+  },
+  {
+    "id": "q2",
+    "after_section": "spy",
+    "type": "mcq",
+    "prompt": "In the row-buffer spy, why must each round decide from a single timed access to p, instead of averaging several?",
+    "choices": [
+      "The spy's own access to p opens the target row, so a second access is a row hit whatever the victim did.",
+      "The cycle counter can be read only once per round.",
+      "A second access to p would be served from the cache, so it never reaches DRAM.",
+      "The victim notices repeated accesses to its row and stops."
+    ],
+    "answer": "The spy's own access to p opens the target row, so a second access is a row hit whatever the victim did.",
+    "explain_correct": "Correct. After the first probe the target row is open because the spy opened it, so any later probe in the same round hits regardless of the victim. The spy has to close the row again with an access to p-bar before it can learn anything new.",
+    "explain_wrong": {
+      "The cycle counter can be read only once per round.": "The counter can be read as often as the spy likes. The problem is the row state: the first probe opens the target row, so every further probe hits.",
+      "A second access to p would be served from the cache, so it never reaches DRAM.": "The spy flushes p after each access, exactly as the covert-channel receiver does, so every access reaches DRAM. What spoils the second probe is that the first one left the target row open.",
+      "The victim notices repeated accesses to its row and stops.": "The victim cannot see who opens its row. The second probe is useless because the spy's own first probe opened the row, so it always hits."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "dvfs-defences",
+    "type": "numeric",
+    "prompt": "In the chapter's power-limited model, power is (0.75 + 0.002 w) f³ watts with f in GHz, and the limit is 60 W. For words of Hamming weight w = 64 the controller alternates between 4.0 and 4.1 GHz. What fraction of the time does it spend at 4.1 GHz? Give two decimals.",
+    "answer": 0.88,
+    "tolerance": 0.01,
+    "explain_correct": "The coefficient is 0.75 + 0.128 = 0.878, so 4.0 GHz draws 0.878 × 64 = 56.19 W and 4.1 GHz draws 0.878 × 68.921 = 60.51 W. Average power equals the limit: 60.51 x + 56.19 (1 − x) = 60, so x = 3.81 / 4.32 = 0.88, the 88% the program prints.",
+    "explain_wrong": "Compute the power at both P-states with the coefficient 0.878: 56.19 W at 4.0 GHz and 60.51 W at 4.1 GHz. The long-run average must equal the 60 W limit, so solve 60.51 x + 56.19 (1 − x) = 60 for the share x at the higher state, which gives 0.88. If you answered 0.12, you found the share at 4.0 GHz."
+  },
+  {
+    "id": "q4",
+    "after_section": "dvfs-defences",
+    "type": "mcq",
+    "prompt": "An interviewer asks why Hertzbleed could extract keys from SIKE implementations that were written to run in constant time. Which answer is right?",
+    "choices": [
+      "Constant time fixes the number of cycles, but at a power limit the frequency depends on the data's power, so the same cycles take a data-dependent number of seconds.",
+      "The implementations still had a secret-dependent branch in the ladder.",
+      "The ladder indexed a table with key bits, so the cache leaked them.",
+      "The server returned a different error for each wrong key bit."
+    ],
+    "answer": "Constant time fixes the number of cycles, but at a power limit the frequency depends on the data's power, so the same cycles take a data-dependent number of seconds.",
+    "explain_correct": "Correct. Constant-time rules remove secret-dependent branches, memory addresses and variable-latency instructions, so the cycle count is fixed. Hertzbleed changes the length of a cycle instead: chosen ciphertexts make one key bit decide whether the computation runs on zeros, which draws less power and lets the frequency rise.",
+    "explain_wrong": {
+      "The implementations still had a secret-dependent branch in the ladder.": "Both implementations followed the constant-time rules, with no secret-dependent branches. The leak came from the frequency, which follows the power the data draws.",
+      "The ladder indexed a table with key bits, so the cache leaked them.": "That would be a cache attack, which constant-time code prevents. Hertzbleed needs no cache: the time changes because the frequency changes with the power drawn.",
+      "The server returned a different error for each wrong key bit.": "The server replied only that it had finished. The attacker learned each bit from how long the replies took, because the frequency depended on whether the computation ran on zeros."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "compression-defences",
+    "type": "numeric",
+    "prompt": "Under Intel's pair rule, a 4 × 8 window of RGBA pixels has red values from 10 to 40, green constant, blue from 0 to 7 and alpha constant. How many residual bits per pixel does it need?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Each channel needs the bit length of its largest residual above the minimum. Red spans 40 − 10 = 30, which needs 5 bits; blue spans 7, which needs 3 bits; green and alpha are constant and need 0. The total is 8, within the budget of 14, so the pair is stored in one 64-byte line.",
+    "explain_wrong": "Subtract each channel's minimum first. Red residuals reach 30, which needs 5 bits (30 is below 32); blue residuals reach 7, which needs 3 bits; constant channels need 0. The total is 8. If you answered 9, you used the value 40 instead of the residual 30 for red."
+  },
+  {
+    "id": "q6",
+    "after_section": "allocator-defences",
+    "type": "mcq",
+    "prompt": "In SLUBStick's timing channel, what does one slow allocation in a series of timed allocations tell the attacker?",
+    "choices": [
+      "The current slab had no free slot, so this object is the first one in a fresh slab whose page came from the page allocator.",
+      "The kernel's free list was randomised for this allocation.",
+      "The object landed in a cache for security-critical objects such as credentials.",
+      "Another process freed an object of the same size at that moment."
+    ],
+    "answer": "The current slab had no free slot, so this object is the first one in a fresh slab whose page came from the page allocator.",
+    "explain_correct": "Correct. Fast allocations come from free lists; the slow path takes a new page. Two slow allocations a slab's worth apart bracket exactly the objects of one slab, which tells the attacker which objects to free to release that page.",
+    "explain_wrong": {
+      "The kernel's free list was randomised for this allocation.": "Free-list randomisation changes which slot an object gets inside a slab and leaves the allocation time alone. The slow path is the trip to the page allocator for a fresh slab.",
+      "The object landed in a cache for security-critical objects such as credentials.": "The measurement call allocates from the same generic cache every time. A slow allocation means that cache's current slab was full and a fresh page was taken.",
+      "Another process freed an object of the same size at that moment.": "A free would make a slot available and keep the next allocation fast. A slow allocation means no slot was free, so the allocator fetched a new page."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "common-thread",
+    "type": "mcq",
+    "prompt": "Two customers' virtual machines run on different sockets of a server whose memory is interleaved over both sockets. Which change closes the DRAM row-buffer channel between them?",
+    "choices": [
+      "A non-interleaved NUMA configuration that gives each machine only its own socket's memory.",
+      "Running the cryptographic code with Arm DIT or RISC-V Zkt enabled.",
+      "Disabling Turbo Boost on both sockets.",
+      "Sending X-Frame-Options from every web page the machines serve."
+    ],
+    "answer": "A non-interleaved NUMA configuration that gives each machine only its own socket's memory.",
+    "explain_correct": "Correct. The channel needs the two parties to share a bank. With interleaving, each machine's memory spreads over both sockets' DRAM, so banks are shared even across processors. Giving each machine only its local memory removes the shared banks, at the cost of splitting the server into single-processor systems.",
+    "explain_wrong": {
+      "Running the cryptographic code with Arm DIT or RISC-V Zkt enabled.": "These promises fix the cycles each instruction takes. The row buffer leaks which rows another program opens, which no instruction-timing promise affects.",
+      "Disabling Turbo Boost on both sockets.": "A fixed frequency closes the frequency channel. The row buffer still keeps a row open, and shared banks still show hits and conflicts.",
+      "Sending X-Frame-Options from every web page the machines serve.": "That header stops cross-origin framing, the precondition of GPU.zip. The row-buffer channel needs no browser at all, only shared DRAM banks."
+    }
+  }
+]

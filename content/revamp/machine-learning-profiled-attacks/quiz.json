@@ -1,0 +1,88 @@
+[
+  {
+    "id": "q1",
+    "after_section": "key-ranking",
+    "type": "numeric",
+    "prompt": "In the toy example (S-box [2, 0, 3, 1], two traces with plaintexts 0 and 3), a third trace with plaintext 1 arrives, and the classifier gives the probabilities 0.2, 0.2, 0.2 and 0.4 to classes 0 to 3. What is the product score of guess g = 3 after all three traces?",
+    "answer": 0.018,
+    "tolerance": 0.0005,
+    "explain_correct": "Guess 3 predicts class S(1 XOR 3) = S(2) = 3 for the new trace, which has probability 0.4. Its score after two traces was 0.045, so it becomes 0.045 × 0.4 = 0.018. Guess 1 predicts S(0) = 2 with probability 0.2 and becomes 0.105 × 0.2 = 0.021, so it stays first.",
+    "explain_wrong": "Find the class that guess 3 predicts for plaintext 1: XOR the plaintext with the guess, apply the S-box, and read that class's probability. Multiply it into the score of 0.045 that guess 3 had after two traces."
+  },
+  {
+    "id": "q2",
+    "after_section": "metrics",
+    "type": "mcq",
+    "prompt": "An evaluator reports that a network trained on Hamming-weight labels reaches 30% accuracy on attack traces, while a network trained on identity labels reaches 1.5%. What follows about the two attacks?",
+    "choices": [
+      "The Hamming-weight network is the stronger attack, since it is 20 times as accurate.",
+      "Nothing yet: 30% is close to the 27.3% that always answering weight 4 gives, and attack strength must be measured by guessing entropy or perceived information.",
+      "The identity network has overfitted, since its accuracy is below 2%.",
+      "Hamming-weight labels are always better than identity labels for profiled attacks."
+    ],
+    "answer": "Nothing yet: 30% is close to the 27.3% that always answering weight 4 gives, and attack strength must be measured by guessing entropy or perceived information.",
+    "explain_correct": "Accuracy counts how often the top class of a single trace is right. With imbalanced labels the majority class alone gives 70/256 of the traces, and an attack combines the full probability vectors of many traces, so a 1.5% identity model can find the key as fast as a much more accurate Hamming-weight model, as the chapter's logistic models do.",
+    "explain_wrong": {
+      "The Hamming-weight network is the stronger attack, since it is 20 times as accurate.": "In the chapter, a Hamming-weight model 23 times as accurate as an identity model reached the key after the same number of traces, and the majority classifier with 27% accuracy never did. Accuracy does not rank attacks.",
+      "The identity network has overfitted, since its accuracy is below 2%.": "For 256 classes, chance is 1/256, about 0.4%. An accuracy of 1.5% is several times chance and can be enough to recover the key in a few traces; overfitting is diagnosed by comparing training and validation loss.",
+      "Hamming-weight labels are always better than identity labels for profiled attacks.": "Hamming-weight labels throw away the information that unequal bit leakage carries and need the prior correction. Which labelling works better depends on the device, and only an attack metric can tell."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "ml-vs-templates",
+    "type": "tf",
+    "prompt": "A Gaussian template attack with one covariance matrix shared by all classes gives class probabilities of the same mathematical form as multinomial logistic regression: a softmax of functions that are linear in the trace.",
+    "answer": true,
+    "explain_correct": "With a shared covariance, the quadratic term of the Gaussian log density is the same for every class and cancels in the normalisation, leaving a softmax of w_z · t + b_z. The two methods differ only in how they choose w_z and b_z: from estimated means and covariance, or by maximising the likelihood of the labels.",
+    "explain_wrong": "Expand the Gaussian log density with a shared covariance: the term with t on both sides of the inverse covariance does not depend on the class, so it cancels when the probabilities are normalised. What remains is linear in t."
+  },
+  {
+    "id": "q4",
+    "after_section": "desync",
+    "type": "numeric",
+    "prompt": "The leaking event starts 0 to 4 samples late, each shift equally likely. The template uses sample 5, which holds the first leak only for shift 1, and sample 14, which holds the second leak only for shift 3. In what fraction of traces does at least one of the two samples hold a leak?",
+    "answer": 0.4,
+    "tolerance": 0.001,
+    "explain_correct": "Shift 1 puts a leak on sample 5 and shift 3 puts a leak on sample 14. These are two of the five equally likely shifts, so 2/5 = 0.4 of the traces have a leak on one of the two samples, and none has both. On the other 0.6 the template sees only noise.",
+    "explain_wrong": "List the shifts 0, 1, 2, 3 and 4. For each, check whether sample 5 or sample 14 holds a leak. The shifts are equally likely, so the fraction is the number of good shifts over 5."
+  },
+  {
+    "id": "q5",
+    "after_section": "masking",
+    "type": "numeric",
+    "prompt": "In the masked device, what is the covariance of HW(v XOR m) and HW(m) over random masks m, for a value v with Hamming weight 6?",
+    "answer": -1,
+    "tolerance": 0.001,
+    "explain_correct": "Each bit where v is 0 contributes +1/4 and each bit where v is 1 contributes -1/4, so the covariance is (8 - 6)/4 - 6/4 = (4 - 6)/2 = -1. The class means are all 4, so this covariance is what a nonlinear model must learn.",
+    "explain_wrong": "Use the formula (4 - h)/2 with h = 6, or count: two zero bits give +1/4 each and six one bits give -1/4 each."
+  },
+  {
+    "id": "q6",
+    "after_section": "evaluation",
+    "type": "mcq",
+    "prompt": "Which result best supports the claim that a protected implementation resists deep-learning profiled attacks?",
+    "choices": [
+      "The best of many network architectures reaches only chance accuracy on a validation set drawn from the profiling traces.",
+      "The guessing entropy, computed on random subsets of attack traces from a second device, stays far from 1 for every network tried, and the report states the number of profiling traces, the architectures searched and the largest number of attack traces used.",
+      "The guessing entropy on the profiling traces falls to 1 after a few traces, which shows the network has learned the leakage.",
+      "One attack with a single network fails to rank the key first."
+    ],
+    "answer": "The guessing entropy, computed on random subsets of attack traces from a second device, stays far from 1 for every network tried, and the report states the number of profiling traces, the architectures searched and the largest number of attack traces used.",
+    "explain_correct": "It measures the attack metric on unseen traces from a different chip and reports the effort spent, so a reader knows exactly which attacks were ruled out and up to how many traces. Even then it bounds the attacks that were tried, and does not prove security against better ones.",
+    "explain_wrong": {
+      "The best of many network architectures reaches only chance accuracy on a validation set drawn from the profiling traces.": "Accuracy can sit at chance while the key ranking still converges, and a validation set from the profiling device ignores the differences between chips.",
+      "The guessing entropy on the profiling traces falls to 1 after a few traces, which shows the network has learned the leakage.": "A network can memorise its training traces. Results on profiling traces say nothing about the target, and this result does not even concern the claim of resistance.",
+      "One attack with a single network fails to rank the key first.": "One attack is one random draw, and one network is one point in a large search space. The result needs many attack sets, the trace budget and the search effort."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "exercise",
+    "type": "tf",
+    "prompt": "In the exercise (Hamming-weight labels, one trace with plaintext 0), a classifier that returns the class prior gives all four key guesses the same score only if each probability in the key score is divided by its class prior.",
+    "answer": true,
+    "explain_correct": "Without the division, a guess scores the prior of the weight it predicts, so guesses that predict common weights score higher. Dividing by the prior turns every term into 1 (0 after the logarithm), and all guesses tie, as they should for a classifier that knows nothing.",
+    "explain_wrong": "Work the exercise: without the division, guesses 0 and 3 score 1/2 and guesses 1 and 2 score 1/4 although the classifier saw nothing. Only the division by the prior makes all four equal."
+  }
+]

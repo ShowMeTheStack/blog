@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "granularity",
+  "type": "mcq",
+  "prompt": "An attacker probes the first code line of multiply() in a square-and-multiply loop and sees hits in many iterations where the key bit is 0. What is the most likely cause?",
+  "choices": [
+   "The processor fetched the start of multiply() on a predicted path, even when the call did not happen.",
+   "The flush did not remove the line from the attacker's own L1 cache.",
+   "The 0 bits also call multiply(), with a dummy operand.",
+   "Square-and-multiply reads the base m in every iteration."
+  ],
+  "answer": "The processor fetched the start of multiply() on a predicted path, even when the call did not happen.",
+  "explain_correct": "Branch prediction and the instruction prefetcher bring in code before the processor knows whether it runs, and the first lines of a function are the ones most likely to be fetched that way. Probing a line deeper inside the function, as Yarom and Falkner did, avoids most of these false hits.",
+  "explain_wrong": {
+   "The flush did not remove the line from the attacker's own L1 cache.": "A flush removes the line from every cache level of every core, the attacker's L1 included. A hit means something brought the line back after the flush.",
+   "The 0 bits also call multiply(), with a dummy operand.": "That describes square-and-multiply-always, a defence. The plain loop multiplies only for 1 bits.",
+   "Square-and-multiply reads the base m in every iteration.": "The base is data, read only by the multiplication, and the question is about a code line of multiply(), which a 0 bit does not call."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "sm-trace",
+  "type": "numeric",
+  "prompt": "Use the model of this section: every operation covers two slots, and each slot is lost independently with probability 0.12. The attacker watches one exponentiation with a random 512-bit exponent whose top bit is set. On average, how many operations does it miss completely? Give one decimal place.",
+  "answer": 11.07,
+  "tolerance": 0.1,
+  "explain_correct": "An operation is missed only if both of its slots are lost, with probability 0.0144. There are 512 squarings and on average 1 + 511/2 = 256.5 multiplications, 768.5 operations in all, and 768.5 times 0.0144 is about 11.1.",
+  "explain_wrong": "An operation is missed only if both of its slots are lost, with probability 0.12 squared, which is 0.0144. Multiply that by the expected number of operations: 512 squarings plus about 256.5 multiplications, since the top bit always multiplies and each of the other 511 bits does so half the time."
+ },
+ {
+  "id": "q3",
+  "after_section": "cachebleed",
+  "type": "mcq",
+  "prompt": "OpenSSL 1.0.2f stored 32 multipliers in groups of four cache lines, read all four lines of a group and kept the wanted fragment with masks. Which part of each 5-bit window did CacheBleed recover?",
+  "choices": [
+   "The 3 low bits, which choose the bin and so the cache bank.",
+   "The 2 high bits, which choose the line within the group.",
+   "All 5 bits.",
+   "Nothing; reading all four lines made the access pattern constant."
+  ],
+  "answer": "The 3 low bits, which choose the bin and so the cache bank.",
+  "explain_correct": "The masks hid which of the four lines held the fragment, but every read went to the same 8-byte bin of each line, and the bin follows the 3 low bits. Bank contention revealed the bin, which is 60% of the exponent, and the redundancy of the RSA key gave the rest.",
+  "explain_wrong": {
+   "The 2 high bits, which choose the line within the group.": "Those were the bits the masked read of all four lines did hide. A line observer such as Flush+Reload sees the same lines for every multiplier.",
+   "All 5 bits.": "Only the bin depended on the multiplier in a way the bank observer could see. The other 2 bits came from the branch-and-prune search over the key's redundancy.",
+   "Nothing; reading all four lines made the access pattern constant.": "The pattern was constant at line granularity only. The offset within the line still followed the multiplier, and the L1 banks are selected by those low address bits."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ladder",
+  "type": "mcq",
+  "prompt": "Both of this section's ladders perform one multiplication and one squaring per bit. Why does a code-line attacker read the bits of one and not of the other?",
+  "choices": [
+   "The branchy ladder runs a different arm, at a different address, for each bit value; the masked-swap ladder runs one body for every bit and moves the secret into data.",
+   "The masked-swap ladder performs dummy operations that confuse the attacker.",
+   "The branchy ladder takes longer for 1 bits than for 0 bits.",
+   "The masked-swap ladder randomises the order of its multiplication and squaring."
+  ],
+  "answer": "The branchy ladder runs a different arm, at a different address, for each bit value; the masked-swap ladder runs one body for every bit and moves the secret into data.",
+  "explain_correct": "A regular sequence of operations is not enough: the address of the code that runs must also be the same. The branch-free version computes a mask from the bit, swaps the registers arithmetically and executes the same instructions every time, so every slot shows the same line.",
+  "explain_wrong": {
+   "The masked-swap ladder performs dummy operations that confuse the attacker.": "The ladder has no dummy operations; every result is used. That is also why it resists safe-error fault attacks.",
+   "The branchy ladder takes longer for 1 bits than for 0 bits.": "Both arms do one multiplication and one squaring, so their times are close. The attacker reads which line runs and does not need a time difference.",
+   "The masked-swap ladder randomises the order of its multiplication and squaring.": "The order is fixed. The bit only decides which register receives which result, and the masks make that decision without a branch or a secret address."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "nonce-bits",
+  "type": "mcq",
+  "prompt": "An interviewer asks why a cache leak of only a few bits of each ECDSA nonce is fatal, while a few bits of one RSA exponent are not. Which answer is right?",
+  "choices": [
+   "Every signature gives a new equation in the same private key, so small leaks from many signatures add up until lattice reduction recovers the key.",
+   "The nonce is reused across signatures, so the bits leaked from different signatures fill in one nonce.",
+   "Knowing a few nonce bits lets the attacker decrypt messages signed with that nonce.",
+   "It is only fatal for random nonces; deterministic nonces as in RFC 6979 prevent it."
+  ],
+  "answer": "Every signature gives a new equation in the same private key, so small leaks from many signatures add up until lattice reduction recovers the key.",
+  "explain_correct": "Each nonce is fresh, but k is congruent to s^-1 h + s^-1 r d modulo n with the same d every time. Partial knowledge of each k turns these equations into a hidden number problem, and enough signatures, which the attacker can often request at will, determine d.",
+  "explain_wrong": {
+   "The nonce is reused across signatures, so the bits leaked from different signatures fill in one nonce.": "A correct implementation uses a fresh nonce for each signature (reusing one gives the key away directly). The leaks combine through the private key, which is the same in every signature.",
+   "Knowing a few nonce bits lets the attacker decrypt messages signed with that nonce.": "ECDSA signs; it does not encrypt. The danger is recovery of the private key and so forgery of signatures.",
+   "It is only fatal for random nonces; deterministic nonces as in RFC 6979 prevent it.": "Deterministic nonces protect against a bad random number generator. The nonce still goes through the same scalar multiplication, so the cache leak is unchanged."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "blinding",
+  "type": "tf",
+  "prompt": "True or false: if every RSA decryption uses a fresh blinded exponent d + j times phi(N), an attacker who reads the complete square-and-multiply sequence of one decryption still learns nothing useful.",
+  "answer": false,
+  "explain_correct": "False. One complete trace gives the blinded exponent, and the blinded exponent decrypts exactly as d does, because m to the power phi(N) is 1 modulo N. Exponent blinding stops attacks that combine many traces; only a regular algorithm stops a single-trace read.",
+  "explain_wrong": "The blinded exponent is a working private exponent. Blinding changes the bit pattern from one run to the next, which defeats averaging and merging traces, but it does not protect a single trace that is read in full."
+ },
+ {
+  "id": "q7",
+  "after_section": "evaluation",
+  "type": "mcq",
+  "prompt": "A tool checks that no branch condition and no cache-line number of a memory address depends on a secret. It passes OpenSSL's scatter-gather exponentiation. What does this show?",
+  "choices": [
+   "Only that the code has no leak the tool models; CacheBleed leaked through the offset within the line, which the tool does not look at.",
+   "That the code is constant-time on every processor.",
+   "That the code is safe on Sandy Bridge but may leak on Haswell.",
+   "That a timing test such as dudect would also pass."
+  ],
+  "answer": "Only that the code has no leak the tool models; CacheBleed leaked through the offset within the line, which the tool does not look at.",
+  "explain_correct": "A verification result is only as strong as its leakage model. The constant-time rule asks that every address, down to the byte, be independent of secrets; a line-granularity check would have passed exactly the code that CacheBleed broke.",
+  "explain_wrong": {
+   "That the code is constant-time on every processor.": "Constant time is a property relative to what the hardware exposes. Sandy Bridge exposed bank conflicts, which depend on bits below the line.",
+   "That the code is safe on Sandy Bridge but may leak on Haswell.": "It is the other way round: CacheBleed worked on Sandy Bridge, whose L1 banks conflict, and not on Haswell.",
+   "That a timing test such as dudect would also pass.": "A statistical timing test measures a different thing, on one machine and one input distribution. A pass from one method says nothing certain about the other."
+  }
+ }
+]

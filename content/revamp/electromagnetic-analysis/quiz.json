@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "fields",
+    "type": "numeric",
+    "prompt": "A probe sits far above a small current loop, at a height many times the loop's radius. It is raised from 1 mm to 3 mm. By what factor does the magnetic field at the probe shrink?",
+    "answer": 27,
+    "tolerance": 0.5,
+    "explain_correct": "Far from a small loop the field falls as the cube of the distance, so tripling the height divides it by 3 × 3 × 3 = 27.",
+    "explain_wrong": "Use the near-field cube law: B is proportional to 1/z³ when z is much larger than the loop radius. Tripling z divides B by 3³. A factor of 3 would be the far-field 1/r law, and 9 an inverse-square law, which applies to neither."
+  },
+  {
+    "id": "q2",
+    "after_section": "localisation",
+    "type": "numeric",
+    "prompt": "The supply current of a chip contains one AES S-box output (8 bits, signal variance 2) and 56 other bits that switch at random in the same cycle. The instrument noise has σ = 1. What is the SNR for the AES byte? Give three decimals.",
+    "answer": 0.133,
+    "tolerance": 0.002,
+    "explain_correct": "Each random bit has variance 1/4, so 56 bits add 14. With the instrument's 1, SNR = 2 / (14 + 1) = 2/15, about 0.133.",
+    "explain_wrong": "Count variances: the signal is 2; the noise is 56 × 1/4 = 14 from the other bits plus σ² = 1 from the instrument. SNR = 2/15."
+  },
+  {
+    "id": "q3",
+    "after_section": "localisation",
+    "type": "mcq",
+    "prompt": "In the toy chip, the probe straight above the AES block reaches an SNR of about 1.99 while the supply current reaches 0.08, although both instruments add the same noise. Why?",
+    "choices": [
+      "The probe's coupling falls as (h/r)³, so the other blocks' activity, which is 24 of the supply current's 25 units of noise, almost disappears.",
+      "Electromagnetic emanations carry more bits of the S-box output than the supply current does.",
+      "The probe samples faster than the oscilloscope on the shunt.",
+      "The probe measures dI/dt, and a derivative removes noise."
+    ],
+    "answer": "The probe's coupling falls as (h/r)³, so the other blocks' activity, which is 24 of the supply current's 25 units of noise, almost disappears.",
+    "explain_correct": "Both sensors see the same 8 bits of signal. The supply current adds all blocks with weight 1, so algorithmic noise dominates; the probe weights the CPU, RAM and DMA by about 0.013 or less, so their variance nearly vanishes and only the instrument noise is left.",
+    "explain_wrong": {
+      "Electromagnetic emanations carry more bits of the S-box output than the supply current does.": "Both sensors see the same activity of the AES block, HW(v). The difference lies in how much of the other blocks' activity each one adds.",
+      "The probe samples faster than the oscilloscope on the shunt.": "The model takes one sample per trace for both sensors. Sampling rate is not what changes the SNR here; the share of algorithmic noise is.",
+      "The probe measures dI/dt, and a derivative removes noise.": "A coil does measure dI/dt, but differentiation removes no noise (it amplifies high-frequency noise). The gain comes from the spatial weighting of the sources."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "snr-map",
+    "type": "tf",
+    "prompt": "An evaluator measures a chip with a probe at one position over the CPU and a fixed-versus-random test finds no leakage there. This shows that the chip's AES block does not leak through electromagnetic emanations.",
+    "answer": false,
+    "explain_correct": "False. Near-field coupling falls as 1/r³, so a probe over the CPU hears almost nothing from a block 2 mm away. In the toy chip only 5 of 64 positions beat even the supply current. A pass at one position says nothing about the positions that were not measured.",
+    "explain_wrong": "A localised sensor tests only what lies under it. The AES block could leak strongly 2 mm away from the probe, as it does in the toy chip, where the SNR over the CPU is about 3 × 10⁻⁵ and over the AES block about 2."
+  },
+  {
+    "id": "q5",
+    "after_section": "carriers",
+    "type": "mcq",
+    "prompt": "A receiver captures a data-modulated carrier, but its phase relative to the trigger is random from trace to trace. CPA on the raw samples finds nothing. What is the reason, and what fixes it?",
+    "choices": [
+      "The raw sample averages to zero for every data value because the phase is random; demodulating (mixing with cosine and sine, low-pass filtering, taking the magnitude) recovers the envelope, which carries the data.",
+      "The carrier frequency is too high for CPA; sampling faster fixes it.",
+      "The leak is in the timing, not the amplitude; a timing attack is needed.",
+      "There are too few traces; collecting ten times more fixes it."
+    ],
+    "answer": "The raw sample averages to zero for every data value because the phase is random; demodulating (mixing with cosine and sine, low-pass filtering, taking the magnitude) recovers the envelope, which carries the data.",
+    "explain_correct": "With x = e cos(2π f t + φ) + n and φ uniform, the mean of x is zero whatever e is, so a correlation with any prediction vanishes. I and Q after low-pass filtering are (e/2) cos φ and −(e/2) sin φ, and 2 sqrt(I² + Q²) = e no longer depends on φ.",
+    "explain_wrong": {
+      "The carrier frequency is too high for CPA; sampling faster fixes it.": "The simulated carrier is sampled ten times per period, which is plenty. Sampling faster leaves the random phase in place, so the raw samples still average to zero.",
+      "The leak is in the timing, not the amplitude; a timing attack is needed.": "Here the data changes the carrier's amplitude (AM). The envelope carries it, and demodulation recovers it.",
+      "There are too few traces; collecting ten times more fixes it.": "More traces make the average converge to its true value, which is zero for every data value. The expected correlation is zero, so more traces cannot help."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "far-field",
+    "type": "numeric",
+    "prompt": "A wireless chip transmits on a 2450 MHz channel and its processor runs at 32 MHz. A screaming-channel leak appears beside the carrier at multiples of the clock. At what frequency, in MHz, is the copy offset upward by twice the clock?",
+    "answer": 2514,
+    "tolerance": 0.5,
+    "explain_correct": "f = f_carrier + 2 f_clock = 2450 + 2 × 32 = 2514 MHz, the same rule that put the nRF52832 leak at 2.4 GHz + 128 MHz.",
+    "explain_wrong": "Use f = p f_carrier ± q f_clock with p = 1 and q = 2 upward: 2450 + 64 = 2514 MHz."
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "A vendor adds a noise generator that switches 64 random bits in a corner of the die, about 3.5 mm from the AES block. Which attacker does it slow down?",
+    "choices": [
+      "Only the attacker on the supply current.",
+      "Only the attacker with a probe over the AES block.",
+      "Both attackers equally.",
+      "Neither attacker."
+    ],
+    "answer": "Only the attacker on the supply current.",
+    "explain_correct": "The supply current adds the generator's 16 units of variance wherever it sits, raising the count from 358 to 579 traces. The probe's coupling to a source about 3.5 mm away is about 0.003, so its count stays at 24. To slow the probe, the noise must be generated at the AES block.",
+    "explain_wrong": {
+      "Only the attacker with a probe over the AES block.": "The probe hears a source about 3.5 mm away with a coupling of about 0.003 in amplitude, so the generator adds almost nothing to its noise. The supply current adds it in full.",
+      "Both attackers equally.": "The two sensors weight the generator very differently: weight 1 for the supply current and about 0.003 for the probe over the AES block.",
+      "Neither attacker.": "The supply attacker is slowed: its SNR falls from 0.08 to 2/41, about 0.049, and its trace count rises from 358 to 579."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "A first-order masked AES processes its two shares in two different blocks of the die. An attacker who puts one probe over one of the blocks can break it with ordinary first-order CPA.",
+    "answer": false,
+    "explain_correct": "False. Each share alone is uniformly distributed and independent of the key, so one probe over one share gives zero first-order correlation. The real risk is a second-order attack with two probes, one over each share, which combines the two samples; localisation gives each of them a high SNR, so less of the noise that masking relies on remains.",
+    "explain_wrong": "A single share of a Boolean mask is uniform whatever the secret is, so first-order CPA on it finds nothing. Breaking the scheme needs both shares, which two probes over the two blocks can provide in a second-order attack."
+  }
+]
