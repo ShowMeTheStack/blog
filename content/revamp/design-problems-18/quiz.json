@@ -1,0 +1,79 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc1206-idea",
+  "type": "mcq",
+  "prompt": "During a search for x, the walk is on one lane and stands at a node. When does it move right along that lane?",
+  "choices": [
+   "When the next value on the lane is smaller than x",
+   "When the next value on the lane is at most x",
+   "When the next value on the lane is larger than x",
+   "Always, until the lane ends"
+  ],
+  "answer": "When the next value on the lane is smaller than x",
+  "explain_correct": "The walk must stop just before the first value that is at least x, because the node after the stopping point on lane 0 is the only candidate for x. Moving right only over smaller values keeps the walk on the left side of x, and a drop to a lower lane then refines the position.",
+  "explain_wrong": {
+   "When the next value on the lane is at most x": "With this rule the walk would also step onto a node whose value equals x. It then stands on x, and the node after it is larger, so a present value would be reported as missing.",
+   "When the next value on the lane is larger than x": "A larger next value means the walk has already reached the gap where x belongs on this lane. Moving right would pass x and the search could never come back, since pointers only lead forward.",
+   "Always, until the lane ends": "That would send the walk past x on the top lane, and then the lower lanes could not help. The walk drops a lane exactly when the next value is not smaller than x."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lc1206-trace",
+  "type": "numeric",
+  "prompt": "In our example the structure holds 3, 6, 7, 9, 12, 17 and 19 and the search for 19 begins. On how many nodes does the walk step, from lane 2 down to lane 0, before it stops?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The walk steps onto 6 on lane 2, onto 9 on lane 1, and onto 12 and 17 on lane 0, which is four nodes. Then the next value is 19, which is not smaller than 19, so it stops, and the node after 17 holds the key.",
+  "explain_wrong": "The answer is 4, the nodes 6, 9, 12 and 17. If you got 6, you counted the plain list, which walks over 3, 6, 7, 9, 12 and 17. If you got 5 or 7, you counted the head or the node that holds the key, but the walk only counts the nodes it steps onto before the stopping test."
+ },
+ {
+  "id": "q3",
+  "after_section": "lc1206-cost",
+  "type": "numeric",
+  "prompt": "A skip list with a fair coin holds 1024 values. About how many lanes are in use?",
+  "answer": 10,
+  "tolerance": 1,
+  "explain_correct": "Lane i holds about n divided by 2 to the power i nodes. For n = 1024 = 2 to the power 10, lane 10 holds about one node, so roughly 10 lanes are in use (the exact number varies a little with the coin).",
+  "explain_wrong": "The number of lanes is about the logarithm of n to base 2, and log2 1024 is 10. If you answered 1024 or 512, you counted nodes; if you answered 2, you used the logarithm to base 1024."
+ },
+ {
+  "id": "q4",
+  "after_section": "lc1206-cost",
+  "type": "mcq",
+  "prompt": "A student changes the comparison in the walk of skip_search from < to <=, and nothing else. What does search(19) return on our example?",
+  "choices": [
+   "0, because the walk steps onto 19 and the node after it is missing",
+   "1, because 19 is found sooner",
+   "1, because the answer does not depend on the comparison",
+   "The program crashes on a null pointer"
+  ],
+  "answer": "0, because the walk steps onto 19 and the node after it is missing",
+  "explain_correct": "With <= the walk moves onto the node whose value equals 19 and stands on it. The next pointer on lane 0 is null, so the final step gives a null node and the function returns 0 for a value that is present. The same happens for every present value.",
+  "explain_wrong": {
+   "1, because 19 is found sooner": "The final step looks at the node after the stopping point. The walk has already gone onto 19, so that step looks past it.",
+   "1, because the answer does not depend on the comparison": "The strict comparison is what places the walk just before the first value that is at least x. Changing it moves the stopping point by one node.",
+   "The program crashes on a null pointer": "The final test checks p != NULL before reading the value, so a missing node gives the answer 0 and no crash."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "design-recipe",
+  "type": "mcq",
+  "prompt": "A designer changes the coin so that a node gets each extra lane with probability 1/4 instead of 1/2. What is the effect?",
+  "choices": [
+   "Fewer pointers per node and fewer lanes, with longer walks along each lane",
+   "More pointers per node and shorter walks along each lane",
+   "The search becomes O(n) in the expected case",
+   "No effect on the structure, only on the order of the values"
+  ],
+  "answer": "Fewer pointers per node and fewer lanes, with longer walks along each lane",
+  "explain_correct": "With probability 1/4 each higher lane holds a quarter as many nodes as the lane below it, so there are fewer lanes and fewer pointers in total. The distance between two neighbours on a lane grows, so the walk along each lane is longer. The expected cost stays O(log n) with a different constant.",
+  "explain_wrong": {
+   "More pointers per node and shorter walks along each lane": "The probability of an extra lane shrinks, so nodes carry fewer pointers, and neighbours on a lane are farther apart.",
+   "The search becomes O(n) in the expected case": "Any fixed probability below 1 keeps the number of lanes logarithmic in n and the walk per lane bounded by a constant, so the expected cost is still O(log n).",
+   "No effect on the structure, only on the order of the values": "The coin decides the heights of the nodes and so the shape of the lanes. The order of the values is always sorted."
+  }
+ }
+]

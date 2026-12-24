@@ -1,0 +1,72 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc353-trace",
+  "type": "numeric",
+  "prompt": "In the example run, the snake eats food at the moves 1, 2, 3 and 7. How many cells does its body cover just after move 7, the second D?",
+  "choices": [],
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "The snake starts with 1 cell and eats 4 foods, and each food keeps the tail in place for one move, so the length is 1 + 4 = 5. The moves that eat nothing release the tail and add the head, so they leave the length unchanged.",
+  "explain_wrong": "If you answered 4, you counted the foods but not the starting cell. If you answered 6, you counted every grid cell: the board has 6 cells but one stays free after that move, namely cell (0,2)."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc353-cost",
+  "type": "mcq",
+  "prompt": "A snake of length 4 moves one cell, no food is eaten, and its head lands on the cell its tail occupies. The code releases the tail first, then reads occ[cell]. What does a version that reads occ[cell] first and releases the tail afterwards do?",
+  "choices": [
+   "It ends the game, although the move is legal",
+   "It gives the same answers as the original",
+   "It lets the snake pass through its own body",
+   "It runs out of ring capacity"
+  ],
+  "answer": "It ends the game, although the move is legal",
+  "explain_correct": "The tail cell still has occ equal to 1 when it is read first, so the version reports a collision. The statement says that the tail leaves before the head arrives when no food is eaten, so the move should be allowed. The release has to come before the test.",
+  "explain_wrong": {
+   "It gives the same answers as the original": "The two orders differ exactly when the head moves onto the tail's cell with no food eaten. There the original keeps the snake alive and the swapped version ends the game.",
+   "It lets the snake pass through its own body": "The swapped order reports more collisions, not fewer: it also rejects the move onto the tail cell. It never skips a real body cell.",
+   "It runs out of ring capacity": "The ring holds w * h cells and the number of body cells never exceeds that, in either order. The difference is only in the answer for the tail cell."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc355-trace",
+  "type": "numeric",
+  "prompt": "During the second feed(1) of the example, the heap holds the heads 102@5, 202@3 and 301@4. The root 102@5 is written to the output and replaced by the older post 101@1 of the same author. What is the time stamp of the new root after the sift-down?",
+  "choices": [],
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The heap now holds the time stamps 1, 3 and 4. A max-heap puts the largest on top, and the largest is 4, which belongs to the post 301.",
+  "explain_wrong": "If you answered 5, you looked at the post that was just removed. If you answered 3, you took the second largest stamp of the old heap and forgot that 301@4 is still there. If you answered 1, you took the post that was pushed in, which is the smallest and sinks below the others."
+ },
+ {
+  "id": "q4",
+  "after_section": "lc355-cost",
+  "type": "mcq",
+  "prompt": "A user follows f other users and the system holds P posts in total. What is the time of one feed call in the heap solution, with the feed length fixed at ten?",
+  "choices": [
+   "O(P), because every post has to be compared once",
+   "O(f log f), which does not depend on P",
+   "O(1), because the feed has a fixed length",
+   "O(10 P), because ten posts are chosen from P"
+  ],
+  "answer": "O(f log f), which does not depend on P",
+  "explain_correct": "The call pushes up to f + 1 list heads into a heap, which costs O(f log f), and then pops ten times at O(log f) each. Older posts of the lists are never touched, so P does not appear.",
+  "explain_wrong": {
+   "O(P), because every post has to be compared once": "That is the cost of the brute force, which scans the global array. The heap only looks at the newest post of each followed list and at the ten posts it returns.",
+   "O(1), because the feed has a fixed length": "Building the heap reads one head for each followed user, so the cost grows with f even though only ten posts are returned.",
+   "O(10 P), because ten posts are chosen from P": "Each of the ten rounds takes O(log f), not O(P), since a round touches the heap and one list node."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "summary",
+  "type": "tf",
+  "prompt": "If follow(a, a) were allowed and stored a in a's own follow list, the feed of user a would list each of a's own posts twice.",
+  "choices": [],
+  "answer": true,
+  "explain_correct": "The user's own list head is pushed into the heap first, and the follow list then pushes the same head again. The two heap entries walk down the same list, so every post is output twice until the ten slots are full.",
+  "explain_wrong": "The heap does not check for duplicates. It treats the two entries as two different lists, and both of them return the same posts, so a follow of oneself would double every own post."
+ }
+]

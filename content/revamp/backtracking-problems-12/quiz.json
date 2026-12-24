@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc465",
+    "type": "numeric",
+    "prompt": "Three loans are made among four people: person 0 gave person 1 the amount 7, person 1 gave person 2 the amount 3, and person 3 gave person 0 the amount 2. What is the balance of person 1 (positive means owed money)?",
+    "choices": [],
+    "answer": -4,
+    "tolerance": 0,
+    "explain_correct": "Person 1 gave 3 to person 2, which adds 3, and received 7 from person 0, which subtracts 7. The balance is 3 - 7 = -4, so person 1 owes 4.",
+    "explain_wrong": "A lender gains the amount and a borrower loses it. Person 1 is a borrower in the first loan (-7) and a lender in the second (+3), which gives -4. The loan between persons 3 and 0 does not involve person 1."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc465-brute",
+    "type": "mcq",
+    "prompt": "Why does the brute force become far too slow as the number of people grows?",
+    "choices": [
+      "Every step tries every pair of (someone who owes, someone who is owed), and the choices multiply from step to step",
+      "It copies the whole balance array at every step",
+      "It sorts the balances before every payment",
+      "It uses recursion, and recursion is always exponential"
+    ],
+    "answer": "Every step tries every pair of (someone who owes, someone who is owed), and the choices multiply from step to step",
+    "explain_correct": "With q debtors and r creditors there are q times r choices at a step, and the depth is the number of payments. The measured calls grow from 99 for 6 people to 68653 for 8 people and 25855846 for 10 people.",
+    "explain_wrong": {
+      "It copies the whole balance array at every step": "The brute force changes the array in place and undoes each payment, so copying is not the cost. The number of calls is.",
+      "It sorts the balances before every payment": "No sorting happens in the program. The cost comes from the number of branches.",
+      "It uses recursion, and recursion is always exponential": "Recursion alone can be cheap, for example a linear chain of calls. The growth here comes from the number of branches at every step."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc465-idea",
+    "type": "numeric",
+    "prompt": "The balances are 8, -3, -5, 6, -6, 1 and -1. What is the fewest number of payments?",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "All 7 people are unsettled. The balances split into 3 zero-sum groups: {6, -6}, {1, -1} and {8, -3, -5}. The answer is the number of people minus the number of groups, 7 - 3 = 4, and no split into more groups exists.",
+    "explain_wrong": "The answer is m minus the largest number of zero-sum groups. Here m is 7 and the groups are {6, -6}, {1, -1} and {8, -3, -5}, so the answer is 4. Using 6 payments (one per pair of people) or 7 ignores the grouping."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc465-trace",
+    "type": "mcq",
+    "prompt": "In settle_from, the line bal[j] -= bal[start] is deleted and the rest stays the same. What happens?",
+    "choices": [
+      "The board keeps the change after the call returns, so later branches start from a damaged state and the answer can be wrong",
+      "The answer stays correct because bal[start] is never read again",
+      "The program loops forever",
+      "The program no longer compiles"
+    ],
+    "answer": "The board keeps the change after the call returns, so later branches start from a damaged state and the answer can be wrong",
+    "explain_correct": "The line is the unchoose step. Without it, the balance of person j stays changed when the next candidate is tried, and every later branch works on balances that do not belong to it.",
+    "explain_wrong": {
+      "The answer stays correct because bal[start] is never read again": "The balance that gets damaged is bal[j], and bal[start] is not affected. Person j is looked at again by the next candidate and by calls in other branches.",
+      "The program loops forever": "Every call still moves start forward, so the recursion ends. It ends with a wrong answer instead.",
+      "The program no longer compiles": "The program compiles without the line. It is a logic error, which the compiler cannot see."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "recap",
+    "type": "tf",
+    "prompt": "True or false: always letting the person who owes the most pay the person who is owed the most gives the fewest payments.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "On balances 6, 4, -3, -3, -4 and 0 this rule takes 4 payments, while 3 are enough, because the person at 4 and the person at -4 cancel exactly.",
+    "explain_wrong": "The rule ignores exact pairs. On our example it pays the 4 owed by person 4 to person 0 instead of person 1, who is owed exactly 4, and needs 4 payments instead of 3."
+  }
+]

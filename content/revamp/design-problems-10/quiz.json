@@ -1,0 +1,79 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc271-idea",
+  "type": "mcq",
+  "prompt": "The decoder is reading the text 3#dsa0#4#in#c. It has just read the length of the string in#c. What does it do with the # that sits inside in#c?",
+  "choices": [
+   "It never looks at it: it copies exactly the announced number of characters and then reads the next length",
+   "It treats it as the end of the digits and starts a new length there",
+   "It skips it, because a # inside a string is escaped by the encoder",
+   "It reports an error, because strings in this format may not contain #"
+  ],
+  "answer": "It never looks at it: it copies exactly the announced number of characters and then reads the next length",
+  "explain_correct": "After the length and its marker, the decoder knows how many characters belong to the string and copies them without inspecting them. The # inside the content is copied like any other character, and the decoder then stands on the first digit of the next length.",
+  "explain_wrong": {
+   "It treats it as the end of the digits and starts a new length there": "The # is only a marker after the digits of a length. Once the length is known, the content is copied by count, so a # inside it is never read as a marker.",
+   "It skips it, because a # inside a string is escaped by the encoder": "This format has no escaping. That is the idea of the comma scheme with backslashes, which has to inspect every character. Here the length makes escaping unnecessary.",
+   "It reports an error, because strings in this format may not contain #": "Any character may appear inside a string, including # and digits. Nothing in the content is ever interpreted."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lc271-cost",
+  "type": "numeric",
+  "prompt": "The list of strings tea, the empty string and coffee is packed with the length-prefix format of this chapter. How many characters does the text have?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "The text is 3#tea0#6#coffee. The piece for tea has 5 characters (a digit, the marker and 3 letters), the empty string writes 0# with 2 characters, and coffee writes a digit, the marker and 6 letters, which is 8 characters. Together 5 + 2 + 8 = 15.",
+  "explain_wrong": "Each string contributes the digits of its length, one marker and its characters. If you got 12, you counted only the strings and the markers and left out the digits. If you got 9, you counted the content alone. The empty string still writes 0#."
+ },
+ {
+  "id": "q3",
+  "after_section": "lc341-idea",
+  "type": "mcq",
+  "prompt": "Why does it_has_next, and not it_next, skip over empty lists?",
+  "choices": [
+   "Only it_has_next can find out whether an integer remains, and an empty list has to be crossed before that question has an answer",
+   "it_next is called too rarely to do any work",
+   "Empty lists are removed by the code that builds the nested list",
+   "it_next cannot change the stack"
+  ],
+  "answer": "Only it_has_next can find out whether an integer remains, and an empty list has to be crossed before that question has an answer",
+  "explain_correct": "The answer to hasNext depends on the first integer that comes after the current position, and that integer may lie behind several empty lists. So hasNext digs until it finds an integer or runs out of lists. next only returns the integer that hasNext left waiting.",
+  "explain_wrong": {
+   "it_next is called too rarely to do any work": "The number of calls has nothing to do with it. next is called once per integer, exactly as often as hasNext answers yes.",
+   "Empty lists are removed by the code that builds the nested list": "The parser keeps empty lists as they are, and the iterator must handle them. The example list contains three of them.",
+   "it_next cannot change the stack": "It can: it advances the index of the top frame. The reason is that next has no way to answer whether an integer exists before it looks past the empty lists."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lc341-trace",
+  "type": "numeric",
+  "prompt": "An iterator is created for the nested list [[],[[]],7]. Counting the first push of the whole list, how many frames are pushed in total before the first call of hasNext answers yes?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The root is pushed at the start. The first item is [], which is pushed and popped. The second item is [[]]: it is pushed, and its only item [] is pushed and popped, and then [[]] is popped. After that the integer 7 is on top of the root. That is the root plus three more lists, 4 pushes.",
+  "explain_wrong": "Count every list that is entered, the root included, and count a list once even if it is popped at once. If you got 3, you left out the root or the inner empty list. If you got 2, you counted only the lists directly inside the root."
+ },
+ {
+  "id": "q5",
+  "after_section": "lc341-cost",
+  "type": "mcq",
+  "prompt": "A nested list holds one million integers, and the first integer sits inside three levels of brackets. A caller creates the iterator, calls hasNext once and next once. Compare the version that flattens everything in the constructor with the stack version.",
+  "choices": [
+   "The flattening version does work proportional to a million before the first value, and the stack version does only a few steps down three levels",
+   "Both versions do work proportional to a million before the first value",
+   "The stack version does more work in the first call, because it must count the integers first",
+   "Both versions do only a few steps, because the flattening version stops at the first integer"
+  ],
+  "answer": "The flattening version does work proportional to a million before the first value, and the stack version does only a few steps down three levels",
+  "explain_correct": "Flattening visits every element in the constructor, so the first value costs the whole traversal, in time and in memory. The stack version pushes the frames down to the first integer and stops, and it has done work proportional to the depth only.",
+  "explain_wrong": {
+   "Both versions do work proportional to a million before the first value": "Only the flattening version does. The stack version works on demand and stops as soon as an integer is on top.",
+   "The stack version does more work in the first call, because it must count the integers first": "It never counts the integers. It only keeps the frames of the lists that are open.",
+   "Both versions do only a few steps, because the flattening version stops at the first integer": "The flattening version has no way to stop early: the constructor walks the whole structure before any call of hasNext."
+  }
+ }
+]

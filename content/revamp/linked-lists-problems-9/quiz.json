@@ -1,0 +1,60 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc328-cost",
+  "type": "numeric",
+  "prompt": "odd_even_group runs on the chain 5, 3, 8, 1, 9, 6, 7. How many times does the body of its while loop run before the loop stops?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Each round moves even forward by two nodes: from 3 to 1, then to 6, then to NULL. After the third round even is NULL, so the test fails. Three rounds, and the result is 5, 8, 9, 7, 3, 1, 6.",
+  "explain_wrong": "Count how often even moves. If you got 7 you counted one round per node; each round handles two nodes. If you got 4 you counted the join as a round, but the join runs once after the loop ends."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc328-cost",
+  "type": "mcq",
+  "prompt": "The last line odd->next = even_head is deleted from odd_even_group. What does a loop that starts at the returned head print for the chain 5, 3, 8, 1, 9, 6, 7?",
+  "choices": [
+   "5, 8, 9, 7",
+   "5, 8, 9, 7, 3, 1, 6",
+   "3, 1, 6",
+   "5, 3, 8, 1, 9, 6, 7"
+  ],
+  "answer": "5, 8, 9, 7",
+  "explain_correct": "The loop has already relinked the odd nodes into 5, 8, 9, 7, and the last odd node, the one holding 7, has next equal to NULL because it was the last node of the original chain. Without the join the even nodes 3, 1, 6 form a separate chain that nothing points to, and they are lost.",
+  "explain_wrong": {
+   "5, 8, 9, 7, 3, 1, 6": "This is the result with the join. Without it nothing links the odd group to the even group.",
+   "3, 1, 6": "The returned head is the node holding 5, so the walk starts at the odd group. The even group is the one that becomes unreachable.",
+   "5, 3, 8, 1, 9, 6, 7": "The loop changed the next fields, so the original order no longer exists. Deleting the last line leaves the two groups split apart and does not restore the original chain."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc61-cost",
+  "type": "numeric",
+  "prompt": "rotate_right is called on the chain 2, 7, 1, 8, 4 with k = 13. Which node becomes the new head?",
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "13 mod 5 = 3, so the last three nodes 1, 8, 4 move to the front. The new last node is at position 5 - 3 = 2, which holds 7, and the new head is the node after it, 1. The result is 1, 8, 4, 2, 7.",
+  "explain_wrong": "Reduce k first: 13 mod 5 = 3. If you answered 8 you moved only two nodes, which is k = 2 or k = 12. If you answered 2 you used a remainder of 0, as for k = 10. If you answered 4 you moved one node, which is k = 11."
+ },
+ {
+  "id": "q4",
+  "after_section": "shared",
+  "type": "mcq",
+  "prompt": "In rotate_right the early return for k == 0 comes before the ring is closed. What goes wrong if the return is moved after the line last->next = head?",
+  "choices": [
+   "The returned chain is an endless ring and any loop over it never ends",
+   "The function returns NULL",
+   "The function crashes on a chain of one node",
+   "Nothing changes, because the ring is opened later anyway"
+  ],
+  "answer": "The returned chain is an endless ring and any loop over it never ends",
+  "explain_correct": "The ring is opened only at the cut, and for k = 0 no cut is made. The last node would still point at the head, so a walk that waits for NULL never stops.",
+  "explain_wrong": {
+   "The function returns NULL": "The head is returned unchanged, and it is not NULL for a non-empty chain. The damage is in the last node's next field.",
+   "The function crashes on a chain of one node": "A one-node chain returns at the very first test, before any counting or closing happens.",
+   "Nothing changes, because the ring is opened later anyway": "The opening line cut->next = NULL is reached only after the cut walk, which the early return skips. The ring stays closed."
+  }
+ }
+]

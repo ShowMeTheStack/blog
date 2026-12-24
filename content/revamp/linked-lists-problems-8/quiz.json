@@ -1,0 +1,73 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc138-idea",
+    "type": "mcq",
+    "prompt": "After the first pass of copy_extra, every new cell sits directly behind its old cell. Why does this make the extra links easy to set?",
+    "choices": [
+      "The copy of any old cell x is x->next, so the copy of x->extra is x->extra->next",
+      "The copies are sorted by value, so the target can be found by binary search",
+      "Every old cell now points to its own copy through the extra link",
+      "The extra links of the old cells are no longer needed and can be discarded"
+    ],
+    "answer": "The copy of any old cell x is x->next, so the copy of x->extra is x->extra->next",
+    "explain_correct": "The weaving turns the list into its own lookup table. To find the copy of any old cell you move one link forward, so the copy of the target of x is the cell after the target, with no search and no extra memory.",
+    "explain_wrong": {
+      "The copies are sorted by value, so the target can be found by binary search": "The copies are in the same order as the old cells, which is not sorted order, and a list cannot be binary searched anyway. The point is that no search is needed at all.",
+      "Every old cell now points to its own copy through the extra link": "The extra links still point to old cells. It is the next link of an old cell that leads to its copy.",
+      "The extra links of the old cells are no longer needed and can be discarded": "The second pass reads the old extra links to decide where each copy points, and the old list has to be returned with its extra links intact."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc138-cost",
+    "type": "numeric",
+    "prompt": "copy_extra runs on a list of 5 cells. How many rounds do its three loops make in total?",
+    "choices": [],
+    "answer": 15,
+    "tolerance": 0,
+    "explain_correct": "Each loop makes one round per old cell, so 5 + 5 + 5 = 15 rounds, which is 3n. Every round does constant work, so the time is linear.",
+    "explain_wrong": "Each of the three passes visits all 5 old cells once, which gives 3 times 5 = 15. If you got 5, you counted one pass; if you got 10, you counted only two."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc138-cost",
+    "type": "mcq",
+    "prompt": "The second loop of copy_extra sets p->next->extra = p->extra->next without testing p->extra. On which input does it fail?",
+    "choices": [
+      "A list in which some cell has extra equal to NULL",
+      "A list with one cell whose extra points to itself",
+      "A list with repeated values",
+      "An empty list"
+    ],
+    "answer": "A list in which some cell has extra equal to NULL",
+    "explain_correct": "When p->extra is NULL, reading p->extra->next goes through a null pointer, which is undefined behaviour and usually a crash. The conditional expression in the real code gives the copy a NULL extra instead.",
+    "explain_wrong": {
+      "A list with one cell whose extra points to itself": "The target is the cell itself, and its next is its own copy, so the copy points to itself. This works.",
+      "A list with repeated values": "The weaving matches cells by position, never by value, so repeated values do no harm.",
+      "An empty list": "The loop body never runs when head is NULL, so there is nothing to fail."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc148-trace",
+    "type": "numeric",
+    "prompt": "In the last merge of sort_list on 29 7 41 3 18 12, the lists are 7 29 41 and 3 12 18. How many comparisons of two values does this merge make?",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The comparisons are 7 with 3, 7 with 12, 29 with 12 and 29 with 18. After the fourth, the list 3 12 18 is used up, and the rest of the other list, 29 and 41, is attached without comparing.",
+    "explain_wrong": "Count the nodes taken before one list runs out: 3, 7, 12 and 18 are taken by comparison, which is 4. The nodes 29 and 41 are attached with one link. If you got 6, you counted every node of the result."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc148-cost",
+    "type": "numeric",
+    "prompt": "A student starts fast at head instead of head->next in sort_list. What is the smallest number of nodes in a list on which the function then calls itself without end?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "A list of two nodes: the loop runs once, slow stops at the second node, second is NULL and the first half is still the whole list. sort_list is called again on the same two nodes until the stack is full. Lists of 0 or 1 nodes return before fast is used.",
+    "explain_wrong": "Lists with 0 or 1 node return at once, so they cannot fail. A list of 2 nodes is the first one for which the cut leaves the first half unchanged, so the answer is 2. Longer lists fail too, when the recursion reaches two nodes."
+  }
+]

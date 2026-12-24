@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc128-idea",
+    "type": "mcq",
+    "prompt": "The longest-run method walks upwards only from a value whose predecessor is missing. Why does this make the total work linear?",
+    "choices": [
+      "Every value is passed over by the walk of its own run only, and each run has one beginning",
+      "The walk from a beginning stops after a fixed number of steps",
+      "The hash set sorts the values, so the walks need no steps",
+      "The walks run in parallel, so only the longest one counts"
+    ],
+    "answer": "Every value is passed over by the walk of its own run only, and each run has one beginning",
+    "explain_correct": "A value with its predecessor present lies inside a run that begins earlier, so only the walk from that beginning ever reaches it. The walk lengths add up to at most the number of distinct values, and each step is one table lookup.",
+    "explain_wrong": {
+      "The walk from a beginning stops after a fixed number of steps": "A walk continues until a value is missing, so on a run of n consecutive values it takes n steps. The linear total comes from each value being passed over once in all, and short walks play no part.",
+      "The hash set sorts the values, so the walks need no steps": "A hash table keeps no order. The method works because membership is one probe, and the walks still step through the run value by value.",
+      "The walks run in parallel, so only the longest one counts": "The program runs the walks one after another, and every walk adds to the cost. The bound holds because the lengths sum to at most the number of distinct values."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc128-cost",
+    "type": "numeric",
+    "prompt": "The array holds the 20 distinct values from 1 to 20 in any order. How many calls to find does longest_run make in all, counting the table build, the start tests and the walks?",
+    "answer": 60,
+    "tolerance": 0,
+    "explain_correct": "The build makes 20 calls, the start tests make 20, and the one walk, which starts at the value 1, makes 19 successful calls and one failing call. The total is 20 + 20 + 20 = 60, three times n.",
+    "explain_wrong": "Add the build, the start tests and the walk, which make about n calls each. A smaller total forgets the walk or the failing call at its end."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc347-trace",
+    "type": "numeric",
+    "prompt": "top_k is called on the array `4, 1, 1, 7, 4, 4, 9, 1, 7, 4` with k = 3. How many buckets does the collecting loop visit, counting from bucket 10 down to the bucket where it stops?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "The collecting loop starts at bucket 10 and goes down. Buckets 10 to 5 are empty, and the values with counts 4, 3 and 2 come from buckets 4, 3 and 2. The loop stops in bucket 2, so it visits the buckets 10 down to 2, which is 9 buckets.",
+    "explain_wrong": "Stop at the bucket where the third value is taken. For k = 2 the loop stops in bucket 3 and visits 8 buckets, and k = 3 needs one more."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc347-cost",
+    "type": "mcq",
+    "prompt": "A programmer allocates head with n cells instead of n + 1. For which input does top_k write outside the array?",
+    "choices": [
+      "An array of n equal values",
+      "An array of n distinct values",
+      "An empty array",
+      "Any array when k = 0"
+    ],
+    "answer": "An array of n equal values",
+    "explain_correct": "When all n values are equal, that value has count n, and the program uses head[n], one cell past the end of an array with n cells. Counts run up to n, so the buckets need n + 1 cells.",
+    "explain_wrong": {
+      "An array of n distinct values": "Every count is 1, so every value goes into bucket 1 and no index near n is used.",
+      "An empty array": "With no elements no value is stored, so no bucket is filled and no index beyond the array is written.",
+      "Any array when k = 0": "The value of k only stops the collecting loop early. The buckets are filled in the same way for every k."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "shared-idea",
+    "type": "tf",
+    "prompt": "If the collecting loop of top_k read the buckets from low counts to high counts and stopped after k values, it would return the k least frequent values.",
+    "answer": true,
+    "explain_correct": "Reading from the bucket of count 1 upwards produces values in non-decreasing order of count, so the first values taken are the ones that occur least often.",
+    "explain_wrong": "Reading the buckets from low to high takes the rare values first, because buckets are indexed by count. The method returns the most frequent values only because it reads from the highest count downwards."
+  }
+]

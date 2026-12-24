@@ -1,0 +1,62 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1192-idea",
+    "type": "mcq",
+    "prompt": "A search at server u is about to look at its links. Which link must it skip so that the low values stay correct on a network that may contain two links between the same pair of servers?",
+    "choices": [
+      "Every link to a server with a smaller discovery time",
+      "The link it just came down, identified by its number",
+      "Every link to the server it came from, identified by the server",
+      "Any link that is already marked critical"
+    ],
+    "answer": "The link it just came down, identified by its number",
+    "explain_correct": "Only the one link used to enter u carries no new information. A second link to the same parent is a genuine back edge, because it gives the subtree another route, and skipping by link number keeps it.",
+    "explain_wrong": {
+      "Every link to a server with a smaller discovery time": "Such links are the back edges. They are the ones that lower low, so skipping them would report links on cycles as critical.",
+      "Every link to the server it came from, identified by the server": "With two links between the same pair, this also skips the second link, so both would be reported as critical although either one can replace the other.",
+      "Any link that is already marked critical": "A link is marked only after the search returns from its far end, and the loop never needs to revisit it. This rule does not remove the link used to enter u."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1192-trace",
+    "type": "numeric",
+    "prompt": "In the trace on our example, what is low[6], the low value of server 6, when the search finishes?",
+    "choices": [],
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Server 6 has discovery time 7. Its link 6-4 leads to server 4, which has discovery time 5 and is already reached, so it is a back edge and low[6] becomes min(7, 5) = 5.",
+    "explain_wrong": "Server 6 starts with low equal to its own discovery time, 7. The back edge to server 4 lowers it to the discovery time of server 4, which is 5, and no other link at server 6 can lower it further."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1192-cost",
+    "type": "numeric",
+    "prompt": "A connected network has 50 servers and no cycle at all. How many of its links are critical?",
+    "choices": [],
+    "answer": 49,
+    "tolerance": 0,
+    "explain_correct": "A connected network with no cycle is a tree, and a tree on 50 servers has 49 links. Removing any one of them splits the tree, so all 49 links are critical.",
+    "explain_wrong": "Every link of a tree is critical, because it is the only route between its two sides. A tree on 50 servers has 50 - 1 = 49 links, and that is also the number of critical links."
+  },
+  {
+    "id": "q4",
+    "after_section": "wrap",
+    "type": "mcq",
+    "prompt": "A student writes the bridge test as low[v] >= disc[u] instead of low[v] > disc[u]. What happens on our example of two triangles joined by a path?",
+    "choices": [
+      "The answer is unchanged",
+      "Links on the triangles, such as 0-1 and 4-5, are wrongly reported as critical",
+      "The links 2-3 and 3-4 are no longer reported",
+      "The search runs forever"
+    ],
+    "answer": "Links on the triangles, such as 0-1 and 4-5, are wrongly reported as critical",
+    "explain_correct": "A back edge that lands exactly on u gives low[v] equal to disc[u], and that means a second route exists. With >= this case is called critical. For the link 0-1, low[1] = 1 = disc[0], and for the link 4-5, low[5] = 5 = disc[4].",
+    "explain_wrong": {
+      "The answer is unchanged": "The two tests differ when low[v] equals disc[u], and this happens on both triangles. The example then reports four links.",
+      "The links 2-3 and 3-4 are no longer reported": "For these links low[v] is larger than disc[u], so both tests report them.",
+      "The search runs forever": "The test only decides whether a link is marked. The search itself visits each server once and always ends."
+    }
+  }
+]

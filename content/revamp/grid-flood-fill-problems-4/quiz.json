@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc130-idea",
+    "type": "numeric",
+    "prompt": "A board has 4 rows and 5 columns (X is a wall, O is open):\n\nXXXXO\nXOOXX\nXXXOX\nOXXXX\n\nHow many cells does the capture function turn into X?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The open cells (0,4) and (3,0) lie on the border, so they are safe and stay open. The region made of (1,1) and (1,2) and the single cell (2,3) touch no border cell, so 2 + 1 = 3 cells are captured.",
+    "explain_wrong": "If you got 5, you counted every open cell of the board, including the two on the border. If you got 2, you counted the region of two cells and forgot the single open cell (2,3), which has walls on all four sides and is captured as well. Only the open regions that contain no border cell are captured."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc130-cost",
+    "type": "mcq",
+    "prompt": "A programmer changes the BFS of the capture function so that a cell is turned into S when it is popped from the queue instead of when it is pushed. What can go wrong?",
+    "choices": [
+      "A cell that has two safe neighbours can be pushed twice, and the queue arrays can overflow",
+      "The border cells are never seeded, so nothing is marked safe",
+      "Captured cells are counted twice in the result",
+      "The time becomes quadratic in every case"
+    ],
+    "answer": "A cell that has two safe neighbours can be pushed twice, and the queue arrays can overflow",
+    "explain_correct": "While a cell waits in the queue it is still an O, so a second neighbour that is popped before it finds it open and pushes it again. A cell can be pushed once per neighbour, and the arrays of size rows times cols no longer have room for every push.",
+    "explain_wrong": {
+      "The border cells are never seeded, so nothing is marked safe": "The seed scan is a separate loop. It decides which cells enter the queue first, and it does not depend on when the BFS writes its marks.",
+      "Captured cells are counted twice in the result": "The count is made in the final pass, which looks at each cell once. The marks have no effect on how many O cells remain, as long as the BFS finishes.",
+      "The time becomes quadratic in every case": "Each cell is pushed at most 4 times, once per neighbour, so the time is still linear in the number of cells. The danger is the overflow of the queue arrays."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc417-idea",
+    "type": "mcq",
+    "prompt": "The search for the cells whose rain reaches a sea starts from the edge cells of that sea. When it expands the cell (r, c), which neighbours does it accept?",
+    "choices": [
+      "Neighbours whose height is greater than or equal to h[r][c]",
+      "Neighbours whose height is less than or equal to h[r][c]",
+      "Neighbours whose height is strictly greater than h[r][c]",
+      "Neighbours whose height is at least the height of the edge cell where the search started"
+    ],
+    "answer": "Neighbours whose height is greater than or equal to h[r][c]",
+    "explain_correct": "Rain runs from a neighbour to (r, c) when the neighbour is at least as high as (r, c). Walking against the flow therefore climbs to equal or higher cells, and each step compares with the cell being expanded.",
+    "explain_wrong": {
+      "Neighbours whose height is less than or equal to h[r][c]": "That follows the rain downhill, which is the direction of the story. From a sea this would collect the cells that the sea could send rain to, and the sea sends none.",
+      "Neighbours whose height is strictly greater than h[r][c]": "Equal heights are flat ground and rain runs across it, so a neighbour of equal height must be accepted. With a strict comparison the search stops at every plateau.",
+      "Neighbours whose height is at least the height of the edge cell where the search started": "The test is about the single step from the neighbour to (r, c), and it uses the height of the cell being expanded. The edge cell where the search began has no special role after the first step."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc417-cost",
+    "type": "numeric",
+    "prompt": "A map has 3 rows and 3 columns with the heights\n\n1 2 3\n2 3 4\n3 4 5\n\nThe first sea touches the top row and the left column, and the second sea touches the bottom row and the right column. For how many cells can the rain reach both seas?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The first sea reaches every cell, since heights never fall as the search climbs from the top row and left column. The second sea reaches the cells that climb from the bottom row and right column, which are the bottom row, the right column and nothing else: 5 cells. These are (0,2), (1,2), (2,0), (2,1) and (2,2), and each is marked by both searches.",
+    "explain_wrong": "If you got 9, you counted the cells marked by the first sea only. If you got 3, you counted just one edge. The answer is the number of cells marked by both searches, and the second sea marks the bottom row and the right column, which together have 5 cells."
+  },
+  {
+    "id": "q5",
+    "after_section": "close",
+    "type": "tf",
+    "prompt": "True or false: if the capture function seeded its search only with the open cells of the top row and the left column, it would still give 3 captured cells on the 4 by 6 board of this chapter.",
+    "answer": false,
+    "explain_correct": "False. The safe region around (2,5) touches the board only through the right column, and (3,1) touches it only through the bottom row. Without those seeds the 7 open cells that are not in the top row or left column would all stay O, and the function would capture 7 cells.",
+    "explain_wrong": "The answer 3 needs every border cell as a seed. A region that touches only the right column or only the bottom row would be taken for walled in. The 4 by 6 board has two such regions, so the count would be larger."
+  }
+]

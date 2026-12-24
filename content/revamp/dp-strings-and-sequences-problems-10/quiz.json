@@ -1,0 +1,62 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1639-idea",
+    "type": "mcq",
+    "prompt": "The update of ways[i] reads ways[i - 1]. Why does the loop over i run from the end of the target down to 1?",
+    "choices": [
+      "So that ways[i - 1] still holds its value from before the current column, and one column supplies at most one letter",
+      "So that the largest values are computed first and the modulus is needed less often",
+      "So that the letter counts of the column are read in alphabetical order",
+      "It makes no difference: the loop may run in either direction"
+    ],
+    "answer": "So that ways[i - 1] still holds its value from before the current column, and one column supplies at most one letter",
+    "explain_correct": "The update means: the first i - 1 letters were spelled from earlier columns, and letter i comes from this column. Going from the back, ways[i - 1] has not been changed by this column yet. Going forward, ways[i - 1] would already include this column, and the same column could then supply two letters in a row.",
+    "explain_wrong": {
+      "So that the largest values are computed first and the modulus is needed less often": "The modulus is applied in every addition and product, whatever the direction. The direction decides which version of ways[i - 1] is read.",
+      "So that the letter counts of the column are read in alphabetical order": "The counts are filled before the loop and are looked up by the letter of the target, so the direction of the loop does not affect them.",
+      "It makes no difference: the loop may run in either direction": "It does. In the forward direction one column can serve two consecutive letters, so the program counts ways that the rules forbid, and the answer is too large."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1639-trace",
+    "type": "numeric",
+    "prompt": "The words are ab, bb and ba, and the target is bb. In how many ways can the target be spelled, with each letter taken from a column strictly to the right of the previous one?",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Column 0 reads a, b, b and column 1 reads b, b, a. The first b must come from column 0, where 2 words have it, and the second b from column 1, where 2 words have it. That gives 2 times 2, which is 4 ways. The table agrees: it is 1, 0, 0 at the start, 1, 2, 0 after column 0, and 1, 4, 4 after column 1, so ways[2] is 4.",
+    "explain_wrong": "If you got 2, you counted the words with a b in only one column. If you got 6, you also let the first b come from column 1, but then no column is left to its right for the second b."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1639-cost",
+    "type": "numeric",
+    "prompt": "The solution runs m times (k + n) steps, where m is the number of columns, k the number of words and n the length of the target. How many steps is that for m = 1000, k = 1000 and n = 500?",
+    "choices": [],
+    "answer": 1500000,
+    "tolerance": 0,
+    "explain_correct": "Each column costs k steps to count the letters and n steps to update the table. That is 1000 times (1000 + 500), which is 1500000 steps.",
+    "explain_wrong": "If you got 500000, you used k times n, but the work per column is the sum k + n. If you got 1000000, you left out the target and counted only the letters of the words. The counting and the update are done one after the other in each column."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1639-close",
+    "type": "mcq",
+    "prompt": "A solution computes ways[i - 1] * cnt in a plain int, where ways[i - 1] is below 1000000007 and cnt is up to 1000, and only then reduces the result modulo 1000000007. What goes wrong?",
+    "choices": [
+      "The product can reach about 10^12, which does not fit in an int, so the value overflows before the reduction",
+      "Nothing: the product of two ints always fits after the modulus is applied",
+      "The result is correct but the loop takes more steps",
+      "The count cnt may be negative"
+    ],
+    "answer": "The product can reach about 10^12, which does not fit in an int, so the value overflows before the reduction",
+    "explain_correct": "An int holds values up to 2147483647, about 2.1 * 10^9. The product of a number near 10^9 and a count of 1000 is near 10^12. The modulus must be applied while the numbers are still small, which the helper mulmod does by doubling and halving with additions only.",
+    "explain_wrong": {
+      "Nothing: the product of two ints always fits after the modulus is applied": "The modulus is applied after the product, so the product itself has already overflowed by then.",
+      "The result is correct but the loop takes more steps": "The loop has the same number of steps. The problem is the wrong value of the product.",
+      "The count cnt may be negative": "A count of words is never negative. The trouble is the size of the product."
+    }
+  }
+]

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc2484-brute",
+    "type": "numeric",
+    "prompt": "The brute force chooses 5 of the 7 positions of the string `1111111`, whose digits are all equal, so every choice is a palindromic pick. How many picks are there?",
+    "choices": [],
+    "answer": 21,
+    "tolerance": 0,
+    "explain_correct": "Choosing 5 positions to keep is the same as choosing 2 to leave out, and there are 7 * 6 / 2 = 21 ways to do that.",
+    "explain_wrong": "The count is the number of ways to choose 5 of the 7 positions, which is 21. Each pair of left-out positions gives one pick, and the pairs are unordered."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc2484-idea",
+    "type": "mcq",
+    "prompt": "With the middle position k fixed, left[a][b] counts pairs of positions to the left of k whose digits are a and then b. Which right-hand count does it multiply to give the picks with outer digit a and inner digit b?",
+    "choices": [
+      "`right[b][a]`",
+      "`right[a][b]`",
+      "`right[a][a]`",
+      "`right[b][b]`"
+    ],
+    "answer": "`right[b][a]`",
+    "explain_correct": "Reading the pick from left to right gives a, b, middle, b, a. The two positions after k therefore carry the digits b and then a, which is the pair counted in right[b][a].",
+    "explain_wrong": {
+      "`right[a][b]`": "This pair reads a and then b after the middle, so the pick would read a, b, middle, a, b. That is not a palindrome unless a equals b, and it is the classic orientation mistake.",
+      "`right[a][a]`": "This ignores the inner digit b. The pick would read a, b, middle, a, a, so the second digit would not match the fourth.",
+      "`right[b][b]`": "This ignores the outer digit a. The pick would read a, b, middle, b, b, so the first digit would not match the fifth."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc2484-code",
+    "type": "mcq",
+    "prompt": "In the main loop, which order of the three steps for a middle k gives correct answers?",
+    "choices": [
+      "Remove k from the right tables, add up the products, then add k to the left tables",
+      "Add up the products, remove k from the right tables, then add k to the left tables",
+      "Add k to the left tables, remove k from the right tables, then add up the products",
+      "Add k to the left tables, add up the products, then remove k from the right tables"
+    ],
+    "answer": "Remove k from the right tables, add up the products, then add k to the left tables",
+    "explain_correct": "The middle position must belong to neither side while the products are added. It is removed from the right first and joins the left only afterwards, ready for the next middle.",
+    "explain_wrong": {
+      "Add up the products, remove k from the right tables, then add k to the left tables": "The right tables still contain the pairs that start at k, so k would be used both as the middle and as an inner or outer position on the right.",
+      "Add k to the left tables, remove k from the right tables, then add up the products": "Now k sits in the left tables while it is also the middle, so a pick could use k twice.",
+      "Add k to the left tables, add up the products, then remove k from the right tables": "Both sides contain k while the products are added, so picks would use k twice."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc2484-trace",
+    "type": "numeric",
+    "prompt": "In the trace of `1221221` at the middle position 3, the left table has the pair `12` twice and the pair `22` once, and the right table has the pair `21` twice and the pair `22` once. How many picks have middle position 3?",
+    "choices": [],
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The outer digit `1` with the inner digit `2` uses the left pair `12` and the right pair `21`, which gives 2 * 2 = 4 picks. The outer digit `2` with the inner digit `2` uses `22` on both sides, which gives 1 * 1 = 1 pick. The sum is 5.",
+    "explain_wrong": "Each product pairs left[a][b] with right[b][a], and the products are added: 2 * 2 + 1 * 1 = 5. A sum of 4 forgets the product for the outer digit `2` and inner digit `2`."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc2484-cost",
+    "type": "mcq",
+    "prompt": "The same method is used for strings over the 26 lowercase letters. What is the running time for a string of length n?",
+    "choices": [
+      "`O(n)`, with a fixed number of products per position",
+      "`O(n * 26)`, since only one table row changes per position",
+      "`O(n^2)`, since every position meets every earlier position",
+      "`O(n^5)`, the same as the brute force"
+    ],
+    "answer": "`O(n)`, with a fixed number of products per position",
+    "explain_correct": "At each middle the program adds the products over all pairs of letters, which is 676 of them, and updates two tables in 26 steps each. The work per position is a constant, so the total is linear in n.",
+    "explain_wrong": {
+      "`O(n * 26)`, since only one table row changes per position": "Only one row of each table changes when the middle moves, but the sum over all pairs of letters is recomputed at every middle, and that costs 676 products.",
+      "`O(n^2)`, since every position meets every earlier position": "Positions are never compared one by one. The tables summarise all earlier positions in a fixed number of counters.",
+      "`O(n^5)`, the same as the brute force": "The five loops are replaced by the tables, so the cost no longer depends on n beyond one pass over the string."
+    }
+  }
+]

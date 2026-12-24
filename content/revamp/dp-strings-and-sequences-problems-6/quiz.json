@@ -1,0 +1,78 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc44-brute",
+  "type": "mcq",
+  "prompt": "Why does the plain recursion for wildcard matching become slow on patterns with many stars?",
+  "choices": [
+   "Each star gives two choices, and different choices can reach the same pair of positions, so the same work is repeated",
+   "The recursion reads the pattern from the right, which is slower than reading from the left",
+   "The question mark needs to try all 26 letters",
+   "The recursion is deeper than the length of the text"
+  ],
+  "answer": "Each star gives two choices, and different choices can reach the same pair of positions, so the same work is repeated",
+  "explain_correct": "At a star the recursion either skips it or lets it eat one letter. Different ways of sharing the letters among the stars arrive at the same pair of positions, and nothing remembers the answer already found, so the number of calls grows exponentially with the number of stars.",
+  "explain_wrong": {
+   "The recursion reads the pattern from the right, which is slower than reading from the left": "The brute force reads the pattern from the left. The direction would not change the number of calls anyway.",
+   "The question mark needs to try all 26 letters": "A question mark accepts whatever letter the text has at that position, so it costs one comparison and no branching.",
+   "The recursion is deeper than the length of the text": "The depth is at most the length of the text plus the length of the pattern, which is small. The cost comes from how many calls there are. How deep they go is not the cause."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lc44-idea",
+  "type": "mcq",
+  "prompt": "Which cells does ok[i][j] read when the pattern character p[j - 1] is a star?",
+  "choices": [
+   "The left cell ok[i][j - 1] and the upper cell ok[i - 1][j]",
+   "The diagonal cell ok[i - 1][j - 1] only",
+   "The upper cell ok[i - 1][j] only",
+   "The diagonal cell and the left cell"
+  ],
+  "answer": "The left cell ok[i][j - 1] and the upper cell ok[i - 1][j]",
+  "explain_correct": "The left cell covers a star that matches nothing, and the upper cell covers a star that eats the last letter of the text prefix and stays. The cell is 1 when either of them is 1.",
+  "explain_wrong": {
+   "The diagonal cell ok[i - 1][j - 1] only": "The diagonal cell is for a letter or a question mark, which uses up exactly one letter of the text and one character of the pattern. A star can use up any number of letters.",
+   "The upper cell ok[i - 1][j] only": "This misses the case in which the star is empty. For example, the pattern a* matches the text a only through the left cell.",
+   "The diagonal cell and the left cell": "The diagonal cell belongs to letters and question marks. The star needs the upper cell for the case in which it eats a letter."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc44-trace",
+  "type": "numeric",
+  "prompt": "When the table for the pattern a*?b against abcab is complete, how many of its 30 cells hold the value 1? Count row 0 and column 0 too.",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Row 0 has one 1, rows 1 to 4 have two each and row 5 has three, so the total is 1 + 2 + 2 + 2 + 2 + 3 = 12. Column 0 contributes only the corner ok[0][0], which is already counted in row 0.",
+  "explain_wrong": "A count of 10 or 15 usually comes from reading a row wrongly. Rows 1 to 4 each have two 1s and row 5 has three, so recount the rows 0 0 1 1 0 and 0 0 1 1 1 against the trace."
+ },
+ {
+  "id": "q4",
+  "after_section": "lc44-summary",
+  "type": "mcq",
+  "prompt": "A program fills the table for a text of 8 letters and a pattern of 5 characters, with row 0 and column 0 included. How many cells does it compute?",
+  "choices": [
+   "54",
+   "40",
+   "13",
+   "45"
+  ],
+  "answer": "54",
+  "explain_correct": "The table has 8 + 1 = 9 rows and 5 + 1 = 6 columns, so 9 times 6 = 54 cells, each computed with a constant amount of work.",
+  "explain_wrong": {
+   "40": "This is 8 times 5 and leaves out the extra row and column for the empty prefixes, which are part of the table.",
+   "13": "This adds the two lengths. The table has one cell for every pair of a text prefix and a pattern prefix, so the count is a product.",
+   "45": "This is 9 times 5. Both the rows and the columns need one more than the length, so the second factor is 6."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "lc44-summary",
+  "type": "tf",
+  "prompt": "If row 0 of the table is left as all zeros, the text abc against the pattern *abc is wrongly reported as no.",
+  "answer": true,
+  "explain_correct": "The leading star has to match the empty text so that abc can be matched by the remaining characters. That needs ok[0][1] = 1, which only the row 0 rule gives. With zeros in row 0 nothing can ever become 1 below it through the star.",
+  "explain_wrong": "The statement is true. Without the row 0 rule, the leading star has no way to match nothing, and the answer comes out as no although the pattern matches."
+ }
+]

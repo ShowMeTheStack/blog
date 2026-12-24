@@ -1,0 +1,59 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc588-idea",
+    "type": "mcq",
+    "prompt": "Why does the file system keep the children of every directory sorted at all times?",
+    "choices": [
+      "So that ls can copy the array in alphabetical order and finding a child can use binary search",
+      "So that two files can never have the same name",
+      "So that write can append to the content faster",
+      "So that the tree needs less memory than a flat list of paths"
+    ],
+    "answer": "So that ls can copy the array in alphabetical order and finding a child can use binary search",
+    "explain_correct": "A sorted array supports binary search for a name and gives the alphabetical listing directly, so ls needs no sort. The price is a shift of later slots when a child is inserted.",
+    "explain_wrong": {
+      "So that two files can never have the same name": "Uniqueness comes from the search that runs before an insert: an existing name is returned instead of being created again. Sorting is not what prevents duplicates.",
+      "So that write can append to the content faster": "The content of a file is a separate string that grows with realloc. The order of the children does not affect it.",
+      "So that the tree needs less memory than a flat list of paths": "The memory use is the same whether the array is sorted or not. The tree saves memory because a shared prefix such as a directory name is stored once."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc588-trace",
+    "type": "numeric",
+    "prompt": "In the example, mkdir /home/arun runs when the children of home are [riya]. After the insert, at which slot is riya?",
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "The name arun is smaller than riya, so the binary search ends with lo equal to 0 and arun takes slot 0. The loop in get_kid moves riya from slot 0 to slot 1, giving [arun riya].",
+    "explain_wrong": "Slot 0 is where arun goes. Slot 2 would need a third entry. riya was the only child, so it moves from slot 0 to slot 1."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc588-cost",
+    "type": "mcq",
+    "prompt": "Which statement about the cost of ls on a directory with k children, reached after d names, is correct for this design?",
+    "choices": [
+      "About d binary searches plus a copy of k names, with no sorting",
+      "About d binary searches plus a sort of k names",
+      "A scan of every path ever created, then a sort",
+      "A single step, because the path is looked up directly by its full text"
+    ],
+    "answer": "About d binary searches plus a copy of k names, with no sorting",
+    "explain_correct": "The walk makes one binary search per name of the path, and the listing copies the array, which is already in order. The cost is O(d log k + k).",
+    "explain_wrong": {
+      "About d binary searches plus a sort of k names": "A sort would only be needed if the children were not kept in order. They are kept sorted on every insert, so the listing is a plain copy.",
+      "A scan of every path ever created, then a sort": "That is the flat-list brute force. The tree never looks at paths outside the one directory.",
+      "A single step, because the path is looked up directly by its full text": "The tree has no table keyed by full paths. The walk visits one node per name."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "names-alphabet",
+    "type": "tf",
+    "prompt": "True or false: calling write on a path that already holds a file replaces the old content with the new text.",
+    "answer": false,
+    "explain_correct": "write appends. After writing milk and then a space and eggs, read returns milk eggs, and writing an empty text changes nothing.",
+    "explain_wrong": "Replacing the content is the classic mistake. The code reallocates the buffer to the old length plus the new length and copies the new text after the old one."
+  }
+]

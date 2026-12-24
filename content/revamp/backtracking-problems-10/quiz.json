@@ -1,0 +1,79 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc301-idea",
+    "type": "numeric",
+    "prompt": "The text (()))( has three opening and three closing brackets. After the scan that counts l and r, how many brackets must be removed in total?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The scan gives l = 1 and r = 1. The first two opening brackets are closed by the first two closing brackets, the third closing bracket has nothing open and counts in r, and the last opening bracket never gets a partner and counts in l. So l + r = 2 brackets must go.",
+    "explain_wrong": "The answer is l + r from the scan. If you got 0 you compared the numbers of opening and closing brackets, which are equal, but the order matters: the third closing bracket comes too early and the last opening bracket comes too late. If you got 1 you counted only one of the two kinds."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc301-trace",
+    "type": "mcq",
+    "prompt": "In the trace of our example, call 12 is at position 5 with r equal to 1 and open equal to 0, and the bracket before it was kept. What happens in call 12?",
+    "choices": [
+      "It can neither remove nor keep the bracket, so it ends without a result",
+      "It removes the bracket and records a third result",
+      "It keeps the bracket and records a third result",
+      "It removes the bracket and records the result (a)() a second time"
+    ],
+    "answer": "It can neither remove nor keep the bracket, so it ends without a result",
+    "explain_correct": "Removing is blocked by the run rule, because the bracket at position 4 was kept and removing the bracket at position 5 would give the same string as result 2. Keeping is blocked because open is 0, so the kept prefix would have a closing bracket with nothing to close.",
+    "explain_wrong": {
+      "It removes the bracket and records a third result": "There is no third string. The only strings with one removal are (a()) and (a)(), and the run rule blocks this removal because it would repeat the second one.",
+      "It keeps the bracket and records a third result": "A kept closing bracket needs open above 0, and here open is 0. The branch is cut at once.",
+      "It removes the bracket and records the result (a)() a second time": "Recording a duplicate is exactly what the run rule prevents. The removal is not allowed because the bracket before it, at position 4, was kept."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc301-cost",
+    "type": "numeric",
+    "prompt": "The text ()()()()() has ten characters and is already balanced. The search starts at position 0 and walks straight down once, keeping every character. How many calls of go does it make?",
+    "answer": 11,
+    "tolerance": 0,
+    "explain_correct": "There is one call for each of the positions 0 to 9, which is 10 calls, and one more call at position 10 that reaches the end of the text and records the result. In general a balanced text of n characters makes n + 1 calls: 10 + 1 = 11.",
+    "explain_wrong": "The budgets are both 0, so no removal is allowed and every call has exactly one child. If you got 10 you forgot the last call at the end of the text. If you got 1024 you counted the 2^10 masks of the brute force, which the search does not need."
+  },
+  {
+    "id": "q4",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "Suppose the run rule is removed, so that any bracket may be removed whenever its budget is above 0. We run the search on the text (() . What is the list of results?",
+    "choices": [
+      "The string () twice",
+      "The string () once",
+      "The strings () and (( ",
+      "The empty list"
+    ],
+    "answer": "The string () twice",
+    "explain_correct": "The scan gives l = 1, so one opening bracket must go. Removing the first one gives (), and removing the second one gives () as well. Without the run rule both branches are explored and both reach the end with all counters at 0, so the same string is listed twice. The run rule allows only the first removal in the run.",
+    "explain_wrong": {
+      "The string () once": "That is the result with the run rule. Without it, the two removals in the run of opening brackets are both tried and each one records a result.",
+      "The strings () and (( ": "The string (( has two opening brackets that are never closed, so open is not 0 at the end and it is not accepted.",
+      "The empty list": "The text can be fixed with one removal, so at least one result exists."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "An interviewer asks for the smallest number of removals alone, without the strings. What is the best answer?",
+    "choices": [
+      "Run the scan and return l + r, which takes linear time",
+      "Run the search and return the length of the first result subtracted from n",
+      "Try all 2^n masks and keep the smallest valid number of removals",
+      "Return the number of opening brackets minus the number of closing brackets"
+    ],
+    "answer": "Run the scan and return l + r, which takes linear time",
+    "explain_correct": "The scan already says how many brackets have no partner, and each of them must be removed. No search is needed for the number.",
+    "explain_wrong": {
+      "Run the search and return the length of the first result subtracted from n": "This gives the right number but does exponential work that the scan avoids.",
+      "Try all 2^n masks and keep the smallest valid number of removals": "This is the brute force. It is correct and far slower than one scan.",
+      "Return the number of opening brackets minus the number of closing brackets": "The difference is wrong for texts such as )( where the counts are equal and both brackets must go."
+    }
+  }
+]

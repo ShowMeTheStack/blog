@@ -1,0 +1,81 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc1244-trace",
+  "type": "numeric",
+  "prompt": "After add(7, 40), add(3, 25), add(12, 60) and add(14, 25) on an empty board, what does top(3) return?",
+  "choices": [],
+  "answer": 125,
+  "tolerance": 0,
+  "explain_correct": "The scores are 40, 25, 60 and 25. The three largest are 60, 40 and 25, and their sum is 125.",
+  "explain_wrong": "If you answered 100, you summed the two largest scores, which is top(2). If you answered 150, you added 60, 40 and both 25s, which is four scores."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc1244-cost",
+  "type": "mcq",
+  "prompt": "Why can reset(id) simply write a score of 0 and leave the id in its slot?",
+  "choices": [
+   "Points are at least 1, so a score of 0 means the player is off the board, and an id that stays in place never cuts a probe run",
+   "The heap removes zero scores by itself during top",
+   "Linear probing never needs to find an id that comes after a reset one",
+   "The table is rebuilt after every reset"
+  ],
+  "answer": "Points are at least 1, so a score of 0 means the player is off the board, and an id that stays in place never cuts a probe run",
+  "explain_correct": "Every player on the board has a score of at least 1, so 0 is free to mean off the board. Because the id keeps its slot, other ids that probed past that slot are still found, and no tombstone is needed.",
+  "explain_wrong": {
+   "The heap removes zero scores by itself during top": "The heap knows nothing about resets. The walk over the table skips slots whose score is 0, which is why the heap never sees them.",
+   "Linear probing never needs to find an id that comes after a reset one": "It does. Ids in the same probe run sit behind each other, and a reset player in the middle must not stop the search for the ones after it.",
+   "The table is rebuilt after every reset": "Nothing is rebuilt. A reset is a single write, which keeps it a constant-time operation."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc1244-cost",
+  "type": "mcq",
+  "prompt": "The board holds n players and top(K) is called. What does one call cost with the min heap of size K, ignoring the fixed walk over the table?",
+  "choices": [
+   "O(n log K)",
+   "O(n K)",
+   "O(K)",
+   "O(n log n)"
+  ],
+  "answer": "O(n log K)",
+  "explain_correct": "Each of the n players causes at most one heap operation, and a heap of size K is repaired in O(log K) steps, so the total is O(n log K).",
+  "explain_wrong": {
+   "O(n K)": "That is the cost of the brute force, which scans all n scores for each of the K picks.",
+   "O(K)": "The heap has K entries, but every one of the n players must still be looked at once, so the cost grows with n.",
+   "O(n log n)": "That is the cost of sorting all scores. The heap of size K keeps each repair at O(log K), which is cheaper whenever K is smaller than n."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lc348-trace",
+  "type": "numeric",
+  "prompt": "On a 4 by 4 board, player 1 has marks at (0, 0) and (1, 1), and player 2 has a mark at (2, 2). What is the value of the main diagonal counter?",
+  "choices": [],
+  "answer": 1,
+  "tolerance": 0,
+  "explain_correct": "Player 1 adds 1 twice and player 2 subtracts 1 once, so the counter is 1 + 1 - 1 = 1.",
+  "explain_wrong": "If you answered 3, you counted all marks as player 1's. If you answered 2, you ignored the mark of player 2, but it is on the main diagonal because its row equals its column."
+ },
+ {
+  "id": "q5",
+  "after_section": "lc348-cost",
+  "type": "mcq",
+  "prompt": "Suppose both players added 1 to the counters. On a 3 by 3 board, which problem appears?",
+  "choices": [
+   "A row holding marks 1, 2, 1 reaches a counter of 3 and looks like a win",
+   "The counters can no longer be stored in an int",
+   "The anti-diagonal would never be counted",
+   "A win by player 2 would be missed because the counter is positive"
+  ],
+  "answer": "A row holding marks 1, 2, 1 reaches a counter of 3 and looks like a win",
+  "explain_correct": "A counter that grows by 1 for every mark counts the marks of both players together, so a full row of mixed marks reaches n. The plus and minus signs make the marks of the two players cancel.",
+  "explain_wrong": {
+   "The counters can no longer be stored in an int": "The counters stay between 0 and n, which fits easily in an int.",
+   "The anti-diagonal would never be counted": "The anti-diagonal is counted by its own test on r + c, which does not depend on the sign.",
+   "A win by player 2 would be missed because the counter is positive": "Player 2 would reach n as well. The mistake is the opposite: a mixed line would also reach n."
+  }
+ }
+]

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc631-brute",
+    "type": "numeric",
+    "prompt": "A column holds ten cells, A1 to A10. Each of A1 to A9 is the sum of the cell below it, written twice, and A10 is a plain number that is then changed. The brute force sweeps the cells in row order until a sweep changes nothing. How many sweeps does it make?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The sweep visits A1 first, and its input A2 is still old, so each sweep settles exactly one more cell, starting from A9. Nine formulas need 9 sweeps to settle, and one more sweep finds that nothing changes, so the total is 10.",
+    "explain_wrong": "Fewer than 10 sweeps would mean some formula was fixed before its input was. A1 sits at the top of the sweep and depends on a chain that is only settled from the bottom upwards, one cell per sweep. More than 10 sweeps would mean cells settle more slowly than one per sweep, which does not happen here."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc631-idea",
+    "type": "mcq",
+    "prompt": "In pass 2 the in-degree of a downstream cell counts only the inputs that lie inside the downstream set. What goes wrong if it counts every input of the formula?",
+    "choices": [
+      "A cell with an input outside the set never reaches in-degree 0, so it is never recomputed and keeps a stale value",
+      "The cells are recomputed twice instead of once",
+      "The queue overflows because cells are pushed more than once",
+      "Nothing goes wrong, the result is the same and only a little slower"
+    ],
+    "answer": "A cell with an input outside the set never reaches in-degree 0, so it is never recomputed and keeps a stale value",
+    "explain_correct": "Only cells inside the set are popped, so an input outside the set never lowers any count. The cell waits for a pop that never comes. In the example the cell B2 uses B1, which is outside the set after A1 changes, so B2 would stay at its old value.",
+    "explain_wrong": {
+      "The cells are recomputed twice instead of once": "Counting extra inputs makes a cell wait longer, not fire earlier, so no cell is recomputed twice. Repeated work comes from recomputing in the wrong order.",
+      "The queue overflows because cells are pushed more than once": "A cell is pushed only when its in-degree reaches exactly 0, which happens at most once. The danger of the larger count is that the cell is never pushed.",
+      "Nothing goes wrong, the result is the same and only a little slower": "The result is different: the affected cells and everything downstream of them keep stale values."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc631-code",
+    "type": "numeric",
+    "prompt": "The sheet has 3 rows and columns A to C, and the cell number is (r - 1) * cols + (c - 'A'). What is the number of the cell B3?",
+    "choices": [],
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "B3 is in row 3, so (3 - 1) * 3 = 6, and column B adds 'B' - 'A' = 1, which gives 7.",
+    "explain_wrong": "A value of 4 is the number of B2, which is in row 2. A value of 6 is the number of A3, which forgets the column offset of B. The row part is (r - 1) * cols = 6 and the column part is 1."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc631-trace",
+    "type": "numeric",
+    "prompt": "In our example sheet, A1 is changed to 7 and then B1 is changed to 5. After both changes, what does A3 show?",
+    "choices": [],
+    "answer": 48,
+    "tolerance": 0,
+    "explain_correct": "With A1 = 7 and B1 = 5, A2 = 7 + 5 = 12 and B2 = 7 + 5 + 12 = 24. Then A3 = 12 + 24 + 12 = 48, with A2 counted twice.",
+    "explain_wrong": "Check that A2 is counted twice in A3. A value of 40 is the answer before B1 changed. A value of 36 forgets the second copy of A2."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc631-cost",
+    "type": "mcq",
+    "prompt": "A spreadsheet has C cells, a change affects S of them, and the dependencies are kept in a C by C table. What does one change cost with the three-pass method?",
+    "choices": [
+      "O(S * C), because every pass scans a row or a column of the table for each cell of the set",
+      "O(S), because only S cells are recomputed",
+      "O(C), because each pass is one scan of the sheet",
+      "O(S + E) always, whatever the data structure"
+    ],
+    "answer": "O(S * C), because every pass scans a row or a column of the table for each cell of the set",
+    "explain_correct": "Each of the S cells is popped in pass 1 and in pass 3 and has a row scanned in pass 2, and every scan of the table costs C steps. Adjacency lists would reduce this to O(S + E).",
+    "explain_wrong": {
+      "O(S), because only S cells are recomputed": "Only S cells are recomputed, but finding who uses a cell means scanning a whole column of the table, which costs C each time.",
+      "O(C), because each pass is one scan of the sheet": "A pass scans a row or a column once for every cell of the set, so it costs S scans of C steps each.",
+      "O(S + E) always, whatever the data structure": "That bound needs adjacency lists, where the readers of a cell are found without scanning. With the table the scans cost C each."
+    }
+  }
+]

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc238-trace",
+    "type": "numeric",
+    "prompt": "The function product_others runs on the array {`2`, `3`, `4`, `5`}. What value does out[2] hold when the function returns?",
+    "choices": [],
+    "answer": 30,
+    "tolerance": 0,
+    "explain_correct": "Everything to the left of index `2` multiplies to `2` * `3` = `6`, which the first pass stores in out[2]. Everything to the right is just `5`, which is the value of right when the second pass reaches index `2`. The product `6` * `5` is `30`, which is also `2` * `3` * `5`, the product of all elements except a[2].",
+    "explain_wrong": "A common slip is `120`, the product of all four numbers, which includes a[2] itself, or `6`, the left product alone, which is what out[2] holds only between the two passes."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc238-cost",
+    "type": "mcq",
+    "prompt": "The array is {`0`, `5`, `0`}. What does product_others write into out?",
+    "choices": [
+      "0 0 0",
+      "0 5 0",
+      "5 0 5",
+      "0 0 5"
+    ],
+    "answer": "0 0 0",
+    "explain_correct": "Each position leaves out only one element, so each product still contains at least one of the two zeros. Every entry is `0`, and the code needs no special case for this.",
+    "explain_wrong": {
+      "0 5 0": "That would be the input array itself. The entry for index `1` is the product `0` * `0`, which is `0`, so the `5` does not appear in the output.",
+      "5 0 5": "The product at index `0` is `5` * `0` = `0`, and the zero is still there. Nothing in the computation can drop a zero from a product.",
+      "0 0 5": "For the last index the product is `0` * `5` = `0`, since the first element is a zero that stays in the product."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1352-idea",
+    "type": "mcq",
+    "prompt": "In the stream structure, why does lk_add start a fresh list of prefix products when the number `0` arrives?",
+    "choices": [
+      "After a 0 every later prefix product is 0, and dividing by such a prefix product is undefined, while every window that contains the 0 has product 0 anyway.",
+      "A 0 cannot be multiplied, so it must be stored somewhere else.",
+      "The array P has a fixed size, and the reset keeps it from overflowing.",
+      "The reset makes get run faster than constant time."
+    ],
+    "answer": "After a 0 every later prefix product is 0, and dividing by such a prefix product is undefined, while every window that contains the 0 has product 0 anyway.",
+    "explain_correct": "Without the reset, P[n] would be `0` for good and the quotient P[n] / P[n-k] would divide by `0` for some k. Windows that reach back to the `0` have product `0`, which the test k > n reports directly, and windows after the `0` only need the products since the `0`.",
+    "explain_wrong": {
+      "A 0 cannot be multiplied, so it must be stored somewhere else.": "Multiplying by `0` is allowed and gives `0`. The trouble comes later, in the division by a zero prefix product.",
+      "The array P has a fixed size, and the reset keeps it from overflowing.": "The reset does reuse the array, but that is a side effect. The reason is the division by a zero prefix product.",
+      "The reset makes get run faster than constant time.": "get does one comparison and one division with or without the reset, so it is constant time either way."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1352-trace",
+    "type": "numeric",
+    "prompt": "Take the stream `2`, `5`, `0`, `3`, `4`, `6` and then add `2`. What does get(3) return?",
+    "choices": [],
+    "answer": 48,
+    "tolerance": 0,
+    "explain_correct": "After the seventh number the prefix products since the `0` are `1`, `3`, `12`, `72`, `144`, and n is `4`. The call computes P[4] / P[1], which is `144` / `3` = `48`, the product `4` * `6` * `2`.",
+    "explain_wrong": "The value `144` is get(4), where the divisor is P[0] = `1`. The value `72` is get(3) before the extra add."
+  },
+  {
+    "id": "q5",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "A fresh structure receives the numbers `4`, `0`, `2`. What does get(2) return?",
+    "choices": [
+      "0",
+      "8",
+      "2",
+      "The call divides by zero and crashes"
+    ],
+    "answer": "0",
+    "explain_correct": "The `0` reset the count, so after adding `2` the count n is `1`. Since k = `2` is larger than n, the window reaches the `0` and the answer is `0`, which matches the product `0` * `2`.",
+    "explain_wrong": {
+      "8": "That would be `4` * `2`, which skips the `0` in the middle. The last two numbers added are `0` and `2`.",
+      "2": "This is the product of the last one number. The window of two numbers includes the `0`.",
+      "The call divides by zero and crashes": "The test k > n is made before any division, so the division only happens for windows after the last `0`, where every prefix product is nonzero."
+    }
+  }
+]

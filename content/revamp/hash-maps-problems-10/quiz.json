@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1743-cost",
+    "type": "numeric",
+    "prompt": "In rebuild_row, the table has M = 11 slots. In C, -5 % 11 is -5. After the fix in slot_of, which slot is the home of the key -5?",
+    "choices": [],
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The remainder -5 is negative, so slot_of adds M once: -5 + 11 = 6. Slot 6 is a valid index and is the home of the key; probing starts there.",
+    "explain_wrong": "A negative remainder is not a valid index. Add the table size once to bring it into the range 0 to 10: -5 + 11 = 6."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1743-cost",
+    "type": "mcq",
+    "prompt": "Why does the table of rebuild_row use cnt equal to 0, and not a special key value, to mark an empty slot?",
+    "choices": [
+      "Every integer, including 0 and the negatives, can be a number of the row, so no key value is free to mean empty",
+      "The key field is stored after cnt, so it cannot be read first",
+      "A count is faster to compare than a key",
+      "The calloc call fills only the cnt field with zeros"
+    ],
+    "answer": "Every integer, including 0 and the negatives, can be a number of the row, so no key value is free to mean empty",
+    "explain_correct": "The row may contain 0, -1 or any other value in range, so any key value used as a marker could clash with a real number. A slot that holds a key always has at least one neighbour, so cnt above 0 is a safe sign of use.",
+    "explain_wrong": {
+      "The key field is stored after cnt, so it cannot be read first": "The Slot structure lists key first, and either field can be read at any time. Order of fields is irrelevant here.",
+      "A count is faster to compare than a key": "Both are int comparisons that cost the same. Speed is not the reason.",
+      "The calloc call fills only the cnt field with zeros": "calloc zeroes the whole block, including every key field. The marker is chosen so that it can never clash with a real key."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc3035-cost",
+    "type": "numeric",
+    "prompt": "The words are abc, def, gg and hh. How many of them can be palindromes at the same time?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The pool has the letters a, b, c, d, e, f once each, and g and h twice each, so it holds 2 pairs. Every word costs 1 pair (3 / 2 = 1 and 2 / 2 = 1). Two pairs pay for 2 words.",
+    "explain_wrong": "Count the pairs in the pool: only g and h have two copies, so there are 2 pairs. Each of the four words needs 1 pair, so 2 pairs pay for 2 words."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc3035-cost",
+    "type": "mcq",
+    "prompt": "In max_palindromes the loop stops at the first word whose cost len / 2 is larger than the pairs left. Why is it correct to stop there?",
+    "choices": [
+      "The lengths are sorted, so every later word costs at least as much and cannot be paid for either",
+      "The remaining words are already palindromes",
+      "The pool has no letters left",
+      "The qsort call removes the words that are too long"
+    ],
+    "answer": "The lengths are sorted, so every later word costs at least as much and cannot be paid for either",
+    "explain_correct": "After sorting, the costs len / 2 never decrease. A word that costs more than the pairs left is followed only by words that cost the same or more, so none of them can be taken.",
+    "explain_wrong": {
+      "The remaining words are already palindromes": "The program never looks at the letters of single words. It only compares costs with the pairs left.",
+      "The pool has no letters left": "Pairs can run out while single letters remain, and the stop condition is about pairs only.",
+      "The qsort call removes the words that are too long": "qsort only reorders the array of lengths; it removes nothing."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "shared",
+    "type": "mcq",
+    "prompt": "An interviewer asks: if the row of numbers were exactly 0 to n - 1 in some order, how would you change the neighbour-pair solution?",
+    "choices": [
+      "Replace the hash map by a plain array indexed by the number, which gives exact constant-time access",
+      "Keep the hash map, because arrays cannot store two neighbours",
+      "Sort the pairs first and read the row off directly",
+      "Use the pairs as a binary search tree"
+    ],
+    "answer": "Replace the hash map by a plain array indexed by the number, which gives exact constant-time access",
+    "explain_correct": "When every key lies in 0 to n - 1 the key is its own index. An array of neighbour pairs needs no hash function, no probing and no empty-slot marker, and each access is exact constant time.",
+    "explain_wrong": {
+      "Keep the hash map, because arrays cannot store two neighbours": "An array of structures with two neighbour fields stores them without difficulty, as the Slot array already does.",
+      "Sort the pairs first and read the row off directly": "Sorting the pairs does not put the row in order, and it would add a cost of order n log n.",
+      "Use the pairs as a binary search tree": "The pairs describe a chain, not an ordered tree, and a tree would give no direct access to the neighbours of a number."
+    }
+  }
+]

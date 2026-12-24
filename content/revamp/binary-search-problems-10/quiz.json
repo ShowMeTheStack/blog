@@ -1,0 +1,79 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1482-cost",
+    "type": "numeric",
+    "prompt": "Six flowers have bloom days 5 2 7 3 3 9, and a bouquet needs k = 2 adjacent open flowers. How many bouquets can be cut on day 5?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "On day 5 the flowers with bloom day at most 5 are open: only the flowers with bloom days 7 and 9 are closed. The row reads 1 1 0 1 1 0. The first two flowers form one bouquet and the fourth and fifth form another, so there are 2 bouquets.",
+    "explain_wrong": "Write 1 for each flower whose bloom day is at most 5 and 0 for the others, which gives 1 1 0 1 1 0. Each run of two open flowers is one bouquet, and the closed flower at position 3 separates the two runs. An answer of 1 counts only one of the runs, and an answer of 3 or more treats the closed flowers as open."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1482-cost",
+    "type": "mcq",
+    "prompt": "In bouquet_day, a programmer changes hi = mid to hi = mid - 1 in the branch where day mid gives enough bouquets. For the example row 3 9 2 6 5 1 8 4 with m = 2 and k = 2, what goes wrong?",
+    "choices": [
+      "The search can move past the first good day and return a later day or a day that gives too few bouquets",
+      "The search never ends, because hi stops changing",
+      "Nothing, since a day that works can never be the answer",
+      "The search returns -1 for every input"
+    ],
+    "answer": "The search can move past the first good day and return a later day or a day that gives too few bouquets",
+    "explain_correct": "A day that gives enough bouquets may be the first such day, so it must stay inside the range. In round 3 of the example day 6 works and is the answer, but hi = 5 would drop it, and the loop would end with a value that fails the test.",
+    "explain_wrong": {
+      "The search never ends, because hi stops changing": "hi becomes smaller in this branch, and lo grows in the other branch, so the range still shrinks every round and the loop ends. The loop finishes with a wrong value.",
+      "Nothing, since a day that works can never be the answer": "The answer is the first day that works, so a day that works is exactly what the search must keep. Day 6 in the example works and is the answer.",
+      "The search returns -1 for every input": "The value -1 is returned only by the check m > n / k before the loop. The changed line does not affect that check."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1552-cost",
+    "type": "numeric",
+    "prompt": "The sorted baskets are at 1 3 6 10. Following the greedy in fits with gap 3, how many balls are placed when the scan has finished (and the target m is large enough to let it finish)?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The first ball goes to 1. The next basket is only 2 away from it, which is less than 3, so it is skipped. The basket at 6 is 5 away, so the second ball goes there. The last basket is 4 away from that ball, which is at least 3, so the third ball goes there. In total 3 balls are placed.",
+    "explain_wrong": "Start with a ball at 1 and measure each basket against the last ball placed. The second basket is only 2 from the first ball and is skipped, the third is 5 away from it and is used, and the last is 4 away from that ball and is used. An answer of 2 forgets the last basket, and 4 puts a ball in every basket."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1552-cost",
+    "type": "mcq",
+    "prompt": "In ball_gap the midpoint is computed as lo + (hi - lo) / 2, rounded down, while the branch that fits still sets lo = mid. Which state makes the loop run for ever?",
+    "choices": [
+      "lo = 4 and hi = 5, when gap 4 fits",
+      "lo = 4 and hi = 5, when gap 4 does not fit",
+      "lo = 4 and hi = 4, when gap 4 fits",
+      "lo = 1 and hi = 11, when gap 6 does not fit"
+    ],
+    "answer": "lo = 4 and hi = 5, when gap 4 fits",
+    "explain_correct": "The midpoint of 4 and 5 rounded down is 4. A fitting gap sets lo = 4 again, so lo and hi do not change and the next round repeats the same test for ever. Rounding up gives mid = 5, which either moves lo to 5 or sets hi = 4.",
+    "explain_wrong": {
+      "lo = 4 and hi = 5, when gap 4 does not fit": "Then hi = mid - 1 = 3 and the range shrinks, so the loop ends. The trouble comes only from the branch that sets lo = mid.",
+      "lo = 4 and hi = 4, when gap 4 fits": "The loop condition lo < hi is false here, so the loop has already ended.",
+      "lo = 1 and hi = 11, when gap 6 does not fit": "Then hi = 5, the range shrinks, and the loop goes on normally. The midpoint of 1 and 11 is 6 whichever way it is rounded."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "A problem asks for the largest wire length such that at least m pieces of that length can be cut from a set of wires. Longer pieces are always harder to get. Which search shape fits?",
+    "choices": [
+      "Last true: lo = mid when the length works, hi = mid - 1 when it does not, with the midpoint rounded up",
+      "First true: hi = mid when the length works, lo = mid + 1 when it does not, with the midpoint rounded down",
+      "A linear scan over all lengths, since the test is not monotone",
+      "Either shape, because the rounding of the midpoint makes no difference"
+    ],
+    "answer": "Last true: lo = mid when the length works, hi = mid - 1 when it does not, with the midpoint rounded up",
+    "explain_correct": "Short lengths work and long lengths fail, so the answer is the last length that works. The branch that keeps a working length sets lo = mid, which needs the midpoint rounded up to guarantee progress.",
+    "explain_wrong": {
+      "First true: hi = mid when the length works, lo = mid + 1 when it does not, with the midpoint rounded down": "This shape looks for the smallest length that works. Here working lengths are on the left, so it would throw away the range that holds the answer.",
+      "A linear scan over all lengths, since the test is not monotone": "The test is monotone: if a length works, every shorter length works as well. That is what makes binary search possible.",
+      "Either shape, because the rounding of the midpoint makes no difference": "The rounding matters. With lo = mid and a midpoint rounded down, lo = 4 and hi = 5 give mid = 4 and the loop never ends."
+    }
+  }
+]

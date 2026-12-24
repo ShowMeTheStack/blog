@@ -1,0 +1,70 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1547",
+    "type": "numeric",
+    "prompt": "A stick of length 10 has marks at 4 and 7. What is the least total cost of cutting at both marks?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "The first cut always costs the whole stick, which is 10. Cutting at 4 first leaves a piece from 4 to 10 of length 6 for the second cut, so the total is 10 + 6 = 16. Cutting at 7 first leaves the piece from 0 to 7 of length 7, which gives 10 + 7 = 17, so the first order is better.",
+    "explain_wrong": "The first cut costs 10 whichever mark is chosen, and the second cut costs the length of the piece that still holds the other mark. That piece has length 6 if 4 was cut first and 7 if 7 was cut first. Adding the final piece lengths 4, 3 and 3 gives 10, and that is wrong because every cut pays for the piece it goes through. Choosing the larger second cost gives 17, which is the worse order."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1547-idea",
+    "type": "mcq",
+    "prompt": "In the recurrence, a piece is cut first at the mark c[k]. Why can the left part and the right part be solved separately?",
+    "choices": [
+      "After the cut they are two different sticks, so a cut in one never changes the length of any piece in the other",
+      "Both parts always have the same length",
+      "The cost of the first cut is zero, so the parts do not need to be combined",
+      "The saw can only cut one of the two parts"
+    ],
+    "answer": "After the cut they are two different sticks, so a cut in one never changes the length of any piece in the other",
+    "explain_correct": "Each later cut goes through a piece that lies wholly inside one part, and its cost is that piece's length. The cuts of the left part therefore never affect the costs in the right part, and the best plans for the two parts add up.",
+    "explain_wrong": {
+      "Both parts always have the same length": "The parts have lengths c[k] - c[i] and c[j] - c[k], which are usually different. Independence does not need equal lengths.",
+      "The cost of the first cut is zero, so the parts do not need to be combined": "The first cut costs the whole piece, c[j] - c[i], and that amount is added to the sum of the two parts.",
+      "The saw can only cut one of the two parts": "Every mark must be cut, so both parts are cut. The order of the cuts between the two parts can be mixed in any way without changing the total."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1547-code",
+    "type": "mcq",
+    "prompt": "The table is filled with two nested loops. Which of these loop orders reads a cell dp[k][j] that has not been computed yet?",
+    "choices": [
+      "i from the left end upward, and for each i, j from i + 2 upward",
+      "length from 2 upward, and for each length, i from the left end upward",
+      "i from the right end downward, and for each i, j from i + 2 upward",
+      "j from 2 upward, and for each j, i from j - 2 downward to the left end"
+    ],
+    "answer": "i from the left end upward, and for each i, j from i + 2 upward",
+    "explain_correct": "The cell dp[i][j] needs dp[i][k] and dp[k][j] for k between i and j. With i increasing, the row k > i has not been started when row i is filled, so dp[k][j] still holds garbage.",
+    "explain_wrong": {
+      "length from 2 upward, and for each length, i from the left end upward": "Both cells on the right side of the recurrence are shorter pieces, so they were filled in an earlier length. This is the order of the solution.",
+      "i from the right end downward, and for each i, j from i + 2 upward": "Rows below i are complete when row i starts, and in row i the cell dp[i][k] has a smaller j than dp[i][j]. Every cell it reads is ready.",
+      "j from 2 upward, and for each j, i from j - 2 downward to the left end": "Columns to the left are complete, and within column j the cells below the current i are done first, so dp[k][j] and dp[i][k] are both ready."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1547-trace",
+    "type": "numeric",
+    "prompt": "A stick of length 7 has marks at 2 and 3, so the boundaries are 0, 2, 3, 7. What is dp[0][3], the least cost for the whole stick?",
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "The piece from 0 to 7 has two candidate first cuts. Cutting at 2 leaves dp[0][1] = 0 and dp[1][3], the piece from 2 to 7 with one mark, which costs 5; the sum is 5. Cutting at 3 leaves dp[0][2], the piece from 0 to 3 with one mark, which costs 3, and dp[2][3] = 0; the sum is 3. The best is 3, and adding the length 7 of the whole stick gives 10.",
+    "explain_wrong": "Take the smaller of the two candidate sums and add the length 7 once. The candidate sums are 5 for the first cut at 2 and 3 for the first cut at 3. Adding 7 to the larger one gives 12, and forgetting to add 7 gives 3."
+  },
+  {
+    "id": "q5",
+    "after_section": "lc1547-cost",
+    "type": "numeric",
+    "prompt": "How many candidate first cuts (triples i < k < j of boundaries) does the table examine for a stick with 5 marks?",
+    "answer": 35,
+    "tolerance": 0,
+    "explain_correct": "Five marks plus the two ends give 7 boundaries, and every choice of three boundaries is one triple with i < k < j. The number of choices is 7 times 6 times 5 divided by 6, which is 35.",
+    "explain_wrong": "The boundaries number m + 2 = 7, and a triple is any 3 of them in increasing order. Counting 5 times 4 times 3 divided by 6 uses only the marks and gives 10, and 7 times 6 times 5 without dividing by 6 counts each triple in all its orderings and gives 210."
+  }
+]

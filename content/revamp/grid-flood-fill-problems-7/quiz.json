@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc329-brute",
+    "type": "mcq",
+    "prompt": "Why does the plain recursive walk take exponential time on a grid where every step to the right or down is a climb?",
+    "choices": [
+      "Every cell is visited many times, once for each path that reaches it, and the number of paths grows much faster than the number of cells",
+      "The recursion needs a visited array that is cleared for every start cell",
+      "Each call looks at eight neighbours instead of four",
+      "The grid is sorted, so the recursion has to inspect every value"
+    ],
+    "answer": "Every cell is visited many times, once for each path that reaches it, and the number of paths grows much faster than the number of cells",
+    "explain_correct": "The walk keeps no memory, so the work after a cell is repeated for every path that arrives there. On the 6 by 6 staircase grid this gives 3382 calls for only 36 cells.",
+    "explain_wrong": {
+      "The recursion needs a visited array that is cleared for every start cell": "The brute force has no visited array at all. A path never returns to a cell, so none is needed; the cost comes from repeated work.",
+      "Each call looks at eight neighbours instead of four": "Only the four neighbours up, down, left and right are examined. Even eight would only change the constant factor of each call.",
+      "The grid is sorted, so the recursion has to inspect every value": "The grid need not be sorted. The staircase example is just a grid where many paths exist."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc329-idea",
+    "type": "mcq",
+    "prompt": "A programmer changes the test g[nr][nc] > g[r][c] to g[nr][nc] >= g[r][c]. What happens on the 2 by 2 grid whose rows are 4 4 and 4 4?",
+    "choices": [
+      "The recursion never ends, because equal neighbours call each other again and again",
+      "The answer is 1, the same as before",
+      "The answer is 4, since a path may now visit every cell once",
+      "The function returns 0 because the memo is never written"
+    ],
+    "answer": "The recursion never ends, because equal neighbours call each other again and again",
+    "explain_correct": "With >= a step to an equal value is allowed, so a cell can be reached again from its neighbour before its own answer has been stored. The moves now contain cycles, and the argument that a path cannot return to a cell no longer holds. The stack eventually overflows.",
+    "explain_wrong": {
+      "The answer is 1, the same as before": "With > the answer is 1, because no step is allowed. With >= steps are allowed and the calls go around in circles.",
+      "The answer is 4, since a path may now visit every cell once": "Nothing stops a path from revisiting a cell, since there is no visited array, and the memo entry is written only after the loop returns. The recursion does not reach an answer.",
+      "The function returns 0 because the memo is never written": "The memo is written when a call finishes, and these calls never finish. A finished call always returns at least 1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc329-trace",
+    "type": "numeric",
+    "prompt": "In the trace on our 3 by 3 grid, the scan of the cell holding 1 finds the stored answer 5 for the cell holding 2 above it. What length does it report for the cell holding 1?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The cell holding 1 steps onto the 2, so its climb is 1 + 5 = 6, the answer to the whole grid.",
+    "explain_wrong": "A step onto a neighbour adds the one cell being left to the neighbour's stored length. The answer 5 would forget to count the cell holding 1, and 7 would count it twice."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc329-cost",
+    "type": "mcq",
+    "prompt": "A grid has 200 rows and 200 columns. Roughly how many cells does the memoized solution compute, and how many frames can the recursion stack hold at most?",
+    "choices": [
+      "40000 cells computed, and up to 40000 frames when one path passes through every cell",
+      "40000 cells computed, and at most 4 frames because there are four directions",
+      "160000 cells computed, because each cell is computed once per direction",
+      "A number that grows exponentially with the side length"
+    ],
+    "answer": "40000 cells computed, and up to 40000 frames when one path passes through every cell",
+    "explain_correct": "Each cell is computed once, and 200 times 200 is 40000. The stack is as deep as the current climbing path, and a spiral-like grid has a path through all cells.",
+    "explain_wrong": {
+      "40000 cells computed, and at most 4 frames because there are four directions": "The four directions are tried one after another inside a single call. Depth is set by how long a chain of larger neighbours is.",
+      "160000 cells computed, because each cell is computed once per direction": "A cell is computed once. The other visits are lookups of the stored value, and they are constant time.",
+      "A number that grows exponentially with the side length": "That describes the plain recursion without a table. With the table the total work is proportional to the number of cells."
+    }
+  }
+]

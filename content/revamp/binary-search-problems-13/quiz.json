@@ -1,0 +1,73 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc410-brute",
+  "type": "numeric",
+  "prompt": "A row has 8 numbers and must be cut into 3 pieces. How many different ways are there to place the cuts?",
+  "choices": [],
+  "answer": 21,
+  "tolerance": 0,
+  "explain_correct": "The 3 pieces need 2 cuts, chosen from the 7 gaps between neighbours. That is C(7, 2) = 21 cuttings.",
+  "explain_wrong": "The cuts go into the gaps between neighbouring numbers, so there are 7 gaps for 8 numbers, and 2 of them are chosen. A count of 28 would be C(8, 2), which wrongly uses 8 places; 35 would be C(7, 3), which chooses 3 cuts instead of 2."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc410-idea",
+  "type": "mcq",
+  "prompt": "Why does the test in the binary search ask whether the greedy piece count is at most k, instead of exactly k?",
+  "choices": [
+   "Some feasible caps need fewer than k pieces, and a piece can always be split further without raising the largest sum",
+   "The greedy pass can never produce exactly k pieces",
+   "A larger cap always produces more pieces, so exact equality is too strict",
+   "Exactly k would only work when k equals n"
+  ],
+  "answer": "Some feasible caps need fewer than k pieces, and a piece can always be split further without raising the largest sum",
+  "explain_correct": "If the greedy pass finishes with fewer than k pieces, split a piece with two or more numbers into two. Sums only shrink, so the largest piece stays within the cap, and k <= n gives enough numbers for k non-empty pieces. Hence every cap with at most k pieces is feasible.",
+  "explain_wrong": {
+   "The greedy pass can never produce exactly k pieces": "It can: cap 13 on our example gives exactly 3 pieces. The problem is that other feasible caps give fewer.",
+   "A larger cap always produces more pieces, so exact equality is too strict": "The opposite holds. A larger cap never needs more pieces, which is what makes the test monotone.",
+   "Exactly k would only work when k equals n": "Exact equality fails for any k when a feasible cap gives fewer pieces than k; it has nothing special to do with k = n."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc410-trace",
+  "type": "numeric",
+  "prompt": "For the row 4 9 3 6 8 2, how many pieces does the greedy pass make with cap 10?",
+  "choices": [],
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "4 and 9 together make 13, which is over 10, so [4] is a piece. Then 9 and 3 make 12, so [9] is a piece. Then 3 and 6 make 9, and adding 8 would give 17, so [3 6] is a piece. Finally 8 and 2 make exactly 10, so [8 2] is the last piece. That is 4 pieces, which is too many for k = 3.",
+  "explain_wrong": "Count a cut whenever the running sum plus the next number exceeds 10, and remember that a piece equal to 10 is allowed. Three pieces would require [4 9] to fit, but it sums to 13. Five pieces would split [8 2], which sums to exactly 10 and fits."
+ },
+ {
+  "id": "q4",
+  "after_section": "carry",
+  "type": "mcq",
+  "prompt": "In the search loop, a student writes lo = mid instead of lo = mid + 1 when the cap is infeasible. What happens?",
+  "choices": [
+   "The loop can run forever once hi is lo + 1",
+   "The answer is always one too small",
+   "The answer is always one too large",
+   "Nothing changes, since mid is infeasible anyway"
+  ],
+  "answer": "The loop can run forever once hi is lo + 1",
+  "explain_correct": "With hi equal to lo + 1 the midpoint is lo itself. If that cap is infeasible, lo = mid leaves lo unchanged, the range never shrinks, and the loop repeats the same probe.",
+  "explain_wrong": {
+   "The answer is always one too small": "The loop does not finish at all in the case that matters, so it returns no wrong answer.",
+   "The answer is always one too large": "The loop does not finish at all in the case that matters, so it returns no wrong answer.",
+   "Nothing changes, since mid is infeasible anyway": "Knowing that mid is infeasible is exactly why lo can move past it. Keeping lo = mid wastes that knowledge and stalls the range."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "carry",
+  "type": "tf",
+  "prompt": "True or false: the binary search on the cap still gives correct answers when the row may contain negative numbers.",
+  "choices": [],
+  "answer": false,
+  "explain_correct": "With negative numbers a piece sum can shrink when a number is added, so the greedy pass is no longer forced to cut, and a larger cap can need more pieces. The monotone yes/no test breaks. Dynamic programming over pieces and prefixes still works.",
+  "explain_wrong": "The search relies on the test being monotone in the cap, and that rests on sums that only grow. A negative number breaks both the greedy argument and the monotonicity.",
+  "tolerance": null
+ }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc140-brute",
+    "type": "numeric",
+    "prompt": "The brute force tries every way to place cuts in a string of 10 letters. How many cuttings does it try?",
+    "answer": 512,
+    "tolerance": 0,
+    "explain_correct": "Ten letters have 9 gaps, each with two choices (cut or no cut), so there are 2^9 = 512 cuttings.",
+    "explain_wrong": "Counting 2^10 = 1024 treats the ten letters as ten gaps, but cuts can only go between two letters, so there are 9 gaps. Counting 10 or 9 forgets that every gap is chosen independently, which multiplies the choices."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc140-idea",
+    "type": "mcq",
+    "prompt": "What does can[i] record in the solution?",
+    "choices": [
+      "The part of the string from position i to the end can be cut into dictionary words",
+      "The letter at position i starts some dictionary word",
+      "Exactly one word starts at position i",
+      "The part of the string before position i has already been cut into words"
+    ],
+    "answer": "The part of the string from position i to the end can be cut into dictionary words",
+    "explain_correct": "The table is filled from the right: can[n] is true, and can[i] is true when some word from i to j has can[j] true. The walk uses it to enter only positions that can still lead to a sentence.",
+    "explain_wrong": {
+      "The letter at position i starts some dictionary word": "A word may start at i while the rest after it cannot be cut. In the example, flow starts at position 3 but ends at 7, where can is false, so starting a word is weaker than can[i].",
+      "Exactly one word starts at position i": "The table stores a yes or no about the whole suffix. Several words can start at one position: sun and sunflower both start at 0 in the example.",
+      "The part of the string before position i has already been cut into words": "That describes the shared sentence buffer during the walk. The table looks at the suffix, from i to the end, and is computed before the walk starts."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc140-code",
+    "type": "mcq",
+    "prompt": "The line slen = saved is removed from walk. What happens?",
+    "choices": [
+      "The buffer keeps the words of earlier branches, so later sentences contain extra text and the buffer can overflow",
+      "Nothing changes, because the buffer is rebuilt from the start at every call",
+      "The sentences come out in reverse order",
+      "Every sentence is printed twice"
+    ],
+    "answer": "The buffer keeps the words of earlier branches, so later sentences contain extra text and the buffer can overflow",
+    "explain_correct": "That line is the unchoose step. Without it, the length slen only grows, so after the first sentence the next branch appends to the old text, and the fixed-size buffer eventually overflows.",
+    "explain_wrong": {
+      "Nothing changes, because the buffer is rebuilt from the start at every call": "The buffer is shared by all calls and is never rebuilt. Only the length slen marks how much of it is in use, and nothing else resets it.",
+      "The sentences come out in reverse order": "The order of the sentences depends on trying the ends j from short to long, and that is untouched. The missing restore corrupts the text of the sentences.",
+      "Every sentence is printed twice": "Duplicates would come from looping over dictionary entries instead of end positions. A missing restore makes sentences longer and wrong."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc140-trace",
+    "type": "numeric",
+    "prompt": "On our example the walk makes 7 calls. How many of them end at position 12 and record a sentence?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Three calls reach the end of the string, one for each sentence. The other four calls stop at positions with letters still to cut.",
+    "explain_wrong": "Counting every call includes the ones that still have letters left. The skipped word flow never became a call. Only a call that reaches the end of the string records a sentence."
+  },
+  {
+    "id": "q5",
+    "after_section": "table-payoff",
+    "type": "mcq",
+    "prompt": "For the string aaaaaaab with the words a, aa and aaa, what does the table change?",
+    "choices": [
+      "The answer stays empty, but the walk makes 1 call instead of 96",
+      "The answer changes from empty to one sentence",
+      "The brute force becomes faster than the walk",
+      "Nothing, because the table only matters for strings that have sentences"
+    ],
+    "answer": "The answer stays empty, but the walk makes 1 call instead of 96",
+    "explain_correct": "The final b can never be covered, so the entry for position 0 is false. The table makes the first call find that every end is a dead end, while the search without the table explores 96 calls before finding nothing.",
+    "explain_wrong": {
+      "The answer changes from empty to one sentence": "The table never changes the answers. It only removes calls that cannot lead to a sentence.",
+      "The brute force becomes faster than the walk": "The brute force tries every cutting whatever the dictionary says. The table is an improvement of the walk and does not speed up the brute force.",
+      "Nothing, because the table only matters for strings that have sentences": "It matters most when there is no sentence, because then every call of the plain search is wasted."
+    }
+  }
+]

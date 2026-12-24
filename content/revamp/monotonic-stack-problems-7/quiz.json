@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc85-idea",
+    "type": "mcq",
+    "prompt": "In the bar chart for one row, what does the height of the bar over a column mean?",
+    "choices": [
+      "The number of ones in that column of the whole grid",
+      "The length of the unbroken run of ones in that column that ends at this row",
+      "The number of ones in this row up to that column",
+      "The row number of the cell"
+    ],
+    "answer": "The length of the unbroken run of ones in that column that ends at this row",
+    "explain_correct": "A 1 adds one to the height of its column and a 0 resets it to 0. The bar is therefore the tallest stack of ones that can sit directly above this row without a gap, which is the largest height a rectangle with its bottom on this row can have in that column.",
+    "explain_wrong": {
+      "The number of ones in that column of the whole grid": "A 0 in the middle of a column breaks the stack. Ones above the 0 cannot be part of a rectangle that touches this row, so they must not be counted.",
+      "The number of ones in this row up to that column": "That counts along the row. The heights count downward stacks inside one column, and the rectangle routine measures widths separately.",
+      "The row number of the cell": "The row number does not depend on the contents of the grid. A column of zeros has height 0 in every row."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc85-code",
+    "type": "numeric",
+    "prompt": "After the rows 10101, 11110 and 01111 of our example have been processed, what is the height h[2] of column 2?",
+    "choices": [],
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Column 2 holds the cells 1, 1, 1 in the first three rows, so its height grows 1, 2, 3 and has not been reset.",
+    "explain_wrong": "The height of a column grows by one for every 1 and returns to 0 at a 0. Column 2 has no 0 in its first three rows."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc85-trace",
+    "type": "numeric",
+    "prompt": "For row 1 of the example the heights are 2, 1, 2, 1, 0. What is the area of the largest rectangle under these bars?",
+    "choices": [],
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The four bars in columns 0 to 3 have a smallest height of 1, so together they give 1 times 4 = 4. A single bar of height 2 gives only 2, and the zero bar gives nothing.",
+    "explain_wrong": "Compare the widest rectangle, which is 4 columns of height 1, with the tall ones: a bar of height 2 is only one column wide because its neighbours have height 1. The best is 4."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc85-cost",
+    "type": "mcq",
+    "prompt": "A grid has 200 rows and 200 columns. Which statement about the row-by-row bar chart solution is right?",
+    "choices": [
+      "It makes about 40,000 cell updates, plus one linear stack pass of 200 bars per row",
+      "It needs about 400 million steps, the same as the brute force",
+      "It needs one stack pass over all 40,000 cells at once, so the extra memory is 40,000 heights",
+      "It runs in time proportional to rows squared, because each row is compared with every earlier row"
+    ],
+    "answer": "It makes about 40,000 cell updates, plus one linear stack pass of 200 bars per row",
+    "explain_correct": "Each row costs about 200 steps to update the heights and about 200 steps for the stack, because each bar is pushed once and popped once. With 200 rows the total is proportional to 200 times 200, and the extra memory is one array of 200 heights.",
+    "explain_wrong": {
+      "It needs about 400 million steps, the same as the brute force": "That is the number of rectangles the brute force examines. The bar chart solution never looks at rectangles one by one.",
+      "It needs one stack pass over all 40,000 cells at once, so the extra memory is 40,000 heights": "The heights of one row are all that is needed, because each row's heights come from the previous row. Memory is proportional to the number of columns.",
+      "It runs in time proportional to rows squared, because each row is compared with every earlier row": "No row is compared with an earlier row. Their effect is carried inside the heights, which are updated in constant time per cell."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "A programmer writes h[c] = g[r][c] == '1' ? h[c] + 1 : h[c]; and so never resets a height at a 0. What goes wrong?",
+    "choices": [
+      "Nothing, the result is the same because a 0 adds nothing",
+      "Heights keep counting ones across zeros, so the routine can report a rectangle that contains a 0",
+      "The program crashes because the heights become negative",
+      "The answer is too small, because zeros are skipped"
+    ],
+    "answer": "Heights keep counting ones across zeros, so the routine can report a rectangle that contains a 0",
+    "explain_correct": "A rectangle of ones cannot reach through a 0. Without the reset, a column that had ones, then a 0, then more ones would be treated as one tall stack, and the answer can be too large.",
+    "explain_wrong": {
+      "Nothing, the result is the same because a 0 adds nothing": "The reset to 0 is what breaks the stack. Leaving the old height in place pretends that the 0 was a 1.",
+      "The program crashes because the heights become negative": "The heights never decrease in this version, so they stay non-negative and the program runs. It just gives wrong answers.",
+      "The answer is too small, because zeros are skipped": "Heights only get larger without the reset, so rectangles can be overcounted rather than missed."
+    }
+  }
+]

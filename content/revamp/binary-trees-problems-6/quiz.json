@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc113-cost",
+    "type": "numeric",
+    "prompt": "The example tree has the root to leaf paths 6 3 4 2, 6 3 5 1, 6 7 2 1 and 6 7 2 5. How many of them does the collecting program report for the target 16?",
+    "choices": [],
+    "answer": 1,
+    "tolerance": 0,
+    "explain_correct": "Only 6 7 2 1 adds up to 16, since 6 + 7 + 2 + 1 = 16. The other three paths add up to 15, 15 and 20.",
+    "explain_wrong": "Add the keys of each of the four paths and count those that give exactly the target. Remember that a path must end at a leaf, so a prefix such as 6 7 2 is not a candidate."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc437-idea",
+    "type": "mcq",
+    "prompt": "The counting program starts with the prefix sum 0 stored once in the table before it visits the root. What goes wrong if that entry is left out?",
+    "choices": [
+      "Paths that start at the root are never counted",
+      "Paths that end at a leaf are never counted",
+      "The table overflows on trees with more than 1000 nodes",
+      "Paths with negative keys are counted twice"
+    ],
+    "answer": "Paths that start at the root are never counted",
+    "explain_correct": "A path that starts at the root has no ancestor above its first node. Its sum equals the prefix sum at its last node, so the lookup of cur - target must find the empty prefix 0. Without that entry the path 6 3 on the example tree with the target 9 is missed.",
+    "explain_wrong": {
+      "Paths that end at a leaf are never counted": "Paths may end at any node, and the lookup at a node does not depend on whether the node is a leaf.",
+      "The table overflows on trees with more than 1000 nodes": "The size of the table is set by the constant in the program and has nothing to do with the empty prefix.",
+      "Paths with negative keys are counted twice": "Counts are decided by how often a prefix sum occurs among the ancestors. The empty prefix is one more ancestor sum and does not duplicate anything."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc437-trace",
+    "type": "numeric",
+    "prompt": "In the trace for the target 9, the call for the key 1 below the key 7 and the key 2 has cur equal to 16. What value does the program look up in the table as need?",
+    "choices": [],
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The program looks up cur - target = 16 - 9 = 7. The prefix sums on the path are 0, 6, 13 and 15, so 7 is absent and nothing is added to the total.",
+    "explain_wrong": "The looked-up value is the current prefix sum minus the target, here 16 - 9."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc437-cost",
+    "type": "mcq",
+    "prompt": "A student deletes the line that decrements the count of cur after the two recursive calls in walk. Which statement is true?",
+    "choices": [
+      "The program can count paths that go from one branch into another",
+      "The program becomes slower but still gives the right answers",
+      "The program counts every path exactly once",
+      "The program fails to compile"
+    ],
+    "answer": "The program can count paths that go from one branch into another",
+    "explain_correct": "Prefix sums of finished branches stay in the table, so a node in a later branch can match an entry that is not one of its ancestors. That corresponds to a sum over a stretch that is not a downward path, and the answer comes out too large on some trees.",
+    "explain_wrong": {
+      "The program becomes slower but still gives the right answers": "The running time is unchanged. The answers are the problem, because stale entries are matched.",
+      "The program counts every path exactly once": "On the example tree, the entries 9 and 13 from the left branch would still be present when the right branch is searched, so false matches become possible.",
+      "The program fails to compile": "Removing a statement leaves valid C. The fault shows up only in the answers."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "shared",
+    "type": "tf",
+    "prompt": "In the program that collects root to leaf paths, the leaf test can be dropped and the program can save the path at any node where rest is 0, because the answers stay the same.",
+    "choices": [],
+    "answer": true,
+    "explain_correct": "Dropping the leaf test saves the path 6 7 2 on the example tree with the target 15, although that node has two children and the path is not a root to leaf path.",
+    "explain_wrong": "Dropping the leaf test gives different answers whenever an inner node reaches rest 0, as the key 2 on the path 6 7 2 does for the target 15."
+  }
+]

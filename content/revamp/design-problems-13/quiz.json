@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc381-idea",
+    "type": "mcq",
+    "prompt": "When the last cell moves into a hole, why does each cell store its slot in its value's index list?",
+    "choices": [
+      "So that the moved cell's old index can be replaced in its value's list with one write, without searching the list",
+      "So that the random pick can choose a slot instead of an index",
+      "So that the hash map can find the value of a cell",
+      "So that the list of a value stays sorted"
+    ],
+    "answer": "So that the moved cell's old index can be replaced in its value's list with one write, without searching the list",
+    "explain_correct": "The moved cell's value may have many copies, and its list holds the old index of the cell among others. The stored slot says which entry of the list to overwrite, so the update costs one step. Without the slot the list would have to be searched, which takes as many steps as the value has copies.",
+    "explain_wrong": {
+      "So that the random pick can choose a slot instead of an index": "The random pick uses a random index of the packed array and reads the value in that cell. Slots are not involved.",
+      "So that the hash map can find the value of a cell": "The cell already stores its value, and the map is reached by hashing that value. The slot is only a position inside a list.",
+      "So that the list of a value stays sorted": "The lists are in no particular order. The last entry is popped on removal, and entries are overwritten in place when a cell moves."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc381-code",
+    "type": "numeric",
+    "prompt": "A new bag receives the call insert(7) five times in a row and no removals. The index list of 7 starts with room for 1 index and doubles whenever it is full at the start of an insert. What is the room of the list after the fifth call?",
+    "choices": [],
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "The first insert fits in room 1. The second finds the list full and doubles it to 2, the third doubles it to 4, the fourth fits, and the fifth finds 4 of 4 used and doubles it to 8.",
+    "explain_wrong": "The room is 1, then 2, then 4, then 8 as the list doubles, so it is always a power of 2 and grows only when an insert finds it full."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc381-cost",
+    "type": "tf",
+    "prompt": "True or false: bag_remove needs a special case for the situation where the cell moved into the hole is another copy of the value being removed.",
+    "choices": [],
+    "answer": false,
+    "explain_correct": "The code pops the last slot of the removed value first and then looks up the entry of the moved cell, which is the same entry. The moved cell's slot is one of the remaining slots, because the popped slot belonged to the hole and the hole was not the last cell. The ordinary update therefore writes to a valid place.",
+    "explain_wrong": "Saying that a special case is needed suggests that the update would write past the end of the list. It cannot, since the moved cell's slot is below the new count of the list."
+  },
+  {
+    "id": "q4",
+    "after_section": "summary",
+    "type": "numeric",
+    "prompt": "A bag holds 5 copies of the value 7, 3 copies of the value 9 and 2 copies of the value 4. In 10000 calls of random(), about how many return 9?",
+    "choices": [],
+    "answer": 3000,
+    "tolerance": 300,
+    "explain_correct": "The bag has 10 copies in 10 cells, and a uniform index lands on a cell of 9 with probability 3 out of 10. Over 10000 picks that is about 3000, and random variation moves the count by a few dozen, so any answer near 3000 is right.",
+    "explain_wrong": "Picking each distinct value with the same chance would give about 3333, but the problem asks for each copy to be equally likely, so the value with 3 copies gets 3 of the 10 cells."
+  },
+  {
+    "id": "q5",
+    "after_section": "summary",
+    "type": "mcq",
+    "prompt": "A candidate removes copies by deleting an arbitrary entry from the middle of the value's index list and shifting the later entries left. What goes wrong?",
+    "choices": [
+      "Removal takes time proportional to the number of copies of that value, and the slots stored in the shifted cells become wrong",
+      "The random pick stops being fair",
+      "The hash map can no longer find the value",
+      "Nothing goes wrong, the result is only a little slower"
+    ],
+    "answer": "Removal takes time proportional to the number of copies of that value, and the slots stored in the shifted cells become wrong",
+    "explain_correct": "Shifting moves many entries, so the cost is no longer constant when a value has many copies. Each shifted entry also belongs to a cell whose stored slot now points one place too far, so every such cell would have to be updated as well. Popping the last entry avoids both problems.",
+    "explain_wrong": {
+      "The random pick stops being fair": "The pick uses the packed array of cells only, so fairness does not depend on the lists.",
+      "The hash map can no longer find the value": "The entry is still reached by hashing the value. The damage is inside the list.",
+      "Nothing goes wrong, the result is only a little slower": "The slots in the shifted cells would be stale and the invariant would break, which gives wrong answers later and not only slow ones."
+    }
+  }
+]

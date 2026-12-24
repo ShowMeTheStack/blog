@@ -1,0 +1,70 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc2035-brute",
+  "type": "numeric",
+  "prompt": "The brute force runs over every bit mask of the six numbers 4, 7, 2, 9, 3, 6. How many of these masks have exactly three bits set and therefore describe a valid choice of group 1?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "A valid mask picks 3 of the 6 positions, which can be done in 6 x 5 x 4 / (3 x 2 x 1) = 20 ways. The loop still visits all 64 masks and only skips the 44 others.",
+  "explain_wrong": "A count of 64 is the number of all masks, valid or not. Only the masks with exactly three set bits are valid, and their number is the number of ways to choose 3 positions out of 6, which is 20. A count of 10 would treat a mask and its complement as one choice, but they are two different masks and the loop visits both."
+ },
+ {
+  "id": "q2",
+  "after_section": "lc2035-idea",
+  "type": "mcq",
+  "prompt": "A list has 30 numbers, each between -10,000,000 and 10,000,000. Which method fits the task of splitting it into two groups of 15 with the smallest sum difference?",
+  "choices": [
+   "A table over all reachable sums, as in the earlier knapsack chapters",
+   "Meet in the middle: sorted lists of subset sums for two halves of 15 numbers and a binary search per entry",
+   "Sorting the numbers and always giving the next largest number to the group with the smaller sum",
+   "Trying all 2^30 masks, since 30 numbers is a small input"
+  ],
+  "answer": "Meet in the middle: sorted lists of subset sums for two halves of 15 numbers and a binary search per entry",
+  "explain_correct": "Each half has only 32,768 subsets, so both lists are small. Sorting the right list by count and sum lets each left subset find its best partner by binary search, for a few million steps in all.",
+  "explain_wrong": {
+   "A table over all reachable sums, as in the earlier knapsack chapters": "The sums range over about 600 million values, in both directions because of negative numbers, so the table would be far too large.",
+   "Sorting the numbers and always giving the next largest number to the group with the smaller sum": "This greedy rule gives a good split but not always the best one, and it ignores the requirement of exactly 15 numbers per group.",
+   "Trying all 2^30 masks, since 30 numbers is a small input": "2^30 is more than a billion masks, each read in 30 steps, about 32 billion steps in all. That takes minutes."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "lc2035-trace",
+  "type": "numeric",
+  "prompt": "In example A the left subset (2, 9) has count 2 and sum 9, and the total is 31. What is the target d = total - 2s for this subset?",
+  "answer": 13,
+  "tolerance": 0,
+  "explain_correct": "d = 31 - 2 x 9 = 13. The right half must supply one number, with sums 3, 6 or 9. The values of 2t are 6, 12 and 18, and the best choice is t = 6, with difference 13 - 12 = 1.",
+  "explain_wrong": "The target subtracts twice the left sum from the total: 31 - 18 = 13. A value of 22 comes from subtracting the sum only once (31 - 9), and 40 comes from adding twice the sum instead of subtracting it (31 + 18 would be 49, and 31 + 9 is 40)."
+ },
+ {
+  "id": "q4",
+  "after_section": "lc2035-cost",
+  "type": "mcq",
+  "prompt": "The final step of near_halves checks both the entry at j and the entry at j - 1. For example A, which left subset shows that the entry at j - 1 is needed?",
+  "choices": [
+   "(2, 6), where no right sum in the block reaches the target",
+   "(1, 4), where the first entry at or above the target gives difference 1",
+   "(0, 0), where the block has a single entry",
+   "(1, 7), where the search starts at the first entry of the block"
+  ],
+  "answer": "(2, 6), where no right sum in the block reaches the target",
+  "explain_correct": "For (2, 6) the target is d = 19 and the block holds the values 2t = 6, 12 and 18. None reaches 19, so j is the end of the block and the only candidate is the entry before it, t = 9, with difference 1. The overall best answer comes from it.",
+  "explain_wrong": {
+   "(1, 4), where the first entry at or above the target gives difference 1": "For (1, 4) the entry at j (t = 12) already gives difference 1, and the entry before it (t = 9) gives the worse value 5, so it is not needed to find the answer.",
+   "(0, 0), where the block has a single entry": "The block of count 3 holds t = 18 only. The entry at j is the only candidate and nothing lies before it in the block, so the entry at j - 1 plays no part.",
+   "(1, 7), where the search starts at the first entry of the block": "The first entry at or above the target is the first entry of the block, so nothing lies before it. The candidate at j - 1 does not exist here."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "variations",
+  "type": "numeric",
+  "prompt": "The numbers 1, 2, 4, 8, 16, 32, 64, 128 are split into two groups of four. The total is 255. What is the smallest possible difference?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "The total is odd, so the difference is odd and at least 1. Group 1 = {128, 4, 2, 1} has sum 135 and group 2 = {64, 32, 16, 8} has sum 120, with difference 15. The number 128 must sit in a group with three others, and the best the other group can reach is 64 + 32 + 16 + 8 = 120, so no split does better.",
+  "explain_wrong": "A difference of 0 is impossible because the total is odd. A difference of 1 would need group sums 127 and 128, but the group that holds 128 has at least 128 + 1 + 2 + 4 = 135 with four numbers, and the other group has at most 64 + 32 + 16 + 8 = 120. The difference is therefore at least 15."
+ }
+]

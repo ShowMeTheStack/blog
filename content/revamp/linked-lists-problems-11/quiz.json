@@ -1,0 +1,69 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1669-idea",
+    "type": "mcq",
+    "prompt": "Splicing b into a in place of positions lo to hi needs only two nodes of a, besides the head of b and the tail of b. Which two?",
+    "choices": [
+      "The node before position lo and the node after position hi",
+      "The node at position lo and the node at position hi",
+      "The head of a and the last node of a",
+      "The node before position lo and the node at position hi"
+    ],
+    "answer": "The node before position lo and the node after position hi",
+    "explain_correct": "The node before position lo gets a new next pointer that leads into b, and the tail of b gets the node after position hi as its next. Nodes in between are freed and everything outside stays as it is.",
+    "explain_wrong": {
+      "The node at position lo and the node at position hi": "These two nodes are freed. The first one cannot repair the pointer that leads to it, because a singly linked list has no way back to the node before it.",
+      "The head of a and the last node of a": "They are needed only when the range touches the ends, and then the dummy node and a NULL pointer already stand in for them. The splice depends on the neighbours of the range.",
+      "The node before position lo and the node at position hi": "The node at position hi is freed with the rest of the range. The tail of b has to point to the node after it, otherwise the rest of a is lost."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1669-code",
+    "type": "mcq",
+    "prompt": "In the loop that frees the range, a student writes free(p); and then q = p->next; p = q; in this order. What goes wrong?",
+    "choices": [
+      "p->next is read from memory that was just freed, which is undefined behaviour",
+      "The node after the range is freed by mistake",
+      "Nothing: free only returns the memory and leaves the contents unchanged",
+      "The loop runs one time too often"
+    ],
+    "answer": "p->next is read from memory that was just freed, which is undefined behaviour",
+    "explain_correct": "After free(p) the node no longer belongs to the program, so reading its next field is not allowed. The correct order saves p->next in q first and frees p afterwards.",
+    "explain_wrong": {
+      "The node after the range is freed by mistake": "Only p is freed in each round, and the loop counter stops after the last node of the range. The fault is the read of a freed node.",
+      "Nothing: free only returns the memory and leaves the contents unchanged": "The C standard gives no such promise. The memory may be reused or overwritten at once, and any read through the pointer is undefined behaviour even when it seems to work.",
+      "The loop runs one time too often": "The number of rounds depends on the loop counter, which the order of free and the read does not change."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1669-trace",
+    "type": "numeric",
+    "prompt": "a has 6 nodes, and positions 1 to 4 are replaced by a list b of 3 nodes. How many nodes does the result have?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Positions 1 to 4 hold 4 nodes, so 6 - 4 = 2 nodes of a stay, one before the range and one after it. Adding the 3 nodes of b gives 5.",
+    "explain_wrong": "The range from position 1 to position 4 contains 4 - 1 + 1 = 4 nodes, because both ends count. Then the result has 6 - 4 + 3 = 5 nodes. An answer of 6 forgets that the range has 4 nodes, and an answer of 4 forgets that both ends are included."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1669-cost",
+    "type": "numeric",
+    "prompt": "The solution splices a list b of 5 nodes into a in place of positions 3 to 4. Counting the hops to the node before the range, the steps that free the range and the hops to the tail of b, how many steps does it make?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "The walk to the node before position 3 takes 3 hops. The range holds 2 nodes, which takes 2 steps. The tail of b is 4 hops from its head, so the total is 3 + 2 + 4 = 9, which is hi + m = 4 + 5.",
+    "explain_wrong": "Add the three parts: lo = 3 hops, hi - lo + 1 = 2 frees and m - 1 = 4 hops along b. The sum is 9. An answer of 10 counts 5 hops along b, although a list of 5 nodes has 4 links, and an answer of 8 counts only 1 free."
+  },
+  {
+    "id": "q5",
+    "after_section": "carry",
+    "type": "tf",
+    "prompt": "If b is empty and the early return were removed, the function would still work, because tail would simply stay NULL and the two writes would do nothing.",
+    "answer": false,
+    "explain_correct": "The loop while (tail->next != NULL) reads the next field of tail, and tail is NULL, so the program reads through a NULL pointer. The early return handles an empty b with the single write prev->next = p.",
+    "explain_wrong": "The statement is false. With an empty b the code would read tail->next with tail equal to NULL, and prev->next = b would also cut the rest of the list off."
+  }
+]

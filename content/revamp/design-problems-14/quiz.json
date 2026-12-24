@@ -1,0 +1,88 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc432-idea",
+    "type": "mcq",
+    "prompt": "Why does the table only ever need the group next to a key's current group when a count changes?",
+    "choices": [
+      "Each call changes a count by one, so the key's new count belongs to the neighbouring group or to a group that would sit right next to it",
+      "The groups are stored in a hash map, so any group is found in constant time",
+      "Keys with the same count are kept in sorted order, which lets the table binary search for the target",
+      "The head and tail sentinels make every group a neighbour of every other group"
+    ],
+    "answer": "Each call changes a count by one, so the key's new count belongs to the neighbouring group or to a group that would sit right next to it",
+    "explain_correct": "The groups are in increasing order of count with no repeated count. A count that rises by one lands in the next group if its count matches, and otherwise a new group goes in directly after the current one. The same holds for a fall by one, with the previous group. No search is needed.",
+    "explain_wrong": {
+      "The groups are stored in a hash map, so any group is found in constant time": "The hash map in this design maps keys to their nodes. The groups are kept in a doubly linked list, and the table never looks a group up by count.",
+      "Keys with the same count are kept in sorted order, which lets the table binary search for the target": "A linked list cannot be binary searched, and no search happens. The key already knows its group, and the neighbour is one pointer away.",
+      "The head and tail sentinels make every group a neighbour of every other group": "The sentinels only mark the two ends of the list and save special cases at the ends. Groups still have exactly one group before them and one after them."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc432-code",
+    "type": "mcq",
+    "prompt": "In ct_inc, the group for the new count is made before detach(k) is called. What goes wrong if detach(k) runs first?",
+    "choices": [
+      "detach may free the key's old group when it becomes empty, and the code still needs that group's next pointer",
+      "detach changes the count stored in the key, so the new count is lost",
+      "The key is removed from its hash chain and can no longer be found",
+      "The head sentinel is freed when the key is new"
+    ],
+    "answer": "detach may free the key's old group when it becomes empty, and the code still needs that group's next pointer",
+    "explain_correct": "If the key was alone in its group, detach unlinks the group and frees it. The code then reads g->next from freed memory to find the neighbour. Making the group first, while g is still in the list, avoids this.",
+    "explain_wrong": {
+      "detach changes the count stored in the key, so the new count is lost": "A key stores no count. Its count is the count of its group, so detach has no count to change.",
+      "The key is removed from its hash chain and can no longer be found": "detach touches only the key's place in its group and the group's place in the list. The hash chain is handled separately, and only when a count reaches 0 in ct_dec.",
+      "The head sentinel is freed when the key is new": "A new key has no group, and ct_inc skips detach for it. The sentinels are never freed by detach, because they are never empty groups of keys in the list."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc432-trace",
+    "type": "numeric",
+    "prompt": "A table holds a with count 5, b with count 3 and c with count 3. After one call dec(b), how many groups does the group list contain?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Before the call the list is [3: b c] [5: a], two groups. The key b goes from count 3 to 2. There is no group 2, so one is created before group 3. Group 3 still holds c, so it stays, and the list becomes [2: b] [3: c] [5: a], three groups.",
+    "explain_wrong": "Write the list before and after the call. The new group 2 is added, and group 3 is kept because c is still in it. If you got 2, you removed group 3 as if it were empty, but only a group that loses its last key is removed."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc432-cost",
+    "type": "mcq",
+    "prompt": "The table is changed so that inc may add any positive amount to a count, so the step is no longer always 1. Which statement is true for the group list design?",
+    "choices": [
+      "The target group may be far from the current one, so finding it needs a search and the constant-time bound is lost",
+      "Nothing changes, because the groups are still in increasing order of count",
+      "The hash map is no longer needed, because the list can be searched by count",
+      "maxkey and minkey stop working, because the ends of the list no longer hold the extremes"
+    ],
+    "answer": "The target group may be far from the current one, so finding it needs a search and the constant-time bound is lost",
+    "explain_correct": "The speed came from the target group being next door. With larger jumps the right place can be anywhere in the list, and a search is needed. A balanced tree or a heap of counts gives O(log n) per operation.",
+    "explain_wrong": {
+      "Nothing changes, because the groups are still in increasing order of count": "The order is kept, but moving a key now means locating the right place in that order. A linked list can only be searched one group at a time.",
+      "The hash map is no longer needed, because the list can be searched by count": "The map finds a key's node from its name, which the list cannot do. The map is still needed, and it is the list that would need extra help.",
+      "maxkey and minkey stop working, because the ends of the list no longer hold the extremes": "The ends of an ordered list still hold the smallest and the largest count. The cost lies in keeping the list ordered after a large jump."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "summary",
+    "type": "mcq",
+    "prompt": "A version of ct_dec frees the key node when its count reaches 0 but forgets to unlink it from its hash chain. What happens later?",
+    "choices": [
+      "A later find for a key in the same bucket may walk through the freed node, which is a use of freed memory",
+      "maxkey returns the empty string even when keys remain",
+      "The group list contains two groups with the same count",
+      "Nothing visible: the chain simply keeps one extra entry"
+    ],
+    "answer": "A later find for a key in the same bucket may walk through the freed node, which is a use of freed memory",
+    "explain_correct": "The chain still points at the freed node, so any later walk along that bucket reads its name and next pointer from memory that may have been reused. The group list is unaffected, which is why the mistake can hide for a long time.",
+    "explain_wrong": {
+      "maxkey returns the empty string even when keys remain": "maxkey reads the last group of the list, which the hash chain does not touch. The answers stay correct while the chain holds a stale pointer.",
+      "The group list contains two groups with the same count": "Duplicate groups come from creating a group when the neighbour already exists, which is a different mistake in ct_inc and ct_dec.",
+      "Nothing visible: the chain simply keeps one extra entry": "The entry points to freed memory, so reading it is undefined behaviour. It can give a crash or a wrong answer."
+    }
+  }
+]

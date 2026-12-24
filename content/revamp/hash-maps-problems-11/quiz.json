@@ -1,0 +1,60 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc792-brute",
+    "type": "numeric",
+    "prompt": "The brute force tests 1000 words against a text of 20000 letters, and in the worst case every test reads the whole text. How many letter comparisons are made?",
+    "answer": 20000000,
+    "tolerance": 0,
+    "explain_correct": "Each word costs one full pass of 20000 steps, so 1000 words cost 1000 times 20000, which is 20 million comparisons.",
+    "explain_wrong": "Multiply the number of words by the length of the text, because every word makes its own pass over the whole text. That gives 1000 times 20000 = 20000000."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc792-idea",
+    "type": "mcq",
+    "prompt": "A student writes the solution so that the bucket of the text letter is emptied only after its words have been handled. The text is b and the only word is bb. What goes wrong?",
+    "choices": [
+      "The word bb is counted as hidden",
+      "The word bb is never counted, although the text has two b",
+      "The program returns 0 for every input",
+      "The program reads outside the array words"
+    ],
+    "answer": "The word bb is counted as hidden",
+    "explain_correct": "The word bb waits in bucket b. After one b it is put back into bucket b, which is the bucket still being walked, so it is found again and advances a second time on the same text letter. The bucket must be taken out of head first, so that the word waits in a fresh bucket for the next b.",
+    "explain_wrong": {
+      "The word bb is never counted, although the text has two b": "The text in the question has only one b. The word bb is not hidden in it, and the correct answer is 0. The faulty version gives 1.",
+      "The program returns 0 for every input": "Words that need distinct letters in a row still advance correctly. Only a word that waits for the same letter twice in a row is affected.",
+      "The program reads outside the array words": "The index pos[w] never goes past the end marker, because a word is removed from the buckets as soon as the end marker is reached. The error is a double advance of one word."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc792-trace",
+    "type": "numeric",
+    "prompt": "In the example with the text acbdab and the words ab, abd, bb, dba and cad, how many times in all does a word move from one bucket to another, or complete, while the text is read? Count each matched letter once.",
+    "answer": 11,
+    "tolerance": 0,
+    "explain_correct": "The six text letters advance 2, 1, 3, 2, 1 and 2 words, which is 11. The same total comes from the matched letters of each word: 2 for ab, 3 for abd, 2 for bb, 2 for dba and 2 for cad.",
+    "explain_wrong": "Add the number of words advanced at each text letter: 2 at the first a, 1 at c, 3 at the first b, 2 at d, 1 at the second a and 2 at the last b. The total is 11."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc792-cost",
+    "type": "mcq",
+    "prompt": "The text arrives one letter at a time and is never stored, and the list of words is known in advance. Which method can still count the hidden words?",
+    "choices": [
+      "The buckets of waiting words, because they handle one text letter at a time",
+      "Storing the sorted positions of each letter and using binary search",
+      "The two-position test for each word, run after the text has ended",
+      "Neither method can work without the whole text"
+    ],
+    "answer": "The buckets of waiting words, because they handle one text letter at a time",
+    "explain_correct": "The bucket method only needs the current letter and the state of every word. After each letter the state is updated, and the count is available at any moment.",
+    "explain_wrong": {
+      "Storing the sorted positions of each letter and using binary search": "The position lists are built from the whole text, so the text has to be stored first. The lists are the stored text in another form.",
+      "The two-position test for each word, run after the text has ended": "The test needs to read the text again for every word, so the text must be kept.",
+      "Neither method can work without the whole text": "The bucket method keeps only the 26 buckets and the match count of each word, and it needs no earlier letters."
+    }
+  }
+]

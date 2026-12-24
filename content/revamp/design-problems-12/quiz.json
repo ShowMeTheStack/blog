@@ -1,0 +1,80 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lc460-idea",
+  "type": "mcq",
+  "prompt": "A cache of capacity 3 holds key A with 5 uses, key B with 1 use and key C with 1 use, and B was used more recently than C. A new key arrives. Which key is evicted, and where is it found?",
+  "choices": [
+   "Key C, at the back of the list for the lowest count",
+   "Key B, at the front of the list for the lowest count",
+   "Key A, at the back of the list for the highest count",
+   "Key C, after scanning every key for the smallest count"
+  ],
+  "answer": "Key C, at the back of the list for the lowest count",
+  "explain_correct": "The lowest count in use is 1, held by B and C. In that list the newest key is at the front, so the older key C is at the back, and the back of the lowest list is the victim. No scan is needed because the number minf names the list.",
+  "explain_wrong": {
+   "Key B, at the front of the list for the lowest count": "The front of a list holds the most recently used key. Among keys with equal counts the one used longest ago must go, and that is at the back.",
+   "Key A, at the back of the list for the highest count": "Key A has the most uses, so it is the last candidate for eviction. The victim comes from the lowest count.",
+   "Key C, after scanning every key for the smallest count": "The key is right, but the scan is the brute force with O(cap) cost. The design keeps minf so that the lowest list is found at once."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lc460-code",
+  "type": "numeric",
+  "prompt": "A cache with capacity 3 runs put(1,1), put(2,2), get(1), get(2), get(1). What is minf afterwards?",
+  "choices": [],
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Key 1 now has 3 uses and key 2 has 2 uses. The second get(2) moved key 2 out of the list for count 1 and emptied it, so minf rose from 1 to 2. The later get(1) moves between higher lists and does not change minf.",
+  "explain_wrong": "If you answered 1, you forgot that minf rises when the lowest list becomes empty: no key has exactly 1 use any more. If you answered 3, you took the highest count, which is key 1, instead of the lowest."
+ },
+ {
+  "id": "q3",
+  "after_section": "lc460-trace",
+  "type": "mcq",
+  "prompt": "In the worked example, put(11,110) finds keys 5 and 9, both with 3 uses, in the cache. Why is key 5 evicted?",
+  "choices": [
+   "Key 5 was used longer ago, so it is at the back of the list for count 3",
+   "Key 5 has a smaller value than key 9",
+   "Key 5 was stored first, and the cache evicts the oldest stored key",
+   "Key 5 has fewer uses than key 9"
+  ],
+  "answer": "Key 5 was used longer ago, so it is at the back of the list for count 3",
+  "explain_correct": "Both keys sit in the list for count 3. Key 9 reached count 3 later, through put(9,99), so it is in front and key 5 is at the back, which is the victim.",
+  "explain_wrong": {
+   "Key 5 has a smaller value than key 9": "Values play no part in the eviction rule. Only the use count and the time of the last use matter.",
+   "Key 5 was stored first, and the cache evicts the oldest stored key": "The time of storing does not matter. The tie is broken by the time of the last use, and that is what the list order records.",
+   "Key 5 has fewer uses than key 9": "At this point both keys have 3 uses. That is why the tie is broken by recency."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lc460-cost",
+  "type": "tf",
+  "prompt": "A put on a key that is already in a full cache never evicts anything, and it counts as one more use of that key.",
+  "choices": [],
+  "answer": true,
+  "explain_correct": "The update branch changes the value and calls touch, which moves the node one list up. The size of the cache does not change, so no eviction is needed.",
+  "explain_wrong": "If you answered false, you may have assumed that a full cache must evict on every put. Eviction is only needed when the key is new."
+ },
+ {
+  "id": "q5",
+  "after_section": "summary",
+  "type": "mcq",
+  "prompt": "Suppose touch forgets to raise minf when the list it leaves becomes empty. What goes wrong?",
+  "choices": [
+   "A later eviction looks at an empty list for the old minf and has no valid victim",
+   "The cache evicts the most used key instead of the least used",
+   "The hash map loses the key that was touched",
+   "Nothing, because minf is reset to 1 by every get"
+  ],
+  "answer": "A later eviction looks at an empty list for the old minf and has no valid victim",
+  "explain_correct": "After the lowest list empties, minf still names it. The next eviction takes the back of that empty list, which is the sentinel, and the program frees a node that is not a cache entry or fails.",
+  "explain_wrong": {
+   "The cache evicts the most used key instead of the least used": "The victim is always taken from the list that minf names. With a stale minf there is no key in that list at all, so the result is a fault and no wrong key.",
+   "The hash map loses the key that was touched": "The map is not changed by touch. Only the list and the count of the node change.",
+   "Nothing, because minf is reset to 1 by every get": "Only an insertion of a new key sets minf to 1. A get never does."
+  }
+ }
+]

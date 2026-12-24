@@ -1,0 +1,79 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1235-brute",
+    "type": "mcq",
+    "prompt": "The brute force tries every subset of the jobs. About how many calls does it make when the number of jobs grows from 15 to 20 in the chain test?",
+    "choices": [
+      "About 11 times as many (4179 to 46366)",
+      "About 1.3 times as many, because 20 is 4 over 15",
+      "About 5 more calls, one for each extra job",
+      "The same number, because most branches are cut off"
+    ],
+    "answer": "About 11 times as many (4179 to 46366)",
+    "explain_correct": "Each extra job doubles the number of branches that can be reached, so five extra jobs multiply the work by a factor close to 32 in the worst case. In the chain test, where every job overlaps its neighbours, many branches are cut, and the measured growth is about 11 per 5 jobs. This is still exponential.",
+    "explain_wrong": {
+      "About 1.3 times as many, because 20 is 4 over 15": "That would be growth in proportion to the number of jobs. The recursion branches twice at every job, so the work grows exponentially with the number of jobs.",
+      "About 5 more calls, one for each extra job": "Adding a constant per job would be linear growth. The measured counts went from 4179 to 46366, which is far more than 5 extra calls.",
+      "The same number, because most branches are cut off": "Overlapping jobs cut some branches, which is why the count is far below 2 to the power 20, but the count still grows every time a job is added."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1235-idea",
+    "type": "mcq",
+    "prompt": "Why does the solution sort the jobs by end time instead of start time?",
+    "choices": [
+      "The jobs that can precede a given job are then exactly a prefix of the list, so one number k describes them",
+      "Sorting by end time makes the greedy rule of taking the highest pay first correct",
+      "Sorting by start time cannot be done in O(m log m)",
+      "Jobs with equal starts would otherwise have to be merged"
+    ],
+    "answer": "The jobs that can precede a given job are then exactly a prefix of the list, so one number k describes them",
+    "explain_correct": "In end-time order, every job that ends by the start of job i comes before every job that ends later, so the compatible jobs are the first k of the list. The table cell best[k] then holds the best pay among them, and the recurrence needs only k.",
+    "explain_wrong": {
+      "Sorting by end time makes the greedy rule of taking the highest pay first correct": "The pay can disagree with the order: job D pays more than job C but leads to a worse total. The table compares both choices at every job.",
+      "Sorting by start time cannot be done in O(m log m)": "Sorting by start time costs the same as sorting by end time. The difference is in the shape of the compatible jobs, which are scattered in start order.",
+      "Jobs with equal starts would otherwise have to be merged": "Equal starts cause no difficulty. Jobs with the same start overlap each other, and the table simply keeps the better choice."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc1235-trace",
+    "type": "numeric",
+    "prompt": "In our example, suppose job E paid 20 instead of 60 and everything else stayed the same. What would the program print?",
+    "answer": 90,
+    "tolerance": 0,
+    "explain_correct": "The cells up to job D do not change, so best[3] = 70 and best[4] = 75. For job E, k = 3, so taking it gives 70 + 20 = 90, which still beats skipping at 75. The answer is 90.",
+    "explain_wrong": "Only the last cell changes. Compare best[3] + 20 = 90 with best[4] = 75 and take the larger one. If you got 75, you skipped E, but 90 is larger. If you got 130, you used the old pay of 60."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc1235-cost",
+    "type": "numeric",
+    "prompt": "In our example, for job E starting at time 7, how many of the sorted jobs end by time 7? This is the value of k that the binary search returns.",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The sorted end times are 4, 5, 7, 9 and 10. Three of them are at most 7, namely the ends of A, B and C. The job C counts because it ends exactly when E starts, so k = 3 and the take branch is best[3] + 60.",
+    "explain_wrong": "Count the end times that are at most 7, using at most and not less than. The ends 4, 5 and 7 qualify and 9 does not. If you got 2, you did not count C, whose end equals the start of E."
+  },
+  {
+    "id": "q5",
+    "after_section": "closing",
+    "type": "mcq",
+    "prompt": "A programmer replaces the binary search by a loop that scans backwards from job i - 1 for the last job that ends by the start. What changes?",
+    "choices": [
+      "The answers stay correct, but the worst case becomes O(m squared)",
+      "The answers become wrong for jobs that touch",
+      "The answers stay correct and the running time stays O(m log m)",
+      "The table must be indexed by time"
+    ],
+    "answer": "The answers stay correct, but the worst case becomes O(m squared)",
+    "explain_correct": "A backward scan finds the same k, so every cell has the same value. It can take up to i steps per job, and the total over all jobs is about m squared divided by 2, which is far too slow for 50000 jobs.",
+    "explain_wrong": {
+      "The answers become wrong for jobs that touch": "Touching jobs are handled by the end <= start test, which a scan can use as well as a binary search. Only the speed differs.",
+      "The answers stay correct and the running time stays O(m log m)": "A scan may pass over nearly all earlier jobs for each job, so the total is quadratic in the number of jobs.",
+      "The table must be indexed by time": "The table is indexed by the number of sorted jobs. The way of finding k does not change that."
+    }
+  }
+]

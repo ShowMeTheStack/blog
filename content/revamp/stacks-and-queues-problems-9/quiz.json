@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc772-idea",
+    "type": "mcq",
+    "prompt": "While the calculator reads 20 / 5 * 3, the stack ops holds the single operator / and the next character is *. What happens?",
+    "choices": [
+      "The / is applied to 20 and 5, then * is pushed",
+      "The * is pushed on top of the /, and both wait",
+      "The * is applied first to 5 and 3",
+      "The / is thrown away"
+    ],
+    "answer": "The / is applied to 20 and 5, then * is pushed",
+    "explain_correct": "The precedence of / is 2, which is at least the precedence 2 of *, so / is applied first. That gives 20 / 5 = 4, and the later multiplication gives 4 * 3 = 12. Equal operators go from left to right.",
+    "explain_wrong": {
+      "The * is pushed on top of the /, and both wait": "This would be right for an incoming operator that binds more tightly than the one on top. Here both have precedence 2, and the rule pops when the top is at least as tight.",
+      "The * is applied first to 5 and 3": "This groups the formula as 20 / (5 * 3), which is a right-to-left order. It would give 20 / 15 = 1 instead of 12.",
+      "The / is thrown away": "No operator is ever discarded. Every operator on ops is applied exactly once, by a reduce."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc772-trace",
+    "type": "numeric",
+    "prompt": "What does the program return for the formula 2 * (5 + 5 * 2) / 3 + (6 / 2 + 8)?",
+    "choices": [],
+    "answer": 21,
+    "tolerance": 0,
+    "explain_correct": "The first bracket is 5 + 10 = 15. Then 2 * 15 = 30 and 30 / 3 = 10, from left to right. The second bracket is 6 / 2 + 8 = 3 + 8 = 11. The total is 10 + 11 = 21.",
+    "explain_wrong": "A result near 22 or 10 comes from forgetting that the second bracket is added at the end, or from doing 15 / 3 before the multiplication by 2. The multiplication and the division have the same precedence and go from left to right."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc772-cost",
+    "type": "mcq",
+    "prompt": "The operator branch contains a while loop inside the for loop. Why is the running time still linear in the length of the formula?",
+    "choices": [
+      "Every turn of the while loop pops an operator that was pushed once, so the total number of turns is at most the number of operators",
+      "The while loop runs at most twice for each character",
+      "The stacks are limited to 100 entries, so everything is constant",
+      "The while loop is skipped when the formula contains brackets"
+    ],
+    "answer": "Every turn of the while loop pops an operator that was pushed once, so the total number of turns is at most the number of operators",
+    "explain_correct": "Each operator is pushed once and can be popped by a reduce only once. The inner loops therefore take as many turns in total as there are operators, and the whole run is a constant times the number of tokens.",
+    "explain_wrong": {
+      "The while loop runs at most twice for each character": "A single operator can trigger many reduces, for example a minus after a long chain of products. The bound holds for the total over the whole formula.",
+      "The stacks are limited to 100 entries, so everything is constant": "The array size only limits the input. The running time is described for a formula of n characters, and it grows in proportion to n.",
+      "The while loop is skipped when the formula contains brackets": "Brackets do not switch it off. The loop runs in the same way, and it stops at a fence because the fence has precedence 0."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc772-cost",
+    "type": "mcq",
+    "prompt": "What does the program return for (0 - 7) / 2, in C where division cuts toward zero?",
+    "choices": [
+      "-3",
+      "-4",
+      "3",
+      "-3.5"
+    ],
+    "answer": "-3",
+    "explain_correct": "The bracket has the value 0 - 7 = -7. Then -7 / 2 is -3.5 in exact arithmetic, and C cuts toward zero, so the result is -3.",
+    "explain_wrong": {
+      "-4": "This is the result of rounding down, as the // operator of Python does. C cuts toward zero.",
+      "3": "The sign is lost. The bracket has the negative value -7, and a negative value divided by a positive one stays negative.",
+      "-3.5": "The program works with int values only, so the fraction is cut off."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lc772-cost",
+    "type": "numeric",
+    "prompt": "How many times is reduce called while the program evaluates 2 * (3 + 4) - 20 / (1 + 4) * 3?",
+    "choices": [],
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Every operator is applied exactly once, and the brackets are not operators. The formula has the six operators *, +, -, /, + and *, so there are 6 calls: 3 + 4, 2 * 7, 1 + 4, 20 / 5, 4 * 3 and 14 - 12.",
+    "explain_wrong": "Counting the brackets as well gives 10 or 8, but a bracket pair only pushes and removes a fence. Counting only the signs +, -, * and / that stand outside brackets gives 4, which misses the two additions inside."
+  }
+]

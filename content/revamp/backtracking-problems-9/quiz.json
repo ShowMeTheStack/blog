@@ -1,0 +1,60 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc37-brute",
+    "type": "numeric",
+    "prompt": "The brute force puts every digit from 1 to 9 into every blank and tests the whole grid at the end. How many fillings does it try on a grid with 6 blanks?",
+    "answer": 531441,
+    "tolerance": 0,
+    "explain_correct": "Each blank has 9 choices that do not depend on the others, so the choices multiply and the number of fillings is 9 to the power 6, which is 531441. For our 10 blanks the same count is 9 to the power 10, about 3.5 billion.",
+    "explain_wrong": "The choices multiply, because each blank is filled independently of the others. If you got 54 you added 9 six times, and if you got 15 you added the numbers 6 and 9. The count is 9 raised to the power 6."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc37-idea",
+    "type": "numeric",
+    "prompt": "Rows and columns are counted from 0 and the boxes are numbered 0 to 8 in reading order. Which box holds the cell in row 4, column 7?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "The box number is r / 3 * 3 + c / 3 with integer division. For row 4 and column 7 this is 1 * 3 + 2 = 5, the box in the middle band of rows and the right band of columns.",
+    "explain_wrong": "Use integer division on the row and on the column separately. If you got 4 you chose the centre box, which holds columns 3 to 5, but column 7 is in the right-hand band and adds 2. If you got 3 you used only the row band and forgot to add the column band."
+  },
+  {
+    "id": "q3",
+    "after_section": "lc37-trace",
+    "type": "mcq",
+    "prompt": "In the trace, call 6 finds that cell (5,3) has no candidate digit. Which earlier choice is responsible?",
+    "choices": [
+      "The 4 placed in call 2",
+      "The 7 placed in call 1",
+      "The 5 placed in call 5",
+      "None of them: the givens already rule out every digit"
+    ],
+    "answer": "The 4 placed in call 2",
+    "explain_correct": "Cell (5,3) is in column 3, and the 4 that call 2 placed at (0,3) is in the same column. Row 5 and its box leave only the digit 4 open for (5,3), so the choice in call 2 removes the last candidate. The undo chain returns to call 2, which then tries 6.",
+    "explain_wrong": {
+      "The 7 placed in call 1": "The 7 sits in column 2 and in box 0, which cell (5,3) does not share. The second attempt keeps this 7 and succeeds.",
+      "The 5 placed in call 5": "The 5 is in column 7 and box 2, so it does not touch column 3, row 5 or box 4. The same 5 is placed again in the second attempt.",
+      "None of them: the givens already rule out every digit": "The givens leave the digit 4 open for (5,3), and the second attempt places a 4 there. Only the extra 4 that call 2 put in column 3 makes the cell dead."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc37-cost",
+    "type": "mcq",
+    "prompt": "A programmer removes the three lines that clear the bits in rows_used, cols_used and boxes_used from the un-choose step, but keeps the line that sets g[r][c] back to 0. What goes wrong?",
+    "choices": [
+      "Digits that were tried and undone stay marked as taken, so later calls can miss valid digits and report no solution for a solvable grid",
+      "Nothing: the grid is restored, so the sets are rebuilt correctly on the next call",
+      "The program loops forever because the same digit is chosen again",
+      "The program prints the right grid but needs more calls"
+    ],
+    "answer": "Digits that were tried and undone stay marked as taken, so later calls can miss valid digits and report no solution for a solvable grid",
+    "explain_correct": "The sets are the only record the search uses to test a digit, and fill never rebuilds them from the grid. After a failed choice the bit stays set, so that digit looks used in its row, column and box although it is gone. Digits that are needed disappear from the candidates, and the search can end without a solution on a grid that has one.",
+    "explain_wrong": {
+      "Nothing: the grid is restored, so the sets are rebuilt correctly on the next call": "The sets are built once in grid_fill and then only changed by choose and un-choose. A call reads them as they are, so a stale bit is never repaired.",
+      "The program loops forever because the same digit is chosen again": "The loop over d always moves to the next digit, so it cannot repeat a digit. The error makes digits disappear, which prunes too much; it does not add repeats.",
+      "The program prints the right grid but needs more calls": "Stale bits remove candidates, so the search has fewer options than it should. That can cut the true solution away, so the answer itself can be wrong."
+    }
+  }
+]

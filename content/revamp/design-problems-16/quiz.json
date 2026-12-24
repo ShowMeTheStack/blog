@@ -1,0 +1,73 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc716-idea",
+    "type": "mcq",
+    "prompt": "The min stack kept a parallel array with the minimum from the bottom up to each cell. Why does the same trick fail for a stack whose popmax removes the largest value?",
+    "choices": [
+      "popmax can remove a cell from the middle, so every cell above it needs a new parallel value",
+      "The parallel array would need twice as much memory as the stack",
+      "Parallel arrays cannot be updated after a pop",
+      "The largest value is harder to compare than the smallest"
+    ],
+    "answer": "popmax can remove a cell from the middle, so every cell above it needs a new parallel value",
+    "explain_correct": "The parallel value of a cell summarises everything below it. Removing a cell from the middle changes the summary of every cell above it, and repairing them takes $O(n)$ time. A pop at the top changes nothing below, which is why the min stack needs no repair.",
+    "explain_wrong": {
+      "The parallel array would need twice as much memory as the stack": "The parallel array has one entry per cell, the same size as the stack. Memory is not the obstacle.",
+      "Parallel arrays cannot be updated after a pop": "The min stack updates its parallel array by simply dropping the top entry. The trouble is a removal from the middle.",
+      "The largest value is harder to compare than the smallest": "Both comparisons are equally easy. Replacing the minimum by the maximum changes nothing about the difficulty."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "lc716-code",
+    "type": "mcq",
+    "prompt": "In clean_heap the loop is a while and not an if. What goes wrong if it is an if?",
+    "choices": [
+      "After the first gone root is dropped, the new root can be gone as well, so peekmax may return the value of a removed id",
+      "The heap order is destroyed after the first drop",
+      "The function would never stop on an empty heap",
+      "Nothing: popmax marks only one id per call, so one drop is always enough"
+    ],
+    "answer": "After the first gone root is dropped, the new root can be gone as well, so peekmax may return the value of a removed id",
+    "explain_correct": "Many ids can be marked gone while the heap does not look at them, for example by several pop calls. After one drop the new root may be gone too. The loop has to continue until the root is live or the heap is empty.",
+    "explain_wrong": {
+      "The heap order is destroyed after the first drop": "Each drop moves the last entry to the root and sifts it down, which keeps the heap order. The order is fine with an if or a while.",
+      "The function would never stop on an empty heap": "The loop condition tests hn > 0 in both versions, so an empty heap ends it either way.",
+      "Nothing: popmax marks only one id per call, so one drop is always enough": "Marks accumulate. Several pop calls can mark several ids that sit in the heap, and more than one of them can reach the root before the heap is next read."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc716-trace",
+    "type": "numeric",
+    "prompt": "Push 5, 1, 5, 9 and 2, then call top, popmax, peekmax and pop. How many ids are marked gone at that point?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "popmax marked id 3, the 9, and pop marked id 4, the 2. The calls top and peekmax mark nothing, so two ids are gone, although the id stack and the heap still contain both of them.",
+    "explain_wrong": "Only popmax and pop mark ids. top and peekmax only read, and cleaning drops entries from a view without marking anything new."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc716-cost",
+    "type": "numeric",
+    "prompt": "A run pushes 1000 values and then makes any number of pop, top, peekmax and popmax calls. At most how many gone ids can cleaning drop from the heap during the whole run?",
+    "choices": [],
+    "answer": 1000,
+    "tolerance": 0,
+    "explain_correct": "Each id sits in the heap once, and once it has been dropped it is not there to be dropped again. With 1000 ids the cleaning drops at most 1000 entries, each costing $O(\\log n)$. This is the amortized argument for the whole structure.",
+    "explain_wrong": "The count does not grow with the number of calls. Every id enters the heap once at its push and leaves it at most once, so the number of drops is bounded by the number of pushes."
+  },
+  {
+    "id": "q5",
+    "after_section": "lazy",
+    "type": "numeric",
+    "prompt": "Push 4, 8, 8 and 3, then call popmax, top, popmax and top. What does the last top return?",
+    "choices": [],
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The stack reads 4 8 8 3. The first popmax removes the newer 8 and the second removes the remaining 8, so the stack is 4 3 and the last top returns 3. The intermediate top also returns 3.",
+    "explain_wrong": "Both 8s are removed by the two popmax calls, and the 3 was pushed after them, so it is on top throughout. A value of 8 or 4 would mean that the 3 had been removed, but no call does that."
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc642-brute",
+    "type": "numeric",
+    "prompt": "The list version of the search box holds 1000 sentences. A user types a sentence of 12 characters. How many sentence-against-prefix comparisons does the scan make in total over the 12 keystrokes, if the history does not change while typing?",
+    "answer": 12000,
+    "tolerance": 0,
+    "explain_correct": "Every keystroke scans the whole list, so each keystroke makes 1000 comparisons. Over 12 keystrokes that is 1000 * 12 = 12000 comparisons, before counting the sorting of the matches.",
+    "explain_wrong": "Each keystroke compares the typed prefix with every one of the 1000 sentences, and the scan starts again from the beginning at each keystroke. The total is 1000 * 12 = 12000. A smaller value means that some keystrokes were counted as scanning only the sentences that matched earlier, which the list version does not do."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc642-idea",
+    "type": "mcq",
+    "prompt": "The typed text has fallen off the trie, so the cursor is null. The user keeps typing letters. What should box_input do with them?",
+    "choices": [
+      "Return no completions and also stop recording the letters",
+      "Return no completions but keep appending the letters to the typed text",
+      "Move the cursor back to the root and search again",
+      "Return the completions of the last prefix that matched"
+    ],
+    "answer": "Return no completions but keep appending the letters to the typed text",
+    "explain_correct": "No sentence in the history continues with the typed text, so nothing can be offered. The letters still have to be stored, because `#` saves exactly what was typed and the saved sentence must be complete.",
+    "explain_wrong": {
+      "Return no completions and also stop recording the letters": "The completions are correctly empty, but dropping the letters would save a shortened sentence when `#` arrives, for example \"ch\" instead of \"chx\".",
+      "Move the cursor back to the root and search again": "The typed text is a single prefix of the current sentence. Restarting from the root would offer completions for a different text, and it would walk the prefix again, which the cursor exists to avoid.",
+      "Return the completions of the last prefix that matched": "Those sentences do not start with the typed text any more, so they are not completions of it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc642-trace",
+    "type": "numeric",
+    "prompt": "In the example, how many nodes does the visit below the cursor cover after the user types c, h and a (the cursor is at the node of \"cha\")?",
+    "answer": 17,
+    "tolerance": 0,
+    "explain_correct": "The subtree below the node of \"cha\" holds that node itself (1 node), the nodes numbered 9 to 15 on the path of \"chai\" and \"chai latte\" (7 nodes) and the nodes numbered 16 to 24 for \"chana masala\" (9 nodes). Together that is 1 + 7 + 9 = 17, the number of visits in the trace. The branches \"che...\" and \"co...\" start outside this subtree.",
+    "explain_wrong": "Count the nodes in the subtree below the node of \"cha\", including that node: 1 + 7 + 9 = 17. If your count is 28, you counted the subtree below \"ch\" (the cursor after typing h); if it is 34, you counted the subtree below \"c\" (after typing c)."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc642-cost",
+    "type": "mcq",
+    "prompt": "After one more search of \"chai\", the history has \"chai\" 4 and \"chai latte\" 4. Why does \"chai\" come first?",
+    "choices": [
+      "It was searched more recently",
+      "It has fewer characters, and equal counts are decided alphabetically with strcmp, where a shorter prefix is smaller",
+      "It sits closer to the root, and the visit offers closer nodes first with priority",
+      "The box always puts the sentence that was just saved first"
+    ],
+    "answer": "It has fewer characters, and equal counts are decided alphabetically with strcmp, where a shorter prefix is smaller",
+    "explain_correct": "With equal counts the rule is alphabetical order, and strcmp treats the end of a string as smaller than any letter, so a string that is a prefix of another comes first.",
+    "explain_wrong": {
+      "It was searched more recently": "The box does not store the time of a search. The order depends only on the count and the text.",
+      "It sits closer to the root, and the visit offers closer nodes first with priority": "The visit offers sentences in alphabetical order of the path, and `offer` decides the place by `before`, which looks at the count and the text only. The depth of the node plays no role.",
+      "The box always puts the sentence that was just saved first": "No rule of that kind exists in `before`. If \"chai\" had count 3 after the save, \"chai latte\" 4 would come first."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "learns",
+    "type": "numeric",
+    "prompt": "The user adds the sentence \"chat\" to the example trie, which has 35 nodes including the root. How many nodes does the trie have afterwards?",
+    "answer": 36,
+    "tolerance": 0,
+    "explain_correct": "The walk follows c, h and a through existing nodes. The node of \"cha\" has no child for `t`, so exactly one node is created, and 35 + 1 = 36.",
+    "explain_wrong": "Only letters that have no node yet create nodes. The prefix \"cha\" already exists, so only the final `t` is new, which is one node. If you answered 39, you counted all four letters as new; if you answered 35, you forgot that the node of `t` has to be created even though the sentence is new only by its last letter."
+  }
+]

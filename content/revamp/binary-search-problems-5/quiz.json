@@ -1,0 +1,71 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc162-cost",
+    "type": "numeric",
+    "prompt": "Run find_peak on the list `3 6 8 5 2 4 7 1`. Which index does it return?",
+    "choices": [],
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The range starts at indices 0 to 7 and mid is 3. The value 5 is larger than the 2 after it, so the list is downhill and hi becomes 3. Then mid is 1, the value 6 is smaller than the 8 after it, so lo becomes 2. Then mid is 2, the value 8 is larger than the 5 after it, so hi becomes 2. The loop stops with lo and hi equal to 2, and the value 8 is larger than both neighbours.",
+    "explain_wrong": "If you answered 6, you gave the other peak of the list, the value 7. It is a correct peak, but this search discards the right half at the first probe and never reaches it. If you answered 3, you stopped after the first probe and returned mid, which holds 5 and is smaller than 8 on its left."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc162-cost",
+    "type": "mcq",
+    "prompt": "In the downhill case find_peak sets hi = mid. What goes wrong if it sets hi = mid - 1 instead?",
+    "choices": [
+      "The index mid may be the only peak in the range, and it is thrown away",
+      "The read of a[mid + 1] can go outside the list",
+      "The loop can run forever",
+      "Nothing goes wrong, because mid is always smaller than its right neighbour in this case"
+    ],
+    "answer": "The index mid may be the only peak in the range, and it is thrown away",
+    "explain_correct": "In the downhill case a[mid] is larger than its right neighbour, so mid can be a peak. On the list `1 5 2` the first probe is index 1, the value 5 is larger than the 2 after it, and hi = mid - 1 moves hi to 0. The loop then ends and returns index 0, whose value 1 is not a peak.",
+    "explain_wrong": {
+      "The read of a[mid + 1] can go outside the list": "The read is protected by mid < hi, and the downhill branch only makes hi smaller. The failure is a wrong answer. No read goes outside the list.",
+      "The loop can run forever": "Making hi smaller shortens the range even faster, so the loop ends. The infinite loop belongs to the opposite mistake, writing lo = mid in the uphill case.",
+      "Nothing goes wrong, because mid is always smaller than its right neighbour in this case": "It is the other way round. In the downhill case a[mid] is larger than a[mid + 1], so mid is exactly the index that may be the peak."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc852-cost",
+    "type": "numeric",
+    "prompt": "The list `1 4 9 15 22 30 26 20 11 3` is a mountain with ten values. How many times does the loop of mountain_top run on it?",
+    "choices": [],
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "The range starts at indices 1 to 8, so eight places. The first mid is 4 and the list climbs there, so lo becomes 5. The second mid is 6 and the list is downhill, so hi becomes 6. The third mid is 5 and the list is downhill, so hi becomes 5. Now lo and hi are both 5, the loop stops, and the top is the value 30 at index 5.",
+    "explain_wrong": "If you answered 4, you used the bound for the whole list of ten values, but the range really starts with only eight places. If you answered 5, you counted the steps of a walk from the left up the climb, which is the brute force."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc852-cost",
+    "type": "mcq",
+    "prompt": "mountain_top runs on the smallest mountain, `1 3 2`. What happens?",
+    "choices": [
+      "lo and hi both start at 1, the loop does not run, and it returns 1",
+      "The loop runs once and returns 1",
+      "The code reads a[3], which is outside the list",
+      "It returns 0, the first index of the climb"
+    ],
+    "answer": "lo and hi both start at 1, the loop does not run, and it returns 1",
+    "explain_correct": "With three values, hi = n - 2 is 1 and lo is 1 too. The condition lo < hi is false at once, and the function returns lo, which is the middle index. The promise says that the top is never an end, so the single middle index is the answer.",
+    "explain_wrong": {
+      "The loop runs once and returns 1": "The loop needs at least two candidate indices. Here only index 1 is a candidate, so the body never runs.",
+      "The code reads a[3], which is outside the list": "The loop body, which reads a[mid + 1], does not run at all, so nothing outside the list is read.",
+      "It returns 0, the first index of the climb": "The range starts at index 1, so the function cannot return 0. The first and last indices are never candidates for the top."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "lc852-cost",
+    "type": "tf",
+    "prompt": "True or false: mountain_top returns the right answer on the strictly increasing list `1 2 3 4`, whose top is its last element.",
+    "answer": false,
+    "explain_correct": "False. The list breaks the promise that the top is never an end. The range is indices 1 to 2, the first probe at index 1 sees the list climbing, and lo becomes 2. The function returns index 2, but the largest value is at index 3. The wider range with lo = 0 and hi = n - 1 handles this case.",
+    "explain_wrong": "The function cannot return the last index, because hi starts at n - 2 and the last index is never a candidate."
+  }
+]

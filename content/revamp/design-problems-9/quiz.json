@@ -1,0 +1,81 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc1166-cost",
+    "type": "numeric",
+    "prompt": "The file system table starts with 8 slots and doubles whenever storing one more key would make the table more than half full. Which key, counting from 1, is the first one whose creation makes the table grow?",
+    "choices": [],
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "A table of 8 slots may hold 4 keys. When the fifth key arrives, 2 times 5 is 10, which is more than 8, so the table grows to 16 slots before the key is stored. This is why the fifth call to create in our example, the second `/os/proc`, triggers the growth.",
+    "explain_wrong": "Compare twice the number of keys after the insertion with the number of slots. The table grows as soon as that product exceeds 8, and the first key count for which it does is the answer."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc1166-cost",
+    "type": "mcq",
+    "prompt": "In `probe`, two keys count as equal only if `strncmp` finds no difference in the first `len` characters and the stored key has `'\\0'` at position `len`. What goes wrong if the second test is removed?",
+    "choices": [
+      "Nothing changes, because `strncmp` already compares the whole stored key",
+      "A path such as `/ab` is accepted as the parent `/a`, so a child can be created under a parent that does not exist",
+      "The probe loop can run forever on a half-full table",
+      "The table grows twice as often"
+    ],
+    "answer": "A path such as `/ab` is accepted as the parent `/a`, so a child can be created under a parent that does not exist",
+    "explain_correct": "The parent of `/a/b` is looked up with `len` equal to 2. A stored `/ab` agrees with `/a` in the first two characters, so without the second test the lookup would report that `/a` exists, and `create` would store `/a/b` although `/a` was never created.",
+    "explain_wrong": {
+      "The probe loop can run forever on a half-full table": "The loop ends at the first empty slot, and a table that is at most half full always has one. The extra test changes which keys are considered equal and has no influence on whether an empty slot exists.",
+      "The table grows twice as often": "Growth depends only on the number of stored keys. The equality test decides which slot a lookup stops at, and it does not change the count of keys.",
+      "Nothing changes, because `strncmp` already compares the whole stored key": "The call compares only the first `len` characters of both strings, so it stops comparing where the lookup string ends. A longer stored key with the same beginning looks equal to it."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc535-cost",
+    "type": "numeric",
+    "prompt": "The first code of the link service, `4c92`, stands for the number 1000000 and is stored at index 0. The digit A has the value 36 in base 62. At which index of the array is the URL with the code `4c9A` stored?",
+    "choices": [],
+    "answer": 34,
+    "tolerance": 0,
+    "explain_correct": "The codes `4c92` and `4c9A` differ only in the last digit, which is 2 in the first and 36 in the second. The number of `4c9A` is therefore 1000000 + (36 - 2) = 1000034, and subtracting the first number 1000000 gives the index 34.",
+    "explain_wrong": "Only the last digit differs between the two codes, so the numbers differ by the difference of the two digit values. The index is that difference, since the code `4c92` has index 0."
+  },
+  {
+    "id": "q4",
+    "after_section": "lc535-cost",
+    "type": "mcq",
+    "prompt": "A caller passes a made-up code that stands for a number far above the number of stored URLs to `sh_decode`. What does the function do?",
+    "choices": [
+      "It returns the last stored URL",
+      "It reads memory beyond the array",
+      "It returns an empty string, because the range test fails",
+      "It adds the missing URL to the array"
+    ],
+    "answer": "It returns an empty string, because the range test fails",
+    "explain_correct": "The function compares the number with `FIRST` and with `FIRST + n`. A number outside this range has no stored URL, so the function returns an empty string. This is what happens to `zzzz` in our example, whose number is 8478225.",
+    "explain_wrong": {
+      "It returns the last stored URL": "The function never clamps a number to the nearest valid index. A number outside the range is refused.",
+      "It reads memory beyond the array": "This would happen if the range test were missing, which is a classic mistake. The test `id - FIRST >= n` prevents the read.",
+      "It adds the missing URL to the array": "The decode function takes the structure as `const` and has no URL to store, since a code carries no address."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "keys",
+    "type": "mcq",
+    "prompt": "The same long URL is encoded twice and the service must return the same code both times. Which addition is the most natural?",
+    "choices": [
+      "A hash table from the long URL to its number, checked before the counter is used",
+      "A second counter for repeated URLs",
+      "Sorting the array of URLs after every call",
+      "Random codes instead of the counter"
+    ],
+    "answer": "A hash table from the long URL to its number, checked before the counter is used",
+    "explain_correct": "The table answers the question whether this URL has a number already, in expected constant time for a URL of moderate length. If it has, the old code is rebuilt from the number. If not, the counter supplies a new number and the table records it. The array stays as it is for `decode`.",
+    "explain_wrong": {
+      "A second counter for repeated URLs": "A second counter still has no way to tell whether a URL was seen before. Only a structure keyed by the URL can answer that.",
+      "Sorting the array of URLs after every call": "Sorting would also move the URLs away from the indexes that their numbers name, and `decode` would return wrong answers.",
+      "Random codes instead of the counter": "Random codes do not make equal URLs agree. Each call would draw a new code, and a table of used codes would still be needed."
+    }
+  }
+]

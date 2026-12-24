@@ -1,0 +1,61 @@
+[
+  {
+    "id": "q1",
+    "after_section": "lc30-brute",
+    "type": "numeric",
+    "prompt": "A text has 15 letters and the list holds 3 words of 2 letters each. How many start indices does the brute force have to check?",
+    "choices": [],
+    "answer": 10,
+    "tolerance": 0,
+    "explain_correct": "A piece of 6 letters must fit in the text, so the starts are 0 up to 9. That is 15 - 6 + 1 = 10 starts.",
+    "explain_wrong": "Counting 15 starts forgets that a piece starting in the last 5 positions would run past the end of the text, and 9 forgets that the first start is 0 as well as the last. The count is n - kw + 1."
+  },
+  {
+    "id": "q2",
+    "after_section": "lc30-idea",
+    "type": "mcq",
+    "prompt": "The words have length 2. Why does the solution run the window once for offset 0 and once for offset 1?",
+    "choices": [
+      "A hit can start at an even or an odd index, and each parity cuts the text into chunks differently",
+      "The window must be run twice because the list has two copies of the word ab",
+      "Running twice halves the running time",
+      "The first pass finds the hits and the second pass checks them"
+    ],
+    "answer": "A hit can start at an even or an odd index, and each parity cuts the text into chunks differently",
+    "explain_correct": "A start i belongs to the cut whose chunk boundaries fall at i, i + 2, i + 4 and so on. Hits at even indices are chunks of the offset 0 cut, and hits at odd indices, such as 9 in our example, are chunks of the offset 1 cut.",
+    "explain_wrong": {
+      "The window must be run twice because the list has two copies of the word ab": "The number of passes equals the word length w, which is 2 here. It does not depend on how often a word is repeated in the list.",
+      "Running twice halves the running time": "Each pass is needed for correctness, and the total work over all passes is about n chunk visits. Dropping a pass would lose hits.",
+      "The first pass finds the hits and the second pass checks them": "No pass checks another. Each pass finds the hits of its own cut independently."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "lc30-trace",
+    "type": "mcq",
+    "prompt": "After recording a hit, the code lets only the leftmost word leave instead of clearing the whole window. What goes wrong with the clearing version on the text ababab and the list ab, ab?",
+    "choices": [
+      "It reports index 0 but misses the overlapping hit at index 2",
+      "It reports index 2 but misses index 0",
+      "It reports index 0 twice",
+      "It reads past the end of the text"
+    ],
+    "answer": "It reports index 0 but misses the overlapping hit at index 2",
+    "explain_correct": "The window ab ab at index 0 is a hit. Clearing it throws away the second ab, which belongs to the next hit at index 2, so only the third chunk is left and the count never reaches 2 again.",
+    "explain_wrong": {
+      "It reports index 2 but misses index 0": "Index 0 is found first, before anything is cleared.",
+      "It reports index 0 twice": "A start is recorded once, when the window holds the list, and the left end moves past it.",
+      "It reads past the end of the text": "The guard hi + w <= n protects the reads in both versions. Clearing does not move the right end."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "lc30-cost",
+    "type": "tf",
+    "prompt": "With a hash table that finds the id of a chunk in O(w) time, the whole algorithm runs in O(nw) time.",
+    "choices": [],
+    "answer": true,
+    "explain_correct": "Each pass has about n / w chunks and each chunk enters and leaves at most once. Over w passes that is about n chunk visits, each costing O(w) for the lookup, which gives O(nw).",
+    "explain_wrong": "The statement is true. The window avoids rebuilding counts for every start, so no factor of k remains once the lookup is a hash table."
+  }
+]
