@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "euclid",
+  "type": "numeric",
+  "prompt": "What is $\\gcd(1001, 770)$? Work it out with Euclid's algorithm.",
+  "answer": 77,
+  "tolerance": 0,
+  "explain_correct": "$1001 = 1 \\cdot 770 + 231$, then $770 = 3 \\cdot 231 + 77$, then $231 = 3 \\cdot 77 + 0$. The last nonzero remainder is 77, reached in 3 steps. The lcm then follows by dividing first: $1001 / 77 \\cdot 770 = 10010$.",
+  "explain_wrong": "Write each step as $a = q \\cdot b + r$ and continue with the pair $(b, r)$ until the remainder is 0. The first step is $1001 = 1 \\cdot 770 + 231$, so the next pair is $(770, 231)$."
+ },
+ {
+  "id": "q2",
+  "after_section": "euclid-steps",
+  "type": "mcq",
+  "prompt": "Which of these pairs makes Euclid's algorithm take the most steps?",
+  "choices": [
+   "(89, 55)",
+   "(99, 98)",
+   "(96, 64)",
+   "(97, 2)"
+  ],
+  "answer": "(89, 55)",
+  "explain_correct": "89 and 55 are consecutive Fibonacci numbers, so every quotient except the last is 1 and the numbers shrink as slowly as possible: the remainders are 34, 21, 13, 8, 5, 3, 2, 1 and 0, which is 9 steps. Each of the other pairs finishes in 2 steps.",
+  "explain_wrong": {
+   "(99, 98)": "The first remainder is already 1, and $98 \\bmod 1 = 0$, so this pair takes 2 steps. Large numbers alone do not make Euclid slow.",
+   "(96, 64)": "$96 \\bmod 64 = 32$ and $64 \\bmod 32 = 0$: 2 steps. The slow case needs every quotient to be 1 for many steps in a row.",
+   "(97, 2)": "$97 \\bmod 2 = 1$ and $2 \\bmod 1 = 0$: 2 steps. A small second number ends the loop quickly."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "sieve",
+  "type": "numeric",
+  "prompt": "The sieve runs with $n = 50$. How many times does its inner loop write `comp[m] = 1`, counting a number each time it is crossed out?",
+  "answer": 45,
+  "tolerance": 0,
+  "explain_correct": "The prime 2 writes 4, 6, ..., 50, which is 24 numbers. The prime 3 writes 9, 12, ..., 48, which is 14. The prime 5 writes 25, 30, ..., 50, which is 6. The prime 7 writes only 49. The loop stops at $p = 8$ because $64 > 50$. In total $24 + 14 + 6 + 1 = 45$.",
+  "explain_wrong": "Each prime $p$ with $p^2 \\le 50$ starts at $p^2$ and steps by $p$ up to 50, so it writes $\\lfloor (50 - p^2)/p \\rfloor + 1$ times. The primes are 2, 3, 5 and 7; 4 and 6 are skipped because they are already crossed out."
+ },
+ {
+  "id": "q4",
+  "after_section": "mulmod-doubling",
+  "type": "mcq",
+  "prompt": "The `int` variables `a` and `b` hold remainders modulo $M = 1000000007$. Which line computes $a \\cdot b \\bmod M$ correctly on a machine with a 32-bit `int`?",
+  "choices": [
+   "`long long x = a * b % M;`",
+   "`long long x = (long long)(a * b) % M;`",
+   "`long long x = (long long)a * b % M;`",
+   "`int x = a * b % M;`"
+  ],
+  "answer": "`long long x = (long long)a * b % M;`",
+  "explain_correct": "The cast applies to `a` alone, so `b` is converted too and the product is computed in 64 bits. It is at most $(M-1)^2 \\approx 1.0 \\times 10^{18}$, which fits in a `long long`, and the remainder is then below $M$.",
+  "explain_wrong": {
+   "`long long x = a * b % M;`": "Both operands are `int`, so the product is computed in `int` and overflows, which is undefined behaviour. The type of the variable on the left plays no part in the multiplication.",
+   "`long long x = (long long)(a * b) % M;`": "The parentheses make the `int` product happen first; the cast converts a value that has already overflowed.",
+   "`int x = a * b % M;`": "The product of two remainders needs up to 60 bits, and an `int` has 32, so this overflows for most inputs."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "inverse",
+  "type": "numeric",
+  "prompt": "How many times does the loop of `powmod` run when $n = 1000$?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "The loop runs once per binary digit of $n$, which is $\\lfloor \\log_2 1000 \\rfloor + 1 = 10$ times, because $2^9 = 512 \\le 1000 < 1024 = 2^{10}$. In binary 1000 is 1111101000, with 6 one bits, so $r$ is multiplied 6 times and $a$ is squared 10 times, against 999 multiplications for the naive loop.",
+  "explain_wrong": "Each round halves $n$ (rounding down) until it reaches 0, so count how many halvings take 1000 to 0: 500, 250, 125, 62, 31, 15, 7, 3, 1, 0."
+ },
+ {
+  "id": "q6",
+  "after_section": "digits",
+  "type": "tf",
+  "prompt": "True or false: changing the guard in `reverse` to `rev >= (INT_MAX - d) / 10` keeps the function correct for every non-negative `int`.",
+  "answer": false,
+  "explain_correct": "False. For 1463847412, rev is 214748364 before the last digit 1, exactly the limit $(2147483647 - 1)/10$. The step gives 2147483641, which fits, but the `>=` version returns 0. Only an input that lands exactly on the limit shows the difference.",
+  "explain_wrong": "Look at 1463847412. Before its last digit 1, rev equals the limit 214748364, so `rev * 10 + d` is 2147483641, which is at most `INT_MAX`. The `>=` test rejects this valid reversal."
+ },
+ {
+  "id": "q7",
+  "after_section": "nines",
+  "type": "numeric",
+  "prompt": "How many zeros are there at the end of $1000!$?",
+  "answer": 249,
+  "tolerance": 0,
+  "explain_correct": "Count the factors 5: $\\lfloor 1000/5 \\rfloor + \\lfloor 1000/25 \\rfloor + \\lfloor 1000/125 \\rfloor + \\lfloor 1000/625 \\rfloor = 200 + 40 + 8 + 1 = 249$. There are many more factors 2, so each 5 pairs with a 2 to make a 10.",
+  "explain_wrong": "Counting only the multiples of 5 gives 200, but multiples of 25 carry a second factor 5, multiples of 125 a third and 625 a fourth. Add $\\lfloor 1000/5^k \\rfloor$ for every $k$ until the quotient is 0."
+ },
+ {
+  "id": "q8",
+  "after_section": "median",
+  "type": "mcq",
+  "prompt": "Five points lie on a line at 1, 3, 4, 20 and 22. Which whole-number target gives the smallest total distance?",
+  "choices": [
+   "4",
+   "10",
+   "3",
+   "20"
+  ],
+  "answer": "4",
+  "explain_correct": "4 is the median of the sorted points. Its total is $3 + 1 + 0 + 16 + 18 = 38$. The mean, 10, gives 44, because the two far points pull it away from the others.",
+  "explain_wrong": {
+   "10": "10 is the mean, $50 / 5$. Its total is $9 + 7 + 6 + 10 + 12 = 44$, larger than the 38 at the median.",
+   "3": "Moving from 4 to 3 brings the target 1 closer to two points and 1 farther from three, so the total rises to 39.",
+   "20": "20 is far from three of the five points; its total is $19 + 17 + 16 + 0 + 2 = 54$."
+  }
+ }
+]

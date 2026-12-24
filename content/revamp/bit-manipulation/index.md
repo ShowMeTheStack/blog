@@ -77,12 +77,12 @@ Taking the lowest bit and then removing it visits the set bits of a mask one at 
 
 A power of two has exactly one set bit, and a nonzero number has exactly one set bit when clearing its lowest set bit leaves nothing. The test is therefore `x != 0 && (x & (x - 1)) == 0`, which takes constant time, where dividing by 2 until an odd number appears takes up to $\log_2 x$ steps (exactly that many for a power of two).
 
-Two details make this a favourite interview question (LeetCode 231, Power of Two). The guard `x != 0` is needed because `0 & (0 - 1)` is 0, which would make 0 a power of two. The parentheses are needed because `==` binds more tightly than `&`: written without them, `x & (x - 1) == 0` means `x & ((x - 1) == 0)`, which is true only for $x = 1$. On LeetCode the argument is a signed `int n`. Testing `n > 0` first rejects 0 and the negative numbers, none of which is a power of two, and also keeps `n - 1` from overflowing when `n` is `INT_MIN`.
+Two details make this test easy to get wrong. The guard `x != 0` is needed because `0 & (0 - 1)` is 0, which would make 0 a power of two. The parentheses are needed because `==` binds more tightly than `&`: written without them, `x & (x - 1) == 0` means `x & ((x - 1) == 0)`, which is true only for $x = 1$. When the argument is a signed `int n`, Testing `n > 0` first rejects 0 and the negative numbers, none of which is a power of two, and also keeps `n - 1` from overflowing when `n` is `INT_MIN`.
 
 > [!DEEPER] Going deeper: rounding up to a power of two, and powers of four
 > [Hash tables](/hashing#rehashing) often keep their capacity a power of two, because then `i % cap` can be computed as `i & (cap - 1)`. To round a capacity $x$ (from 1 to $2^{31}$) up to the next power of two, subtract 1, copy the highest set bit into every lower position by ORing in the value shifted right by 1, 2, 4, 8 and 16, and add 1. For 44: $43 = 101011_2$ becomes $111111_2 = 63$, and $63 + 1 = 64$. Subtracting 1 first makes a power of two map to itself.
 >
-> LeetCode 342 (Power of Four) adds one condition to the power-of-two test: the single set bit must sit at an even position, since $4^j = 2^{2j}$. The mask `0x55555555` has 1s at all the even positions, so the extra test is `(x & 0x55555555) != 0`. It accepts $16 = 10000_2$ and rejects $8 = 1000_2$.
+> The test for a power of four adds one condition to the power-of-two test: the single set bit must sit at an even position, since $4^j = 2^{2j}$. The mask `0x55555555` has 1s at all the even positions, so the extra test is `(x & 0x55555555) != 0`. It accepts $16 = 10000_2$ and rejects $8 = 1000_2$.
 
 <Quiz id="q2" />
 
@@ -96,7 +96,7 @@ The direct method adds bit 0 to a counter and shifts the value right until it is
 
 *Figure 2. Kernighan's loop on 44. Each step removes the shaded bit, the lowest set bit, and adds 1 to the count n.*
 
-Each step removes exactly one set bit and leaves the others in place, so the loop runs exactly $\mathrm{popcount}(x)$ times: its cost is $\Theta(\mathrm{popcount}(x))$, at most 32 for a 32-bit word. On a sparse word such as $2^{31}$ it takes 1 step where the direct method takes 32, and on a word of all ones both take 32. LeetCode 191 (Number of 1 Bits) asks for exactly this function. The method is named after Brian Kernighan because it appears as an exercise in Kernighan and Ritchie's book on C, but Peter Wegner had published it in 1960.
+Each step removes exactly one set bit and leaves the others in place, so the loop runs exactly $\mathrm{popcount}(x)$ times: its cost is $\Theta(\mathrm{popcount}(x))$, at most 32 for a 32-bit word. On a sparse word such as $2^{31}$ it takes 1 step where the direct method takes 32, and on a word of all ones both take 32.  The method is named after Brian Kernighan because it appears as an exercise in Kernighan and Ritchie's book on C, but Peter Wegner had published it in 1960.
 
 The program below collects the operations so far.
 
@@ -162,7 +162,7 @@ $$
 
 It is also commutative and associative, so a chain of XORs can be reordered and regrouped freely. If the values of a list are paired up, equal with equal, every pair gives 0. The XOR of a whole list is therefore the XOR of the values that occur an odd number of times. Seen one bit position at a time, each result bit is 1 exactly when its column holds an odd number of 1s.
 
-**Single Number (LeetCode 136).** Every value in an array appears twice except one, which appears once; find it in $\Theta(n)$ time with $O(1)$ extra space. For $[4, 1, 2, 1, 2]$ the running XOR is 4, 5, 7, 6 and finally 4. The intermediate values mean nothing on their own; only the end result counts, and Figure 3 shows why it is 4.
+**The value with no partner.** Every value in an array appears twice except one, which appears once; find it in $\Theta(n)$ time with $O(1)$ extra space. For $[4, 1, 2, 1, 2]$ the running XOR is 4, 5, 7, 6 and finally 4. The intermediate values mean nothing on their own; only the end result counts, and Figure 3 shows why it is 4.
 
 ![The values 4, 1, 2, 1, 2 as three-bit rows 100, 001, 010, 001, 010. Below a line, the number of ones in the columns for bits 2, 1 and 0 is 1, 2 and 2, and the XOR row is 100, which equals 4.](figures/xor-columns.svg)
 
@@ -170,7 +170,7 @@ It is also commutative and associative, so a chain of XORs can be reordered and 
 
 The obvious alternatives cost more. A hash set of values seen so far takes $\Theta(n)$ expected time and $\Theta(n)$ extra space, and sorting takes $\Theta(n \log n)$ time. The XOR solution reads the array once and keeps one variable.
 
-**Missing Number (LeetCode 268).** An array holds $n$ distinct numbers from the range 0 to $n$, so exactly one of those $n + 1$ numbers is missing. XOR together the indices 0 to $n - 1$, the number $n$ and all the values. Every number that is present appears twice, once among the indices or as $n$ and once as a value, and cancels; the missing number appears only once. For $[3, 0, 1]$, with $n = 3$:
+**The missing number.** An array holds $n$ distinct numbers from the range 0 to $n$, so exactly one of those $n + 1$ numbers is missing. XOR together the indices 0 to $n - 1$, the number $n$ and all the values. Every number that is present appears twice, once among the indices or as $n$ and once as a value, and cancels; the missing number appears only once. For $[3, 0, 1]$, with $n = 3$:
 
 $$
 (0 \oplus 1 \oplus 2 \oplus 3) \oplus (3 \oplus 0 \oplus 1) = 2
@@ -301,7 +301,7 @@ Set operations become single bitwise operations on the masks. With `full = (1u <
 
 The complement uses `full ^ a`, because `~a` would also set the 29 unused bits above bit 2.
 
-**Subsets (LeetCode 78)** asks for all subsets of an array of distinct numbers. The program prints the masks of $\{a, b, c\}$ in binary and the subset each one stands for.
+**All subsets of a list.** Every subset of an array of distinct numbers is one mask. The program prints the masks of $\{a, b, c\}$ in binary and the subset each one stands for.
 
 ```c title="subsets.c"
 #include <stdio.h>
@@ -450,156 +450,21 @@ Every program above did its bit work on `unsigned` values, and the chapter's tri
 1. **Shifting a 1 into the sign bit.** With a 32-bit `int`, `1 << 31` is undefined, because $2^{31}$ is one more than `INT_MAX`. A subset loop that writes `1 << i` therefore breaks at $i = 31$; writing `1u << i` avoids it. A shift by the full width or more is undefined even for unsigned values, so `(1u << n) - 1` cannot build the mask of all 32 elements; use `~0u` for that. For 64-bit masks the left operand must already be 64 bits wide: `1 << 40` is an `int` shift and undefined, while `1ull << 40` is fine.
 2. **Negating `INT_MIN`.** For `int x = INT_MIN`, both `-x` and `x - 1` overflow, which is undefined, so `x & -x` and `x & (x - 1)` are undefined there. Convert first: `(unsigned)x & -(unsigned)x` is well defined for every `int`.
 3. **Shifting a negative value right.** The result is implementation-defined, and gcc and clang copy the sign bit into the vacated positions. A bit-counting loop of the form `while (x != 0) { n += x & 1; x >>= 1; }` on `int x = -8` sees $-8, -4, -2, -1$ and then $-1$ forever, since $-1 \gg 1$ is $-1$. In C, convert to `unsigned` and loop on that.
-4. **Adding without `+` (LeetCode 371).** The usual solution shifts the carry `(a & b) << 1` to the left, and for negative operands that is a left shift of a negative value, which is undefined. The [interview section](#interview) does the work in `unsigned`.
+4. **Adding without `+`.** The usual solution shifts the carry `(a & b) << 1` to the left, and for negative operands that is a left shift of a negative value, which is undefined. The way out is to do the work in `unsigned`.
 
-Converting an `unsigned` result back to `int` when it is larger than `INT_MAX` is implementation-defined; gcc and clang reduce it modulo $2^{32}$, which gives the two's complement value. That is why the interview programs below may return `(int)result`.
+Converting an `unsigned` result back to `int` when it is larger than `INT_MAX` is implementation-defined; gcc and clang reduce it modulo $2^{32}$, which gives the two's complement value. That is why a function that works in `unsigned` may return `(int)result`.
 
 <Quiz id="q7" />
-
-## Interview questions {#interview}
-
-LeetCode 136 and 268 were solved in [the XOR section](#xor-tricks), 191 in [Counting the set bits](#popcount), 231 in [the power-of-two test](#power-of-two) and 78 in [Subsets as bitmasks](#bitmask-subsets). Four more problems use the same tools.
-
-**Problem 1: Single Number II (LeetCode 137).** Every value in an array appears three times except one, which appears once. Find it in $\Theta(n)$ time and $O(1)$ extra space. Example: $[2, 2, 3, 2]$ gives 3.
-
-> [!SOLUTION] Show solution
-> 1. XOR no longer helps, because three copies of a value XOR to the value itself. Count instead, one bit position at a time. In each position, the values that appear three times contribute a multiple of 3 ones, so the count modulo 3 is the bit of the single value.
-> 2. For $[2, 2, 3, 2]$, written as $10_2, 10_2, 11_2, 10_2$: bit 0 is 1 only in the 3, a count of 1, and bit 1 is 1 in all four values, a count of 4. Both counts leave remainder 1:
->
->    $$
->    \begin{aligned}
->    1 \bmod 3 &= 1\\
->    4 \bmod 3 &= 1
->    \end{aligned}
->    $$
->
->    so the answer is $11_2 = 3$.
-> 3. The loop runs over 32 positions and $n$ values: $\Theta(32n) = \Theta(n)$ time and $O(1)$ space. Counting on the `unsigned` bits and converting back at the end also handles negative values.
-
-**Problem 2: Single Number III (LeetCode 260).** Exactly two values appear once and every other value appears twice. Find the two. Example: $[1, 2, 1, 3, 2, 5]$ gives 3 and 5.
-
-> [!SOLUTION] Show solution
-> 1. XOR everything. The pairs cancel and what remains is $x = 3 \oplus 5 = 011_2 \oplus 101_2 = 110_2 = 6$. Since the two singles differ, $x \ne 0$.
-> 2. Any set bit of $x$ is a position where the two singles differ. Take the lowest one, $d = x \mathbin{\&} {-x} = 010_2 = 2$.
-> 3. Split the array by whether `a & d` is nonzero, that is, by bit 1, the bit that $d$ marks. The values with that bit set are 2, 3 and 2, which XOR to 3; the others are 1, 1 and 5, which XOR to 5. Each pair lands in the same group, so it still cancels, and each single lands in a different group.
-> 4. Two passes over the array: $\Theta(n)$ time, $O(1)$ space.
-
-**Problem 3: Counting Bits (LeetCode 338).** Return the popcounts of all numbers from 0 to $n$ in $\Theta(n)$ time. Example: $n = 5$ gives 0, 1, 1, 2, 1, 2.
-
-> [!SOLUTION] Show solution
-> 1. Shifting $i$ right by one drops bit 0 and keeps the other bits, so the popcount of $i$ is the popcount of $i \gg 1$, a smaller number already computed, plus bit 0 of $i$:
->
->    $$
->    \mathrm{ans}[i] = \mathrm{ans}[i \gg 1] + (i \mathbin{\&} 1)
->    $$
->
-> 2. For $n = 5$: ans[0] = 0, ans[1] = ans[0] + 1 = 1, ans[2] = ans[1] + 0 = 1, ans[3] = ans[1] + 1 = 2, ans[4] = ans[2] + 0 = 1 and ans[5] = ans[2] + 1 = 2.
-> 3. Each entry takes constant time, so the whole table costs $\Theta(n)$. The recurrence $\mathrm{ans}[i] = \mathrm{ans}[i \mathbin{\&} (i - 1)] + 1$, which removes the lowest set bit instead, works equally well.
-
-**Problem 4: Sum of Two Integers (LeetCode 371).** Add two integers without using `+` or `-`. Example: 5 and 3 give 8.
-
-> [!SOLUTION] Show solution
-> 1. Adding bit by bit, $a \oplus b$ is the sum without carries, and $a \mathbin{\&} b$ marks the positions that produce a carry, which moves one place left. So $a + b = (a \oplus b) + ((a \mathbin{\&} b) \ll 1)$, and the same step can be repeated on the two new numbers until the carry is 0. This is the column-by-column addition of [Signed Number Arithmetic](/signed-number-arithmetic#binary-addition), done on all 32 columns at once.
-> 2. For $5 = 101_2$ and $3 = 011_2$ the pairs (sum without carries, carry) are
->
->    $$
->    \begin{aligned}
->    (5, 3) &\to (6, 2)\\
->    (6, 2) &\to (4, 4)\\
->    (4, 4) &\to (0, 8)\\
->    (0, 8) &\to (8, 0)
->    \end{aligned}
->    $$
->
->    so the sum is 8, after 4 rounds.
-> 3. The loop ends: after round $t$ the lowest $t$ bits of the carry are 0, so with 32-bit words the carry is 0 after at most 32 rounds. A long carry chain gets close to that: $-2 + 3$ takes 31 rounds, because the carry runs through the 30 ones of $-2$ above bit 1.
-> 4. In C the work must be done in `unsigned`: for a negative operand, `(a & b) << 1` would left-shift a negative value, which is undefined. The result is converted back to `int` at the end.
-
-<details><summary>Full program</summary>
-
-```c title="interview.c"
-#include <stdio.h>
-
-int single_of_three(const int *a, int n) {           /* LeetCode 137 */
-    unsigned result = 0;
-    for (int b = 0; b < 32; b++) {
-        int ones = 0;
-        for (int i = 0; i < n; i++)
-            ones += ((unsigned)a[i] >> b) & 1;
-        if (ones % 3 != 0)
-            result |= 1u << b;
-    }
-    return (int)result;
-}
-
-void two_singles(const int *a, int n, int *p, int *q) { /* LeetCode 260 */
-    unsigned x = 0, r = 0, s = 0;
-    for (int i = 0; i < n; i++)
-        x ^= (unsigned)a[i];
-    unsigned d = x & -x;              /* a bit in which the two differ */
-    for (int i = 0; i < n; i++) {
-        if ((unsigned)a[i] & d)
-            r ^= (unsigned)a[i];
-        else
-            s ^= (unsigned)a[i];
-    }
-    *p = (int)r;
-    *q = (int)s;
-}
-
-void count_bits(int n, int *ans) {                    /* LeetCode 338 */
-    ans[0] = 0;
-    for (int i = 1; i <= n; i++)
-        ans[i] = ans[i >> 1] + (i & 1);
-}
-
-int add(int a, int b, int *rounds) {                  /* LeetCode 371 */
-    unsigned x = (unsigned)a, y = (unsigned)b;
-    *rounds = 0;
-    while (y != 0) {
-        unsigned carry = (x & y) << 1;
-        x ^= y;                       /* sum without the carries */
-        y = carry;
-        ++*rounds;
-    }
-    return (int)x;
-}
-
-int main(void) {
-    int a[] = {2, 2, 3, 2}, b[] = {0, 1, 0, 1, 0, 1, 99};
-    printf("single_of_three(2 2 3 2) = %d\n", single_of_three(a, 4));
-    printf("single_of_three(0 1 0 1 0 1 99) = %d\n", single_of_three(b, 7));
-
-    int c[] = {1, 2, 1, 3, 2, 5}, p, q;
-    two_singles(c, 6, &p, &q);
-    printf("two_singles(1 2 1 3 2 5) = %d %d\n", p, q);
-
-    int ans[6];
-    count_bits(5, ans);
-    printf("count_bits(5) =");
-    for (int i = 0; i <= 5; i++)
-        printf(" %d", ans[i]);
-    printf("\n");
-
-    int r1, r2;
-    int s1 = add(5, 3, &r1), s2 = add(-2, 3, &r2);
-    printf("add(5, 3) = %d in %d rounds\n", s1, r1);
-    printf("add(-2, 3) = %d in %d rounds\n", s2, r2);
-    return 0;
-}
-```
-
-```text output-of="interview.c"
-single_of_three(2 2 3 2) = 3
-single_of_three(0 1 0 1 0 1 99) = 99
-two_singles(1 2 1 3 2 5) = 3 5
-count_bits(5) = 0 1 1 2 1 2
-add(5, 3) = 8 in 4 rounds
-add(-2, 3) = 1 in 31 rounds
-```
-
-</details>
 
 <Quiz id="q8" />
 
 The subsets of this chapter were generated by counting. [Backtracking](/backtracking), the next chapter, builds them one decision at a time instead, which is what makes it possible to abandon a partial subset as soon as it cannot succeed.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [The value with no partner](/bit-manipulation-problems-1#lc136); [The absent number in 0 to n](/bit-manipulation-problems-1#lc268); [How many bits are on](/bit-manipulation-problems-1#lc191); [A table of bits on, 0 to n](/bit-manipulation-problems-1#lc338)
+> - [Is it a power of 2?](/bit-manipulation-problems-2#lc231); [Mirror the 32 bits](/bit-manipulation-problems-2#lc190); [Is it a power of 4?](/bit-manipulation-problems-2#lc342)
+> - [Adding 2 numbers without plus](/bit-manipulation-problems-3#lc371); [Division by shifting](/bit-manipulation-problems-3#lc29)
+> - Harder: the [Round 2 chapter](/bit-manipulation-problems-4) of this pattern.
+> - Elsewhere: [Every selection from a list](/backtracking-problems-1#lc78)

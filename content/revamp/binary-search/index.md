@@ -253,7 +253,7 @@ int first_of(int a[], int n, int key)
 
 The invariant now has three parts: every element left of lo is smaller than the key, every element right of hi is at least the key, and `ans` is either -1 or hi + 1, an index holding the key. So the first copy, if there is one, lies in $a[lo..hi]$ or at `ans`, and when the range is empty the answer is `ans`. On the example the probes are at indices 5, 2, 0 and 1. The first two find copies of 7 and move `ans` to 5 and then to 2; the last two find 2 and 4, which are smaller, and move lo right until the range is empty. The function returns 2. Unlike `binary_search` it never stops early, so it always runs until the range is empty, and it still makes at most $\lfloor \log_2 n \rfloor + 1$ probes, 4 for these eleven values.
 
-`last_of` is the mirror image: on a match it records mid and sets `lo = mid + 1`. On the example it returns 6, and the number of copies is $6 - 2 + 1 = 5$. Two searches give the count in $\Theta(\log n)$ time, while scanning outwards from one copy costs time proportional to the number of copies, $\Theta(n)$ when every element is the key. When the key is missing, both functions return -1 and the count is 0. This pair answers LeetCode 34.
+`last_of` is the mirror image: on a match it records mid and sets `lo = mid + 1`. On the example it returns 6, and the number of copies is $6 - 2 + 1 = 5$. Two searches give the count in $\Theta(\log n)$ time, while scanning outwards from one copy costs time proportional to the number of copies, $\Theta(n)$ when every element is the key. When the key is missing, both functions return -1 and the count is 0. This pair is the whole job of [finding the first and last place of a value](/binary-search-problems-3#lc34).
 
 <details><summary>Full program</summary>
 
@@ -326,7 +326,7 @@ key 8: first -1, last -1, count 0
 - the **lower bound**, the first index i with $a[i] \ge x$, or n if there is none, and
 - the **upper bound**, the first index i with $a[i] > x$, or n if there is none.
 
-The copies of x occupy exactly the indices from the lower bound to the upper bound minus one, so their number is upper minus lower. The lower bound is also the **insertion point**: inserting x there keeps the array sorted, in front of any equal copies. LeetCode 35, Search Insert Position, asks for exactly this index. Figure 3 shows both bounds for x = 7 as the first true entry of a row of tests.
+The copies of x occupy exactly the indices from the lower bound to the upper bound minus one, so their number is upper minus lower. The lower bound is also the **insertion point**: inserting x there keeps the array sorted, in front of any equal copies. [Finding where a value belongs](/binary-search-problems-1#lc35) asks for exactly this index. Figure 3 shows both bounds for x = 7 as the first true entry of a row of tests.
 
 ![The sorted array 2 4 7 7 7 7 7 9 12 15 20 with indices 0 to 10. The test a[i] at least 7 reads F, F and then T for every later index; the first T, at index 2, is the lower bound. The test a[i] greater than 7 reads F for indices 0 to 6 and T from index 7; the first T is the upper bound, 7. The copies of 7 are at indices 2 to 6, and their count is 7 minus 2, which is 5.](figures/bounds-7.svg)
 
@@ -434,7 +434,7 @@ key 25: lower 11, upper 11, count 0
 
 Lower bound looks for the first index where the test $a[i] \ge x$ becomes true. The array is only a way of evaluating that test. Any **monotone predicate** on integers, a yes-or-no test that is false up to some point and true from then on (or the reverse), can be searched the same way, even when no array exists. This pattern is called binary search on the answer.
 
-**Integer square root (LeetCode 69).** The floor of $\sqrt{x}$ is the largest r with $r^2 \le x$. The test $r^2 \le x$ is true for $r = 0, 1, \dots, \lfloor \sqrt{x} \rfloor$ and false for every larger r, so the answer is the last value for which the test is true.
+**Integer square root.** The floor of $\sqrt{x}$ is the largest r with $r^2 \le x$. The test $r^2 \le x$ is true for $r = 0, 1, \dots, \lfloor \sqrt{x} \rfloor$ and false for every larger r, so the answer is the last value for which the test is true.
 
 ```c id="isqrt"
 /* largest r with r * r <= x, for x >= 0 */
@@ -454,9 +454,9 @@ int isqrt(int x)
 
 The invariant is $lo^2 \le x < (hi + 1)^2$, and it holds at the start because $\lfloor \sqrt{x} \rfloor \le \lfloor x/2 \rfloor + 1$ for every $x \ge 0$. Two details matter. A true test moves lo up to mid, so mid must round up, or lo = 4 and hi = 5 would probe 4 forever. And the square is computed in `long long`, because for an `int` r above 46,340 the product r * r exceeds `INT_MAX`. For x = 8 the function returns 2, and for x = 2,147,483,647 it returns 46,340.
 
-**First bad version (LeetCode 278).** Versions 1 to n of a program were released in order, and from some version on every version is bad. The test "version v is bad" is monotone, so a lower-bound search over 1 to n finds the first bad version with at most $\lceil \log_2 n \rceil$ calls to the test.
+**The first bad build.** Builds 1 to n of a program were released in order, and from some build on every build is bad. The test "build v is bad" is monotone, so a lower-bound search over 1 to n finds the first bad build with at most $\lceil \log_2 n \rceil$ calls to the test.
 
-**The smallest speed that works (LeetCode 875).** The same pattern finds the smallest value that makes a plan feasible, as long as a larger value never makes it worse. Koko has piles of bananas and h hours. Each hour she picks one pile and eats up to k bananas from it, finishing a smaller pile without moving on. At speed k a pile of p bananas takes $\lceil p/k \rceil$ hours, so the total is
+**The smallest speed that works.** The same pattern finds the smallest value that makes a plan feasible, as long as a larger value never makes it worse. Koko has piles of bananas and h hours. Each hour she picks one pile and eats up to k bananas from it, finishing a smaller pile without moving on. At speed k a pile of p bananas takes $\lceil p/k \rceil$ hours, so the total is
 
 $$
 H(k) = \sum_{\text{piles } p} \left\lceil \frac{p}{k} \right\rceil ,
@@ -475,7 +475,7 @@ and H never grows when k grows. The answer is the first k with $H(k) \le h$, fou
 > 5. mid = 4: $H(4) = 1 + 2 + 2 + 3 = 8 \le 8$, so hi = 4.
 > 6. Now lo = hi = 4. The smallest speed is 4, and speed 3 fails because it needs 10 hours.
 
-The full program also checks the two other examples of the LeetCode problem: the piles 30, 11, 23, 4 and 20 need speed 30 in 5 hours and speed 23 in 6 hours. LeetCode 1011, the smallest ship capacity that delivers packages within a number of days, is solved by the same search.
+The full program also checks two more cases: the piles 30, 11, 23, 4 and 20 need speed 30 in 5 hours and speed 23 in 6 hours. The smallest ship capacity that delivers packages within a number of days is [solved by the same search](/binary-search-problems-9#lc1011).
 
 <details><summary>Full program</summary>
 
@@ -554,7 +554,7 @@ A rotated sorted array is a sorted array cut in two with the pieces swapped. Rot
 
 40 52 63 77 88 95 6 14 21 33
 
-which is no longer sorted, so plain binary search can fail on it. It does consist of two sorted runs, though, and that is enough for a logarithmic search (LeetCode 33). The values are assumed distinct.
+which is no longer sorted, so plain binary search can fail on it. It does consist of two sorted runs, though, and that is enough for a logarithmic search. The values are assumed distinct.
 
 The key observation: for any lo ≤ mid ≤ hi, at least one of $a[lo..mid]$ and $a[mid..hi]$ is in order, because the single drop, from 95 to 6, can lie in only one of them. The test $a[lo] \le a[mid]$ tells which: if it holds, the left part contains no drop. The search then checks whether the key lies within the values of the sorted part and keeps that part or the other one.
 
@@ -592,7 +592,7 @@ int search_rotated(int a[], int n, int key)
 
 A search for 14 starts with lo = 0 and hi = 9 and probes index 4, which holds 88. Since $a[0] = 40 \le 88$, the left part is in order, and 14 does not lie between 40 and 88, so the key can only be on the right: lo = 5. The second probe, at index $5 + \lfloor (9-5)/2 \rfloor = 7$, finds 14. The invariant is the one of `binary_search`, the key if present lies in $a[lo..hi]$, and each probe still halves the range, so the search takes $\Theta(\log n)$ time.
 
-With repeated values the test breaks down. In 2 2 2 3 2 and in 2 3 2 2 2 the first, middle and last elements are all 2, yet the 3 lies on different sides, so no comparison with those three elements can decide which half to drop. The variant with duplicates (LeetCode 81) can then only shrink the range by one element, and its worst case is $\Theta(n)$.
+With repeated values the test breaks down. In 2 2 2 3 2 and in 2 3 2 2 2 the first, middle and last elements are all 2, yet the 3 lies on different sides, so no comparison with those three elements can decide which half to drop. The variant with duplicates can then only shrink the range by one element, and its worst case is $\Theta(n)$.
 
 <details><summary>Full program</summary>
 
@@ -657,7 +657,7 @@ minimum at index 6
 
 </details>
 
-**Problem (LeetCode 153).** Find the index of the smallest element of a rotated sorted array of distinct values in $O(\log n)$ time, and trace your method on the array above.
+**Problem.** Find the index of the smallest element of a rotated sorted array of distinct values in $O(\log n)$ time, and trace your method on the array above.
 
 > [!SOLUTION] Show solution
 >
@@ -754,19 +754,11 @@ search 40: -1
 
 ## Interview questions {#interview}
 
-The classic binary search questions use the patterns of this chapter. The LeetCode numbers are:
-
-- 704, Binary Search: `binary_search` itself.
-- 35, Search Insert Position: the lower bound.
-- 34, Find First and Last Position of Element in Sorted Array: `first_of` and `last_of`, or the two bounds.
-- 69, Sqrt(x), and 278, First Bad Version: binary search on a monotone test.
-- 875, Koko Eating Bananas: the smallest feasible value.
-- 33, Search in Rotated Sorted Array, and 153, Find Minimum in Rotated Sorted Array: the sorted-half test.
-- 162, Find Peak Element: binary search on an array that is not sorted, solved below.
+The classic binary search questions use the patterns of this chapter, and one more that works on an array that is not sorted, solved below.
 
 Two questions come up in almost every interview. "Why lo + (hi − lo)/2?" is answered by the [overflow](#midpoint) of the sum. "What invariant does your loop keep?" is answered by stating what is known about the elements left of lo and right of hi, as in [the proof](#invariant).
 
-**Problem (LeetCode 162).** In an array with $a[i] \ne a[i+1]$ for every i, imagine $a[-1] = a[n] = -\infty$. Find an index whose element is larger than both neighbours, a peak, in $O(\log n)$ time. Trace the method on 1 2 1 3 5 6 4.
+**Problem.** In an array with $a[i] \ne a[i+1]$ for every i, imagine $a[-1] = a[n] = -\infty$. Find an index whose element is larger than both neighbours, a peak, in $O(\log n)$ time. Trace the method on 1 2 1 3 5 6 4.
 
 > [!SOLUTION] Show solution
 >
@@ -775,5 +767,14 @@ Two questions come up in almost every interview. "Why lo + (hi − lo)/2?" is an
 > 3. The invariant is $a[lo-1] < a[lo]$ and $a[hi] > a[hi+1]$, with $a[-1] = a[n] = -\infty$, so $a[lo..hi]$ contains a peak. It holds at the start, and each update keeps it: lo = mid + 1 is set only when $a[mid] < a[mid+1]$, and hi = mid only when $a[mid] > a[mid+1]$. The loop runs while lo < hi, and when lo = hi that index is a peak.
 > 4. Trace: lo = 0, hi = 6, mid = 3, and $3 < 5$ gives lo = 4. Then mid = 5, and $6 > 4$ gives hi = 5. Then mid = 4, and $5 < 6$ gives lo = 5. Now lo = hi = 5, and $a[5] = 6$ is a peak.
 > 5. Index 1, holding 2, is another peak, and either answer is accepted. The array is not sorted; binary search only needs a test that tells which half certainly contains an answer.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Find a value in a sorted array](/binary-search-problems-1#lc704); [Where does this value belong](/binary-search-problems-1#lc35); [The first broken build](/binary-search-problems-1#lc278)
+> - [Guess the hidden number](/binary-search-problems-2#lc374); [Whole-number square root](/binary-search-problems-2#lc69); [The k-th missing number](/binary-search-problems-2#lc1539)
+> - [First and last place of a value in a sorted array](/binary-search-problems-3#lc34); [Find a value in a rotated sorted list](/binary-search-problems-3#lc33)
+> - [Smallest value in a rotated sorted list](/binary-search-problems-4#lc153); [Find a value in a rotated list that has repeats](/binary-search-problems-4#lc81)
+> - Harder: [Find any peak](/binary-search-problems-5#lc162); [Slowest speed that finishes in time](/binary-search-problems-8#lc875); [Smallest daily capacity that ships everything in time](/binary-search-problems-9#lc1011), and all [9 Round 2 chapters](/binary-search-problems-5) of this pattern.
 
 Binary search needs sorted data, and the [next chapter](/introduction-to-sorting) starts the study of how to produce it. A sorted array is fast to search but slow to change, because inserting a value shifts every element after it. [Binary search trees](/binary-search-trees) keep their keys in order under insertions and deletions and search them by the same halving, as long as the tree stays balanced.

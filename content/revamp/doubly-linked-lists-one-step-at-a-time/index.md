@@ -8,7 +8,7 @@ tags: [data-structures, algorithms, linked-list, doubly-linked-list, c]
 series: "Data Structures and Algorithms"
 series_order: 15
 teaches: [doubly-linked-node, prev-next-consistency-invariant, dll-insert-head, dll-insert-after, dll-insert-tail, dll-delete-given-node, backward-traversal, dll-reverse-by-swapping-links, tail-pointer, dll-sorted-insert]
-mentions: [self-referential-struct, node-and-head, traversal, insert-at-head, insert-at-tail, delete-tail, delete-by-key, freeing-a-list, pointer-to-pointer-head-update, linked-list-vs-array, deque-adt, lru-cache-hash-plus-dll, lru, circular-doubly-list, flatten-multilevel-list, dangling-pointer, error-signalling-vs-sentinel-values, stability, insertion-sort, strux-workbench]
+mentions: [self-referential-struct, node-and-head, traversal, insert-at-head, insert-at-tail, delete-tail, delete-by-key, freeing-a-list, pointer-to-pointer-head-update, linked-list-vs-array, deque-adt, lru-cache-hash-plus-dll, lru, circular-doubly-list, dangling-pointer, error-signalling-vs-sentinel-values, stability, insertion-sort, strux-workbench]
 prerequisites: [introduction-to-linked-lists]
 merged_from: [doubly-linked-lists-one-step-at-a-time]
 ---
@@ -780,7 +780,7 @@ links ok, ptr still holds 5
 
 ## When the extra pointer pays for itself {#tradeoffs}
 
-The table compares worst-case costs for a list of $n$ nodes. "Given a node" means the program already holds a pointer to it. Costs assume nodes are moved by changing links; the value-copying tricks of LeetCode 237 are discussed in the [interview section](#interview).
+The table compares worst-case costs for a list of $n$ nodes. "Given a node" means the program already holds a pointer to it. Costs assume nodes are moved by changing links; the value-copying trick for a singly linked list with no `prev`, which copies the next node's value into the given node and deletes the next node instead, cannot delete the last node and is practised in [Practice](#practice).
 
 | Operation | Singly, head only | Singly, head and tail | Doubly, head and tail |
 |---|---|---|---|
@@ -808,25 +808,13 @@ The doubly linked list earns that cost when a program keeps pointers to nodes in
 
 <Quiz id="q7" />
 
-## Interview questions {#interview}
-
-These are the standard doubly linked list questions, with LeetCode numbers.
-
-- **LRU Cache (LeetCode 146)** is a hash map plus a doubly linked list, as described above and built in the [hashing chapter](/hashing#lru-cache).
-- **Design Linked List (LeetCode 707)** asks for get, add at head, add at tail, add at index and delete at index; a doubly linked list with a dummy head and a dummy tail removes every special case. The [singly linked chapter](/introduction-to-linked-lists#interview) solves the singly linked version.
-- **Flatten a Multilevel Doubly Linked List (LeetCode 430)** adds a `child` pointer to each node and is solved in the [linked list techniques chapter](/dsa-linked-lists#practice).
-- **Delete Node in a Linked List (LeetCode 237)** gives only the node to delete, in a singly linked list. With no `prev`, the answer copies the next node's value into the given node and deletes the next node instead, a trick that cannot delete the last node; the [singly linked chapter](/introduction-to-linked-lists#interview) solves it.
-- **Which pointers change when a middle node is deleted?** Exactly two: the left neighbour's `next` and the right neighbour's `prev`.
-
-**Problem 3 (Design Browser History, LeetCode 1472).** A browser starts on a home page. `visit(url)` opens a page and clears all forward history, `back(steps)` moves back at most `steps` pages, and `forward(steps)` moves forward at most `steps` pages; both return the current page. Describe a doubly linked list solution and its costs.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep the pages in a doubly linked list in visiting order and a pointer `cur` to the current page.
-> 2. `back(steps)` follows `prev` from `cur` until it has taken `steps` hops or reached the first node; `forward(steps)` does the same along `next`. Each takes $\Theta(\text{steps})$ time.
-> 3. `visit(url)` frees every node after `cur`, which is the forward history, then appends a new node after `cur` and moves `cur` to it. It takes $\Theta(1)$ time apart from freeing the discarded nodes, and each node is freed at most once over the whole run.
-> 4. An array with a current index and a logical end gives the same results with $\Theta(1)$ time for `back` and `forward`, because it can jump by index. The list is the natural first answer; the array is the better one when the interviewer asks for constant time per call.
-
 <Quiz id="q8" />
+
+Deleting a middle node from a doubly linked list changes exactly two pointers: the left neighbour's `next` and the right neighbour's `prev`.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [Delete a node without the head](/linked-lists-problems-4#lc237); [A cache that forgets the oldest](/design-problems-2#lc146); [Back and forward in a browser](/design-problems-4#lc1472)
 
 A doubly linked list still has two ends that are different from the middle: `head->prev` and the last node's `next` are `NULL`, and almost every function above tests for them. The [next chapter](/circular-linked-lists-one-step-at-a-time) joins the two ends into a ring, which removes those tests and gives a list that a round-robin scheduler can walk forever.

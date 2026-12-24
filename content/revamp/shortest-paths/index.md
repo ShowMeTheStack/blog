@@ -751,50 +751,9 @@ A shortest-path tree is also different from a minimum spanning tree. The tree in
 >
 > **0-1 BFS.** When every weight is 0 or 1, a double-ended queue replaces the heap. Pop a vertex from the front and relax its edges; a vertex whose label drops along an edge of weight 0 goes to the front, and one whose label drops along an edge of weight 1 goes to the back. The deque then always holds labels $d$ and $d + 1$ in order, front to back, so the front has the smallest label, as in Dijkstra. Each successful relaxation pushes one entry, so there are at most $E + 1$ pushes, and the time is $\Theta(V + E)$. Grids where some moves are free and others cost one unit, such as "remove the fewest obstacles to reach the corner", are the typical use.
 
-## Interview problems {#interview}
-
-The two questions asked most often have appeared above: why Dijkstra fails with negative edges, and what it costs with a heap. The problems below are the usual exercises.
-
-**Network Delay Time (LeetCode 743).** A signal leaves node $k$ of a directed network in which each edge has a travel time of at least 0. How long until every node has received it, or $-1$ if some node never does?
-
-> [!SOLUTION] Show solution
->
-> 1. Build adjacency lists and run Dijkstra with a heap from $k$.
-> 2. Every node receives the signal at its distance from $k$, so the answer is the largest distance, or $-1$ if any distance is still INF.
-> 3. The time is $O((V + E)\log V)$. A frequent slip is to add up the distances; the signal travels along all paths at once, so only the latest arrival counts.
-
-**Cheapest Flights Within K Stops (LeetCode 787).** Find the cheapest price from city `src` to city `dst` using at most $k$ stops, that is at most $k + 1$ flights.
-
-> [!SOLUTION] Show solution
->
-> 1. Run Bellman-Ford for exactly $k + 1$ rounds. After round $r$, `dist[v]` must be the cheapest price with at most $r$ flights.
-> 2. In each round, relax every flight using the labels from a copy made at the start of the round. Without the copy, one round can chain several flights. With flights 0→1 costing 100, 1→2 costing 100 and 0→2 costing 500, and $k = 0$, the answer is 500, but an in-place round that takes 0→1 before 1→2 finds 200 using two flights.
-> 3. Plain Dijkstra on price alone fails, because the cheapest way to an intermediate city may use too many stops. The rounds, each with its copy of the labels, take $O((k + 1)(V + E))$ time.
-
-**Path With Minimum Effort (LeetCode 1631).** In a grid of heights, the effort of a path is the largest height difference between neighbouring cells on it. Find the least effort from the top-left cell to the bottom-right one.
-
-> [!SOLUTION] Show solution
->
-> 1. Treat cells as vertices and neighbouring cells as edges weighted by their height difference.
-> 2. Run Dijkstra with "the maximum of the edges so far" in place of "the sum of the edges so far". The proof still works, because extending a path never lowers its maximum, just as a non-negative edge never lowers a sum.
-> 3. Two other solutions are a binary search on the answer with a BFS for each guess, and union-find adding edges in increasing order until the corners join.
-
-**Path with Maximum Probability (LeetCode 1514).** Each edge of an undirected graph succeeds with some probability. Find the path from a given start node to a given end node with the highest product of probabilities.
-
-> [!SOLUTION] Show solution
->
-> 1. Run Dijkstra with a max-heap, multiplying instead of adding.
-> 2. Probabilities are at most 1, so extending a path never raises its probability; this plays the part of the non-negative weights in the proof.
-> 3. Equivalently, the weight $-\log p$ is at least 0 and turns products into sums, so ordinary Dijkstra applies.
-
-**Find the City With the Smallest Number of Neighbors at a Threshold Distance (LeetCode 1334).** For each city, count the other cities within a given distance, and return the city with the fewest, preferring the larger index on a tie.
-
-> [!SOLUTION] Show solution
->
-> 1. The graph is small, so Floyd-Warshall gives every distance in $\Theta(V^3)$.
-> 2. For each city $i$, count the $j \ne i$ with $d[i][j]$ at most the threshold.
-> 3. Scan the cities in increasing order and keep the last one with the smallest count, which handles the tie rule. Dijkstra from every city also works.
-
-<Quiz id="q8" />
-
 The array version of Dijkstra's algorithm reappears in the next chapter with one change: the label of a vertex becomes the weight of the single cheapest edge joining it to the tree, instead of the weight of a whole path. That is Prim's algorithm, and [Minimum spanning trees](/minimum-spanning-trees) explains why this small change answers a different question.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [When every city has heard](/weighted-graphs-problems-1#lc743); [Cheapest trip, at most k stops](/weighted-graphs-problems-2#lc787); [The route with the smallest effort](/weighted-graphs-problems-1#lc1631)

@@ -466,7 +466,7 @@ These questions about insertion sort come up often. The earlier sections answer 
 
 **How many shifts does insertion sort make on a given array?** Exactly the number of inversions. Counting them without running the sort takes $\Theta(n \log n)$ time with a modified merge sort, worked out in [divide and conquer](/divide-and-conquer-and-recurrences#inversions).
 
-**Problem.** Sort a singly linked list with insertion sort (LeetCode 147, Insertion Sort List). What changes compared with the array version?
+**Problem.** Sort a singly linked list with insertion sort. What changes compared with the array version?
 
 > [!SOLUTION] Show solution
 >

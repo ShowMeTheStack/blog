@@ -406,9 +406,9 @@ Kahn's count and the three colours both detect a cycle in $\Theta(V + E)$ time. 
 
 ## Course schedule {#course-schedule}
 
-The best-known interview form of this chapter is LeetCode 207, Course Schedule. There are $n$ courses numbered from 0 to $n - 1$, and a list of pairs $[a, b]$, each meaning that course $b$ must be taken before course $a$. The question is whether all courses can be finished. LeetCode 210, Course Schedule II, asks for one valid order, or an empty array if there is none.
+The best-known form of this chapter is course scheduling. There are $n$ courses numbered from 0 to $n - 1$, and a list of pairs $[a, b]$, each meaning that course $b$ must be taken before course $a$. The first question is whether all courses can be finished. The second asks for one valid order, or an empty array if there is none.
 
-Both are topological sorting. Each pair $[a, b]$ becomes the edge $b \to a$, from the prerequisite to the course that needs it. Problem 207 asks whether the graph is a DAG, and problem 210 asks for Kahn's order. Getting the direction of the edge wrong is the classic bug. Reversing every edge keeps every cycle, so the answer to 207 stays correct, but the order for 210 comes out backwards.
+Both are topological sorting. Each pair $[a, b]$ becomes the edge $b \to a$, from the prerequisite to the course that needs it. The first question asks whether the graph is a DAG, and the second asks for Kahn's order. Getting the direction of the edge wrong is the classic bug. Reversing every edge keeps every cycle, so the answer to the first question stays correct, but the order for the second comes out backwards.
 
 The program below stores the graph as adjacency lists in three arrays. Edge $i$ goes to `to[i]`, `nxt[i]` is the next edge in the same list, and `head[b]` is the first edge leaving $b$. Each new edge is inserted at the front of its list.
 
@@ -512,7 +512,7 @@ The first plan has 7 courses and the pairs $[2, 0]$, $[2, 1]$, $[3, 1]$, $[4, 2]
 > 1. Run Kahn's algorithm one layer at a time: a semester takes every course whose count is 0 at its start. The first semester takes 0 and 1, the courses with no prerequisites.
 > 2. Deleting their edges brings 2 and 3 to 0, so the second semester takes 2 and 3. That brings 4 and 5 to 0 for the third semester, and 6 for the fourth.
 > 3. No plan can do better, because the path $0 \to 2 \to 4 \to 6$ holds 4 courses that must go in 4 different semesters. In general the number of layers equals the number of vertices on a longest path.
-> 4. The answer is 4 semesters. LeetCode 1136, Parallel Courses (Premium), asks exactly this, and LeetCode 2050, Parallel Courses III, gives each course a duration and asks for the length of the longest path weighted by those durations.
+> 4. The answer is 4 semesters. If each course also had a duration, the time needed would be the length of the longest path weighted by those durations.
 
 <Quiz id="q5" />
 
@@ -735,7 +735,7 @@ With adjacency lists, the two searches and the construction of the reversed list
 >
 > On the example the program prints the component numbers 2 2 2 1 1 1 0 0 for vertices 0 to 7. C is closed first, then B, then A: Tarjan's algorithm finishes the components in reverse topological order of the condensation, the opposite of Kosaraju's. It saves the second pass and the transpose.
 >
-> A variant of the low values finds **bridges** in an undirected graph, the edges whose removal disconnects it. There `low[v]` is the smallest discovery number reachable from the subtree of $v$ using at most one non-tree edge, and the search must skip the edge back to the parent, which would otherwise always give `low[v] <= idx[u]`; no stack is needed. A tree edge $u - v$ is a bridge exactly when `low[v] > idx[u]`, because then nothing below $v$ reaches back to $u$ or above. LeetCode 1192, Critical Connections in a Network, asks for all bridges.
+> A variant of the low values finds **bridges** in an undirected graph, the edges whose removal disconnects it. There `low[v]` is the smallest discovery number reachable from the subtree of $v$ using at most one non-tree edge, and the search must skip the edge back to the parent, which would otherwise always give `low[v] <= idx[u]`; no stack is needed. A tree edge $u - v$ is a bridge exactly when `low[v] > idx[u]`, because then nothing below $v$ reaches back to $u$ or above.
 >
 > Strongly connected components also solve **2-SAT**, the satisfiability of a formula made of clauses with two literals each. Each clause $(a \lor b)$ gives the implications $\lnot a \to b$ and $\lnot b \to a$, and the formula is satisfiable exactly when no variable lies in the same component as its negation. The general problem with three literals per clause is [NP-complete](/p-np-and-intractability#np-complete).
 
@@ -745,11 +745,11 @@ With adjacency lists, the two searches and the construction of the reversed list
 
 <Quiz id="q7" />
 
-## Interview problems {#interview}
+## Two more uses of the tools {#interview}
 
-Course Schedule and Course Schedule II are solved [above](#course-schedule), and "detect a cycle in a directed graph" is the three-colour search or Kahn's count. Two more problems use the same tools.
+Scheduling is solved [above](#course-schedule), and "detect a cycle in a directed graph" is the three-colour search or Kahn's count. Two more problems use the same tools.
 
-**Problem.** LeetCode 802, Find Eventual Safe States: a vertex is terminal if it has no outgoing edges, and safe if every path that starts at it ends at a terminal vertex. Return the safe vertices in increasing order. Which vertices of the looped graph are safe, and how is the answer computed in general?
+**Problem.** Safe vertices: a vertex is terminal if it has no outgoing edges, and safe if every path that starts at it ends at a terminal vertex. Return the safe vertices in increasing order. Which vertices of the looped graph are safe, and how is the answer computed in general?
 
 > [!SOLUTION] Show solution
 >
@@ -758,7 +758,7 @@ Course Schedule and Course Schedule II are solved [above](#course-schedule), and
 > 3. The vertices that end black are exactly the safe ones. In the looped graph the search from 0 leaves 0, 1, 2 and 3 grey, and the search from 4 turns 5 and then 4 black, so the safe vertices are 4 and 5.
 > 4. The work is $\Theta(V + E)$. Kahn's algorithm on the reversed graph gives the same set: starting from the terminal vertices, it repeatedly removes vertices all of whose successors have been removed.
 
-**Problem.** LeetCode 269, Alien Dictionary (Premium): words in an unknown alphabet are given in sorted order, and the task is to find an order of the letters consistent with them. What order do the words "ba", "bc", "ac", "cab" give?
+**Problem.** The alphabet behind a sorted list: words in an unknown alphabet are given in sorted order, and the task is to find an order of the letters consistent with them. What order do the words "ba", "bc", "ac", "cab" give?
 
 > [!SOLUTION] Show solution
 >
@@ -768,6 +768,12 @@ Course Schedule and Course Schedule II are solved [above](#course-schedule), and
 > 4. Two inputs have no answer. A cycle among the letters makes the sort fail. A word followed by its own proper prefix, such as "abc" before "ab", can never be sorted, and must be rejected before any edge is built.
 
 <Quiz id="q8" />
+
+> [!NOTE] Practice
+> - [Can all tasks be finished?](/topological-sort-problems-1#lc207); [An order for the tasks](/topological-sort-problems-1#lc210)
+> - [The alphabet behind a sorted list](/topological-sort-problems-3#lc269)
+> - Harder: [Earliest finish of tasks with prerequisites, run in parallel](/topological-sort-problems-4#lc2050), and the other chapters of [this pattern](/topological-sort-problems-4).
+> - Elsewhere: [Links whose failure splits the network](/graph-traversal-problems-6#lc1192)
 
 A topological order is also the first step of other algorithms on DAGs. In [shortest paths](/shortest-paths#dag), relaxing the edges of each vertex in topological order finds every shortest distance in a DAG in one pass, even with negative edge weights.
 

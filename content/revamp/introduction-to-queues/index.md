@@ -319,7 +319,7 @@ Three conventions are in use. Each is correct; they differ in capacity and in wh
 | Keep a count | `count == 0` | `count == n` | $n$ |
 | Keep a flag | `front == rear` and not `full` | `full` | $n$ |
 
-**One empty slot.** The queue refuses an enqueue that would make `rear` catch up with `front`, so `front == rear` can only mean empty. Nothing extra is stored, but one slot is always unused: a 5-slot array holds at most 4 items, and the size is $(\text{rear} - \text{front} + n) \bmod n$. Solutions to LeetCode 622 often allocate $k + 1$ slots for this reason.
+**One empty slot.** The queue refuses an enqueue that would make `rear` catch up with `front`, so `front == rear` can only mean empty. Nothing extra is stored, but one slot is always unused: a 5-slot array holds at most 4 items, and the size is $(\text{rear} - \text{front} + n) \bmod n$. Implementations that must hold $k$ items often allocate $k + 1$ slots for this reason. A fixed-size circular queue is the standard [queue in a ring](/design-problems-4#lc622) exercise.
 
 **A count.** This chapter's convention. Empty and full are read directly from `count`, every slot is used, and `size()` simply returns `count`. Each enqueue and dequeue updates one more field.
 
@@ -665,140 +665,7 @@ Two related structures keep the name but change the rule. A [priority queue](/he
 
 ## Interview questions {#interview}
 
-The classic queue questions test whether FIFO and LIFO can simulate each other and whether a circular buffer is written correctly.
-
-**Implement a queue using two stacks (LeetCode 232).** Use an `in` stack for enqueues and an `out` stack for dequeues. Give the cost of each operation.
-
-> [!SOLUTION] Show solution
->
-> 1. Enqueue pushes onto `in`. Dequeue pops from `out`; only when `out` is empty does it first move every item of `in` onto `out`, which reverses them so that the oldest item ends on top. The counter `moves` only records how many items are carried.
->
->    ```c id="twostacks-core"
->    typedef struct {
->        Stack in, out;   // enqueue pushes on in; dequeue pops from out
->    } TwoStackQueue;
->
->    bool enqueue(TwoStackQueue *q, int x) {
->        return push(&q->in, x);
->    }
->
->    bool dequeue(TwoStackQueue *q, int *out) {
->        if (q->out.top == 0) {           // refill only when out is empty
->            int x;
->            while (pop(&q->in, &x)) {
->                push(&q->out, x);        // the oldest item ends up on top
->                moves++;
->            }
->        }
->        return pop(&q->out, out);
->    }
->    ```
->
-> 2. Enqueue 1, 2, 3 and dequeue. `out` is empty, so all 3 items move and the dequeue returns 1. Enqueue 4, then dequeue three times: 2 and 3 come straight from `out`, and the last dequeue moves the 1 item in `in` and returns 4. In total 4 items were moved, one move per item.
-> 3. A single dequeue can move all $n$ items, so its worst case is $\Theta(n)$. But each item is pushed onto `in` once, moved once and popped from `out` once, so it takes part in at most four pushes and pops. In $m$ queue operations at most $m$ items enter, so the number $P$ of pushes and pops satisfies
->
->    $$
->    P \le 4m,
->    $$
->
->    and the rest of the work is constant per call. Both operations are therefore $\Theta(1)$ amortized, the same [aggregate argument](/dynamic-arrays-and-amortized-analysis#aggregate) as for dynamic arrays.
-
-<details><summary>Full program</summary>
-
-```c title="twostacks.c"
-#include <stdbool.h>
-#include <stdio.h>
-
-#define CAP 16
-
-typedef struct {
-    int a[CAP];
-    int top;     // number of items on the stack
-} Stack;
-
-static int moves = 0;   // items carried from in to out
-
-static bool push(Stack *s, int x) {
-    if (s->top == CAP)
-        return false;
-    s->a[s->top++] = x;
-    return true;
-}
-
-static bool pop(Stack *s, int *x) {
-    if (s->top == 0)
-        return false;
-    *x = s->a[--s->top];
-    return true;
-}
-
-typedef struct {
-    Stack in, out;   // enqueue pushes on in; dequeue pops from out
-} TwoStackQueue;
-
-bool enqueue(TwoStackQueue *q, int x) {
-    return push(&q->in, x);
-}
-
-bool dequeue(TwoStackQueue *q, int *out) {
-    if (q->out.top == 0) {           // refill only when out is empty
-        int x;
-        while (pop(&q->in, &x)) {
-            push(&q->out, x);        // the oldest item ends up on top
-            moves++;
-        }
-    }
-    return pop(&q->out, out);
-}
-
-int main(void) {
-    TwoStackQueue q = {0};
-    int x;
-    for (int v = 1; v <= 3; v++)
-        enqueue(&q, v);
-    dequeue(&q, &x);
-    printf("out %d, moves so far %d\n", x, moves);
-    enqueue(&q, 4);
-    while (dequeue(&q, &x))
-        printf("out %d, moves so far %d\n", x, moves);
-    return 0;
-}
-```
-
-```text output-of="twostacks.c"
-out 1, moves so far 3
-out 2, moves so far 3
-out 3, moves so far 3
-out 4, moves so far 4
-```
-
-</details>
-
-<Quiz id="q7" />
-
-**Implement a stack using queues (LeetCode 225).** Make push expensive and pop cheap with a single queue.
-
-> [!SOLUTION] Show solution
->
-> 1. To push `x`, enqueue it, then dequeue and re-enqueue each of the items that were already there. Afterwards `x` is at the front, so pop and top are a plain dequeue and peek.
-> 2. Push 1, 2, 3. After 1 the queue is 1. Pushing 2 gives 1, 2 and one rotation makes it 2, 1. Pushing 3 gives 2, 1, 3 and two rotations make it 3, 2, 1, so the next pop returns 3.
-> 3. The $k$-th push makes $k - 1$ rotations, so push is $\Theta(n)$ and $n$ pushes make
->
->    $$
->    0 + 1 + \cdots + (n - 1) = \frac{n(n - 1)}{2}
->    $$
->
->    rotations in total, 3 for the example. Pop is $\Theta(1)$. Unlike the two-stack queue, the expensive step here repeats on every push, so $n$ pushes cost $\Theta(n^2)$ and push stays $\Theta(n)$ even amortized. A version with two queues can move the cost to pop instead.
-
-**Design a circular queue (LeetCode 622).** The circular queue of this chapter is the answer. The interview traps are the ones discussed above: say which full and empty convention you use, and compute the index of the last item as `(rear + CAP - 1) % CAP` so that it stays non-negative when `rear` is 0. LeetCode's version returns -1 from `Front` and `Rear` of an empty queue, which is safe there only because the problem promises non-negative values.
-
-**Number of recent calls (LeetCode 933).** Each call `ping(t)` arrives with a larger time `t` in milliseconds and must return how many pings fell in the window $[t - 3000, t]$.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep the timestamps in a queue. On `ping(t)`, enqueue `t`, then dequeue from the front while the front is less than $t - 3000$. The answer is the size of the queue.
-> 2. Pings at 1, 100, 3001 and 3002 return 1, 2, 3 and 3. At $t = 3002$ the window starts at $3002 - 3000 = 2$, so the ping at 1 leaves the queue.
-> 3. The times arrive in increasing order, so old pings are always at the front, which is what makes a queue the right structure. Each timestamp is enqueued once and dequeued at most once, so each ping costs $\Theta(1)$ amortized.
+A classic warm-up asks you to reverse a queue with the help of one stack.
 
 **Reverse a queue.** Reverse the order of the items using only queue operations and one stack.
 
@@ -807,6 +674,7 @@ out 4, moves so far 4
 > 1. Dequeue every item and push it onto the stack, then pop every item and enqueue it. The stack reverses the order: 10, 20, 30, 40, 50 becomes 50, 40, 30, 20, 10.
 > 2. Each item is moved twice, so the time is $\Theta(n)$, and the stack takes $\Theta(n)$ extra space. A recursive version (dequeue one item, reverse the rest, enqueue the item) uses the call stack for the same space.
 
-<Quiz id="q8" />
-
 The next chapter, [deques and queue problems](/dsa-queues), lets both ends of the ring accept and release items, which takes one more use of the modulo trick: moving an index backwards with `(i + CAP - 1) % CAP`.
+
+> [!NOTE] Practice
+> - Elsewhere: [A queue in a ring of fixed size](/design-problems-4#lc622); [A queue made of two stacks](/stacks-and-queues-problems-1#lc232); [A stack made of one queue](/stacks-and-queues-problems-2#lc225); [Pings in a sliding time window](/stacks-and-queues-problems-2#lc933)

@@ -15,7 +15,7 @@ merged_from: [introduction-to-linked-lists, linked-lists-one-step-at-a-time]
 
 An array keeps its elements side by side in one block of memory. That is what makes `a[i]` fast, and it is also what makes inserting at the front slow: every element has to move one place to the right to make room, as [Arrays as a data structure](/dsa-arrays#insert-delete) showed. A linked list gives up the single block. Each element lives in its own small block on the heap, called a node, and each node stores the address of the next one. To insert an element, a program allocates one node and changes one or two addresses, and no other element moves.
 
-This chapter builds a singly linked list in C one step at a time: the node, a list of four nodes, walking it, inserting and deleting at the front, at the end and in the middle, and freeing it. It then shows how a dummy head node removes most special cases, compares lists with arrays operation by operation, and ends with the interview questions that come up most often about basic lists.
+This chapter builds a singly linked list in C one step at a time: the node, a list of four nodes, walking it, inserting and deleting at the front, at the end and in the middle, and freeing it. It then shows how a dummy head node removes most special cases, compares lists with arrays operation by operation, and ends with two more worked deletions.
 
 **Prerequisites:** [structures](/you-need-structures) and the arrow operator, [`malloc` and `free`](/dynamic-memory-in-c), [pointers to pointers](/an-introduction-to-pointers#pointer-to-pointer), and $\Theta$ notation from [Measuring algorithms](/performance-of-algorithms). The animations come from [Strux](/strux-the-dsa-workbench), which runs C versions of the same operations step by step.
 
@@ -694,7 +694,7 @@ deleted:  20 -> 25 -> 30 -> 40 -> NULL
 
 </details>
 
-The price is one node of memory per list and some discipline: printing, counting and searching start at `head->next`, and freeing the list frees the dummy as well. Two related techniques remove the special first-node case without a permanent dummy. A function can put a temporary dummy node on its own stack, `struct node dummy = {0, head};`, work with it, and return `dummy.next` as the new head; [merging two sorted lists](/dsa-linked-lists#merge) uses this trick, and so does the list merge of [merge sort](/merge-sort#linked-lists). Or a function can walk a pointer to the arrow itself, of type `struct node **`, which points first at head and then at one `next` field after another; the first problem in the [interview section](#interview) is solved that way.
+The price is one node of memory per list and some discipline: printing, counting and searching start at `head->next`, and freeing the list frees the dummy as well. Two related techniques remove the special first-node case without a permanent dummy. A function can put a temporary dummy node on its own stack, `struct node dummy = {0, head};`, work with it, and return `dummy.next` as the new head; [merging two sorted lists](/dsa-linked-lists#merge) uses this trick, and so does the list merge of [merge sort](/merge-sort#linked-lists). Or a function can walk a pointer to the arrow itself, of type `struct node **`, which points first at head and then at one `next` field after another; the first example in the [section on two more deletions](#worked) is solved that way.
 
 > [!STRUX] Practice in Strux
 > - [Delete with a dummy against delete without one](strux:compare/sentinel-delete,sll-delete-key) runs both versions side by side; type the list 10 20 30 40 and the key 10 into both and count the special cases.
@@ -741,11 +741,11 @@ Everything so far has been a **singly linked list**: one link per node, a `NULL`
 
 Lists are also the building blocks of other structures: [stacks](/introduction-to-stacks#linked-stack) and [queues](/introduction-to-queues#linked-queue) without a capacity limit, the chains of a [hash table](/hashing#chaining), the adjacency lists of a [graph](/introduction-to-graphs), sparse [polynomials](/sparse-matrices-and-polynomials), and the free list inside a [memory allocator](/bigger-example-1-custom-memory-allocator#pool-and-header), which threads its links through the free blocks themselves. The C standard library has no list type, but libraries such as [GLib](/what-is-the-c-library#glib) provide singly and doubly linked lists ready-made. The classic pointer techniques on lists, reversal, fast and slow pointers, and merging, are the subject of [Linked list techniques](/dsa-linked-lists).
 
-## Interview questions {#interview}
+## Two more deletions {#worked}
 
-The basic operations come back in interviews in a few standard forms. Three of them follow as short problems with solutions, and the quiz question after them returns to the second.
+Two standard uses of the deletion idea follow as short problems with solutions, and the quiz question after them returns to the second.
 
-**Problem 1.** A singly linked list holds 1, 2, 3, ..., 10 in this order. Write a C function that deletes every node holding an odd value. This is LeetCode 203, "Remove Linked List Elements", with the test "equal to a given value" replaced by "odd".
+**Example 1.** A singly linked list holds 1, 2, 3, ..., 10 in this order. Write a C function that deletes every node holding an odd value.
 
 > [!SOLUTION] Show solution
 >
@@ -816,7 +816,7 @@ The basic operations come back in interviews in a few standard forms. Three of t
 >
 > </details>
 
-**Problem 2.** A function receives a pointer to one node of a singly linked list, guaranteed not to be the last node, and nothing else: no head. Delete that node's value from the list. This is LeetCode 237, "Delete Node in a Linked List".
+**Example 2.** A function receives a pointer to one node of a singly linked list, guaranteed not to be the last node, and nothing else: no head. Delete that node's value from the list.
 
 > [!SOLUTION] Show solution
 >
@@ -825,15 +825,11 @@ The basic operations come back in interviews in a few standard forms. Three of t
 > 3. The list now reads as if the given node had been removed, in $\Theta(1)$ time. For 10 → 20 → 30 → 40 and the node holding 20, the node keeps its place but takes the value 30, the old node holding 30 is freed, and the list reads 10 → 30 → 40.
 > 4. The trick fails for the last node, which has no successor to copy from, and that is why the problem rules it out. It also changes which node object holds which value, so any other pointer to the freed successor now dangles. Say both limits in an interview.
 
-**Problem 3.** Design a singly linked list with the operations `get(index)`, `addAtHead(val)`, `addAtTail(val)`, `addAtIndex(index, val)` and `deleteAtIndex(index)`, where indices are 0-based, an invalid index makes `get` return -1 and the other operations do nothing, and `addAtIndex` with an index equal to the length appends. This is LeetCode 707, "Design Linked List".
-
-> [!SOLUTION] Show solution
->
-> 1. Keep a dummy head node and a size counter. With the dummy, `addAtIndex(i, val)` and `deleteAtIndex(i)` both walk a pointer from the dummy $i$ hops to the node before position $i$, so the front needs no special case.
-> 2. Use the size to check indices before walking: `get` and `deleteAtIndex` need $0 \le i < \text{size}$, and `addAtIndex` needs $0 \le i \le \text{size}$. Then the walk can never fall off the end.
-> 3. `addAtHead` is `addAtIndex(0, val)` and `addAtTail` is `addAtIndex(size, val)`. With a tail pointer `addAtTail` takes $\Theta(1)$ time, but then `deleteAtIndex` must move the tail back when it removes the last node, and `addAtIndex` must move it forward when it inserts at the end; forgetting either update is the usual bug.
-> 4. The return value -1 for an invalid `get` is the problem's convention. In C code of your own, return a status and pass the value through a pointer, since -1 could be a real element.
-
 <Quiz id="q8" />
 
 The [next chapter](/doubly-linked-lists-one-step-at-a-time) adds the backward pointer. Most of the special cases of this chapter come back, now with four links to keep consistent instead of two, and in exchange deleting a node that the program already holds no longer needs a walk from the head.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [Drop every node holding x](/linked-lists-problems-3#lc203); [Delete a node without the head](/linked-lists-problems-4#lc237)

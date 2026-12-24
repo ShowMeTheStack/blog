@@ -634,7 +634,7 @@ The simulation makes $n - 1$ rounds of $k - 1$ steps and one deletion each, so i
 
 ## Interview questions {#interview}
 
-**Find the survivor without a list.** LeetCode 1823, "Find the Winner of the Circular Game", is the Josephus problem with $n$ friends and count $k$. Compute the winner in $\Theta(n)$ time and $O(1)$ extra space.
+**Find the survivor without a list.** The Josephus problem has $n$ people and count $k$. Compute the winner in $\Theta(n)$ time and $O(1)$ extra space.
 
 > [!SOLUTION] Show solution
 >
@@ -655,7 +655,7 @@ The simulation makes $n - 1$ rounds of $k - 1$ steps and one deletion each, so i
 > 1. An empty list is usually counted as circular, since no node points to NULL. Otherwise start at `head->next` and step forward.
 > 2. Reaching NULL means the list ends, so it is not circular. Reaching `head` again means the list is circular.
 > 3. Each node is visited at most once, so the test takes $\Theta(n)$ time and $O(1)$ space.
-> 4. The test relies on the promise that a circular list returns to `head`. If the last node may point to any node, for example 1, 2, 3, 4 with 4 pointing back to 2, the walk meets neither NULL nor `head` and loops for ever. That general question is cycle detection, LeetCode 141, solved in $O(1)$ space by Floyd's fast and slow pointers in [linked list techniques](/dsa-linked-lists#floyd).
+> 4. The test relies on the promise that a circular list returns to `head`. If the last node may point to any node, for example 1, 2, 3, 4 with 4 pointing back to 2, the walk meets neither NULL nor `head` and loops for ever. That general question is cycle detection, solved in $O(1)$ space by Floyd's fast and slow pointers in [linked list techniques](/dsa-linked-lists#floyd).
 
 **Split a circular list into two halves.** Split a ring of $n$ nodes into two rings, the first with $\lceil n/2 \rceil$ nodes and the second with $\lfloor n/2 \rfloor$.
 
@@ -666,7 +666,7 @@ The simulation makes $n - 1$ rounds of $k - 1$ steps and one deletion each, so i
 > 3. The second half starts at `slow->next`. Close the halves with `fast->next = slow->next` (the second ring) and `slow->next = first` (the first ring).
 > 4. For 1, 2, 3, 4, 5 the halves are 1, 2, 3 and 4, 5; for 1 to 6 they are 1, 2, 3 and 4, 5, 6. One pass, so $\Theta(n)$ time and $O(1)$ space. If the ring keeps its length, a single pointer can instead walk $\lceil n/2 \rceil - 1$ steps from the first node.
 
-**Insert into a sorted circular list.** LeetCode 708 (a Premium problem) gives a node of a sorted ring, which need not be the smallest, and a value to insert so that the ring stays sorted.
+**Insert into a sorted circular list.** Given a node of a sorted ring, which need not be the smallest, and a value, insert the value so that the ring stays sorted.
 
 > [!SOLUTION] Show solution
 >
@@ -676,5 +676,8 @@ The simulation makes $n - 1$ rounds of $k - 1$ steps and one deletion each, so i
 > 4. If a full lap finds neither place, all values are equal, and any position keeps the ring sorted. An empty ring becomes a ring of one. The walk takes $\Theta(n)$ time in the worst case.
 
 <Quiz id="q7" />
+
+> [!NOTE] Practice
+> - Elsewhere: [The last friend left in a circle](/math-and-number-theory-problems-6#lc1823); [Does the chain loop back?](/linked-lists-problems-2#lc141)
 
 A ring is a cycle on purpose, and the code in this chapter always knows where the lap ends. The next chapter, [linked list techniques](/dsa-linked-lists), deals with lists that may contain a cycle by mistake: Floyd's fast and slow pointers detect one without any extra memory, and the same two pointers find the middle of a list.

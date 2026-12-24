@@ -574,7 +574,7 @@ Every representation can carry weights. In an adjacency matrix the cell holds th
 
 **Matrix or lists for a sparse graph?** Adjacency lists, for two reasons. They take $\Theta(V + E)$ space instead of $\Theta(V^2)$, and they list the neighbours of $u$ in $\Theta(\deg(u))$, which makes a whole traversal $\Theta(V + E)$. A good answer also names the one thing a matrix does better, the $\Theta(1)$ edge test, and how to get it back with less memory: keep a [hash set](/hashing) of neighbours per vertex, which gives expected $\Theta(1)$ edge tests in $\Theta(V + E)$ space.
 
-**Problem (LeetCode 997, Find the Town Judge).** A town has $n$ people labelled 1 to $n$. The array `trust` holds pairs $[a, b]$ meaning that $a$ trusts $b$. The town judge trusts nobody and is trusted by everybody else. Return the judge's label, or $-1$ if there is none. For example, with $n = 3$ and the pairs $[1, 3]$ and $[2, 3]$, the judge is 3.
+**Problem (the town judge).** A town has $n$ people labelled 1 to $n$. The array `trust` holds pairs $[a, b]$ meaning that $a$ trusts $b$. The town judge trusts nobody and is trusted by everybody else. Return the judge's label, or $-1$ if there is none. For example, with $n = 3$ and the pairs $[1, 3]$ and $[2, 3]$, the judge is 3.
 
 > [!SOLUTION] Show solution
 >
@@ -590,8 +590,9 @@ Every representation can carry weights. In an adjacency matrix the cell holds th
 > 4. In the example, the scores of 1, 2 and 3 are $-1$, $-1$ and $2 = n - 1$, so the judge is 3.
 > 5. The pass over the pairs and the scan of the scores take $\Theta(n + E)$ time and $\Theta(n)$ space. No adjacency structure is needed. There can never be two judges, because each would have to trust the other.
 
-**LeetCode 1791, Find Center of Star Graph.** A star on $n$ vertices has one center joined to each of the other $n - 1$ vertices, and those are all its edges. The center has degree $n - 1$ and every other vertex has degree 1. The degree loop of this chapter finds it in $\Theta(n)$, but every edge contains the center, so the endpoint shared by the first two edges is the answer in $\Theta(1)$.
-
-**LeetCode 1971 and 133.** Find if Path Exists in Graph gives an edge list and asks whether one vertex reaches another: build adjacency lists in $\Theta(V + E)$ and run a [traversal](/graph-traversal#bfs), or join the edges with [union-find](/union-find#applications). Clone Graph gives adjacency lists of node objects and asks for a deep copy, which needs [a traversal and a map from each old node to its copy](/graph-traversal#interview).
+**The center of a star.** A star on $n$ vertices has one center joined to each of the other $n - 1$ vertices, and those are all its edges. The center has degree $n - 1$ and every other vertex has degree 1. The degree loop of this chapter finds it in $\Theta(n)$, but every edge contains the center, so the endpoint shared by the first two edges is the answer in $\Theta(1)$.
 
 The next chapter, [graph traversal](/graph-traversal), runs breadth-first and depth-first search on the same house graph, using the adjacency matrix and lists built here.
+
+> [!NOTE] Practice
+> - Elsewhere: [Is there a route between two junctions](/graph-traversal-problems-1#lc1971); [Copy a whole network](/graph-traversal-problems-1#lc133)

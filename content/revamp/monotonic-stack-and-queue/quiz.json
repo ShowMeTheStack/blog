@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "invariant",
+    "type": "mcq",
+    "prompt": "The scan that pops smaller values runs over 6, 2, 4, 1, 3, 5. Which values are on the stack, from bottom to top, after the last step?",
+    "choices": [
+      "6, 5",
+      "6, 4, 3, 5",
+      "5",
+      "1, 3, 5"
+    ],
+    "answer": "6, 5",
+    "explain_correct": "The stack holds the elements still waiting for a larger value to their right. The 4 pops the 2, the 3 pops the 1, and the 5 pops the 3 and the 4. Nothing after the 6 is larger, so it waits at the bottom, and the 5 waits on top of it.",
+    "explain_wrong": {
+      "6, 4, 3, 5": "The 5 is larger than the 3 and the 4, so it pops both before it is pushed. A stack that pops smaller values never has a smaller value below a larger one.",
+      "5": "The 5 stops at the 6, which is larger, so the 6 stays on the stack. Only a larger value pops an index.",
+      "1, 3, 5": "These values increase from bottom to top, which the stack never allows. The 3 pops the 1 and the 5 pops the 3."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "amortized",
+    "type": "numeric",
+    "prompt": "The next-greater scan runs over the increasing array 1, 2, 3, ..., 10. How many pops does the loop make, leaving out the indices drained after the loop?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "Each new value is larger than the one before it, so every step from the second one on pops exactly the previous index and leaves the stack with one index. That is 9 pops, the most the loop can make on 10 values, and only the last index is left for the drain.",
+    "explain_wrong": "Each step from the second one on pops one index, the one pushed just before. The last index is never popped inside the loop, so the count is one less than the number of values."
+  },
+  {
+    "id": "q3",
+    "after_section": "ties",
+    "type": "mcq",
+    "prompt": "In one left-to-right pass you need, for every element, the nearest element on its left that is strictly smaller. Which pop condition gives it as the top of the stack after the pops?",
+    "choices": [
+      "pop while a[top] >= a[i]",
+      "pop while a[top] > a[i]",
+      "pop while a[top] < a[i]",
+      "pop while a[top] <= a[i]"
+    ],
+    "answer": "pop while a[top] >= a[i]",
+    "explain_correct": "The survivor on top is the nearest value for which the pop condition fails. Popping every value at least a[i] leaves a value strictly smaller than a[i] on top.",
+    "explain_wrong": {
+      "pop while a[top] > a[i]": "An equal value survives this test, so the top can equal a[i]. This condition gives the previous smaller-or-equal element.",
+      "pop while a[top] < a[i]": "This pops the smaller values and leaves a larger or equal one on top, which is the previous greater-or-equal element.",
+      "pop while a[top] <= a[i]": "This also pops the smaller values. The top that survives is strictly greater than a[i], which answers the previous greater question."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "spans",
+    "type": "numeric",
+    "prompt": "The prices on six days are 50, 40, 45, 30, 35, 40. What is the span of the last day?",
+    "answer": 3,
+    "tolerance": 0,
+    "explain_correct": "Walking back from the last day, 35 and 30 are at most 40, and 45 is larger, so the run is the last day and the two before it: a span of 3. On the stack, the 40 pops (35, 2), which had already absorbed the 30, and stops at (45, 2).",
+    "explain_wrong": "The span counts the last day itself and then every consecutive earlier day whose price is at most 40. It stops at the first earlier price that is strictly greater, here the 45."
+  },
+  {
+    "id": "q5",
+    "after_section": "histogram",
+    "type": "numeric",
+    "prompt": "A histogram has bars of heights 4, 2, 0, 3, 2, 5, each 1 wide. What is the area of the largest rectangle under it?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "The bar of height 0 splits the histogram in two. On the right, the bar of height 2 reaches from the 3 to the 5, three bars wide, for an area of 6. The other candidates are smaller: 4 for the bar of height 4 and for the 2 on the left, 3 for the 3 and 5 for the 5.",
+    "explain_wrong": "For each bar, stretch it left and right until a lower bar stops it, and multiply its height by that width. The largest of these products is the answer; the bar of height 0 stops every rectangle that would cross it."
+  },
+  {
+    "id": "q6",
+    "after_section": "max-queue",
+    "type": "tf",
+    "prompt": "In the max-queue that stores values, changing the back pop from 'smaller than x' to 'at most x' still reports the right maximum after every operation.",
+    "answer": false,
+    "explain_correct": "False. With 'at most x' a newer copy of a value removes the older copy from the candidates. When the older copy later leaves the queue, the pop finds an equal value at the front of the candidates and removes it, although the newer copy is still in the queue. After pushing 2, 5, 1, 5, 3 and popping the 2 and the first 5, the queue 1, 5, 3 would report 3.",
+    "explain_wrong": "A pop removes the front candidate whenever it equals the leaving value. If equal values share one candidate, the first copy to leave takes the candidate with it, and the maximum becomes too small while the other copy is still in the queue."
+  },
+  {
+    "id": "q7",
+    "after_section": "recognise",
+    "type": "mcq",
+    "prompt": "Which of these questions about every window of k consecutive values can a monotonic deque answer in linear time in total?",
+    "choices": [
+      "the minimum of each window",
+      "the median of each window",
+      "the second largest value of each window",
+      "the number of distinct values in each window"
+    ],
+    "answer": "the minimum of each window",
+    "explain_correct": "A newer, smaller value makes every older, larger value useless as a window minimum, so the deque can drop them for good. That dominance is what the monotonic deque needs, and each index then enters and leaves once.",
+    "explain_wrong": {
+      "the median of each window": "An older value cannot be dropped when a newer value arrives, because it may become the median after other values leave. The median needs two heaps or a balanced search tree.",
+      "the second largest value of each window": "A value that is beaten by a newer one can still be the second largest, so the deque would throw away values it needs. A balanced search tree, or a heap that deletes expired entries lazily, keeps every value that may still be needed.",
+      "the number of distinct values in each window": "This needs a count per value, kept in a hash map as values enter and leave, and has nothing to do with order between values."
+    }
+  }
+]

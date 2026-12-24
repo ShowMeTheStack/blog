@@ -130,7 +130,7 @@ int main(void) {
 
 </details>
 
-**A second tree for the same subsets.** The function above makes a decision at every level, so only its leaves are subsets. Another common form records the partial solution at every node. A call `subsets_from(start)` first records the current `pick`; then, for each `i` from `start` to $n - 1$, it appends `a[i]`, calls `subsets_from(i + 1)` and removes `a[i]` again. Each child adds an element that comes later in the array than every element already taken, so no subset is reached twice, every node is a different subset, and the tree has exactly $2^n$ nodes. This start-index form is the usual answer to LeetCode 78, and it extends to combinations below. A third way to list subsets needs no recursion at all: the integers from 0 to $2^n - 1$, read as [bitmasks](/bit-manipulation#bitmask-subsets), are the subsets in another order.
+**A second tree for the same subsets.** The function above makes a decision at every level, so only its leaves are subsets. Another common form records the partial solution at every node. A call `subsets_from(start)` first records the current `pick`; then, for each `i` from `start` to $n - 1$, it appends `a[i]`, calls `subsets_from(i + 1)` and removes `a[i]` again. Each child adds an element that comes later in the array than every element already taken, so no subset is reached twice, every node is a different subset, and the tree has exactly $2^n$ nodes. This start-index form is the usual way to list subsets, and it extends to combinations below. A third way to list subsets needs no recursion at all: the integers from 0 to $2^n - 1$, read as [bitmasks](/bit-manipulation#bitmask-subsets), are the subsets in another order.
 
 <Quiz id="q2" />
 
@@ -427,7 +427,7 @@ n = 8: 92 solutions, 2057 calls
 > [!DEEPER] Going deeper: symmetry and bitmasks
 > Every solution reflected from left to right is again a solution, and a solution and its mirror image have their row-0 queens in mirrored columns. For even $n$, the search can therefore try only the left half of row 0 and double the count: for $n = 8$, columns 0 to 3 of row 0 give 46 solutions, and $2 \times 46 = 92$. For odd $n$ the middle column of row 0 is its own mirror, so its solutions are counted once: for $n = 5$, columns 0 and 1 give 4 solutions and column 2 gives 2, and $2 \times 4 + 2 = 10$.
 >
-> The three flag arrays can also be three integers used as bit sets. The attacked columns of the next row are then the column bits together with the first diagonal bits shifted one place one way and the second diagonal bits shifted one place the other way, and the lowest free column is found with `x & -x`, a trick from [bit manipulation](/bit-manipulation#lowest-set-bit). This is the usual fast answer to LeetCode 52, which asks only for the number of solutions.
+> The three flag arrays can also be three integers used as bit sets. The attacked columns of the next row are then the column bits together with the first diagonal bits shifted one place one way and the second diagonal bits shifted one place the other way, and the lowest free column is found with `x & -x`, a trick from [bit manipulation](/bit-manipulation#lowest-set-bit). This is the usual fast way to count the solutions when the layouts themselves are not needed.
 
 <Quiz id="q5" />
 
@@ -571,7 +571,7 @@ fewest candidates: 52 calls
 
 ## Word search in a grid {#word-search}
 
-The word search problem (LeetCode 79) gives a grid of letters and a word, and asks whether the word can be spelled by a path that moves between horizontally or vertically adjacent cells and uses no cell twice. The search starts from every cell in turn. From a cell that matches the current letter it tries the four neighbours with the next letter. A node of the state-space tree is a path of cells, and a path is pruned as soon as its last cell does not match.
+The word search problem gives a grid of letters and a word, and asks whether the word can be spelled by a path that moves between horizontally or vertically adjacent cells and uses no cell twice. The search starts from every cell in turn. From a cell that matches the current letter it tries the four neighbours with the next letter. A node of the state-space tree is a path of cells, and a path is pruned as soon as its last cell does not match.
 
 $$
 \begin{array}{c|cccc}
@@ -653,7 +653,7 @@ ERE: no
 </details>
 
 > [!DEEPER] Going deeper: many words at once with a trie
-> LeetCode 212 asks for every word of a list that appears in the grid. Running the single-word search once per word repeats the same paths again and again. Instead, put all the words in a [trie](/tries) and run one search per start cell that walks the grid and the trie together. A path continues only while its letters spell a prefix that is in the trie, and a trie node with the end-of-word flag reports a word. Clearing that flag after the first report stops duplicates, and removing trie nodes whose subtrees have no words left prunes the later searches.
+> A harder version asks for every word of a list that appears in the grid. Running the single-word search once per word repeats the same paths again and again. Instead, put all the words in a [trie](/tries) and run one search per start cell that walks the grid and the trie together. A path continues only while its letters spell a prefix that is in the trie, and a trie node with the end-of-word flag reports a word. Clearing that flag after the first report stops duplicates, and removing trie nodes whose subtrees have no words left prunes the later searches.
 
 
 ## Towers of Hanoi {#hanoi}
@@ -782,65 +782,16 @@ with bound: best value 65, 7 calls
 
 <Quiz id="q7" />
 
-## Classic interview questions {#interview}
-
-Backtracking is a frequent interview topic, and most of its questions are variations of this chapter's searches: Subsets (LeetCode 78), Permutations (46), Combinations (77), N-Queens (51) and N-Queens II (52), Sudoku Solver (37) and Word Search (79). Binary Tree Paths (257) is the same choose, explore and unchoose pattern on a tree: push a node onto the path, explore its children and pop it. The problems below each add one idea.
-
-**Problem 1 (LeetCode 90, Subsets II).** The input may contain equal elements, and each subset must be listed once. List the subsets of [1, 2, 2].
-
-> [!SOLUTION] Show solution
->
-> 1. Sort the input so that equal elements are next to each other, and use the start-index form, which records a subset at every node.
-> 2. In the loop over `i` from `start`, skip `a[i]` when `i > start` and `a[i] == a[i - 1]`. Among the children of one node, equal elements would start identical subtrees, so only the first of them is explored. A repeated element can still be taken as the second element of a deeper choice, which is how [2, 2] arises.
-> 3. For [1, 2, 2] the search records [ ], [1], [1, 2], [1, 2, 2], [2] and [2, 2], that is 6 subsets where the plain search would list 8.
-
-**Problem 2 (LeetCode 47, Permutations II).** List the distinct permutations of [1, 1, 2].
-
-> [!SOLUTION] Show solution
->
-> 1. Sort the input and use the `used` array of this chapter's permutation search.
-> 2. Skip `a[i]` when `a[i] == a[i - 1]` and `used[i - 1]` is false. The rule makes equal elements enter the permutation in their array order, so two equal elements are never swapped to make a copy of the same permutation.
-> 3. For [1, 1, 2] the search prints 1 1 2, 1 2 1 and 2 1 1. In general the count is $n!$ divided by the factorial of each element's multiplicity; here
->
->    $$
->    \frac{3!}{2!} = 3.
->    $$
-
-**Problem 3 (LeetCode 39 and 40, Combination Sum).** Find every combination of candidates that adds up to a target. In LeetCode 39 the candidates are distinct and each may be used any number of times; for [2, 3, 6, 7] and target 7. In LeetCode 40 the candidates may repeat and each may be used once; for [10, 1, 2, 7, 6, 1, 5] and target 8.
-
-> [!SOLUTION] Show solution
->
-> 1. Sort the candidates and use the start-index form with the remaining target as the state. A node whose remaining target is 0 is a solution.
-> 2. Prune with the order: once a candidate is larger than the remaining target, so is every later one, so the loop can end with `break` instead of skipping one candidate with `continue`.
-> 3. For LeetCode 39 the recursive call starts again at `i`, because the same candidate may be reused. The answer for target 7 is [2, 2, 3] and [7].
-> 4. For LeetCode 40 the call starts at `i + 1`, and equal candidates are skipped among siblings as in Problem 1. The answer for target 8 is [1, 1, 6], [1, 2, 5], [1, 7] and [2, 6].
-
-**Problem 4 (LeetCode 22, Generate Parentheses).** List all balanced strings of $n$ pairs of parentheses. For $n = 3$, how many are there?
-
-> [!SOLUTION] Show solution
->
-> 1. Build the string one character at a time, counting the open and the close parentheses used.
-> 2. Add an opening parenthesis while fewer than $n$ have been used, and a closing one while fewer closes than opens have been used. These two rules keep every prefix balanced, so the search never builds an invalid string and needs no check at the leaves.
-> 3. For $n = 3$ the leaves are ((())), (()()), (())(), ()(()) and ()()(), so there are 5.
-> 4. The number of balanced strings is the Catalan number $\frac{1}{n+1}\binom{2n}{n}$, which grows roughly like $4^n$.
-
-**Problem 5 (LeetCode 131, Palindrome Partitioning).** Split a string into pieces that are all palindromes, in every possible way. Do it for "aab".
-
-> [!SOLUTION] Show solution
->
-> 1. The state is the position `i` where the next piece starts. The choices are the ends `j` of that piece, and a piece is pruned unless `s[i..j]` reads the same backwards.
-> 2. When `i` reaches the end of the string, the pieces chosen so far are one partition.
-> 3. For "aab" the pieces starting at 0 are "a" and "aa" ("aab" is not a palindrome). After "a" the rest "ab" splits only as "a", "b". After "aa" the rest is "b". The answer is [a, a, b] and [aa, b].
-> 4. A string of length $L$ has $2^{L-1}$ ways to cut it, so the search is exponential in the worst case, for example on a string of equal letters, where every piece is a palindrome. Precomputing a table of which pieces are palindromes makes each test constant time.
-
-**Problem 6 (LeetCode 784, Letter Case Permutation).** List every string obtained from "a1b2" by changing letters to upper or lower case.
-
-> [!SOLUTION] Show solution
->
-> 1. Walk the string one position at a time. A digit has one choice, itself; a letter has two, its lower-case and its upper-case form.
-> 2. This is the take-or-skip tree of subsets in disguise, with one level per letter, so a string with $m$ letters gives $2^m$ results.
-> 3. "a1b2" has 2 letters and gives the 4 strings a1b2, a1B2, A1b2 and A1B2.
-
-<Quiz id="q8" />
-
 Several searches in this chapter solve the same smaller problem many times over. A subset-sum search asks again and again whether the first few elements can reach the same remaining target, and the number of ways to [climb stairs](/dynamic-programming#climbing-stairs) or [make change](/dynamic-programming#coin-ways) has the same repeated structure. When the answer to a subproblem depends only on a few numbers, it can be stored the first time it is computed and looked up afterwards. That is the idea of [dynamic programming](/dynamic-programming), the next chapter.
+
+## Practice {#practice}
+
+Backtracking is a frequent interview topic, and most of its questions are variations of this chapter's searches. Binary tree path problems use the same choose, explore and unchoose pattern on a tree: push a node onto the path, explore its children and pop it.
+
+> [!NOTE] Practice
+> - [Every case variant of a string](/backtracking-problems-1#lc784); [Every selection from a list](/backtracking-problems-1#lc78)
+> - [Every different selection from a list with repeats](/backtracking-problems-2#lc90); [Every set of k numbers out of 1 to n](/backtracking-problems-2#lc77)
+> - [Every arrangement of distinct numbers](/backtracking-problems-3#lc46); [Every different arrangement when values repeat](/backtracking-problems-3#lc47)
+> - [Coin piles that add up to a target, each coin value reusable](/backtracking-problems-4#lc39); [Coin piles from a list with repeats, each coin used once](/backtracking-problems-4#lc40)
+> - Harder: [Every well formed string of n bracket pairs](/backtracking-problems-5#lc22); [Every way to cut a string into palindrome pieces](/backtracking-problems-6#lc131); [A word hidden in a letter grid](/backtracking-problems-7#lc79); [Queens that never attack each other](/backtracking-problems-8#lc51); [Count the queen layouts](/backtracking-problems-8#lc52); [Complete a 9 by 9 digit grid](/backtracking-problems-9#lc37), and all [8 Round 2 chapters](/backtracking-problems-5) of this pattern.
+> - Elsewhere: [Many words in a letter grid](/tries-problems-4#lc212); [Every root to leaf path](/binary-trees-problems-3#lc257)

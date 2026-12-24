@@ -671,7 +671,7 @@ type s  text cas  undo [cas]  redo []
 
 </details>
 
-A browser's back and forward buttons follow the same two-stack scheme, with pages in place of edits; the doubly linked lists chapter solves the same problem [with a list and a current pointer](/doubly-linked-lists-one-step-at-a-time#interview). Some editors, Vim among them, keep every undone branch in an undo tree instead of discarding it.
+A browser's back and forward buttons follow the same two-stack scheme, with pages in place of edits; the doubly linked lists chapter solves the same problem [with a list and a current pointer](/doubly-linked-lists-one-step-at-a-time#tradeoffs). Some editors, Vim among them, keep every undone branch in an undo tree instead of discarding it.
 
 ### The call stack {#call-stack}
 
@@ -795,6 +795,9 @@ The same loop answers the related questions with small changes. Popping while th
 
 <Quiz id="q7" />
 
+> [!DEEPER] Going deeper
+> **The largest rectangle under a histogram** is the hardest classic use of a monotonic stack. Bars of width 1 have heights such as 2, 1, 5, 6, 2, 3, and the task is the largest rectangle that fits under them; here it is 10, two bars wide at height 5. Keep a stack of indices whose heights increase from bottom to top. When a bar lower than the top arrives, the top bar can extend no further right, and it can extend left exactly to the index now below it on the stack, so pop it and compute its rectangle as its height times the width between those two limits. Appending a bar of height 0 at the end empties the stack. Each index is pushed and popped once, so the time is $\Theta(n)$, against $\Theta(n^2)$ for trying every pair of ends.
+
 ## The min stack {#min-stack}
 
 A **min stack** supports push, pop, peek and `getMin`, which returns the smallest item on the stack, all in $\Theta(1)$ time. A single variable that remembers the minimum is not enough: when the minimum is popped, the new minimum is some item further down, and finding it would take a scan.
@@ -913,37 +916,9 @@ A common way to save space keeps a separate, shorter stack of minima: push `x` o
 >
 > The catch is overflow: $2x - \text{mn}$ can leave the range of `int` (with `x` near `INT_MIN`), so the stored values need a wider type such as `long long`, which already costs as much as the second array of minima would. The parallel-array version above is the one to write in an interview, with this trick as the follow-up answer to "can you do it with constant extra space?"
 
-## Interview questions {#interview}
+## Practice {#practice}
 
-The stack questions that interviews ask most test whether the candidate sees the LIFO structure behind the problem. Two have been solved above: Valid Parentheses (LeetCode 20) is the [bracket check](#balanced-brackets), and Min Stack (LeetCode 155) is the [min stack](#min-stack). Implement Queue using Stacks (LeetCode 232) is worked in the [queues chapter](/introduction-to-queues#interview).
-
-**Backspace String Compare (LeetCode 844).** Two strings are typed into an editor in which `#` deletes the previous character, if any. Decide whether they produce the same text; for example, `ab#c` and `ad#c` do.
-
-> [!SOLUTION] Show solution
->
-> 1. Build each result with a stack of characters: push every letter, and at `#` pop if the stack is not empty. Then compare the two stacks.
-> 2. For `ab#c` the stack goes a, ab, a, ac, and for `ad#c` it goes a, ad, a, ac. Both end as `ac`, so the answer is true.
-> 3. Time and space are $\Theta(n + m)$ for strings of lengths $n$ and $m$. The follow-up asks for $O(1)$ space: scan both strings from the right, keeping a count of pending `#` deletions in each, and compare the characters that survive one pair at a time.
-
-**Next Greater Element I (LeetCode 496).** The queries are the values of a smaller array `nums1`, each of which occurs in `nums2`; for each, return its next greater element in `nums2`. Run the monotonic stack once over `nums2` and store each popped value's answer in a [hash map](/hashing#in-practice) from value to answer, then answer every query with one lookup. The work is linear in the lengths of the two arrays.
-
-**Daily Temperatures (LeetCode 739).** For each day, return how many days pass until a warmer day, or 0 if none comes. For the temperatures 73, 74, 75, 71, 69, 72, 76, 73 the answer is 1, 1, 4, 2, 1, 1, 0, 0.
-
-> [!SOLUTION] Show solution
->
-> 1. This is the next greater element with a distance as the answer. Run `next_greater` and return `nxt[i] - i`, or 0 when `nxt[i]` is `n`.
-> 2. Take the 75 on day 2. The days after it are colder until day 6, which has 76, so its answer is $6 - 2 = 4$. The 71 on day 3 waits until the 72 on day 5, which gives $5 - 3 = 2$. The 76 and the last 73 never see a warmer day, so they get 0.
-> 3. Each day is pushed once and popped at most once, so the time is $\Theta(n)$, and the stack takes $\Theta(n)$ space in the worst case, a run of falling temperatures.
-
-**Decode String (LeetCode 394).** A string such as `3[a2[c]]` means: repeat the part in brackets 3 times, where the part itself contains `c` repeated 2 times. Decode it.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep two stacks, one of repeat counts and one of partial strings, and a current string `cur` and current number `k`. A digit extends `k` (numbers can have several digits). At `[`, push `k` and `cur`, then reset both. A letter is appended to `cur`. At `]`, pop a count and a string, and set `cur` to the popped string followed by `cur` repeated that many times.
-> 2. For `3[a2[c]]`: at the first `[` the stacks receive 3 and the empty string. The `a` makes `cur` equal to `a`. At the second `[` they receive 2 and `a`, and the `c` makes `cur` equal to `c`. The first `]` gives $\texttt{a} + \texttt{cc} = \texttt{acc}$. The second `]` gives the empty string followed by `acc` three times, `accaccacc`.
-> 3. Each bracket pair is pushed and popped once. Every `]` builds a new string from the saved prefix and the repeated part, so it copies everything built so far at that level. The time is at least the length of the decoded output and can be far more: in `1[1[1[abc]]]` the `abc` is copied once per level, and in a string of n copies of `1[a]` each `]` copies the whole prefix again, about n squared over 2 characters in all.
-
-> [!DEEPER] Going deeper
-> **Largest Rectangle in Histogram (LeetCode 84)** is the hardest classic monotonic-stack problem. Bars of width 1 have heights such as 2, 1, 5, 6, 2, 3, and the task is the largest rectangle that fits under them; here it is 10, two bars wide at height 5. Keep a stack of indices whose heights increase from bottom to top. When a bar lower than the top arrives, the top bar can extend no further right, and it can extend left exactly to the index now below it on the stack, so pop it and compute its rectangle as its height times the width between those two limits. Appending a bar of height 0 at the end empties the stack. Each index is pushed and popped once, so the time is $\Theta(n)$, against $\Theta(n^2)$ for trying every pair of ends.
+> [!NOTE] Practice
+> - Elsewhere: [Do the brackets close properly?](/stacks-and-queues-problems-1#lc20); [A stack that knows its minimum](/stacks-and-queues-problems-3#lc155); [A queue made of two stacks](/stacks-and-queues-problems-1#lc232); [Same text after the back key](/stacks-and-queues-problems-1#lc844); [First larger value to the right](/monotonic-stack-problems-1#lc496); [Days until a warmer day](/monotonic-stack-problems-1#lc739); [Expand a repeat pattern](/stacks-and-queues-problems-6#lc394); [Largest rectangle under bars](/monotonic-stack-problems-6#lc84)
 
 The [next chapter](/infix-prefix-postfix-expressions) puts two stacks to work on arithmetic: an [operator stack](/infix-prefix-postfix-expressions#infix-to-postfix) turns `a + b * c` into postfix, and a [value stack](/infix-prefix-postfix-expressions#postfix-evaluation) evaluates the postfix form without any brackets.

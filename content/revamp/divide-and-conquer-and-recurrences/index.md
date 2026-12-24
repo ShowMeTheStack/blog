@@ -636,35 +636,7 @@ Given $n$ points in the plane, the closest pair problem asks for the two points 
 > 2. Here $a = 2$, $b = 2$ and $d = 0$, so $a > b^d$, and the master theorem gives $\Theta(n^{\log_2 2}) = \Theta(n)$. The substitution proof above gives the exact count, $2n - 1$ calls.
 > 3. Only one path of the tree is on the stack at a time, so the stack depth is $\lceil \log_2 n \rceil + 1$ frames, $\Theta(\log n)$.
 
-**Problem (LeetCode 169, Majority Element).** An array of $n$ values contains a value that occurs more than $n/2$ times. Find it by divide and conquer, and give the running time.
-
-> [!SOLUTION] Show solution
-> 1. If a value is the majority of the whole array, it is the majority of at least one half: if it filled at most half of each half, it would fill at most half of the whole.
-> 2. So find the majority candidate of each half recursively. If the two candidates agree, return it. Otherwise count how often each occurs in the whole range and return the more frequent one.
-> 3. Counting is linear, so
->
->    $$
->    T(n) = 2T(n/2) + n = \Theta(n \log n).
->    $$
->
-> 4. The Boyer-Moore voting algorithm does better: keep a candidate and a counter, add 1 for a value equal to the candidate and subtract 1 otherwise, and take the current value as the new candidate when the counter is 0. It takes $\Theta(n)$ time and $O(1)$ extra space.
-
-**Problem (LeetCode 50, Pow(x, n)).** Compute $x^n$ for an `int` exponent $n$, which may be negative.
-
-> [!SOLUTION] Show solution
-> 1. Use [fast exponentiation](/recursion-in-c#fast-power): compute $h = x^{\lfloor n/2 \rfloor}$ once and return $h \cdot h$, times $x$ when $n$ is odd. One call on half the exponent gives $T(n) = T(n/2) + 1 = \Theta(\log n)$.
-> 2. Computing $h$ with two calls gives $T(n) = 2T(n/2) + 1 = \Theta(n)$, the classic slip.
-> 3. For a negative $n$, compute $1/x^{-n}$ with the exponent in a `long long`, because $-n$ overflows an `int` when $n$ is the smallest `int`.
-
-**Problem (LeetCode 493, Reverse Pairs).** Count the pairs $i < j$ with $a[i] > 2a[j]$.
-
-> [!SOLUTION] Show solution
-> 1. Use the inversion counter's plan: the pairs inside each half are counted by the recursive calls, and the crossing pairs are counted between two sorted halves.
-> 2. Before merging, walk $j$ through the right half while a pointer $i$ moves through the left half, stopping at the first $a[i]$ with $a[i] > 2a[j]$. Every left value from $i$ on forms a pair with $a[j]$, so add $mid - i + 1$. As $a[j]$ grows, $2a[j]$ grows, so $i$ only moves forward and the count is linear.
-> 3. Then merge as usual. The count and the merge are separate passes because the two conditions differ.
-> 4. The time is $\Theta(n \log n)$. Compute $2a[j]$ in a `long long`, since it overflows an `int` for values above about a billion.
-
-**Problem (LeetCode 240, Search a 2D Matrix II).** In an $n \times n$ matrix whose rows and columns are sorted, decide whether a key is present. Compare a divide-and-conquer search with the best known method.
+**Problem.** In an $n \times n$ matrix whose rows and columns are sorted, decide whether a key is present. Compare a divide-and-conquer search with the best known method.
 
 > [!SOLUTION] Show solution
 > 1. Divide and conquer compares the key with the centre value. If the key is larger, the upper-left quarter, whose values are all at most the centre, can be skipped; if it is smaller, the lower-right quarter can. Three quarters remain:
@@ -679,7 +651,7 @@ Given $n$ points in the plane, the closest pair problem asks for the two points 
 > 2. Starting at the top-right corner does better. If the value there is larger than the key, its whole column can be dropped; if smaller, its whole row. Each comparison removes a row or a column, so at most $2n - 1$ comparisons are needed, $\Theta(n)$.
 > 3. The lesson for interviews: write the recurrence before trusting a divide-and-conquer idea, because splitting does not always help.
 
-Other classics in this chapter's territory are [Kth Largest Element](/quick-sort#quickselect) (LeetCode 215) by quickselect, and [Sort List and Merge k Sorted Lists](/merge-sort#interview) (LeetCode 148 and 23) by merge sort. A last exercise ties the methods together: solve $T(n) = 3T(n/4) + n \log n$ with the general master theorem and check the regularity condition.
+A last exercise ties the methods together: solve $T(n) = 3T(n/4) + n \log n$ with the general master theorem and check the regularity condition.
 
 > [!SOLUTION] Show solution
 > 1. Here $n^{\log_4 3}$ is about $n^{0.79}$, and $f(n) = n \log n$ is larger by more than the factor $n^{0.2}$, so case 3 may apply.
@@ -687,5 +659,8 @@ Other classics in this chapter's territory are [Kth Largest Element](/quick-sort
 > 3. Therefore $T(n) = \Theta(n \log n)$.
 
 <Quiz id="q7" />
+
+> [!NOTE] Practice
+> - Elsewhere: [The value that fills more than half](/hash-maps-problems-4#lc169); [x to the power n by squaring](/math-and-number-theory-problems-3#lc50); [Left more than double the right](/segment-and-fenwick-trees-problems-2#lc493); [Find a number in a grid sorted both ways](/binary-search-problems-7#lc240); [The k-th largest in an array](/heaps-problems-2#lc215); [Sort a list with merge sort](/linked-lists-problems-8#lc148); [Merge k sorted lists into one](/heaps-problems-7#lc23)
 
 The next chapter, [array patterns](/array-problem-patterns), turns from recursion to single passes with two pointers and sliding windows, which solve many array problems in linear time without dividing at all.

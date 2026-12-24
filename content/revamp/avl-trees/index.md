@@ -685,7 +685,7 @@ int check(const struct node *n, long lo, long hi)
 }
 ```
 
-The middle test alone, the height check without the order and the stored heights, is LeetCode 110 (Balanced Binary Tree), solved in [the tree problems chapter](/binary-tree-problems#balanced).
+The middle test alone, the height check without the order and the stored heights, is the plain question of whether a tree is balanced, and it is practised in [the tree problems chapter](/binary-trees-problems-3#lc110).
 
 The full program below makes 100,000 random insertions and deletions of keys from 0 to 999. A Boolean array records which keys should be present. After every operation the program runs `check`, compares the node count with the array, compares the presence of the key just used, and checks that the height is within the bound of the previous section; every 1,000 operations it compares all 1,000 keys. It also counts rotations. All checks pass. Of the insertions, 10,234 needed a rotation and none needed more than 2, which is the one rebalance the theorem allows. Of the deletions, 5,855 needed rotations, and the most any one of them needed was 6. Finally the program inserts the keys 1 to 1,000 in increasing order, the input that builds a chain of height 1,000 in a plain BST, and the AVL tree ends with height 10, the smallest possible for 1,000 keys.
 
@@ -978,13 +978,7 @@ AVL questions in interviews usually ask for a hand simulation of the four cases 
 > 3. For 19 nodes, $N(6) = 20 > 19$, so a tree of height 6 is impossible, and the largest height is 5.
 > 4. The smallest height of any binary tree with 20 nodes is $\lceil \log_2 21 \rceil = 5$. An AVL tree of 20 nodes therefore has height 5 or 6.
 
-**Problem 3 (LeetCode 1382, Balance a Binary Search Tree).** Given a BST that may be badly unbalanced, return a balanced BST with the same keys. How fast can it be done?
-
-> [!SOLUTION] Show solution
->
-> 1. An in-order walk copies the keys into an array in increasing order in $\Theta(n)$ time.
-> 2. The [build from a sorted array](/binary-search-trees#from-sorted) makes the middle key the root and builds both halves the same way. It takes $\Theta(n)$ time and gives height $\lceil \log_2(n + 1) \rceil$, the minimum.
-> 3. In that tree the two halves under every node differ in size by at most one, so their heights differ by at most one, and the result is also an AVL tree.
-> 4. Inserting the keys one by one into an AVL tree would also give a balanced tree, but it costs $\Theta(n \log n)$. The whole method takes $\Theta(n)$ time and $\Theta(n)$ extra space for the array.
-
 The next chapter, [red-black trees](/red-black-trees), reaches the same logarithmic guarantee with colours instead of heights. Its nodes carry a parent pointer, and its rotations must keep those pointers correct as well.
+
+> [!NOTE] Practice
+> - Elsewhere: [Is the tree balanced?](/binary-trees-problems-3#lc110)

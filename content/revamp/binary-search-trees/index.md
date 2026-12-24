@@ -76,7 +76,7 @@ The loop keeps one invariant: if the key is anywhere in the tree, it is in the s
 
 An unsuccessful search therefore stops at an empty link, which need not belong to a leaf. If 60 had a right child 65 and no left child, a search for 55 would stop at the empty left link of 60, although 60 is not a leaf. The empty link where a search stops is also the only place where the missing key could be added without breaking the order, which is exactly what insertion does.
 
-Each comparison moves the search one level down, so a search looks at no more than $h$ nodes in a tree of height $h$. The loop uses $O(1)$ extra space. A recursive version, common in textbooks and interviews (LeetCode 700, Search in a Binary Search Tree), makes one call per level and so uses $O(h)$ stack space.
+Each comparison moves the search one level down, so a search looks at no more than $h$ nodes in a tree of height $h$. The loop uses $O(1)$ extra space. A recursive version, common in textbooks and interviews, makes one call per level and so uses $O(h)$ stack space.
 
 ## Inserting a key {#insert}
 
@@ -452,7 +452,7 @@ The function also works for a key that is not in the tree: the search then runs 
 With a parent pointer in every node, the successor needs no search from the root. If $x$ has a right subtree, take its leftmost node as before. Otherwise climb from $x$ while the current node is the right child of its parent; the parent reached from a left child is the successor, and reaching the root from the right means there is none. Insert and delete must then keep every parent pointer correct, which costs a few extra assignments per operation; [red-black trees](/red-black-trees) keep these pointers for their own rebalancing. Both versions follow one path and cost $O(h)$.
 
 > [!DEEPER] Going deeper: a whole walk by successor steps
-> Starting at the minimum and calling the parent-pointer successor $n - 1$ times visits every key in order in $\Theta(n)$ total time, although a single call can cost $\Theta(h)$. Each step either goes down into a right subtree and then left, or climbs up, and over the whole walk every edge is walked down once and up once, so the total is at most $2(n - 1)$ edge steps. Tree iterators in libraries work this way, and the iterator problem in the [interview section](#interview) gets the same bound with a stack instead of parent pointers.
+> Starting at the minimum and calling the parent-pointer successor $n - 1$ times visits every key in order in $\Theta(n)$ total time, although a single call can cost $\Theta(h)$. Each step either goes down into a right subtree and then left, or climbs up, and over the whole walk every edge is walked down once and up once, so the total is at most $2(n - 1)$ edge steps. Tree iterators in libraries work this way, and the [iterator problem](/binary-search-trees-problems-4#lc173) gets the same bound with a stack instead of parent pointers.
 
 ## Floor, ceiling, k-th smallest and ranges {#order-queries}
 
@@ -909,7 +909,7 @@ These are averages over insertion orders, and they promise nothing about one par
 
 ## Checking that a tree is a BST {#validate}
 
-Given a binary tree, decide whether it is a BST. This is LeetCode 98, Validate Binary Search Tree, and the tempting answer is wrong: check at every node that the left child is smaller and the right child larger. Change 40 in the running tree into 55, keeping every link. The key 55 sits in the right child of 30 and is larger than 30, so every parent and child pair passes. But 55 lies in the left subtree of 50 and is larger than 50, so the tree is not a BST, and a search for 55 would go right at the root and never find it.
+Given a binary tree, decide whether it is a BST. The tempting answer is wrong: check at every node that the left child is smaller and the right child larger. Change 40 in the running tree into 55, keeping every link. The key 55 sits in the right child of 30 and is larger than 30, so every parent and child pair passes. But 55 lies in the left subtree of 50 and is larger than 50, so the tree is not a BST, and a search for 55 would go right at the root and never find it.
 
 ![The running tree with 40 changed into 55. Each node is labelled with the open interval its key must lie in: 50 with minus infinity to plus infinity, 30 with minus infinity to 50, 70 with 50 to plus infinity, 20 with minus infinity to 30, 55 with 30 to 50, 60 with 50 to 70 and 80 with 70 to plus infinity. The key 55 is marked as outside its interval, because 55 is not less than 50.](figures/validate-window.svg)
 
@@ -938,7 +938,7 @@ The program starts with `is_bst(root, INT_MIN, INT_MAX)`. On the broken tree it 
 Each node is checked once, so the check costs $O(n)$ time and $O(h)$ stack space. The theorem on in-order walks gives a second correct method: walk the tree in order, remember the previous key, and fail as soon as a key is not larger than the one before it.
 
 > [!DEEPER] Going deeper: the edges of the integer range
-> Using `INT_MIN` and `INT_MAX` as the infinities has a flaw. The test is strict, so a tree that contains the key `INT_MAX` is rejected although it may be a perfectly good BST. This matters in LeetCode 98, whose constraints allow every key from $-2^{31}$ to $2^{31} - 1$. Two fixes are common: pass the bounds in a wider type such as `long long`, or pass pointers to the nodes that set the bounds, with `NULL` meaning "no bound". The in-order method has no bounds at all and avoids the problem.
+> Using `INT_MIN` and `INT_MAX` as the infinities has a flaw. The test is strict, so a tree that contains the key `INT_MAX` is rejected although it may be a perfectly good BST. This matters when the keys can be any 32-bit signed integer, from $-2^{31}$ to $2^{31} - 1$. Two fixes are common: pass the bounds in a wider type such as `long long`, or pass pointers to the nodes that set the bounds, with `NULL` meaning "no bound". The in-order method has no bounds at all and avoids the problem.
 
 <Quiz id="q6" />
 
@@ -962,7 +962,7 @@ struct node *from_sorted(const int *a, int lo, int hi)
 }
 ```
 
-Every element becomes one node and every call does constant work besides its two recursive calls, so the build costs $\Theta(n)$ time, much less than the $\Theta(n \log n)$ of inserting the keys one by one into a balanced tree. The two halves differ in size by at most one, which makes the height exactly $\lceil \log_2(n + 1) \rceil$, the minimum. With 10 keys the height is 4. This is LeetCode 108, and it is also the cheapest way to repair a degenerate tree: an in-order walk copies the keys into an array in $\Theta(n)$ time, and this function rebuilds the tree from it in $\Theta(n)$ more.
+Every element becomes one node and every call does constant work besides its two recursive calls, so the build costs $\Theta(n)$ time, much less than the $\Theta(n \log n)$ of inserting the keys one by one into a balanced tree. The two halves differ in size by at most one, which makes the height exactly $\lceil \log_2(n + 1) \rceil$, the minimum. With 10 keys the height is 4. It is also the cheapest way to repair a degenerate tree: an in-order walk copies the keys into an array in $\Theta(n)$ time, and this function rebuilds the tree from it in $\Theta(n)$ more.
 
 <details><summary>Full program</summary>
 
@@ -1116,30 +1116,9 @@ All entries are worst cases. In a balanced tree $h = \Theta(\log n)$ and the BST
 
 Memory and locality favour the array. On a typical 64-bit machine one node of the running tree takes 24 bytes for a 4-byte key, before the allocator's own overhead, and the nodes are scattered over the heap, while an array's keys sit next to each other in the cache. The usual rule follows from the table: for data that is built once and then only searched, sort an array; for data that changes all the time and also needs ordered queries, use a balanced BST; for exact-match lookups without order, a [hash table](/hashing) is faster than both.
 
-## Classic interview questions {#interview}
+## The k-th smallest in $O(h)$ time {#order-statistic}
 
-Most BST questions in interviews are the operations of this chapter: search (LeetCode 700), insert (701), delete (450), validate (98), the k-th smallest (230), building from a sorted array (108) and the sum of the keys in a range (938, the range query with a sum instead of printing). The in-order successor is LeetCode 285, which is available only with a Premium subscription. Three more need one extra idea each.
-
-**Problem 1 (LeetCode 235).** Given a BST and two keys $p$ and $q$ that are both in it, find their lowest common ancestor, the deepest node that has both in its subtree (a node counts as its own ancestor). In the running tree, what is the answer for 20 and 40, and for 20 and 60?
-
-> [!SOLUTION] Show solution
->
-> 1. Start at the root. If both keys are smaller than the current key, both lie in the left subtree, and so does their lowest common ancestor: go left. If both are larger, go right.
-> 2. Otherwise the keys are on different sides of the current node, or one of them is the current node. No node below can have both in its subtree, so the current node is the answer.
-> 3. For 20 and 40: both are smaller than 50, so go left to 30; 20 is smaller and 40 larger than 30, so the answer is 30.
-> 4. For 20 and 60: 20 is smaller and 60 larger than the root, so the answer is the root, 50.
-> 5. The walk follows one path, so it costs $O(h)$ time and $O(1)$ space. In a general binary tree, without the order, the problem needs a search of both subtrees; that version is in [the tree problems chapter](/binary-tree-problems).
-
-**Problem 2 (LeetCode 173).** Design an iterator over a BST with `next()`, which returns the next key in increasing order, and `hasNext()`. Each call should take $O(1)$ time on average and the iterator $O(h)$ memory.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep a stack of nodes. To start, push the root and then its left child, its left child, and so on to the minimum. This is the path that an in-order walk has started but not finished, as in the [iterative in-order traversal](/binary-tree-traversals).
-> 2. `next()` pops the top node, which holds the next key. If that node has a right subtree, push its right child and then that child's leftmost path. Return the popped key.
-> 3. `hasNext()` reports whether the stack is non-empty.
-> 4. The stack holds at most one path, so it uses $O(h)$ memory. Every node is pushed once and popped once over the whole iteration, so $n$ calls to `next()` cost $\Theta(n)$ in total, which is $O(1)$ per call on average, although a single call can push $h$ nodes.
-
-**Problem 3 (a follow-up to LeetCode 230).** The tree changes often and the k-th smallest key is asked for often. How can a query cost $O(h)$ instead of $O(h + k)$?
+Finding the k-th smallest key by an in-order walk costs $O(h + k)$. Suppose the tree changes often and the k-th smallest key is asked for often. How can a query cost $O(h)$ instead?
 
 > [!SOLUTION] Show solution
 >
@@ -1151,3 +1130,11 @@ Most BST questions in interviews are the operations of this chapter: search (Lee
 <Quiz id="q8" />
 
 The operations in this chapter are all fast when the tree is shallow and slow when it degenerates into a chain, and plain insertion cannot prevent that. The next chapter, [AVL trees](/avl-trees), keeps the heights of every node's two subtrees within one of each other by rotations, local changes of a few links that leave the in-order sequence unchanged, so that search, insert, delete and the other one-path operations of this chapter run in worst-case $\Theta(\log n)$.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Is this key in the tree?](/binary-search-trees-problems-1#lc700); [Build a balanced tree from sorted keys](/binary-search-trees-problems-1#lc108); [Sum of the keys between two limits](/binary-search-trees-problems-1#lc938); [Two keys with a given sum](/binary-search-trees-problems-1#lc653)
+> - [Is this tree a valid search tree?](/binary-search-trees-problems-2#lc98); [The k-th smallest key](/binary-search-trees-problems-2#lc230)
+> - [Where do two keys part ways?](/binary-search-trees-problems-3#lc235); [Taking a key out of a search tree](/binary-search-trees-problems-3#lc450)
+> - Harder: [The next key over a search tree](/binary-search-trees-problems-4#lc173), and all the chapters of [this pattern](/binary-search-trees-problems-4).

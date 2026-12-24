@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "row-major",
+  "type": "numeric",
+  "prompt": "The matrix int a[3][4] starts at address 1000 and an int takes 4 bytes. At which address does a[2][1] start?",
+  "answer": 1036,
+  "tolerance": 0,
+  "explain_correct": "Two whole rows of 4 come first, then 1 more element, so the flat index is 2 × 4 + 1 = 9. The byte offset is 9 × 4 = 36, and the address is 1000 + 36 = 1036.",
+  "explain_wrong": "Count elements first and bytes second. Row 2 has two full rows of 4 before it and column 1 has one element before it in its row, so the flat index is 2 × 4 + 1 = 9, and each element takes 4 bytes."
+ },
+ {
+  "id": "q2",
+  "after_section": "passing",
+  "type": "mcq",
+  "prompt": "A function is declared as void f(int **m, int rows, int cols). Why can it not be given int a[3][4]?",
+  "choices": [
+   "a becomes a pointer to rows of 4 ints, but f expects a pointer to row pointers",
+   "Two-dimensional arrays cannot be passed to functions in C",
+   "It can, as long as rows and cols are passed correctly",
+   "f would need a const qualifier on m"
+  ],
+  "answer": "a becomes a pointer to rows of 4 ints, but f expects a pointer to row pointers",
+  "explain_correct": "Passed to a function, a becomes a pointer to its first row, of type int (*)[4]. The 12 ints lie in one block with no pointers in it. An int ** expects memory that holds addresses of rows, so f would read ints as if they were addresses.",
+  "explain_wrong": {
+   "Two-dimensional arrays cannot be passed to functions in C": "They can: a parameter declared int m[][4], a variable-length array parameter, or a flat const int * with both sizes all receive one.",
+   "It can, as long as rows and cols are passed correctly": "The sizes do not change the types. The block holds ints, and f would read its first bytes, two ints on a 64-bit machine, as the address of row 0.",
+   "f would need a const qualifier on m": "const only promises that f does not write through m. The mismatch is between a pointer to rows of ints and a pointer to pointers."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "spiral",
+  "type": "mcq",
+  "prompt": "What is the spiral order of the 3 × 3 matrix whose rows are 1 2 3, 4 5 6 and 7 8 9?",
+  "choices": [
+   "1 2 3 6 9 8 7 4 5",
+   "1 2 3 6 9 8 7 4 5 5",
+   "1 2 3 4 5 6 7 8 9",
+   "1 4 7 8 9 6 3 2 5"
+  ],
+  "answer": "1 2 3 6 9 8 7 4 5",
+  "explain_correct": "The first round prints the top row 1 2 3, the right column 6 9, the bottom row 8 7 and the left column 4. The walls then enclose only the centre, which the top-row loop of the second round prints: 5.",
+  "explain_wrong": {
+   "1 2 3 6 9 8 7 4 5 5": "The centre is printed once. After the top-row loop prints 5, the right column is empty and both guards skip the remaining sides.",
+   "1 2 3 4 5 6 7 8 9": "That is row-major order, the order of the cells in memory. The spiral goes round the outside first.",
+   "1 4 7 8 9 6 3 2 5": "This goes round anticlockwise, down the left column first. Spiral order is clockwise: along the top row, then down the right column."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "guards",
+  "type": "tf",
+  "prompt": "True or false: a spiral that leaves out both guards still gives the right order for every square n × n matrix.",
+  "answer": true,
+  "explain_correct": "True. The walls of a square matrix cross only after complete rounds. When n is odd the last round is a single centre cell, printed by the top-row loop, and the right, bottom and left loops are then empty with or without the guards. This is why the bug must be tested with wide and tall matrices.",
+  "explain_wrong": "It is true, which makes the bug easy to miss. A leftover single row or single column only arises in matrices that are not square; a square matrix ends with full rounds or a single centre cell, which no later loop touches."
+ },
+ {
+  "id": "q5",
+  "after_section": "directions",
+  "type": "mcq",
+  "prompt": "Directions are numbered 0 up, 1 right, 2 down, 3 left. Which C expression turns d one step to the left for every d from 0 to 3?",
+  "choices": [
+   "(d + 3) % 4",
+   "(d - 1) % 4",
+   "(d + 1) % 4",
+   "d - 1"
+  ],
+  "answer": "(d + 3) % 4",
+  "explain_correct": "Adding 3 is the same as subtracting 1 modulo 4, and the left operand never goes negative, so 0 becomes 3, 1 becomes 0, 2 becomes 1 and 3 becomes 2.",
+  "explain_wrong": {
+   "(d - 1) % 4": "For d = 0 this is -1 % 4, and in C the remainder takes the sign of the left operand, so the result is -1 and dr[-1] reads outside the array.",
+   "(d + 1) % 4": "This is one step clockwise, a turn to the right, because the directions are listed clockwise.",
+   "d - 1": "For d = 0 this gives -1, an index outside the arrays dr and dc."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "other-turns",
+  "type": "numeric",
+  "prompt": "How many swaps does the transpose-and-reverse method make to rotate a 4 × 4 matrix by 90 degrees clockwise?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "The transpose swaps each pair above the diagonal once: 4 × 3 / 2 = 6 swaps. Reversing each of the 4 rows of length 4 takes 2 swaps per row, 8 in all. The rotation makes 6 + 8 = 14 swaps.",
+  "explain_wrong": "Add the two steps. The transpose makes n(n − 1)/2 swaps, one per pair above the diagonal, and reversing a row of length n makes ⌊n/2⌋ swaps, done for each of the n rows."
+ },
+ {
+  "id": "q7",
+  "after_section": "encoding",
+  "type": "mcq",
+  "prompt": "During pass 1 of the encoding old + 2 × new, a cell holds 2. What does that mean?",
+  "choices": [
+   "It is dead now and alive in the next generation",
+   "It is alive now and dies",
+   "It is alive now and stays alive",
+   "It has 2 live neighbours"
+  ],
+  "answer": "It is dead now and alive in the next generation",
+  "explain_correct": "2 % 2 = 0 is the old state, dead, and 2 / 2 = 1 is the new state, alive: the cell is born.",
+  "explain_wrong": {
+   "It is alive now and dies": "That cell would hold 1 + 2 × 0 = 1.",
+   "It is alive now and stays alive": "That cell would hold 1 + 2 × 1 = 3.",
+   "It has 2 live neighbours": "The cell stores its two states. The neighbour count is used to decide the new state and is then thrown away."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "encoding",
+  "type": "mcq",
+  "prompt": "Pass 1 counts a neighbour as alive when its value is not 0, instead of using value % 2. What goes wrong?",
+  "choices": [
+   "A newborn cell, which holds 2, is counted as alive in the old generation",
+   "Nothing, because cells that hold 2 and 3 are alive either way",
+   "Cells that hold 1 are no longer counted",
+   "The second pass can no longer recover the new states"
+  ],
+  "answer": "A newborn cell, which holds 2, is counted as alive in the old generation",
+  "explain_correct": "A cell holding 2 was dead in the old generation. The test against 0 counts it as alive, so the counts of the cells visited after it are too high and depend on the order of the scan.",
+  "explain_wrong": {
+   "Nothing, because cells that hold 2 and 3 are alive either way": "Of 2 and 3, only 3 was alive in the old generation. A cell holding 2 was dead and is about to be born, and the counts must use the old generation.",
+   "Cells that hold 1 are no longer counted": "1 is not 0, so those cells are still counted. The error is in counting cells that hold 2.",
+   "The second pass can no longer recover the new states": "Pass 2 still divides by 2 correctly. The new states themselves were computed from wrong counts."
+  }
+ }
+]

@@ -802,7 +802,7 @@ Its output on nine inputs, four good and five bad:
 "": empty
 ```
 
-Without spaces, `123+` is one number followed by an operator with nothing to combine, and the evaluator says so. The fourth line shows how C divides integers: the C standard says the quotient is truncated toward zero, so $-7 / 2$ is $-3$. Python's `//` rounds down and gives $-4$, and LeetCode 150 asks for truncation, as C does.
+Without spaces, `123+` is one number followed by an operator with nothing to combine, and the evaluator says so. The fourth line shows how C divides integers: the C standard says the quotient is truncated toward zero, so $-7 / 2$ is $-3$. Python's `//` rounds down and gives $-4$, and a postfix evaluator should truncate, as C does.
 
 <Quiz id="q7" />
 
@@ -818,7 +818,7 @@ The first evaluator trusted its input. Given `34+-`, it would [pop from an empty
 
 > [!DEEPER] Going deeper: overflow
 >
-> A product such as `100000 100000 *` fits in a 64-bit integer but not in a 32-bit `int`, and signed overflow is undefined behaviour in C. An evaluator that must not trust its input checks before multiplying, for example with `__builtin_mul_overflow` in gcc and clang, or, for positive operands, by checking `a > LONG_MAX / b` before multiplying (negative operands need more cases). Division can overflow too: `LONG_MIN / -1` does not fit in a `long`. LeetCode 150 promises that every intermediate value fits in 32 bits, so its solutions skip the check.
+> A product such as `100000 100000 *` fits in a 64-bit integer but not in a 32-bit `int`, and signed overflow is undefined behaviour in C. An evaluator that must not trust its input checks before multiplying, for example with `__builtin_mul_overflow` in gcc and clang, or, for positive operands, by checking `a > LONG_MAX / b` before multiplying (negative operands need more cases). Division can overflow too: `LONG_MIN / -1` does not fit in a `long`. An evaluator whose inputs are promised to stay small can skip the check.
 
 <Quiz id="q8" />
 
@@ -832,28 +832,7 @@ The first evaluator trusted its input. Given `34+-`, it would [pop from an empty
 > 2. Prefix by bracketing: the expression is $(a + (b \times c)) - (d / e)$, so the outermost operator is the `-`, and the prefix form is `-+a*bc/de`.
 > 3. Check: both strings have four operators and five operands.
 
-**Evaluate Reverse Polish Notation (LeetCode 150).** The input is an array of tokens such as `["4","13","5","/","+"]`, where numbers may be negative and have several digits. Return the value.
-
-> [!SOLUTION] Show solution
->
-> 1. The tokens are already separated, so no tokeniser is needed. A token is an operator only if it is exactly one of `+ - * /`; a token such as `-11` is a negative number, which is why the test cannot look only at the first character.
-> 2. Use the value stack: push numbers; for an operator, pop `b`, then `a`, and push `a op b`, with division truncating toward zero, which is what C's `/` does.
-> 3. For the example: $13 / 5 = 2$, then $4 + 2 = 6$. The time is $\Theta(n)$ and the stack holds at most $n$ values.
-
-**Basic Calculator II (LeetCode 227).** Evaluate a string such as `"3+2*2"` with non-negative integers, `+ - * /` and spaces, but no brackets.
-
-> [!SOLUTION] Show solution
->
-> 1. A full conversion to postfix works, but there is a one-pass method. Keep a stack of terms that will be added at the end, the number being read, and the operator that came before it, starting with `+`.
-> 2. When a number ends, look at the operator before it: after `+`, push the number; after `-`, push its negative; after `*` or `/`, pop the top term, combine it with the number and push the result. Multiplication and division are thus done at once, and addition waits until the end.
-> 3. For `3+2*2`: push 3, push 2, then the `*` turns the 2 into $2 \times 2 = 4$. The sum is $3 + 4 = 7$. The time is $\Theta(n)$.
-
-**Basic Calculator (LeetCode 224).** Evaluate a string with `+`, `-`, brackets and a unary minus, such as `"2-(5-(1+3))"`.
-
-> [!SOLUTION] Show solution
->
-> 1. Only `+` and `-` occur, so every number is added with a sign, and the sign depends on the minus signs in front of the brackets that enclose it. Keep a running `result` and the current `sign`. At `(`, push `result` and `sign` and start a fresh result inside the brackets. At `)`, pop them and set the result to the popped result plus the popped sign times the inner result.
-> 2. For `2-(5-(1+3))`: the innermost brackets give $1 + 3 = 4$, the middle ones $5 - 4 = 1$, and the whole $2 - 1 = 1$.
-> 3. A unary minus at the start or right after `(` works without a special case, because the running result there is 0. The time is $\Theta(n)$, and the stack depth is the bracket nesting depth.
-
 The tree behind Figure 1 is built from a postfix string in [the chapter on binary tree traversals](/binary-tree-traversals#build-postfix), with a stack of subtrees in place of the value stack. Its preorder and postorder traversals read the prefix and postfix forms back out, and its inorder traversal gives the infix form once it puts a bracket pair around every operator node.
+
+> [!NOTE] Practice
+> - Elsewhere: [Value of a postfix formula](/stacks-and-queues-problems-7#lc150); [A calculator with plus, minus, times and divide](/stacks-and-queues-problems-8#lc227); [A calculator with brackets](/stacks-and-queues-problems-8#lc224)

@@ -428,7 +428,7 @@ A first interview round often opens with conceptual questions such as these befo
 
 **Can a faster computer make up for a slow algorithm?** A faster computer gains only a constant factor. Ten times the speed lets an $n^2$ algorithm handle about three times the input and a $2^n$ algorithm about three more elements, while a better algorithm changes the growth itself.
 
-**Problem.** Design a set of integers with insert, remove and contains, where every key lies between 0 and $10^6$ and no hash library may be used (LeetCode 705, Design HashSet). Which data structure gives every operation in constant time, and what does it cost in memory?
+**Problem.** Design a set of integers with insert, remove and contains, where every key lies between 0 and $10^6$ and no hash library may be used. Which data structure gives every operation in constant time, and what does it cost in memory?
 
 > [!SOLUTION] Show solution
 >
@@ -437,6 +437,9 @@ A first interview round often opens with conceptual questions such as these befo
 > 3. The price is memory proportional to the range of keys rather than to the number stored: $10^6 + 1$ bytes, about a megabyte, even for a set of three numbers.
 > 4. This is called a **direct-address table**. When the range of keys is too large for an array, a hash function maps keys into a small table, which is the subject of the [hashing chapter](/hashing#direct-addressing).
 
-Two standard exercises practise the ideas of this chapter. LeetCode 704 (Binary Search) asks for the search of the first section, and LeetCode 232 (Implement Queue using Stacks) implements one ADT on top of another, which is a direct test of whether you think in terms of operations and their promises.
-
 The [next chapter](/strux-the-dsa-workbench) introduces Strux in detail, and the one after it, [measuring algorithms](/performance-of-algorithms), turns the counts of this chapter into the precise language of $O$, $\Omega$ and $\Theta$.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [Find a value in a sorted array](/binary-search-problems-1#lc704); [A queue made of two stacks](/stacks-and-queues-problems-1#lc232)

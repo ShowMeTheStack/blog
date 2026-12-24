@@ -8,7 +8,7 @@ tags: [data-structures, heap, priority-queue, heapsort, sorting, c, algorithms, 
 series: "Data Structures and Algorithms"
 series_order: 34
 teaches: [binary-heap, shape-property, heap-order-property, array-index-math, sift-up, sift-down, extract-max, build-heap-linear-time, priority-queue-adt, pq-implementation-comparison, decrease-increase-key, heapsort, heapsort-not-stable, top-k-with-min-heap, k-way-merge, median-with-two-heaps]
-mentions: [complete-binary-tree, array-representation-index-math, height-depth-level, queue-adt, fifo, stability, in-place-sorting, adaptive-sorting, quickselect, introsort, dijkstra-with-heap, prim, huffman-coding, priority-scheduling, merge-sort, bst-property, treap, comparison-sort-lower-bound, frequency-counting, big-theta, recursion-stack-space]
+mentions: [complete-binary-tree, array-representation-index-math, height-depth-level, queue-adt, fifo, stability, in-place-sorting, adaptive-sorting, quickselect, introsort, dijkstra-with-heap, prim, huffman-coding, priority-scheduling, merge-sort, bst-property, treap, comparison-sort-lower-bound, big-theta, recursion-stack-space]
 prerequisites: [introduction-to-trees, introduction-to-queues, performance-of-algorithms]
 merged_from: [heaps-priority-queues-and-heapsort]
 ---
@@ -644,7 +644,7 @@ n = 1000, reversed input: 15965 comparisons
 
 ## Heaps in problems {#patterns}
 
-Many interview problems are solved with a small heap that holds only the candidates that still matter. The three functions below use a min-heap of `struct item` entries, each a key with a source number; the full program at the end of the section has its push, pop and sift-down.
+Many problems are solved with a small heap that holds only the candidates that still matter. The three functions below use a min-heap of `struct item` entries, each a key with a source number; the full program at the end of the section has its push, pop and sift-down.
 
 ### The k largest with a min-heap of size k {#top-k}
 
@@ -919,58 +919,17 @@ Heaps appear wherever an algorithm repeatedly needs the best remaining candidate
 >
 > **d-ary heaps** give every node $d$ children, at $di + 1$ to $di + d$. The tree has about $\log_d n$ levels, so sift-up and increase-key get cheaper, while sift-down compares $d$ children per level. Graph algorithms with many key changes and few extractions benefit from them. Fibonacci heaps go further, with decrease-key in $O(1)$ amortized time, but their constants make binary heaps faster in most practical code.
 
-## Classic interview questions {#interview}
-
-Two of the classic questions, why building a heap is linear and whether heapsort is stable, are answered in [the build section](#build-linear) and [the heapsort section](#heapsort). The others are problems; LeetCode numbers are given for practice.
-
-**Kth largest element in an array (LeetCode 215).** Return the $k$-th largest value of an unsorted array.
-
-> [!SOLUTION] Show solution
-> 1. Keep a min-heap of size $k$ as in [the top-k section](#top-k). After all values, its root is the answer.
-> 2. The cost is $O(n \log k)$ time and $\Theta(k)$ space.
-> 3. Quickselect is the alternative with expected $\Theta(n)$ time; interviewers often ask for both and for when to prefer each (a stream, or a small $k$, favours the heap).
-
-**Kth largest element in a stream (LeetCode 703).** A class receives numbers one at a time and must report the current $k$-th largest after each.
-
-> [!SOLUTION] Show solution
-> 1. Keep the min-heap of size $k$ between calls. Each new number is pushed while the heap has fewer than $k$ entries; afterwards it replaces the root only if it is larger.
-> 2. The root is the answer after every call, at $O(\log k)$ per number.
-
-**Merge k sorted lists (LeetCode 23).** Merge $k$ sorted linked lists into one sorted list.
-
-> [!SOLUTION] Show solution
-> 1. Put the head node of every non-empty list into a min-heap ordered by value.
-> 2. Repeatedly extract the smallest node, append it to the result, and push its successor if there is one.
-> 3. With $N$ nodes in all this costs $O(N \log k)$ time and $\Theta(k)$ extra space. Merging the lists in pairs, as in bottom-up merge sort, has the same bound.
-
-**Find median from data stream (LeetCode 295).** Support adding a number and reporting the median of all numbers so far.
-
-> [!SOLUTION] Show solution
-> 1. Use the two heaps of [the median section](#median): a max-heap for the smaller half and a min-heap for the larger half, with sizes equal or the max-heap one larger.
-> 2. Add in $O(\log n)$; the median is one root or the average of both, in $\Theta(1)$.
-
-**Top k frequent elements (LeetCode 347).** Return the $k$ values that occur most often.
-
-> [!SOLUTION] Show solution
-> 1. Count occurrences with a hash map, as in [counting with a map](/hashing#frequency-counting).
-> 2. Run the top-k method on the (count, value) pairs: a min-heap of size $k$ ordered by count.
-> 3. The total is $O(n + m \log k)$ for $m$ distinct values. Bucketing the values by count gives $O(n)$, since a count lies between 1 and $n$.
-
-**K closest points to the origin (LeetCode 973).** Return the $k$ points nearest to $(0, 0)$.
-
-> [!SOLUTION] Show solution
-> 1. Keep a **max**-heap of size $k$ ordered by distance, so the farthest of the current candidates sits at the root and is the one to evict.
-> 2. Compare squared distances $x^2 + y^2$; the square root changes no comparison.
-> 3. The cost is $O(n \log k)$.
-
-**Last stone weight (LeetCode 1046).** Repeatedly smash the two heaviest stones; equal stones vanish, otherwise the difference remains. Return the last weight, or 0.
-
-> [!SOLUTION] Show solution
-> 1. Build a max-heap from all weights in $\Theta(n)$.
-> 2. While at least two stones remain, extract two and insert their difference if it is positive.
-> 3. Each round removes at least one stone, so there are at most $n - 1$ rounds of $O(\log n)$ each.
-
 Heapsort and merge sort both make $\Theta(n \log n)$ comparisons in the worst case. The next chapter, [How fast can we sort?](/sorting-lower-bound-and-linear-sorts#lower-bound), proves that no comparison sort can do better, and then sorts integers faster by not comparing them at all.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Smash the two heaviest stones](/heaps-problems-1#lc1046); [The k-th largest so far](/heaps-problems-1#lc703)
+> - [The k-th largest in an array](/heaps-problems-2#lc215); [The k points nearest the origin](/heaps-problems-2#lc973)
+> - [The k most common words](/heaps-problems-3#lc692); [The k smallest pair sums](/heaps-problems-3#lc373)
+> - [The n-th 2-3-5 number](/heaps-problems-4#lc264); [Rearrange so neighbours differ](/heaps-problems-4#lc767)
+> - Harder: [Merge k sorted lists into one](/heaps-problems-7#lc23); [The running median of a stream](/heaps-problems-8#lc295), and the all [7 Round 2 chapters](/heaps-problems-5) of this pattern.
+> - Elsewhere: [The k most frequent values](/hash-maps-problems-6#lc347)
 
 ## Sources {#sources}
 

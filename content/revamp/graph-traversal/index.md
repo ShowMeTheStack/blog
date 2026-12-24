@@ -911,39 +911,32 @@ Both searches visit the same vertices in $\Theta(V + E)$ time, so the choice dep
 
 BFS stores the current layer and DFS the current path, so their memory can differ greatly. When the answer is "the nearest" anything, BFS is the safe default, since DFS finds some path with no guarantee that it is short.
 
-## Interview questions {#interview}
+## Interview patterns {#interview}
 
-Each classic traversal question is a pattern from this chapter with a small change.
+Many interview questions are a pattern from this chapter, slightly changed.
 
-- **Number of Islands** (LeetCode 200) and **Max Area of Island** (LeetCode 695) are the [flood fill](#flood-fill) loop: count the floods, or keep the largest area. **Flood Fill** (LeetCode 733) is one flood that changes colour; when the new colour equals the old one, return at once, or the search never sees a cell as already done.
-- **Rotting Oranges** (LeetCode 994) and **01 Matrix** (LeetCode 542) are [multi-source BFS](#multi-source); in 01 Matrix the sources are the 0-cells.
-- **Is Graph Bipartite?** (LeetCode 785) is the [two-colouring](#bipartite); its input may have several components, so the outer loop matters.
-- **Find if Path Exists in Graph** (LeetCode 1971) builds adjacency lists from an edge list and runs any traversal from the source.
-- **Island Perimeter** (LeetCode 463) looks like a flood fill but needs none: every land cell adds 4 and every pair of adjacent land cells removes 2.
-- **Word Search** (LeetCode 79) looks like a grid DFS, but a cell may be used again on a different path, so the mark must be removed when the search backs up. That is [backtracking](/backtracking#word-search), with exponential worst-case time.
-
-**Problem 1 (Clone Graph, LeetCode 133).** Each node of a connected undirected graph holds a value and an array of pointers to its neighbours. Given one node, return a deep copy of the whole graph.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep a map from each original node to its copy. With values from 1 to $n$, an array of $n$ pointers indexed by value is enough.
-> 2. Copy the given node, record it in the map, and put the original into a queue.
-> 3. Dequeue a node $u$. For each neighbour $v$, if $v$ has no copy yet, create the copy, record it and enqueue $v$. Then append the copy of $v$ to the neighbour array of the copy of $u$.
-> 4. When the queue is empty, return the copy of the given node.
->
-> The map plays the role of the visited mark: a node is copied the first time it is seen, which is marking on enqueue. Each node is copied once and every entry of every neighbour array is copied once, so the time is $\Theta(V + E)$ and the extra space is $\Theta(V)$.
-
-**Problem 2 (Pacific Atlantic Water Flow, LeetCode 417).** A grid gives the height of each cell. Water flows from a cell to a side neighbour of equal or lower height. The Pacific touches the top and left edges and the Atlantic the bottom and right edges. Which cells can send water to both oceans?
-
-> [!SOLUTION] Show solution
->
-> 1. Searching downhill from every cell would repeat the work once per cell. Reverse the question: which cells can the Pacific reach by climbing to equal or higher neighbours?
-> 2. Run one multi-source search with every cell of the top row and the left column as a source. Move from a cell to a neighbour only if the neighbour is at least as high. Mark everything reached as Pacific.
-> 3. Run the same search from the bottom row and the right column, marking Atlantic.
-> 4. Report the cells marked twice.
->
-> Each search visits each cell at most once, so the time is $\Theta(RC)$, compared with $\Theta((RC)^2)$ for one search per cell. BFS or DFS both work, since only reachability matters.
+- Counting the islands of a grid, or finding the largest, is the [flood fill](#flood-fill) loop: count the floods, or keep the largest area. A flood that repaints a region must return at once when the new colour equals the old one, or no cell ever looks done.
+- Spreading minute by minute, and the distance from every cell to the nearest zero, are [multi-source BFS](#multi-source) with the 0-cells as sources.
+- Splitting vertices into two groups, each edge joining different groups, is the [two-colouring](#bipartite); the input may have several components.
+- Asking whether a route exists between two vertices builds adjacency lists and runs any traversal.
+- The perimeter of one island needs no flood fill: every land cell adds 4 and every pair of adjacent land cells removes 2.
+- Finding a word in a letter grid looks like a grid DFS, but a cell may be reused on another path, so its mark is removed when the search backs up. That is [backtracking](/backtracking#word-search), with exponential time.
 
 <Quiz id="q8" />
 
-The next chapter turns to directed graphs, where the finish times of DFS give a [topological order](/topological-sort-and-scc#dfs-order) and the back edges reveal the cycles that make such an order impossible. As a last exercise for this one, run the stack version of DFS on the directed house with the two extra arcs and check that it visits 0, 1, 3, 5, 2, 4, the discovery order of Figure 3.
+The next chapter turns to directed graphs, where the finish times of DFS give a [topological order](/topological-sort-and-scc#dfs-order) and the back edges reveal the cycles that make such an order impossible. As a last exercise, run the stack version of DFS on the directed house with the two extra arcs and check that it visits 0, 1, 3, 5, 2, 4, the discovery order of Figure 3.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Repaint a region](/grid-flood-fill-problems-1#lc733); [Fence around the land](/grid-flood-fill-problems-1#lc463)
+> - [How many separate patches?](/grid-flood-fill-problems-2#lc200); [How big is the biggest patch?](/grid-flood-fill-problems-2#lc695)
+> - [How many ships are on the board?](/grid-flood-fill-problems-3#lc419); [How many different island shapes?](/grid-flood-fill-problems-3#lc694)
+> - [When has every fruit spoiled?](/shortest-steps-by-bfs-problems-1#lc994); [How far is the nearest zero?](/shortest-steps-by-bfs-problems-1#lc542)
+> - [How far is the nearest door?](/shortest-steps-by-bfs-problems-2#lc286); [A clear path with diagonals](/shortest-steps-by-bfs-problems-2#lc1091)
+> - [The nearest exit of a maze](/shortest-steps-by-bfs-problems-3#lc1926); [A board game with jumps](/shortest-steps-by-bfs-problems-3#lc909)
+> - [Is there a route between two junctions](/graph-traversal-problems-1#lc1971); [Copy a whole network](/graph-traversal-problems-1#lc133)
+> - [How many friend circles?](/graph-traversal-problems-2#lc547); [Can every room be opened?](/graph-traversal-problems-2#lc841)
+> - [Two sides for a network](/graph-traversal-problems-3#lc785); [Split people into two groups](/graph-traversal-problems-3#lc886)
+> - Harder: [Rain that reaches both seas](/grid-flood-fill-problems-4#lc417), and the all [13 Round 2 chapters](/grid-flood-fill-problems-4) of this pattern.
+> - Elsewhere: [A word hidden in a letter grid](/backtracking-problems-7#lc79)

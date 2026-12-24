@@ -192,7 +192,7 @@ Two more interval problems are solved by sorting on the start time instead of th
 
 ### Merging overlapping intervals {#merge-intervals}
 
-Given a set of intervals, merge every group that overlaps into one interval. Here the intervals are closed, as in LeetCode 56, so $[1,3]$ and $[3,5]$ touch and merge into $[1,5]$.
+Given a set of intervals, merge every group that overlaps into one interval. Here the intervals are closed, so $[1,3]$ and $[3,5]$ touch and merge into $[1,5]$.
 
 Sort the intervals by start time and keep the merged intervals in a list. For each interval, if it starts no later than the last merged interval ends, it overlaps that interval and extends its end if needed; otherwise there is a gap and the interval starts a new merged interval. For $[8,10]$, $[1,3]$, $[15,18]$, $[2,6]$ and $[9,12]$ the sorted order is $[1,3]$, $[2,6]$, $[8,10]$, $[9,12]$, $[15,18]$, and the result is $[1,6]$, $[8,12]$ and $[15,18]$.
 
@@ -221,7 +221,7 @@ int merge_intervals(Interval a[], int n)
 
 ### Meeting rooms {#meeting-rooms}
 
-Given meetings as half-open intervals, find the fewest rooms that can host them all. LeetCode lists this as problem 253, Meeting Rooms II, which needs a Premium subscription.
+Given meetings as half-open intervals, find the fewest rooms that can host them all.
 
 Take the meetings in order of start time and keep a min-heap with the end time of every room in use. For each meeting, look at the room that frees up first, the top of the heap. If it is free by the time the meeting starts, the meeting takes that room, so its old end time leaves the heap. Either way, the meeting's end time is pushed. A room is opened only when every room is busy, so the size of the heap at the end is the number of rooms.
 
@@ -601,13 +601,13 @@ The proof has the usual two parts.
 
 ## The jump game {#jump-game}
 
-An array gives, for each index, the longest jump allowed from there. Starting at index 0, can you reach the last index (LeetCode 55)? In $[2, 3, 1, 1, 4]$ you can, for example by jumping from 0 to 1 and from 1 to 4. In $[3, 2, 1, 0, 4]$ you cannot: every path lands on index 3, whose value is 0.
+An array gives, for each index, the longest jump allowed from there. Starting at index 0, can you reach the last index? In $[2, 3, 1, 1, 4]$ you can, for example by jumping from 0 to 1 and from 1 to 4. In $[3, 2, 1, 0, 4]$ you cannot: every path lands on index 3, whose value is 0.
 
 The greedy solution keeps one number, `reach`, the farthest index known to be reachable, and walks from left to right. At each index $i \le$ `reach` it sets `reach` to the larger of `reach` and $i + a[i]$. If the walk ever reaches an index beyond `reach`, that index cannot be reached, and nor can anything after it. For $[3, 2, 1, 0, 4]$, `reach` is 3 after index 0 and stays 3 through indices 1, 2 and 3, so index 4 is never reached.
 
 The greedy choice here is to remember only the farthest reach. Every index up to `reach` is reachable, because the index that set `reach` can stop short at any index in between, so nothing is lost by forgetting which jump achieved it.
 
-**The fewest jumps (LeetCode 45).** Think of breadth-first search: the indices reachable with at most $k$ jumps form a prefix $[0, \mathit{end}_k]$. Scanning that prefix and taking the largest $i + a[i]$ gives $\mathit{end}_{k+1}$. For $[2, 3, 1, 1, 4]$ the prefixes end at 0, 2 and 4, so 2 jumps are enough, and no single jump reaches index 4.
+**The fewest jumps.** Think of breadth-first search: the indices reachable with at most $k$ jumps form a prefix $[0, \mathit{end}_k]$. Scanning that prefix and taking the largest $i + a[i]$ gives $\mathit{end}_{k+1}$. For $[2, 3, 1, 1, 4]$ the prefixes end at 0, 2 and 4, so 2 jumps are enough, and no single jump reaches index 4.
 
 ```c id="jumps"
 /* a[i] is the longest jump allowed from index i. */
@@ -695,7 +695,7 @@ Both functions make one pass, so they run in $\Theta(n)$ time and $O(1)$ extra s
 
 ## The gas station problem {#gas-station}
 
-Gas stations stand on a circular road. Station $i$ gives `gas[i]` litres, and driving from station $i$ to the next one uses `cost[i]` litres. The car starts with an empty tank at some station. From which station can it drive once around the circle, or is there none (LeetCode 134)? The same question is often told with petrol pumps and called the circular tour problem.
+Gas stations stand on a circular road. Station $i$ gives `gas[i]` litres, and driving from station $i$ to the next one uses `cost[i]` litres. The car starts with an empty tank at some station. From which station can it drive once around the circle, or is there none? The same question is often told with petrol pumps and called the circular tour problem.
 
 Write $\mathit{net}_i = \mathit{gas}_i - \mathit{cost}_i$. Trying every start costs $\Theta(n^2)$; two observations reduce it to one pass.
 
@@ -713,7 +713,7 @@ For four stations with gas 4, 6, 7, 4 and costs 6, 5, 3, 5, the nets are $-2$, 1
 | 2 | 4 | 5 | 1 |
 | 3 | −1 | 4 | 1 |
 
-The tank fails at station 0, so station 1 becomes the candidate, and it never fails again. Driving from station 1, the tank holds 1, 5 and 4 after stations 1, 2 and 3, and 2 after station 0 at the end of the circle, the same as the total. Station 2 would also work here. The algorithm returns the lowest-numbered start that works, since every station before the last candidate is ruled out; LeetCode's version promises that the answer is unique.
+The tank fails at station 0, so station 1 becomes the candidate, and it never fails again. Driving from station 1, the tank holds 1, 5 and 4 after stations 1, 2 and 3, and 2 after station 0 at the end of the circle, the same as the total. Station 2 would also work here. The algorithm returns the lowest-numbered start that works, since every station before the last candidate is ruled out.
 
 ![Four gas stations on a circle, numbered 0 to 3, each labelled with its net gain: station 0 has −2, station 1 has +1, station 2 has +4 and station 3 has −1. Arrows go around the circle starting at station 1. The tank after each station, starting from station 1, is 1, 5, 4 and finally 2 after station 0.](figures/gas-station.svg)
 
@@ -808,7 +808,7 @@ The function returns a status and passes the start through a pointer, because ev
 
 ## The task scheduler with cooldown {#task-scheduler}
 
-A CPU runs tasks named by capital letters, one per time slot. After a task with some letter runs, that letter must wait $n$ slots before it runs again; the CPU may idle. What is the fewest number of slots that finish all the tasks (LeetCode 621)?
+A CPU runs tasks named by capital letters, one per time slot. After a task with some letter runs, that letter must wait $n$ slots before it runs again; the CPU may idle. What is the fewest number of slots that finish all the tasks ?
 
 For the tasks AAABBB with $n = 2$, the best schedule is A B idle A B idle A B, 8 slots. Running A and B alternately for 6 slots is not allowed, since each A would follow the previous A after only one other slot.
 
@@ -960,38 +960,11 @@ So before trusting a greedy rule, try to break it with small inputs, then prove 
 
 <Quiz id="q8" />
 
-## Interview problems {#interview}
+## Exercises {#exercises}
 
-The greedy problems asked most often in interviews are the ones in this chapter: Jump Game (55) and Jump Game II (45), Gas Station (134), Merge Intervals (56), Meeting Rooms II (253, Premium) and Task Scheduler (621). Assign Cookies (455), Maximum Units on a Truck (1710), Can Place Flowers (605) and Lemonade Change (860) are easier warm-ups. Four more follow, each with its greedy key.
+Two more exercises, each with its greedy key.
 
-**Non-overlapping Intervals (435).** Remove the fewest intervals so that the rest do not overlap. How many must go for the eight activities of Figure 1?
-
-> [!SOLUTION] Show solution
->
-> 1. The intervals that stay must be compatible, so the fewest removals equal $n$ minus the largest compatible set.
-> 2. Earliest finish first keeps A, D and F, so 3 stay.
-> 3. The answer is $8 - 3 = 5$ removals.
-
-**Minimum Number of Arrows to Burst Balloons (452).** Each balloon spans a closed interval on the x-axis, and an arrow shot at $x$ bursts every balloon with $x$ inside its interval. For the balloons $[10,16]$, $[2,8]$, $[1,6]$ and $[7,12]$, how many arrows are needed?
-
-> [!SOLUTION] Show solution
->
-> 1. Sort by end: $[1,6]$, $[2,8]$, $[7,12]$, $[10,16]$.
-> 2. Shoot the first arrow at the first end, 6. It bursts $[1,6]$ and $[2,8]$, which start at or before 6.
-> 3. The next balloon not yet burst, $[7,12]$, gets an arrow at 12, which also bursts $[10,16]$.
-> 4. 2 arrows are needed. Shooting at the earliest end is the same exchange as in activity selection: an optimal solution can move its first arrow right to that end without missing any balloon.
-
-**Partition Labels (763).** Cut a string into as many pieces as possible so that each letter appears in only one piece. Where should abacdcd be cut?
-
-> [!SOLUTION] Show solution
->
-> 1. Record the last index of each letter: a 2, b 1, c 5, d 6.
-> 2. Scan from the left and keep `end`, the largest last index seen in the current piece. At index 0 `end` becomes 2, and index 1 (b, last 1) does not change it.
-> 3. At index 2 the scan reaches `end`, so the first piece is aba, of length 3.
-> 4. The next piece starts at index 3 with `end` 5, and d at index 4 moves it to 6. The second piece is cdcd, of length 4.
-> 5. Cutting earlier than `end` would split some letter, and cutting at `end` is always allowed, so the greedy cut gives the most pieces.
-
-**Two City Scheduling (1029).** Send $2n$ people to two cities, $n$ to each, where person $i$ costs $a_i$ to fly to city A and $b_i$ to city B. With costs (10, 20), (30, 200), (400, 50) and (30, 20), what is the cheapest total?
+**Two city scheduling.** Send $2n$ people to two cities, $n$ to each, where person $i$ costs $a_i$ to fly to city A and $b_i$ to city B. With costs (10, 20), (30, 200), (400, 50) and (30, 20), what is the cheapest total?
 
 > [!SOLUTION] Show solution
 >
@@ -1007,6 +980,15 @@ As a last exercise, take the coins 1, 7 and 10 and find the smallest amount for 
 > 1. Below 14, two coins of 7 or 10 together are worth more than the amount, since $7 + 7 = 14$. So any payment uses at most one of them and pays the rest in coins of 1.
 > 2. With one coin $c$, the count is $1 + (x - c)$ for the amount $x$, which is smallest for the largest $c$ that fits: exactly the greedy choice. So greedy is optimal for every amount below 14.
 > 3. For 14 greedy pays $10 + 1 + 1 + 1 + 1$, five coins, while $7 + 7$ uses two. So 14 is the smallest such amount.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Match cookies to children](/greedy-problems-1#lc455); [Most units in the truck](/greedy-problems-1#lc1710); [Plant more flowers](/greedy-problems-1#lc605); [Change at a lemonade stall](/greedy-problems-1#lc860)
+> - [Can the frog reach the end?](/greedy-problems-2#lc55); [Fewest hops to the end](/greedy-problems-2#lc45)
+> - [Collect every price rise](/greedy-problems-3#lc122); [Which stop starts the trip?](/greedy-problems-3#lc134)
+> - Harder: [Fewest slots with a cool-down](/greedy-problems-4#lc621); [Cut into parts that share no letter](/greedy-problems-4#lc763), and all the [Round 2 chapters](/greedy-problems-4) of this pattern.
+> - Elsewhere: [Join overlapping time ranges](/intervals-and-sweep-line-problems-1#lc56); [How many meeting rooms?](/intervals-and-sweep-line-problems-4#lc253); [Fewest ranges to remove](/intervals-and-sweep-line-problems-3#lc435); [Fewest arrows for all balloons](/intervals-and-sweep-line-problems-6#lc452)
 
 ## Sources {#sources}
 

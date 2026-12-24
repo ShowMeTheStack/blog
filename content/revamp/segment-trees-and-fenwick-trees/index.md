@@ -500,11 +500,11 @@ For sums and XOR with point updates, the Fenwick tree is the usual choice: it is
 
 <Quiz id="q7" />
 
-## Interview questions {#interview}
+## Worked problems {#interview}
 
 These four problems use the two trees directly. The first is the plain data structure, the second takes it to two dimensions, the third uses a Fenwick tree as a counting device, and the fourth asks which of the two trees fits a range minimum.
 
-**Problem 1.** LeetCode 307, Range Sum Query - Mutable: build an object from an integer array that supports `update(index, val)`, which sets an element, and `sumRange(left, right)`, which returns the sum of an inclusive range.
+**Problem 1.** Mutable range sums: build an object from an integer array that supports `update(index, val)`, which sets an element, and `sumRange(left, right)`, which returns the sum of an inclusive range.
 
 > [!SOLUTION] Show solution
 >
@@ -513,7 +513,7 @@ These four problems use the two trees directly. The first is the plain data stru
 > 3. For `sumRange(left, right)`, return $\text{prefix}(\text{right} + 1) - \text{prefix}(\text{left})$.
 > 4. Each call costs $\Theta(\log n)$. The segment tree of this chapter solves it equally well, with `update` setting the leaf directly.
 
-**Problem 2.** LeetCode 308, Range Sum Query 2D - Mutable (a Premium problem): the same with a matrix of $m$ rows and $n$ columns, updates of one cell, and sums over rectangles.
+**Problem 2.** Mutable range sums in two dimensions: the same with a matrix of $m$ rows and $n$ columns, updates of one cell, and sums over rectangles.
 
 > [!SOLUTION] Show solution
 >
@@ -521,7 +521,7 @@ These four problems use the two trees directly. The first is the plain data stru
 > 2. An update loops over $i \leftarrow i + \text{lowbit}(i)$ and, inside, over $j \leftarrow j + \text{lowbit}(j)$. A prefix rectangle sum loops the same way with subtraction. Both cost $\Theta(\log m \cdot \log n)$.
 > 3. A rectangle sum combines four prefix rectangles by inclusion and exclusion, exactly as with [two-dimensional prefix sums](/prefix-sums-and-subarray-problems#prefix-sums-2d).
 
-**Problem 3.** LeetCode 315, Count of Smaller Numbers After Self: for each element of `nums`, count the elements to its right that are smaller. For `nums` = [5, 2, 6, 1] the answer is [2, 1, 1, 0].
+**Problem 3.** Counting smaller elements to the right: for each element of `nums`, count the elements to its right that are smaller. For `nums` = [5, 2, 6, 1] the answer is [2, 1, 1, 0].
 
 > [!SOLUTION] Show solution
 >
@@ -644,8 +644,8 @@ These four problems use the two trees directly. The first is the plain data stru
 > 2. A segment tree with $\min$ as the combining operation and `INT_MAX` as the identity answers both. A query enters at most four nodes per level and an update recomputes one node per level, so each costs $\Theta(\log n)$, after a $\Theta(n)$ build.
 > 3. If the updates were range assignments or range adds, the same tree would take lazy tags, and the costs would stay $\Theta(\log n)$.
 
-> [!DEEPER] Going deeper: LeetCode 327, Count of Range Sum
-> The problem asks how many ranges $a[i..j]$ have a sum between `lower` and `upper` inclusive. With prefix sums, a range sum is $P[j+1] - P[i]$, so the task is to count the pairs $i < k$ with
+> [!DEEPER] Going deeper: counting ranges with a bounded sum
+> The task is to count the ranges $a[i..j]$ with a sum between `lower` and `upper` inclusive. With prefix sums, a range sum is $P[j+1] - P[i]$, so the task is to count the pairs $i < k$ with
 >
 > $$
 > P[k] - \text{upper} \le P[i] \le P[k] - \text{lower}.
@@ -654,5 +654,13 @@ These four problems use the two trees directly. The first is the plain data stru
 > Scan $k$ from left to right with a Fenwick tree of counts over the compressed prefix values. At each $k$, binary search for the ranks of the two bounds, add the count of earlier prefixes between them (two prefix queries), then insert $P[k]$. For `nums` = [-2, 5, -1] with bounds -2 and 2, the prefix sums are 0, -2, 3, 2, and the three ranges with sums -2, -1 and 2 qualify. The total cost is $\Theta(n \log n)$; a merge sort over the prefix array that counts pairs during the merges is the other standard solution.
 
 <Quiz id="q8" />
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Closest value at least x away](/segment-and-fenwick-trees-problems-1#lc2817)
+> - [Left more than double the right](/segment-and-fenwick-trees-problems-2#lc493)
+> - [Planks between posts on a road](/segment-and-fenwick-trees-problems-3#lc3161)
+> - Harder: the [Round 2 chapters](/segment-and-fenwick-trees-problems-4) of this pattern.
 
 The next chapter, [graphs](/introduction-to-graphs), leaves arrays and trees behind for structures in which any element may be linked to any other.

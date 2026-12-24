@@ -7,7 +7,7 @@ description: "Most linked-list problems in exams and interviews are solved with 
 tags: [data-structures, linked-list, algorithms, fast-and-slow-pointers, floyd-cycle-detection, c, interview-preparation]
 series: "Data Structures and Algorithms"
 series_order: 17
-teaches: [reverse-iterative-and-recursive, reverse-in-groups, floyd-cycle-detection, cycle-start-proof, middle-node, nth-from-end-one-pass, merge-two-sorted-lists-dummy-head, merge-sort-on-list, palindrome-list, intersection-point, rotate-list, remove-duplicates-list, clone-random-pointer-interleaving, add-numbers-as-lists, partition-list, reorder-list, flatten-multilevel-list]
+teaches: [reverse-iterative-and-recursive, reverse-in-groups, floyd-cycle-detection, cycle-start-proof, middle-node, nth-from-end-one-pass, merge-two-sorted-lists-dummy-head, merge-sort-on-list, palindrome-list, intersection-point, rotate-list, remove-duplicates-list, partition-list, flatten-multilevel-list]
 mentions: [two-pointers, recursion-stack-space, merge-sort-on-linked-lists, merge-procedure, stability-of-merge, header-sentinel-node, pointer-to-pointer-head-update, doubly-linked-node, hash-set-hash-map-applications, lru-cache-hash-plus-dll, auxiliary-vs-total-space]
 prerequisites: [introduction-to-linked-lists, doubly-linked-lists-one-step-at-a-time, recursion-in-c, merge-sort, array-problem-patterns]
 merged_from: [dsa-linked-lists]
@@ -25,7 +25,7 @@ List code goes wrong in ways that print nothing: a node read after it was freed,
 
 ## Reversing a list {#reverse}
 
-Reversing a list (LeetCode 206) is the most common linked-list question, and later techniques reuse it: the palindrome check and the reorder problem both reverse half a list. No node moves and no value is copied. Each node's `next` pointer is turned round to point at the node before it, and the old last node becomes the new head.
+Reversing a list is the most common linked-list question, and later techniques reuse it: the palindrome check and weaving the two halves of a list together both reverse half a list. No node moves and no value is copied. Each node's `next` pointer is turned round to point at the node before it, and the old last node becomes the new head.
 
 The loop keeps three pointers. `prev` is the first node of the part already reversed (NULL at the start), `curr` is the next node to turn round, and `next` saves the rest of the list. For 10 20 30 40 the loop makes four passes:
 
@@ -164,7 +164,7 @@ int main(int argc, char *argv[])
 
 ### Reversing in groups of k {#reverse-groups}
 
-LeetCode 25 reverses a list in blocks of k nodes and leaves a last block shorter than k as it is. For 1 2 3 4 5 6 7 8 and k = 3, the blocks 1 2 3 and 4 5 6 are reversed and 7 8 stays, giving 3 2 1 6 5 4 7 8.
+Reversing in groups cuts a list into blocks of k nodes, reverses each block and leaves a last block shorter than k as it is. For 1 2 3 4 5 6 7 8 and k = 3, the blocks 1 2 3 and 4 5 6 are reversed and 7 8 stays, giving 3 2 1 6 5 4 7 8.
 
 The function first walks k steps to check that a full block exists. The node it stops on, `end`, is the first node after the block. If the list runs out sooner, the block is short and the function returns it unchanged. Otherwise a recursive call handles everything from `end` on and returns the new first node of that part. The block is then reversed with the usual loop, with one change: `prev` starts at the result of the recursive call instead of NULL. The block's old first node, which becomes its last, therefore points straight at the reversed rest, and no separate step joins the pieces.
 
@@ -321,7 +321,7 @@ group of 8:  8 7 4 5 6 1 2 3
 
 > [!DEEPER] Going deeper: reversal without recursion, and a part of a list
 >
-> The group reversal can run in $\Theta(1)$ space. Keep a pointer `before` to the node just before the current block (a dummy node before the head at the start). Reverse the block with the loop, starting `prev` at the node after the block, then set `before->next` to the block's new first node and move `before` to its new last node, which is the block's old first node. LeetCode 92 (Reverse Linked List II) uses the same steps once: walk to the node before position `left`, reverse the next `right − left + 1` nodes, and reconnect both ends.
+> The group reversal can run in $\Theta(1)$ space. Keep a pointer `before` to the node just before the current block (a dummy node before the head at the start). Reverse the block with the loop, starting `prev` at the node after the block, then set `before->next` to the block's new first node and move `before` to its new last node, which is the block's old first node. Reversing only a stretch of a list uses the same steps once: walk to the node before position `left`, reverse the next `right − left + 1` nodes, and reconnect both ends.
 
 > [!STRUX] Practice in Strux
 > - [Reverse (recursive)](strux:topic/sll-reverse-rec) shows one stack frame per node; predict which arrow turns first on the way back up.
@@ -349,7 +349,7 @@ struct node *middle(struct node *head)
 }
 ```
 
-A list of even length has two middles, and this loop returns the second one: 40 rather than 30 in the six-node list. LeetCode 876 asks for exactly that. Splitting a list into halves needs the first middle instead, the last node of the left half. Starting `fast` one node ahead, at `head->next`, stops `slow` one node earlier on even lengths and at the same node on odd lengths, at position $\lfloor (n-1)/2 \rfloor$. Merge sort and the palindrome check below use that version.
+A list of even length has two middles, and this loop returns the second one: 40 rather than 30 in the six-node list. Splitting a list into halves needs the first middle instead, the last node of the left half. Starting `fast` one node ahead, at `head->next`, stops `slow` one node earlier on even lengths and at the same node on odd lengths, at position $\lfloor (n-1)/2 \rfloor$. Merge sort and the palindrome check below use that version.
 
 The loop tests `fast != NULL` before `fast->next != NULL`. The `&&` operator evaluates its right side only when the left side is true, so the second test never reads through a NULL pointer. Both tests are needed, because the step `fast->next->next` reads the `next` field of `fast->next`.
 
@@ -357,7 +357,7 @@ The loop tests `fast != NULL` before `fast->next != NULL`. The `&&` operator eva
 
 ## The n-th node from the end in one pass {#nth-from-end}
 
-Removing the n-th node from the end (LeetCode 19, with n = 1 for the last node) is easy in two passes: count the length L, then remove the node at position $L - n$. The one-pass method uses a fixed gap instead of a speed difference. A pointer `lead` first moves n nodes ahead of a pointer `lag`. Then both move one node at a time until `lead` is on the last node, and the gap guarantees that `lag` is then just before the node to remove.
+Removing the n-th node from the end (with n = 1 for the last node) is easy in two passes: count the length L, then remove the node at position $L - n$. The one-pass method uses a fixed gap instead of a speed difference. A pointer `lead` first moves n nodes ahead of a pointer `lag`. Then both move one node at a time until `lead` is on the last node, and the gap guarantees that `lag` is then just before the node to remove.
 
 Both pointers start at a dummy node placed before the head. The dummy makes `lag` stop one node before the target, which is where the unlinking happens, and it gives the head a node before it, so removing the head needs no special case. For 1 2 3 4 5 and n = 2, `lead` moves two nodes ahead to 2, the two pointers then move three times together, `lead` ends on 5 and `lag` on 3, and the 4 after it is unlinked: 1 2 3 5.
 
@@ -406,7 +406,7 @@ Take 10 20 30 40 50 60 70 with the last node linked back to 30, as in Figure 2. 
 
 ## Where the cycle starts, and why {#cycle-start}
 
-LeetCode 142 asks for the node where the cycle begins. After the meeting, move one pointer back to the head and leave the other at the meeting point. Then move both one node at a time. They meet again exactly at the start of the loop.
+Finding the node where the cycle begins is a harder question than detecting the cycle. After the meeting, move one pointer back to the head and leave the other at the meeting point. Then move both one node at a time. They meet again exactly at the start of the loop.
 
 > [!THEOREM] The restart finds the loop's start
 > Let $\mu$ be the number of nodes before the loop and $\lambda$ the number of nodes in it. If slow and fast first meet after slow has taken $t$ steps, then a pointer from the head and a pointer from the meeting point, moving one node per step, first meet at the loop's start, after $\mu$ steps.
@@ -674,7 +674,7 @@ list now: 4 8 15 16 23
 
 ## Merging two sorted lists with a dummy head {#merge}
 
-Merging two sorted lists (LeetCode 21) works like the [merge of two sorted arrays](/merge-sort#merge), with one difference: nothing is copied. The merged list is made of the same nodes, relinked.
+Merging two sorted lists works like the [merge of two sorted arrays](/merge-sort#merge), with one difference: nothing is copied. The merged list is made of the same nodes, relinked.
 
 A pointer `tail` marks the last node of the merged list so far. It starts at a dummy node declared on the stack, so attaching the first real node is the same assignment as attaching any other, `tail->next = a`. Without the dummy, the code would need a separate step to choose the first node and set the head. Each step compares the two front nodes, attaches the smaller one after `tail`, and moves that list on. When one list runs out, a single assignment attaches the whole rest of the other. The result is `dummy.next`. The dummy itself disappears with the function's stack frame and was never part of the list.
 
@@ -706,7 +706,7 @@ struct node *merge(struct node *a, struct node *b)
 
 ## Merge sort on a list {#merge-sort}
 
-With `merge` and a split, a list can be sorted in $\Theta(n \log n)$ time without any buffer (LeetCode 148). [Merge sort](/merge-sort#linked-lists) develops the algorithm and its analysis; the list version needs one detail that is easy to get wrong.
+With `merge` and a split, a list can be sorted in $\Theta(n \log n)$ time without any buffer. [Merge sort](/merge-sort#linked-lists) develops the algorithm and its analysis; the list version needs one detail that is easy to get wrong.
 
 The split must cut after the first middle. Suppose it used `middle` from above, which returns the second middle, and cut after that node. For the two-node list 5 1, the second middle is 1, the left half is still 5 1 and the right half is empty, so the recursive call on the left half is the same call again, and the recursion never ends. Starting `fast` at `head->next` makes `slow` stop at the first middle, the left half gets $\lceil n/2 \rceil$ nodes and the right half $\lfloor n/2 \rfloor$, and every call works on a shorter list. Sorting 38 27 43 3 9 82 10 this way gives 3 9 10 27 38 43 82. The recursion uses $\Theta(\log n)$ stack, and the merges keep the sort stable.
 
@@ -829,7 +829,7 @@ empty:
 
 ## Checking for a palindrome {#palindrome}
 
-A list is a palindrome if its values read the same in both directions, as 1 2 3 2 1 and 1 2 2 1 do (LeetCode 234). Copying the values into an array and comparing from both ends is simple but takes $\Theta(n)$ extra space. Without extra space, the method combines the two techniques so far: find the last node of the first half with the first-middle loop, reverse the second half, compare the two halves node by node, and reverse the second half back.
+A list is a palindrome if its values read the same in both directions, as 1 2 3 2 1 and 1 2 2 1 do. Copying the values into an array and comparing from both ends is simple but takes $\Theta(n)$ extra space. Without extra space, the method combines the two techniques so far: find the last node of the first half with the first-middle loop, reverse the second half, compare the two halves node by node, and reverse the second half back.
 
 For 1 2 3 2 1 the first half is 1 2 3 and the second half 2 1, which reversed reads 1 2. The comparison walks the reversed second half and the start of the list together, compares 1 with 1 and 2 with 2, and stops when the reversed half ends. With an odd length the middle node, 3 here, ends the first half and is never compared, which is right, because it is its own mirror image. For 1 2 2 1 the halves are 1 2 and 2 1.
 
@@ -860,7 +860,7 @@ The time is $\Theta(n)$ and the extra space $\Theta(1)$. Restoring the second ha
 
 ## Where two lists meet {#intersection}
 
-Two singly linked lists can share their tail: from some node on, both lists use the same nodes, which gives the shape of the letter Y. Once they share one node they share every node after it, because a node has only one `next`. LeetCode 160 asks for the first shared node. The test compares addresses, because two different nodes may hold the same value.
+Two singly linked lists can share their tail: from some node on, both lists use the same nodes, which gives the shape of the letter Y. Once they share one node they share every node after it, because a node has only one `next`. The task is to find the first shared node. The test compares addresses, because two different nodes may hold the same value.
 
 Take a = 3 6 9 15 30 and b = 10 15 30, where 15 and 30 are the same two nodes in both lists. One method counts the lengths, 5 and 3, moves a pointer 2 nodes into the longer list so that both pointers are the same distance from the end, and then steps both together until they stand on the same node.
 
@@ -882,9 +882,9 @@ Both methods take $\Theta(m + n)$ time for lists of m and n nodes and $\Theta(1)
 
 ## Rotating a list and removing duplicates {#rotate-dedup}
 
-Rotating a list right by k places (LeetCode 61) moves the last k nodes to the front: 1 2 3 4 5 rotated by 2 is 4 5 1 2 3. One walk finds both the length n and the last node. Rotating by n changes nothing, so only $k \bmod n$ matters, and a rotation by 13 on five nodes is a rotation by 3. The node at position $n - k - 1$ becomes the new last node: the code cuts the list after it, links the old last node to the old head, and returns the node after the cut as the new head. The time is $\Theta(n)$ and only links change.
+Rotating a list right by k places moves the last k nodes to the front: 1 2 3 4 5 rotated by 2 is 4 5 1 2 3. One walk finds both the length n and the last node. Rotating by n changes nothing, so only $k \bmod n$ matters, and a rotation by 13 on five nodes is a rotation by 3. The node at position $n - k - 1$ becomes the new last node: the code cuts the list after it, links the old last node to the old head, and returns the node after the cut as the new head. The time is $\Theta(n)$ and only links change.
 
-Removing duplicates from a sorted list (LeetCode 83) uses the fact that equal values sit next to each other. The loop compares each node with the next one. When they are equal, it unlinks and frees the next node and stays where it is; only when they differ does it move on. Staying put matters: in 1 1 2 3 3 3 4 the first 3 must be compared with its next node again after the second 3 goes, or the third 3 survives. The result is 1 2 3 4 in $\Theta(n)$ time. In an unsorted list, duplicates can be anywhere. Checking each node against all later nodes takes $\Theta(n^2)$ time and no extra space, and remembering the values seen in a [hash set](/hashing#in-practice) takes expected $\Theta(n)$ time and $\Theta(n)$ space.
+Removing duplicates from a sorted list uses the fact that equal values sit next to each other. The loop compares each node with the next one. When they are equal, it unlinks and frees the next node and stays where it is; only when they differ does it move on. Staying put matters: in 1 1 2 3 3 3 4 the first 3 must be compared with its next node again after the second 3 goes, or the third 3 survives. The result is 1 2 3 4 in $\Theta(n)$ time. In an unsorted list, duplicates can be anywhere. Checking each node against all later nodes takes $\Theta(n^2)$ time and no extra space, and remembering the values seen in a [hash set](/hashing#in-practice) takes expected $\Theta(n)$ time and $\Theta(n)$ space.
 
 <details><summary>Full program</summary>
 
@@ -1071,18 +1071,9 @@ without duplicates: 1 2 3 4
 
 ## Practice problems {#practice}
 
-The five problems below are interview classics, and each combines the techniques above. Try each one before opening the solution; the programs follow the solutions.
+The two problems below each combine techniques above. Try each one before opening the solution; the programs follow the solutions.
 
-**Problem 1 (LeetCode 2, Add Two Numbers).** Two non-negative numbers are stored as lists of digits, least significant digit first, so 2 4 3 is 342. Return their sum in the same form. What is 2 4 3 plus 5 6 4?
-
-> [!SOLUTION] Show solution
->
-> 1. Storing the least significant digit first is what makes the problem easy: the lists are read in the same order in which written addition works, from the units up.
-> 2. Walk both lists together with a carry that starts at 0. At each step add the two digits (0 for a list that has ended) and the carry, append a node holding the sum mod 10 after a dummy node, and keep the sum divided by 10 as the new carry.
-> 3. Continue while either list has digits left or the carry is not zero. The last condition matters for 99 + 1: the digits 9 9 and 1 give 0 0 and a carry of 1, which needs a third node, 0 0 1.
-> 4. For 342 + 465: the units give $2 + 5 = 7$, the tens $4 + 6 = 10$, digit 0 and carry 1, and the hundreds $3 + 4 + 1 = 8$. The result is 7 0 8, which is 807. The time is $\Theta(m + n)$ for numbers of m and n digits.
-
-**Problem 2 (LeetCode 86, Partition List).** Rearrange a list so that all nodes with values less than x come before all other nodes, keeping the original order within each group. For 1 4 3 2 5 2 and x = 3 the answer is 1 2 2 4 3 5.
+**Problem 1 (partition a list).** Rearrange a list so that all nodes with values less than x come before all other nodes, keeping the original order within each group. For 1 4 3 2 5 2 and x = 3 the answer is 1 2 2 4 3 5.
 
 > [!SOLUTION] Show solution
 >
@@ -1090,15 +1081,6 @@ The five problems below are interview classics, and each combines the techniques
 > 2. For 1 4 3 2 5 2 and x = 3, the small list becomes 1 2 2 and the large list 4 3 5.
 > 3. Set the large list's last `next` to NULL. This step is easy to forget: the last large node, 5, still points to the final 2, which now belongs to the small list, and leaving that link creates a cycle.
 > 4. Link the small list's tail to the first large node and return the first small node. The time is $\Theta(n)$ and no node is created.
-
-**Problem 3 (LeetCode 143, Reorder List).** Reorder $L_0, L_1, \ldots, L_n$ into $L_0, L_n, L_1, L_{n-1}, L_2, \ldots$ by relinking, so that 1 2 3 4 5 becomes 1 5 2 4 3.
-
-> [!SOLUTION] Show solution
->
-> 1. Find the last node of the first half with the first-middle loop: for 1 2 3 4 5 it is 3.
-> 2. Cut the list after it and reverse the second half: 4 5 becomes 5 4.
-> 3. Weave the two lists: after 1 put 5, after 2 put 4, and 3 ends the list. The result is 1 5 2 4 3, and for six nodes 1 2 3 4 5 6 it is 1 6 2 5 3 4.
-> 4. The three steps each take $\Theta(n)$ time, and the space is $\Theta(1)$. Middle, reversal and a merge-like weave are the three techniques of this chapter in one problem.
 
 <details><summary>Full program</summary>
 
@@ -1150,43 +1132,6 @@ void free_list(struct node *p)
     }
 }
 
-struct node *reverse(struct node *head)
-{
-    struct node *prev = NULL;
-    struct node *curr = head;
-    struct node *next;
-    while (curr != NULL) {
-        next = curr->next;
-        curr->next = prev;
-        prev = curr;
-        curr = next;
-    }
-    return prev;
-}
-
-// digits stored least significant first: 2 4 3 is 342
-struct node *add_lists(const struct node *a, const struct node *b)
-{
-    struct node dummy = {0, NULL};
-    struct node *tail = &dummy;
-    int carry = 0;
-    while (a != NULL || b != NULL || carry != 0) {
-        int sum = carry;
-        if (a != NULL) {
-            sum += a->data;
-            a = a->next;
-        }
-        if (b != NULL) {
-            sum += b->data;
-            b = b->next;
-        }
-        carry = sum / 10;
-        tail->next = new_node(sum % 10);
-        tail = tail->next;
-    }
-    return dummy.next;
-}
-
 // nodes below x first, then the rest; each group keeps its order
 struct node *partition(struct node *head, int x)
 {
@@ -1206,84 +1151,23 @@ struct node *partition(struct node *head, int x)
     return small.next;
 }
 
-// L0 L1 ... Ln becomes L0 Ln L1 Ln-1 L2 ...
-void reorder(struct node *head)
-{
-    if (head == NULL || head->next == NULL)
-        return;
-    struct node *mid = head, *fast = head->next;
-    while (fast != NULL && fast->next != NULL) {
-        mid = mid->next;
-        fast = fast->next->next;
-    }
-    struct node *back = reverse(mid->next);   // second half, reversed
-    mid->next = NULL;
-    for (struct node *p = head; back != NULL; ) {
-        struct node *p_next = p->next, *b_next = back->next;
-        p->next = back;                       // weave one node of back after p
-        back->next = p_next;
-        p = p_next;
-        back = b_next;
-    }
-}
-
 int main(void)
 {
-    int a1[] = {2, 4, 3}, b1[] = {5, 6, 4}, a2[] = {9, 9}, b2[] = {1};
-    struct node *a = build(a1, 3), *b = build(b1, 3), *s = add_lists(a, b);
-    print("342 + 465, digits reversed:", s);
-    free_list(a);
-    free_list(b);
-    free_list(s);
-    a = build(a2, 2);
-    b = build(b2, 1);
-    s = add_lists(a, b);
-    print("99 + 1, digits reversed:", s);
-    free_list(a);
-    free_list(b);
-    free_list(s);
-
     int vp[] = {1, 4, 3, 2, 5, 2};
     struct node *p = partition(build(vp, 6), 3);
     print("partitioned around 3:", p);
     free_list(p);
-
-    int vr[] = {1, 2, 3, 4, 5}, vs[] = {1, 2, 3, 4, 5, 6};
-    struct node *r = build(vr, 5), *t = build(vs, 6);
-    reorder(r);
-    reorder(t);
-    print("reordered:", r);
-    print("reordered:", t);
-    free_list(r);
-    free_list(t);
     return 0;
 }
 ```
 
 ```text output-of="practice.c"
-342 + 465, digits reversed: 7 0 8
-99 + 1, digits reversed: 0 0 1
 partitioned around 3: 1 2 2 4 3 5
-reordered: 1 5 2 4 3
-reordered: 1 6 2 5 3 4
 ```
 
 </details>
 
-**Problem 4 (LeetCode 138, Copy List with Random Pointer).** Each node has a `next` pointer and a `random` pointer to any node of the same list, or NULL. Make a deep copy: new nodes whose `next` and `random` pointers point only to new nodes. Use $\Theta(1)$ extra space besides the copy.
-
-> [!SOLUTION] Show solution
->
-> 1. The difficulty is the `random` pointer: when a copy is made, the copy of its random target may not exist yet, and there is no index to find it by. A hash map from each original to its copy solves this in $\Theta(n)$ extra space; interleaving does it without one.
-> 2. First pass: put the copy of each node right after it, so A B C becomes A A′ B B′ C C′. Now every original's copy is its `next`.
-> 3. Second pass: for each original p with a random target, set `p->next->random = p->random->next`, the copy of the target. Set the copy's random to NULL where the original's is NULL.
-> 4. Third pass: unweave. Link each copy to the next copy and each original back to the next original. The original list is restored, and the copies form the new list. The time is $\Theta(n)$ in three passes.
-
-![Three rows. Top: the original list A, B, C linked by next, with random pointers from A to C and from B to A, and C's random pointer NULL. Middle: the interleaved list A, A prime, B, B prime, C, C prime; a curved arrow shows A prime's random pointer going to C prime, the node right after C. Bottom: the two lists separated again, A B C and A prime, B prime, C prime.](figures/interleave.svg)
-
-*Figure 4. Copying a list with random pointers by interleaving. In the middle row the copy of any node X is the node right after X, so the copy of A's random target C is C′.*
-
-**Problem 5 (LeetCode 430, Flatten a Multilevel Doubly Linked List).** Each node of a doubly linked list has `prev`, `next` and a `child` pointer that may lead to another doubly linked list, whose nodes may have children too. Flatten it into one level, with each child list inserted right after its parent. The list 1 2 3 4 5 6, where 3 has the child list 7 8 9 10 and 8 has the child list 11 12, becomes 1 2 3 7 8 11 12 9 10 4 5 6.
+**Problem 2 (flatten a multilevel list).** Each node of a doubly linked list has `prev`, `next` and a `child` pointer that may lead to another doubly linked list, whose nodes may have children too. Flatten it into one level, with each child list inserted right after its parent. The list 1 2 3 4 5 6, where 3 has the child list 7 8 9 10 and 8 has the child list 11 12, becomes 1 2 3 7 8 11 12 9 10 4 5 6.
 
 > [!SOLUTION] Show solution
 >
@@ -1297,52 +1181,6 @@ reordered: 1 6 2 5 3 4
 ```c title="puzzles.c"
 #include <stdio.h>
 #include <stdlib.h>
-
-// ---------------------------------------------------------------- copy a list with random pointers
-struct rnode {
-    int data;
-    struct rnode *next;
-    struct rnode *random;           // any node of the same list, or NULL
-};
-
-struct rnode *clone(struct rnode *head)
-{
-    // pass 1: put a copy right after every node, A A' B B' C C'
-    for (struct rnode *p = head; p != NULL; p = p->next->next) {
-        struct rnode *c = malloc(sizeof *c);
-        if (c == NULL)
-            exit(1);
-        c->data = p->data;
-        c->next = p->next;
-        c->random = NULL;
-        p->next = c;
-    }
-    // pass 2: the copy of p->random is the node right after p->random
-    for (struct rnode *p = head; p != NULL; p = p->next->next)
-        if (p->random != NULL)
-            p->next->random = p->random->next;
-    // pass 3: unweave the copies, restoring the original list
-    struct rnode dummy = {0, NULL, NULL};
-    struct rnode *t = &dummy;
-    for (struct rnode *p = head; p != NULL; p = p->next) {
-        t->next = p->next;
-        t = t->next;
-        p->next = t->next;
-    }
-    return dummy.next;
-}
-
-void print_random(const char *label, const struct rnode *p)
-{
-    printf("%s", label);
-    for (; p != NULL; p = p->next) {
-        if (p->random != NULL)
-            printf(" %d(%d)", p->data, p->random->data);
-        else
-            printf(" %d(-)", p->data);
-    }
-    printf("\n");
-}
 
 // ---------------------------------------------------------------- flatten a multilevel doubly linked list
 struct mnode {
@@ -1390,36 +1228,6 @@ struct mnode *level(const int v[], int n, struct mnode *node_at[])
 
 int main(void)
 {
-    // the list 7 13 11 10 1; random pointers to positions -, 0, 4, 2, 0
-    int vals[] = {7, 13, 11, 10, 1}, rnd[] = {-1, 0, 4, 2, 0};
-    struct rnode *n[5];
-    for (int i = 0; i < 5; i++) {
-        n[i] = malloc(sizeof *n[i]);
-        if (n[i] == NULL)
-            exit(1);
-        n[i]->data = vals[i];
-    }
-    for (int i = 0; i < 5; i++) {
-        n[i]->next = (i < 4) ? n[i + 1] : NULL;
-        n[i]->random = (rnd[i] >= 0) ? n[rnd[i]] : NULL;
-    }
-    struct rnode *copy = clone(n[0]);
-    print_random("original:", n[0]);
-    print_random("copy:    ", copy);
-    int shared = 0;
-    for (struct rnode *c = copy; c != NULL; c = c->next)
-        for (int i = 0; i < 5; i++)
-            if (c == n[i] || c->random == n[i])
-                shared++;
-    printf("copy nodes or random pointers into the original: %d\n", shared);
-    while (copy != NULL) {
-        struct rnode *next = copy->next;
-        free(copy);
-        copy = next;
-    }
-    for (int i = 0; i < 5; i++)
-        free(n[i]);
-
     // 1 2 3 4 5 6, 3 has the child level 7 8 9 10, 8 has the child level 11 12
     struct mnode *at[13] = {0};
     int top[] = {1, 2, 3, 4, 5, 6}, mid[] = {7, 8, 9, 10}, low[] = {11, 12};
@@ -1446,12 +1254,7 @@ int main(void)
 }
 ```
 
-The copy of the list 7 13 11 10 1, whose random pointers go to the nodes at positions none, 0, 4, 2 and 0, prints each value with the value of its random target:
-
 ```text output-of="puzzles.c"
-original: 7(-) 13(7) 11(1) 10(11) 1(7)
-copy:     7(-) 13(7) 11(1) 10(11) 1(7)
-copy nodes or random pointers into the original: 0
 flattened: 1 2 3 7 8 11 12 9 10 4 5 6
 backwards: 6 5 4 10 9 12 11 8 7 3 2 1
 ```
@@ -1483,7 +1286,7 @@ University exams ask shorter questions on the same techniques. The four below co
 >
 > 1. Detach every second node into a separate list, as in Question 2: 1 3 5 7 stays and 2 4 6 8 is taken out.
 > 2. Reverse the taken list to 8 6 4 2.
-> 3. Weave it back, one taken node after each remaining node, as in the reorder problem: 1 8 3 6 5 4 7 2. With seven nodes the last remaining node, 7, gets nothing after it: 1 6 3 4 5 2 7.
+> 3. Weave it back, one taken node after each remaining node: 1 8 3 6 5 4 7 2. With seven nodes the last remaining node, 7, gets nothing after it: 1 6 3 4 5 2 7.
 > 4. Each step is one pass, so the time is $\Theta(n)$ and the space $\Theta(1)$. A version that swaps values instead, walking from the head to each node it needs, takes $\Theta(n^2)$ time, and its index arithmetic at the far end is easy to get wrong.
 
 **Question 4.** What does this function print for the list 10 20 30 40 50, and how many values does it print for a list of n nodes?
@@ -1676,13 +1479,9 @@ seven nodes: 1 6 3 4 5 2 7
 
 </details>
 
-## Further practice {#further-practice}
+## Practice {#further-practice}
 
-The problems of this chapter on LeetCode, grouped by technique:
+> [!NOTE] Practice
+> - Elsewhere: [Turn a chain around](/linked-lists-problems-1#lc206); [Reverse the list k nodes at a time](/linked-lists-problems-12#lc25); [Flip a stretch of the list](/linked-lists-problems-6#lc92); [Find the centre of a chain](/linked-lists-problems-2#lc876); [Drop the n-th from the end](/linked-lists-problems-4#lc19); [Where does the loop start?](/linked-lists-problems-5#lc142); [Zip two sorted chains into one](/linked-lists-problems-1#lc21); [Sort a list with merge sort](/linked-lists-problems-8#lc148); [Reads the same from both ends](/linked-lists-problems-2#lc234); [Where do two chains meet?](/linked-lists-problems-3#lc160); [Rotate a chain right by k places](/linked-lists-problems-9#lc61); [One of each in a sorted chain](/linked-lists-problems-1#lc83); [Add two digit chains](/linked-lists-problems-7#lc2); [Weave the two halves](/linked-lists-problems-10#lc143); [Copy a list with extra links](/linked-lists-problems-8#lc138); [Does the chain loop back?](/linked-lists-problems-2#lc141); [A cache that forgets the oldest](/design-problems-2#lc146)
 
-- reversal: 206 (Reverse Linked List), 92 (Reverse Linked List II), 25 (Reverse Nodes in k-Group);
-- fast and slow pointers: 876 (Middle of the Linked List), 19 (Remove Nth Node From End of List), 141 (Linked List Cycle), 142 (Linked List Cycle II);
-- merging with a dummy node: 21 (Merge Two Sorted Lists), 148 (Sort List), 86 (Partition List), 2 (Add Two Numbers);
-- combinations: 234 (Palindrome Linked List), 143 (Reorder List), 160 (Intersection of Two Linked Lists), 61 (Rotate List), 83 (Remove Duplicates from Sorted List), 138 (Copy List with Random Pointer), 430 (Flatten a Multilevel Doubly Linked List).
-
-One more classic, LeetCode 146 (LRU Cache), needs a doubly linked list together with a hash map, and [hashing](/hashing#lru-cache) builds it. The next chapter, [sparse matrices and polynomials](/sparse-matrices-and-polynomials), puts linked nodes to work in a different way: a polynomial becomes a list of terms, and adding two polynomials is the sorted merge of this chapter with like terms combined.
+A least-recently-used cache needs a doubly linked list together with a hash map, and [hashing](/hashing#lru-cache) builds it. The next chapter, [sparse matrices and polynomials](/sparse-matrices-and-polynomials), puts linked nodes to work in a different way: a polynomial becomes a list of terms, and adding two polynomials is the sorted merge of this chapter with like terms combined.

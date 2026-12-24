@@ -1,0 +1,112 @@
+[
+  {
+    "id": "q1",
+    "after_section": "degree-condition",
+    "type": "mcq",
+    "prompt": "A connected graph has four vertices with degrees 2, 2, 3 and 3. What does the degree test say?",
+    "choices": [
+      "It has an Euler circuit.",
+      "It has an Euler path from one vertex of degree 3 to the other, but no Euler circuit.",
+      "It has an Euler path that may start at any vertex.",
+      "It has neither."
+    ],
+    "answer": "It has an Euler path from one vertex of degree 3 to the other, but no Euler circuit.",
+    "explain_correct": "Exactly two vertices have odd degree, so by Euler's theorem there is an Euler path, and every such path starts at one odd vertex and ends at the other.",
+    "explain_wrong": {
+      "It has an Euler circuit.": "A circuit needs every degree to be even. The two vertices of degree 3 are odd.",
+      "It has an Euler path that may start at any vertex.": "A vertex of even degree cannot be an end of an Euler path: every pass through it uses two of its edges. The path must start at a vertex of degree 3.",
+      "It has neither.": "Neither would need 4 or more odd vertices, or edges in separate pieces. Here there are exactly two odd vertices and the graph is connected."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "path-start",
+    "type": "mcq",
+    "prompt": "Hierholzer's stack algorithm runs from the odd vertex s of a connected graph with exactly two odd vertices, s and t. Which vertex is written to the output first?",
+    "choices": [
+      "Always s",
+      "Always t",
+      "The vertex of largest degree",
+      "It depends on the order of the adjacency lists"
+    ],
+    "answer": "Always t",
+    "explain_correct": "The first walk can get stuck only at t. On arriving at an even vertex the walk has used an odd number of its edges, and on arriving back at s it has used an even number of an odd total, so in both cases an edge is left. The first vertex written is the one where the first walk gets stuck, so it is t, which is why the reversed output ends at t.",
+    "explain_wrong": {
+      "Always s": "s is written last: it is the bottom of the stack and is popped only when everything else is finished. Reversed, that makes s the first vertex of the path.",
+      "The vertex of largest degree": "Degrees only decide whether a vertex can get stuck. On graph P vertex 1 has the largest degree, 4, but 3 is written first.",
+      "It depends on the order of the adjacency lists": "The order changes which loops are found and the final path, but the first walk can still get stuck only at t, whatever order it uses."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "directed",
+    "type": "mcq",
+    "prompt": "A directed graph has the arrows 0 → 1, 1 → 2, 2 → 0 and 2 → 3. Where must an Euler path start?",
+    "choices": ["At 0", "At 1", "At 2", "At 3"],
+    "answer": "At 2",
+    "explain_correct": "Vertex 2 has out-degree 2 and in-degree 1, one more out than in, so it starts. Vertex 3 has one more in than out, so it ends. The path is 2, 0, 1, 2, 3.",
+    "explain_wrong": {
+      "At 0": "Vertex 0 has one arrow in and one out. A balanced vertex cannot start an Euler path that is not a circuit.",
+      "At 1": "Vertex 1 has one arrow in and one out, so it is balanced and lies in the middle of the path.",
+      "At 3": "Vertex 3 has an arrow in and none out, so it is where the path ends. No walk can leave it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "bridges",
+    "type": "numeric",
+    "prompt": "A tree has 10 vertices. How many of its edges are bridges?",
+    "answer": 9,
+    "tolerance": 0,
+    "explain_correct": "A tree with 10 vertices has 9 edges, and a tree has no cycles, so no edge lies on a cycle. An edge is a bridge exactly when it lies on no cycle, so all 9 are bridges.",
+    "explain_wrong": "Count the edges of a tree, one fewer than the vertices, and remember that an edge is a bridge exactly when it lies on no cycle. A tree has no cycle at all."
+  },
+  {
+    "id": "q5",
+    "after_section": "low-link",
+    "type": "mcq",
+    "prompt": "In a depth-first search, v is a child of u, u is not the root, and low[v] = disc[u]. What follows?",
+    "choices": [
+      "The edge u-v is a bridge and u is an articulation point.",
+      "The edge u-v is not a bridge, but u is an articulation point.",
+      "The edge u-v is a bridge, but u is not an articulation point.",
+      "Neither: u-v is not a bridge and u is not an articulation point."
+    ],
+    "answer": "The edge u-v is not a bridge, but u is an articulation point.",
+    "explain_correct": "The bridge test low[v] > disc[u] fails, because a back edge from v's subtree reaches u itself and gives a second route to u. The articulation test low[v] >= disc[u] holds, because nothing climbs above u, so removing u cuts the subtree off. Vertex 3 of graph B is this case.",
+    "explain_wrong": {
+      "The edge u-v is a bridge and u is an articulation point.": "For a bridge the test is strict, low[v] > disc[u]. Here the subtree of v reaches u by a back edge, so the edge u-v lies on a cycle.",
+      "The edge u-v is a bridge, but u is not an articulation point.": "The bridge test is strict and fails here. A bridge whose end u has other edges would make u a cut vertex anyway.",
+      "Neither: u-v is not a bridge and u is not an articulation point.": "The articulation test allows equality: a back edge to u does not help once u is removed, so v's subtree is cut off."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "tarjan-code",
+    "type": "mcq",
+    "prompt": "A multigraph has two vertices joined by two parallel edges. A bridge search skips the parent vertex with the test v != parent. What does it report?",
+    "choices": [
+      "No bridge, which is correct",
+      "One bridge, which is wrong",
+      "Two bridges, which is wrong",
+      "It loops forever"
+    ],
+    "answer": "One bridge, which is wrong",
+    "explain_correct": "Skipping the parent vertex ignores both copies of the edge, so low[1] stays 2 > disc[0] = 1 and the tree edge is reported as a bridge. Removing one copy leaves the other, so there is no bridge. Skipping the edge by its number fixes it.",
+    "explain_wrong": {
+      "No bridge, which is correct": "That is what the search that skips only the edge it arrived by reports. The parent-vertex test also skips the second copy, which is the back edge that should lower low[1].",
+      "Two bridges, which is wrong": "Only tree edges are tested for being a bridge. At vertex 1 both copies are skipped because their other end is the parent, and at vertex 0 the second copy leads to the already discovered vertex 1, so it is never a tree edge and is never tested.",
+      "It loops forever": "The discovery times stop the search from revisiting a vertex, so it ends, but with a wrong answer."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "applications",
+    "type": "numeric",
+    "prompt": "Königsberg has seven bridges and four odd land masses. A walk may start and end anywhere and may cross a bridge more than once. What is the smallest number of crossings that covers all seven bridges?",
+    "answer": 8,
+    "tolerance": 0,
+    "explain_correct": "Walking one bridge twice is like adding a parallel edge. Choosing a bridge between two odd land masses makes both of them even, which leaves exactly two odd vertices, so an Euler path over the 8 edges exists. With only 7 crossings each bridge is crossed once, which is impossible with four odd vertices.",
+    "explain_wrong": "Seven crossings would be an Euler path, and four odd vertices rule that out. One extra crossing of a bridge between two odd land masses leaves two odd vertices, and then an Euler path exists."
+  }
+]

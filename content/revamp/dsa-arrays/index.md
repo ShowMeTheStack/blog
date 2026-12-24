@@ -842,54 +842,9 @@ spiral of 4 x 4: 1 2 3 4 8 12 16 15 14 13 9 5 6 7 11 10
 
 ## Interview questions {#interview}
 
-The rotate, merge and matrix problems above appear on LeetCode as 189 (Rotate Array), 88 (Merge Sorted Array), 54 (Spiral Matrix) and 867 (Transpose Matrix). The four problems below are the variants that interviews and exams ask most often.
+One exam-style exercise fits this chapter, because it combines the row-major address formula with shifting.
 
-**Problem 1.** Rotate 1 2 3 4 5 6 7 to the right by k = 3, in place, as LeetCode 189 asks. What changes for k = 10?
-
-> [!SOLUTION] Show solution
->
-> 1. Rotating right by k moves the last k elements to the front. It is the same as rotating left by $n - k$, here $7 - 3 = 4$.
-> 2. With three reversals in the other order: reverse the whole array to 7 6 5 4 3 2 1, reverse the first 3 to 5 6 7 4 3 2 1, and reverse the remaining 4 to get 5 6 7 1 2 3 4.
-> 3. For k = 10, reduce first:
->
->    $$
->    10 \bmod 7 = 3,
->    $$
->
->    so the answer is the same. Without the reduction, the first reversal would run past the end of the array.
-
-**Problem 2.** An array `a` holds the sorted values 1 2 3 and has room for three more ints after them. Merge the sorted array 2 5 6 into it without a second buffer (LeetCode 88).
-
-> [!SOLUTION] Show solution
->
-> 1. Merging from the front would overwrite elements of a that have not been read yet. The free space is at the end, so merge from the back: compare the largest remaining elements and write the larger one into the last free slot.
-> 2. Keep i at the last element of a, j at the last element of b and k at the last slot. The write index stays ahead of the read index, $k = i + j + 1 > i$ while b has elements left, so nothing unread is overwritten.
-> 3. The loop stops when b is used up. Whatever is left of a is already in place, so it needs no copying.
->
->    ```c id="merge-into"
->    void merge_into(int a[], int na, const int b[], int nb)
->    {
->        int i = na - 1, j = nb - 1, k = na + nb - 1;
->        while (j >= 0) {
->            if (i >= 0 && a[i] > b[j])
->                a[k--] = a[i--];
->            else
->                a[k--] = b[j--];
->        }
->    }
->    ```
->
-> 4. The result is 1 2 2 3 5 6, in $\Theta(na + nb)$ time with $\Theta(1)$ extra space. On a tie the element of b goes to the back, so equal keys keep their order and the merge is stable.
-
-**Problem 3.** Rotate an n × n matrix by 90 degrees clockwise in place (LeetCode 48), for example the 3 × 3 matrix with rows 1 2 3, 4 5 6 and 7 8 9.
-
-> [!SOLUTION] Show solution
->
-> 1. A clockwise quarter turn sends the element at `[i][j]` to `[j][n-1-i]`: the first row becomes the last column.
-> 2. A transpose sends `[i][j]` to `[j][i]`, and reversing each row then sends `[j][i]` to `[j][n-1-i]`. The two steps together are the rotation.
-> 3. Transposing gives rows 1 4 7, 2 5 8 and 3 6 9; reversing each row gives 7 4 1, 8 5 2 and 9 6 3. Both steps are in place and take $\Theta(n^2)$ time; the full program in the [spiral section](#spiral) prints this result.
-
-**Problem 4.** A 4 × 6 matrix of capital letters, allocated at run time, holds the rows A S D U C J, P R I J K L, M N T W O Y and Q S F D B L. Delete every vowel. After each deletion, the letters that follow shift one place back in row-major order, moving from the start of one row to the end of the previous row, and the space freed at the end is filled with X. Show the final matrix.
+**Exercise.** A 4 × 6 matrix of capital letters, allocated at run time, holds the rows A S D U C J, P R I J K L, M N T W O Y and Q S F D B L. Delete every vowel. After each deletion, the letters that follow shift one place back in row-major order, moving from the start of one row to the end of the previous row, and the space freed at the end is filled with X. Show the final matrix.
 
 > [!SOLUTION] Show solution
 >
@@ -957,3 +912,6 @@ int main(void)
 </details>
 
 Every array in this chapter has a fixed capacity, and an insert into a full array fails. [Dynamic arrays and amortized analysis](/dynamic-arrays-and-amortized-analysis) removes that limit by moving the elements into a block twice as large whenever the array fills, and shows why an append still costs $\Theta(1)$ on average over any sequence of appends, its amortized cost, even though a single append can copy every element.
+
+> [!NOTE] Practice
+> - Elsewhere: [Merge into the spare room](/array-basics-problems-1#lc88); [Shift k places round the end](/array-basics-problems-4#lc189); [Reading a matrix in a spiral](/matrix-and-simulation-problems-2#lc54); [Turning a matrix in place](/matrix-and-simulation-problems-2#lc48)

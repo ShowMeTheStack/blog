@@ -695,11 +695,11 @@ The gain is in the number of nodes. Because every node except the root ends a wo
 
 <Quiz id="q6" />
 
-## Classic interview questions {#interview}
+## More uses of a trie {#interview}
 
-The basic operations are LeetCode 208, Implement Trie (Prefix Tree), whose `startsWith` is the walk down a prefix without the listing. LeetCode 677, Map Sum Pairs, stores a value at each word end and sums the values below a prefix's node, or keeps a running sum in every node. Because inserting a key that is already present replaces its old value, the update adds the difference between the new and the old value along the path, so the old value is looked up first. LeetCode 421, Maximum XOR of Two Numbers in an Array, uses a trie over the bits of integers, with 2 children per node, and belongs with the [XOR problems of bit manipulation](/bit-manipulation#xor-tricks). Three more questions each add one idea to this chapter's code.
+A test for "does any word begin with this prefix" is the walk down the prefix without the listing. A trie can also store a value at each word end and sums the values below a prefix's node, or keep a running sum in every node. Because inserting a key that is already present replaces its old value, the update adds the difference between the new and the old value along the path, so the old value is looked up first. A trie over the bits of integers, with 2 children per node, finds the pair with the largest XOR and belongs with the [XOR problems of bit manipulation](/bit-manipulation#xor-tricks). Three more examples each add one idea to this chapter's code.
 
-**Problem 1 (LeetCode 211, Design Add and Search Words Data Structure).** Store words and answer searches in which a '.' stands for any one letter. In the running trie, does c.t match a word, and does ..g? What does such a search cost?
+**Example 1 (wildcard search).** Store words and answer searches in which a '.' stands for any one letter. In the running trie, does c.t match a word, and does ..g? What does such a search cost?
 
 > [!SOLUTION] Show solution
 >
@@ -729,7 +729,7 @@ The basic operations are LeetCode 208, Implement Trie (Prefix Tree), whose `star
 > 3. For ..g the first '.' tries c and d in that order. Below c, the second '.' leads to a, which has no child g, so that branch fails. Below d, it leads to o and then to g, which ends dog: a match.
 > 4. A pattern without dots costs $O(L)$, like a search. Each dot can multiply the number of paths followed by up to 26, so a pattern with $k$ dots follows at most $26^k$ paths of length at most $L$, which is $O(26^k L)$, and never more than all the nodes in the top $L$ levels of the trie. Implementations stop at the first match, as this one does.
 
-**Problem 2 (LeetCode 648, Replace Words).** Given a dictionary of roots and a sentence, replace every word of the sentence by the shortest root that is a prefix of it, and leave words with no such root unchanged. With the roots car, ca and do, what does "cards cater dogma" become?
+**Example 2 (shortest root).** Given a dictionary of roots and a sentence, replace every word of the sentence by the shortest root that is a prefix of it, and leave words with no such root unchanged. With the roots car, ca and do, what does "cards cater dogma" become?
 
 > [!SOLUTION] Show solution
 >
@@ -738,7 +738,7 @@ The basic operations are LeetCode 208, Implement Trie (Prefix Tree), whose `star
 > 3. For cater, the walk stops at the same node, so cater also becomes ca. For dogma it stops at o, the end of do.
 > 4. The sentence becomes "ca ca do". Building the trie costs the total length of the roots and the replacements cost the total length of the sentence. Asked for the longest root instead, the walk would remember the last flagged node and continue until it falls off, which is the longest-prefix rule of routers in the section on [compressed tries](#compressed).
 
-**Problem 3 (LeetCode 1268, Search Suggestions System).** Given a list of products and a search word, return after each typed letter up to three products that begin with the letters typed so far, in alphabetical order. With the six words of the running trie as products and the search word cat, what are the three lists?
+**Example 3 (suggestions while typing).** Given a list of products and a search word, return after each typed letter up to three products that begin with the letters typed so far, in alphabetical order. With the six words of the running trie as products and the search word cat, what are the three lists?
 
 > [!SOLUTION] Show solution
 >
@@ -747,8 +747,16 @@ The basic operations are LeetCode 208, Implement Trie (Prefix Tree), whose `star
 > 3. After c the list is car, card and care, the first three of the five words below c. After ca it is the same three words. After cat only cat remains.
 > 4. Each list costs the steps to the first three word ends. A common alternative sorts the products once and, for each prefix, finds the first product not smaller than it by [binary search](/binary-search); the next three products are the answer if they begin with the prefix.
 
-LeetCode 212, Word Search II, finds every word of a list in a grid of letters. It combines a trie of the words with a depth-first search over the grid that moves the trie cursor one letter with every step and abandons a path as soon as the trie has no child for the next letter. The search itself belongs to [backtracking](/backtracking#word-search).
+Finding every word of a list in a grid of letters combines a trie of the words with a depth-first search over the grid that moves the trie cursor one letter with every step and abandons a path as soon as the trie has no child for the next letter. The search itself belongs to [backtracking](/backtracking#word-search).
 
 <Quiz id="q7" />
 
 A trie answers questions about many short strings at once, each query costing the length of one word. The next chapter, [string matching](/string-matching), turns to a single pattern and a long text, in which the pattern must be found at every position where it occurs. Its [Knuth-Morris-Pratt algorithm](/string-matching#prefix-function) precomputes, for each prefix of the pattern, how far a partial match can fall back, and the Aho-Corasick algorithm combines that idea with a trie of many patterns to find all of them in one pass over the text.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [The longest shared beginning](/tries-problems-1#lc14); [Prefix dictionary](/tries-problems-1#lc208)
+> - [Dictionary with wildcard dots](/tries-problems-2#lc211); [Shared prefix of two number lists](/tries-problems-2#lc3043)
+> - [Three suggestions per keystroke](/tries-problems-3#lc1268); [Dropping nested folders](/tries-problems-3#lc1233)
+> - Harder: [Many words in a letter grid](/tries-problems-4#lc212), and all [4 Round 2 chapters](/tries-problems-4) of this pattern.

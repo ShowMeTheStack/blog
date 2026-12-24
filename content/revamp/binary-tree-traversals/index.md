@@ -226,7 +226,7 @@ A single traversal does not determine a tree. The pre-order sequence 1 2 fits bo
 
 ## In-order with an explicit stack {#iterative-inorder}
 
-A recursive traversal keeps its unfinished work on the call stack. An iterative version keeps the same information on a stack of its own, an [array stack](/introduction-to-stacks#array-stack) whose `top` starts at -1. That has two benefits: the depth of the tree is no longer limited by the size of the call stack, and the traversal can stop between two visits and continue later, which is how an iterator over a tree works (Problem 2 of [the BST chapter](/binary-search-trees#interview) builds one).
+A recursive traversal keeps its unfinished work on the call stack. An iterative version keeps the same information on a stack of its own, an [array stack](/introduction-to-stacks#array-stack) whose `top` starts at -1. That has two benefits: the depth of the tree is no longer limited by the size of the call stack, and the traversal can stop between two visits and continue later, which is how an iterator over a tree works (the practice problem [an iterator over a search tree](/binary-search-trees-problems-4#lc173) builds one).
 
 For in-order, the stack holds the nodes that are waiting for their turn, the ones whose left subtree is being traversed. The loop repeats three moves:
 
@@ -1054,35 +1054,11 @@ With the threads in place, in-order traversal needs neither recursion nor a stac
 
 <Quiz id="q7" />
 
-## Classic interview questions {#interview}
+## Practice {#practice}
 
-The four traversals are LeetCode 94 (in-order), 144 (pre-order), 145 (post-order) and 102 (level order). Each is usually asked recursively first and then without recursion, which means the stack versions of this chapter, and the strongest answer to "with $O(1)$ extra space" is Morris traversal. Two variants of level order need one more idea each.
+Traversal questions are usually asked recursively first and then without recursion, which means the stack versions of this chapter, and the strongest answer to "with $O(1)$ extra space" is Morris traversal.
 
-**Problem 1 (LeetCode 107).** Return the levels of a tree from the bottom level up, each level still from left to right. For the running tree the answer is 4 7 13, then 1 6 14, then 3 10, then 8.
-
-> [!SOLUTION] Show solution
->
-> 1. Run the level-by-level loop of this chapter and collect each level as a list instead of printing it.
-> 2. Reverse the list of levels, keeping every level's own order: the levels 8 | 3 10 | 1 6 14 | 4 7 13 become 4 7 13 | 1 6 14 | 3 10 | 8.
-> 3. Reversing the whole sequence of keys instead would give 13 7 4 14 6 1 10 3 8, with every level backwards. That is the usual mistake.
-> 4. The time is $\Theta(n)$ and the extra space $\Theta(n)$ for the output, plus the queue.
-
-**Problem 2 (LeetCode 103).** Print the levels in zigzag order: the first level from left to right, the next from right to left, and so on. For the running tree the answer is 8, then 10 3, then 1 6 14, then 13 7 4.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep the queue exactly as in level order, so that every level still enters it from left to right. Changing the order in which children are added would scramble the next level.
-> 2. Collect each level in an array of `width` slots. At even depths (0, 2, ...) write the $i$-th node taken from the queue into slot $i$; at odd depths write it into slot `width - 1 - i`. Then print the array.
-> 3. On the running tree, depth 1 is taken as 3, 10 and written as 10 3, and depth 3 is taken as 4, 7, 13 and written as 13 7 4.
-> 4. Every node is still enqueued and dequeued once, so the time stays $\Theta(n)$. A version with two stacks, one per direction, works too, but the children must then be pushed left first on one stack and right first on the other.
-
-**Problem 3 (a follow-up to LeetCode 230, the [k-th smallest key](/binary-search-trees#order-queries) of a BST).** Find the $k$-th node in in-order with $O(1)$ extra space. What must the Morris version do differently from a recursive search that simply returns when it has counted $k$ nodes?
-
-> [!SOLUTION] Show solution
->
-> 1. Run Morris traversal and count the visits. When the count reaches $k$, remember the node.
-> 2. Do not return at that point. Some threads may still be in the tree: every node whose left subtree contains the current position has its predecessor pointing back at it. Returning would leave the tree with cycles.
-> 3. Either continue the walk to the end without visiting (it removes every thread it made), or follow the remaining threads back and cut each one.
-> 4. Continuing costs $\Theta(n)$ time in every case, against $O(h + k)$ for the stack version, which is the price of the $O(1)$ space.
+> [!NOTE] Practice
+> - Elsewhere: [Keys in left to right order](/binary-trees-problems-1#lc94); [Read the tree level by level](/binary-trees-problems-4#lc102); [Levels in zigzag order](/binary-trees-problems-4#lc103); [The k-th smallest key](/binary-search-trees-problems-2#lc230)
 
 The next chapter, [recursive tree problems](/binary-tree-problems), builds on these four orders. Most of its problems are post-order computations that combine the answers of the two subtrees, such as the [diameter](/binary-tree-problems#diameter) and the [balance check](/binary-tree-problems#balanced), and level order returns there as the [view of a tree from its right side](/binary-tree-problems#top-down).

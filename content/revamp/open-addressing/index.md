@@ -323,7 +323,7 @@ after DELETED: search(34) = 3
 
 ## A complete hash set {#hash-set}
 
-LeetCode 705, "Design HashSet", asks for a set of integers with `add`, `remove` and `contains` without any library hash table. Everything above fits into one small program. The set keeps four fields: the array `t`, its size `m` (a prime), the number of `live` keys, and `used`, the number of slots that are not EMPTY (live keys plus tombstones). The heart of it is one probing function that both search and insert use.
+Take a set of integers with `add`, `remove` and `contains`, built without any library hash table. Everything above fits into one small program. The set keeps four fields: the array `t`, its size `m` (a prime), the number of `live` keys, and `used`, the number of slots that are not EMPTY (live keys plus tombstones). The heart of it is one probing function that both search and insert use.
 
 ```c id="hashset-find"
 // Probe for key. If it is there, set *found and return its slot. If not, return
@@ -496,7 +496,7 @@ int main(void) {
 
 </details>
 
-LeetCode 706, "Design HashMap", is the same program with a value stored next to each key, in a second array or in a struct per slot.
+A hash map is the same program with a value stored next to each key, in a second array or in a struct per slot. [A hash map built on one array](/design-problems-1#lc706) asks for exactly that.
 
 > [!STRUX] Practice in Strux
 > - [Linear probing: search](strux:topic/oa-linear-search) has the presets "Past a tombstone" and "Deleted key"; predict the number of probes and the answer before pressing play.
@@ -654,7 +654,6 @@ Three refinements change where keys may sit, in exchange for better guarantees.
 
 The questions interviewers ask about open addressing are mostly about the parts that are easy to get wrong.
 
-- **Design a hash set or hash map without library containers** (LeetCode 705 and 706). The [hash set above](#hash-set) is a complete answer: linear probing, tombstones, a remembered first tombstone on insert, and a rebuild that keeps the load bounded.
 - **Why do deleted slots need a marker?** Because search stops at EMPTY. Writing EMPTY over a deleted key cuts the probe path of every key that was placed beyond it, as the [search for 34](#deletion) showed.
 - **What load factor would you allow with linear probing?** About 0.5 to 0.7. Knuth's formula gives 2.5 probes for a miss at 0.5 and 8.5 at 0.75.
 - **Why should the table size be prime?** Quadratic probing then reaches $(M+1)/2$ different slots, and double hashing reaches all $M$ with any step from 1 to $M - 1$.
@@ -691,3 +690,18 @@ The questions interviewers ask about open addressing are mostly about the parts 
 > 3. With $M = 1997$ a key reaches only $(1997 + 1)/2 = 999$ different slots, and the 1000th key can find all of them taken.
 
 The [next chapter](/prefix-sums-and-subarray-problems#subarray-sum-k) puts hash maps to work on subarray problems, where a map from prefix sums to counts turns a quadratic search into a single pass.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [A pair that sums to the target](/hash-maps-problems-1#lc1); [Does any value repeat?](/hash-maps-problems-1#lc217); [Same letters, new order?](/hash-maps-problems-1#lc242); [The first letter that stands alone](/hash-maps-problems-1#lc387)
+> - [Values common to two arrays](/hash-maps-problems-2#lc349); [Letter by letter rewriting](/hash-maps-problems-2#lc205); [Words that follow a pattern](/hash-maps-problems-2#lc290)
+> - [A note from magazine letters](/hash-maps-problems-3#lc383); [Counting pairs of equal values](/hash-maps-problems-3#lc1512); [Elements with the top count](/hash-maps-problems-3#lc3005)
+> - [A palindrome from given letters](/hash-maps-problems-4#lc409); [The digit square walk](/hash-maps-problems-4#lc202); [The value that fills more than half](/hash-maps-problems-4#lc169)
+> - [A message once in 10 seconds](/design-problems-1#lc359); [A hash map built on one array](/design-problems-1#lc706)
+> - [A cache that forgets the oldest](/design-problems-2#lc146); [A set with a random pick](/design-problems-2#lc380)
+> - [A store of every version](/design-problems-3#lc981); [Hits in the last 5 minutes](/design-problems-3#lc362)
+> - [A queue in a ring of fixed size](/design-problems-4#lc622); [Back and forward in a browser](/design-problems-4#lc1472)
+> - [Snapshots of an array](/design-problems-5#lc1146); [A small bank](/design-problems-5#lc2043)
+> - [A memory allocator with first fit](/design-problems-6#lc2502); [Login tokens that expire](/design-problems-6#lc1797)
+> - Harder: the all [19 Round 2 chapters](/hash-maps-problems-5) of this pattern.

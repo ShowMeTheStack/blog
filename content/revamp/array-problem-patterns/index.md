@@ -19,7 +19,7 @@ Many array questions ask about a pair of elements or about a run of neighbouring
 
 ## A pair with a given sum in a sorted array {#two-sum-sorted}
 
-LeetCode 167 gives a sorted array and a target and asks for two elements at different positions whose sum is the target. Take the array 1 3 4 6 8 11 13 15 and the target 17. Trying every pair $i < j$ means checking up to $8 \cdot 7 / 2 = 28$ pairs.
+Given a sorted array and a target, find two elements at different positions whose sum is the target (see [the problem chapter](/two-pointers-problems-5#lc167)). Take the array 1 3 4 6 8 11 13 15 and the target 17. Trying every pair $i < j$ means checking up to $8 \cdot 7 / 2 = 28$ pairs.
 
 Two pointers do much better. Put $i$ at the smallest value and $j$ at the largest, and look at the sum $a[i] + a[j]$:
 
@@ -82,7 +82,7 @@ The function reports success through its return value and passes the two indices
 
 <StruxReplay input="verify/strux/two-sum-17.json" label="Watch the two pointers in Strux" />
 
-**When the array is not sorted.** LeetCode 1, Two Sum, gives an unsorted array and asks for the original positions. Sorting first costs $\Theta(n \log n)$ and moves the elements, so the positions have to travel with the values. A hash map from each value seen so far to its position solves it in one pass in expected $\Theta(n)$ time, as [the hashing chapter](/hashing#two-sum) shows.
+**When the array is not sorted.** Suppose the array is unsorted and the question asks for the original positions of the pair ([the problem chapter](/hash-maps-problems-1#lc1)). Sorting first costs $\Theta(n \log n)$ and moves the elements, so the positions have to travel with the values. A hash map from each value seen so far to its position solves it in one pass in expected $\Theta(n)$ time, as [the hashing chapter](/hashing#two-sum) shows.
 
 > [!DEEPER] Going deeper
 > **Overflow.** In C, `a[i] + a[j]` overflows when both values are near `INT_MAX`, and signed overflow is undefined behaviour. Computing the sum as `long long` (cast one operand before adding) avoids it for any two 32-bit `int` values, the size of `int` on all common platforms.
@@ -95,7 +95,7 @@ The function reports success through its return value and passes the two indices
 
 ### Container with most water {#container}
 
-LeetCode 11 gives the heights $h[0..n-1]$ of vertical lines standing at $x = 0, 1, \dots, n-1$. Two lines and the $x$-axis form a container holding $(j - i) \cdot \min(h[i], h[j])$ units of water. Which two lines hold the most?
+Given the heights $h[0..n-1]$ of vertical lines standing at $x = 0, 1, \dots, n-1$. Two lines and the $x$-axis form a container holding $(j - i) \cdot \min(h[i], h[j])$ units of water. Which two lines hold the most? ([Problem chapter](/two-pointers-problems-7#lc11).)
 
 Start with the widest container, $i = 0$ and $j = n - 1$. Its height is set by the shorter line, say $h[i]$. Any other container that uses line $i$ with a partner between $i$ and $j$ is narrower, and its height is still at most $h[i]$, so it holds no more water than the one just measured. Line $i$ is therefore finished, and $i$ moves right. In general, the pointer at the shorter line moves inward; when the two heights are equal, both lines are finished and either may move. The best area seen is the answer. The loop runs $n - 1$ times, so the time is $\Theta(n)$.
 
@@ -123,7 +123,7 @@ Start with the widest container, $i = 0$ and $j = n - 1$. Its height is set by t
 
 ### Three numbers that sum to zero {#three-sum}
 
-LeetCode 15 asks for every triple of elements at three different positions with sum 0, each set of values reported once. Sort the array first. Then for each position $i$, the other two values must add up to $-a[i]$, which is the pair problem on $a[i+1..n-1]$ with two pointers $lo$ and $hi$.
+The task is to find every triple of elements at three different positions with sum 0, each set of values reported once. Sort the array first. Then for each position $i$, the other two values must add up to $-a[i]$, which is the pair problem on $a[i+1..n-1]$ with two pointers $lo$ and $hi$. ([Problem chapter](/two-pointers-problems-6#lc15).)
 
 Take $-1, 0, 1, 2, -1, -4$, which sorts to $-4, -1, -1, 0, 1, 2$.
 
@@ -132,7 +132,7 @@ Take $-1, 0, 1, 2, -1, -4$, which sorts to $-4, -1, -1, 0, 1, 2$.
 - $a[2] = -1$ is the same value as $a[1]$, so it would find the same triples again and is skipped.
 - With $a[3] = 0$ only the pair $1 + 2$ is left, and its sum is not 0.
 
-Two rules report each triple once: skip $i$ when $a[i] = a[i-1]$, and after a match move $lo$ past every copy of the value just used. The sort costs $\Theta(n \log n)$, and each of the $n$ choices of $i$ runs a pair search of $\Theta(n)$ steps, so the whole method takes $\Theta(n^2)$ time in the worst case. Its auxiliary space is whatever the sort needs. The same idea solves 3Sum Closest (LeetCode 16), and 4Sum (LeetCode 18) fixes two values and searches a pair, in $\Theta(n^3)$.
+Two rules report each triple once: skip $i$ when $a[i] = a[i-1]$, and after a match move $lo$ past every copy of the value just used. The sort costs $\Theta(n \log n)$, and each of the $n$ choices of $i$ runs a pair search of $\Theta(n)$ steps, so the whole method takes $\Theta(n^2)$ time in the worst case. Its auxiliary space is whatever the sort needs. The same idea finds the triple whose sum is nearest a target ([problem chapter](/two-pointers-problems-6#lc16)), and fixing two values and searching a pair finds four values with a given sum in $\Theta(n^3)$ ([problem chapter](/two-pointers-problems-7#lc18)).
 
 <details><summary>Full program</summary>
 
@@ -194,7 +194,7 @@ The comparison function for [`qsort`](/quick-sort#in-practice) returns `(x > y) 
 
 Both pointers can also move in the same direction. A **read** pointer $r$ visits every element once, and a **write** pointer $w$ marks the end of the part of the array that is kept. The kept part is built in place, at the front of the same array, so no second array is needed.
 
-LeetCode 26 removes repeated values from a sorted array in place and returns the new count. In a sorted array equal values sit next to each other, so a value is new exactly when it differs from the last value kept. The invariant is that $a[0..w-1]$ holds, once each and in order, the distinct values of $a[0..r-1]$. The first element is always kept, so $w$ starts at 1.
+Removing repeated values from a sorted array in place, returning the new count, is the first use ([problem chapter](/two-pointers-problems-2#lc26)). In a sorted array equal values sit next to each other, so a value is new exactly when it differs from the last value kept. The invariant is that $a[0..w-1]$ holds, once each and in order, the distinct values of $a[0..r-1]$. The first element is always kept, so $w$ starts at 1.
 
 On 1 1 2 3 3 3 5 8 8, the read pointer finds new values at positions 2, 3, 6 and 7 and copies them to positions 1, 2, 3 and 4. The function makes 8 comparisons, one for each element after the first, and 4 copies, and returns 5. Positions 5 to 8 still hold old values, but the returned count says they are no longer part of the array.
 
@@ -227,21 +227,13 @@ It prints n = 5: 1 2 3 5 8. The write pointer never passes the read pointer ($w 
 
 <StruxReplay input="verify/strux/dedup-runs.json" label="Watch the read and write pointers in Strux" />
 
-The same loop solves many filtering problems: keep the elements that pass a test, in their original order. LeetCode 27 removes every copy of a given value. LeetCode 80 lets each value appear at most twice by comparing $a[r]$ with $a[w-2]$ instead of $a[w-1]$, so 1 1 1 2 2 3 becomes 1 1 2 2 3.
-
-**Problem.** LeetCode 283, Move Zeroes, moves every 0 to the end of the array while keeping the order of the other values, in place. Do it for 0 1 0 3 12.
-
-> [!SOLUTION] Show solution
->
-> 1. Keep the non-zero values with read and write pointers: $r$ reads every element, and each non-zero value is copied to $a[w]$, after which $w$ advances. The values 1, 3 and 12 land in positions 0, 1 and 2, in their original order.
-> 2. After the pass $w = 3$, the number of non-zero values. Fill positions 3 and 4 with 0.
-> 3. The array is 1 3 12 0 0. Each element is read once and each position written at most once, so the time is $\Theta(n)$ with $\Theta(1)$ auxiliary space. Swapping $a[r]$ with $a[w]$ instead of copying gives the same result in a single loop.
+The same loop solves many filtering problems: keep the elements that pass a test, in their original order. One variant removes every copy of a given value ([problem chapter](/two-pointers-problems-2#lc27)). Another lets each value appear at most twice by comparing $a[r]$ with $a[w-2]$ instead of $a[w-1]$, so 1 1 1 2 2 3 becomes 1 1 2 2 3 ([problem chapter](/two-pointers-problems-5#lc80)).
 
 <Quiz id="q3" />
 
 ## The Dutch national flag {#dutch-flag}
 
-LeetCode 75, Sort Colors, gives an array of 0s, 1s and 2s and asks to sort it in place in a single pass. Counting the three values and then rewriting the array works, but takes two passes. Dijkstra's **Dutch national flag** algorithm, named after the three stripes of the flag, does it in one pass with three pointers $lo$, $mid$ and $hi$ that split the array into four regions (Figure 2):
+Given an array of 0s, 1s and 2s, sort it in place in a single pass ([problem chapter](/sorting-problems-2#lc75)). Counting the three values and then rewriting the array works, but takes two passes. Dijkstra's **Dutch national flag** algorithm, named after the three stripes of the flag, does it in one pass with three pointers $lo$, $mid$ and $hi$ that split the array into four regions (Figure 2):
 
 - $a[0..lo-1]$ holds 0s;
 - $a[lo..mid-1]$ holds 1s;
@@ -364,7 +356,7 @@ It prints best: 23. The function returns `false` when $k$ is not between 1 and $
 
 <StruxReplay input="verify/strux/window-k3.json" label="Watch the window slide in Strux" />
 
-LeetCode 643 asks for the largest average of $k$ neighbours. The window with the largest sum also has the largest average, so the loop stays the same and the division by $k$ happens once at the end. For 1 12 −5 −6 50 3 and $k = 4$ the best sum is 51 and the answer is $51/4 = 12.75$.
+The largest average of $k$ neighbours is a variant ([problem chapter](/sliding-window-problems-1#lc643)). The window with the largest sum also has the largest average, so the loop stays the same and the division by $k$ happens once at the end. For 1 12 −5 −6 50 3 and $k = 4$ the best sum is 51 and the answer is $51/4 = 12.75$.
 
 **Problem.** Compute the average of every window of length 5 in 1 3 2 6 −1 4 1 8 2.
 
@@ -390,7 +382,7 @@ A window can carry any summary that can be updated when one element enters and a
 
 ## Variable-size sliding windows {#variable-window}
 
-Often the length of the window is the unknown. LeetCode 209 asks for the length of the shortest window whose sum is at least a target, for an array of positive numbers. Take 2 3 1 2 4 3 1 1 and the target 7.
+Often the length of the window is the unknown. The task is the length of the shortest window whose sum is at least a target, for an array of positive numbers. Take 2 3 1 2 4 3 1 1 and the target 7 ([problem chapter](/sliding-window-problems-2#lc209)).
 
 The window $a[lo..hi]$ grows on the right and shrinks on the left:
 
@@ -429,7 +421,7 @@ int main(void) {
 }
 ```
 
-It prints shortest: 2. LeetCode asks for 0 when no window qualifies, and 0 is safe as that signal because a qualifying window always has at least one element.
+It prints shortest: 2. Returning 0 when no window qualifies is a common convention, and 0 is safe as that signal because a qualifying window always has at least one element.
 
 <StruxReplay input="verify/strux/window-short-7.json" label="Watch the window grow and shrink in Strux" />
 
@@ -437,7 +429,7 @@ It prints shortest: 2. LeetCode asks for 0 when no window qualifies, and 0 is sa
 
 **Why it takes linear time.** A `while` loop inside a `for` loop looks like $\Theta(n^2)$. But every pass of the inner loop moves $lo$ one step right, and $lo$ never moves left or past $n$, so the inner body runs at most $n$ times over the whole run, however the passes are spread over the values of $hi$. Each element enters the window once, when $hi$ reaches it, and leaves at most once, when $lo$ passes it: at most $2n$ pointer moves in total, so the time is $\Theta(n)$. In the example 8 elements enter and 5 leave. Bounding the total work of a loop instead of each pass is the [aggregate method](/dynamic-arrays-and-amortized-analysis#aggregate) of amortized analysis.
 
-**Negative numbers break it.** With a negative element, removing an element can raise the sum. For 1 −1 6 and target 6 the loop first qualifies with $a[0..2]$, sum 6, drops the 1, sees 5 and stops shrinking, so it answers 3. The right answer is 1, the window holding just the 6, which the loop never looks at. A sum of exactly $k$ when values can be negative needs [prefix sums with a hash map](/prefix-sums-and-subarray-problems#subarray-sum-k), and the shortest window with sum at least the target when values can be negative (LeetCode 862) needs prefix sums with [a monotonic deque](/dsa-queues#monotonic-deque).
+**Negative numbers break it.** With a negative element, removing an element can raise the sum. For 1 −1 6 and target 6 the loop first qualifies with $a[0..2]$, sum 6, drops the 1, sees 5 and stops shrinking, so it answers 3. The right answer is 1, the window holding just the 6, which the loop never looks at. A sum of exactly $k$ when values can be negative needs [prefix sums with a hash map](/prefix-sums-and-subarray-problems#subarray-sum-k), and the shortest window with sum at least the target when values can be negative needs prefix sums with [a monotonic deque](/dsa-queues#monotonic-deque).
 
 <Quiz id="q6" />
 
@@ -445,7 +437,7 @@ It prints shortest: 2. LeetCode asks for 0 when no window qualifies, and 0 is sa
 
 The same loop finds the **longest** window with a property, as long as the property survives shrinking: if a window has it, every window inside it has it too. Then the steps are: grow $hi$; while the window lacks the property, shrink from the left; now the window has the property, so record its length.
 
-LeetCode 3 asks for the length of the longest substring with no repeated character. The property is "no character occurs twice", and it survives shrinking. To test it in constant time, keep a frequency array `count[256]` with one counter per byte value, updated as characters enter and leave. When a new character $c$ raises `count[c]` to 2, shrink from the left until the earlier copy of $c$ has left.
+The task is the length of the longest substring with no repeated character ([problem chapter](/sliding-window-problems-2#lc3)). The property is "no character occurs twice", and it survives shrinking. To test it in constant time, keep a frequency array `count[256]` with one counter per byte value, updated as characters enter and leave. When a new character $c$ raises `count[c]` to 2, shrink from the left until the earlier copy of $c$ has left.
 
 For "abcabcbb" the window grows to "abc". The next "a" repeats, so the first "a" leaves and the window becomes "bca"; in the same way it becomes "cab" and "abc" again. The next "b" forces out "a" and "b", leaving "cb", and the last "b" leaves just "b". The longest window had 3 characters.
 
@@ -492,10 +484,10 @@ The cast to `unsigned char` matters. Plain `char` is signed on many machines (se
 > 1. Keep the frequency array and also a count of distinct characters in the window: it goes up when a counter goes from 0 to 1 and down when a counter goes from 1 to 0. The window is valid while the distinct count is at most $k$, and the property survives shrinking.
 > 2. With $k = 2$ the window grows through "a", "ar", "ara" and "araa" (two distinct characters, length 4). The "c" makes three distinct characters, so the window shrinks until the "r" has left, giving "aac", and the "i" shrinks it to "ci". The answer is 4, for "araa".
 > 3. With $k = 1$ the window can hold only copies of one character. The longest is "aa", so the answer is 2.
-> 4. LeetCode 340 is this problem (it is Premium); LeetCode 904, Fruit Into Baskets, is the case $k = 2$ on an array.
+> 4. The case $k = 2$ on an array is also a standard problem ([problem chapter](/sliding-window-problems-4#lc904)).
 
 > [!DEEPER] Going deeper
-> A faster version of LeetCode 3 stores, for each character, the last position where it was seen, and jumps $lo$ directly past it: `lo = max(lo, last[c] + 1)`. The `max` is necessary, as "abba" shows: when the final "a" arrives its last position is 0, but $lo$ is already 2 because of the second "b"; without the `max`, $lo$ would jump back to 1 and the answer would be 3 instead of 2. The jump saves the inner loop, but the bound stays $\Theta(n)$.
+> A faster version of the longest-substring search stores, for each character, the last position where it was seen, and jumps $lo$ directly past it: `lo = max(lo, last[c] + 1)`. The `max` is necessary, as "abba" shows: when the final "a" arrives its last position is 0, but $lo$ is already 2 because of the second "b"; without the `max`, $lo$ would jump back to 1 and the answer would be 3 instead of 2. The jump saves the inner loop, but the bound stays $\Theta(n)$.
 
 <Quiz id="q7" />
 
@@ -523,49 +515,17 @@ Two questions decide most cases. First, does the problem involve a pair and a so
 
 <Quiz id="q8" />
 
-## Interview questions {#interview}
+## Practice {#practice}
 
-The classic questions on these patterns are LeetCode 167, 26, 283, 11, 15, 75, 643, 209 and 3, all solved above, and the five below.
-
-**Problem 1.** LeetCode 977, Squares of a Sorted Array: given a sorted array that may contain negative numbers, return the squares in sorted order. Do it for −4 −1 0 3 10.
-
-> [!SOLUTION] Show solution
->
-> 1. The largest square comes from one of the two ends, because the values with the largest absolute value sit at the ends of a sorted array.
-> 2. Put $lo$ at the left end and $hi$ at the right end, and fill the result from its last position backwards. At each step copy the larger of $a[lo]^2$ and $a[hi]^2$ and move that pointer inward.
-> 3. On the example: $10^2 = 100$ beats $(-4)^2 = 16$; then 16 beats $3^2 = 9$; then 9 beats $(-1)^2 = 1$; then 1 beats 0; then 0 is left. The result is 0 1 9 16 100, in $\Theta(n)$ time instead of $\Theta(n \log n)$ for squaring and sorting.
-
-**Problem 2.** LeetCode 42, Trapping Rain Water: bars of width 1 have heights 0 1 0 2 1 0 1 3 2 1 2 1. How much water stays between them after rain?
-
-> [!SOLUTION] Show solution
->
-> 1. The water above bar $i$ is $\min(L_i, R_i) - h[i]$, where $L_i$ is the tallest bar from the left end up to $i$ and $R_i$ the tallest from $i$ to the right end.
-> 2. Two pointers avoid storing these maxima. Keep $lo$, $hi$ and the running maxima $L$ and $R$. If $h[lo] < h[hi]$, the right side already has a bar at least as tall as everything seen on the left, so the water at $lo$ is set by $L$: add $L - h[lo]$ (or raise $L$) and move $lo$. Otherwise do the same on the right.
-> 3. The water per bar is 0 0 1 0 1 2 1 0 0 1 0 0, and the total is 6 units, in $\Theta(n)$ time and $\Theta(1)$ auxiliary space.
-
-**Problem 3.** LeetCode 844, Backspace String Compare: in each string "#" deletes the character before it. Are "ab#c" and "ad#c" equal after typing?
-
-> [!SOLUTION] Show solution
->
-> 1. Walk both strings from the end with one pointer each, and keep a count of pending backspaces: a "#" adds one, and a character is skipped while the count is positive.
-> 2. Each pointer stops at the next character that survives, and the two characters are compared. In both strings the surviving characters from the end are "c" and then "a".
-> 3. Both strings type "ac", so they are equal. This needs $\Theta(1)$ auxiliary space, where building the typed strings needs $\Theta(n)$.
-
-**Problem 4.** LeetCode 1004, Max Consecutive Ones III: what is the longest run of 1s in 0 1 1 0 0 1 1 1 0 1 1 if at most 2 zeros may be turned into 1s?
-
-> [!SOLUTION] Show solution
->
-> 1. Rephrase: find the longest window with at most 2 zeros. That property survives shrinking, so the variable window applies, with a count of zeros in the window.
-> 2. Grow $hi$; when the count of zeros exceeds 2, move $lo$ right until a zero has left.
-> 3. A longest window is $a[1..7]$, the values 1 1 0 0 1 1 1, with two zeros ($a[4..10]$ is another), so the answer is 7.
-
-**Problem 5.** LeetCode 424, Longest Repeating Character Replacement: in "AABABBA", at most 1 character may be replaced by any other. How long is the longest run of one repeated letter that can be made?
-
-> [!SOLUTION] Show solution
->
-> 1. A window can be made into one letter with $\text{length} - \text{maxcount}$ replacements, where maxcount is the count of its most frequent letter. The window is valid when this is at most 1.
-> 2. Run the variable window with a frequency array for the letters. Grow $hi$; while the window needs more than 1 replacement, move $lo$ right.
-> 3. Of the four windows of length 4, "AABA" and "BABB" need one replacement each, while "ABAB" and "ABBA" need two. No window of length 5 holds any letter four times, so the answer is 4.
-> 4. A known shortcut keeps maxcount as the largest count ever seen instead of recomputing it when letters leave. The answer only grows when a window with a larger maxcount appears, so the stale value never makes the answer wrong.
+> [!NOTE] Practice
+> - [Reverse the letters in place](/two-pointers-problems-1#lc344); [Same forwards and backwards?](/two-pointers-problems-1#lc125); [Push the zeros to the end](/two-pointers-problems-1#lc283)
+> - [One of each, in a sorted array](/two-pointers-problems-2#lc26); [Remove every copy of one value, in place](/two-pointers-problems-2#lc27); [Squares in sorted order](/two-pointers-problems-2#lc977)
+> - [Keep at most two copies](/two-pointers-problems-5#lc80); [A pair with the target sum](/two-pointers-problems-5#lc167)
+> - [The best stretch of k days](/sliding-window-problems-1#lc643); [A repeat within distance k](/sliding-window-problems-1#lc219); [The longest run of 1s](/sliding-window-problems-1#lc485)
+> - [The shortest stretch to the target](/sliding-window-problems-2#lc209); [The longest run without a repeat](/sliding-window-problems-2#lc3)
+> - [The longest run after k repaints](/sliding-window-problems-3#lc424); [The longest run of 1s after k flips](/sliding-window-problems-3#lc1004)
+> - [The longest window with at most 2 kinds](/sliding-window-problems-4#lc904); [The longest substring with at most k different characters](/sliding-window-problems-5#lc340)
+> - Harder: [Every triple that sums to zero](/two-pointers-problems-6#lc15); [The triple sum nearest the target](/two-pointers-problems-6#lc16); [Quadruples with a given sum](/two-pointers-problems-7#lc18); [The tank between two walls](/two-pointers-problems-7#lc11); [Water trapped between walls](/two-pointers-problems-15#lc42)
+> - Elsewhere: [A pair that sums to the target](/hash-maps-problems-1#lc1); [Sort three kinds in one pass](/sorting-problems-2#lc75); [Same text after the back key](/stacks-and-queues-problems-1#lc844)
 
 Every pattern in this chapter works inside one block of memory, where any index is one step away. The next chapter, [singly linked lists](/introduction-to-linked-lists), gives up that block: each element lives in its own node, so inserting at the front moves nothing, but reaching position $k$ means following $k$ links one after another.

@@ -495,7 +495,7 @@ match at shift 3
 
 </details>
 
-The full program finds the pattern `aabaaab` in `aabaabaaab` with shift 3, the same answer as KMP. The two arrays carry the same information and each can be computed from the other in linear time. The prefix function looks backward from each position, and Z looks forward, which some problems find more natural: "how far does the start of the string match here?" is a Z question. LeetCode 2223, Sum of Scores of Built Strings, asks for exactly the sum of the Z-array.
+The full program finds the pattern `aabaaab` in `aabaabaaab` with shift 3, the same answer as KMP. The two arrays carry the same information and each can be computed from the other in linear time. The prefix function looks backward from each position, and Z looks forward, which some problems find more natural: "how far does the start of the string match here?" is a Z question.
 
 <Quiz id="q7" />
 
@@ -521,11 +521,11 @@ In an interview, the naive method is the expected first answer, with its $\Theta
 > - With a large alphabet and a long pattern most windows are skipped after one comparison, so Boyer-Moore typically reads only about $n/m$ characters of the text. That is why it wins in editors and in `grep`.
 > - The full algorithm adds a **good-suffix rule**, a prefix-function-like table that shifts by how the matched suffix recurs in the pattern. Even so, finding all occurrences can take $\Theta(nm)$ on texts like long runs of `a`, and Galil's rule, which remembers how much of the pattern is already known to match after a full match, restores a linear bound.
 
-## Interview questions {#interview}
+## Worked examples {#interview}
 
-LeetCode 28, Find the Index of the First Occurrence in a String, is the problem itself: return the first shift or $-1$. LeetCode 1392, Longest Happy Prefix, asks for the longest border of a string, which is $\pi[m-1]$. LeetCode 796, Rotate String, asks whether $B$ is a rotation of $A$; it is exactly when the two have equal length and $B$ occurs in $A$ joined with itself. LeetCode 1044, Longest Duplicate Substring, combines a [binary search on the answer](/binary-search#on-the-answer) with Rabin-Karp: if some substring of length $L$ occurs twice, so does one of every shorter length. Four more follow with solutions.
+Finding the first occurrence of a pattern is the problem itself: return the first shift or $-1$. Finding the longest border of a string is $\pi[m-1]$. Deciding whether $B$ is a rotation of $A$ comes down to a search: it is exactly when the two have equal length and $B$ occurs in $A$ joined with itself. Finding the longest substring that occurs twice combines a [binary search on the answer](/binary-search#on-the-answer) with Rabin-Karp: if some substring of length $L$ occurs twice, so does one of every shorter length. Four more follow with solutions.
 
-**Problem 1. Repeated Substring Pattern (LeetCode 459).** Is a string $s$ a substring repeated two or more times? Try `abcabcabc` and `abcab`.
+**Problem 1. Repeated Substring Pattern.** Is a string $s$ a substring repeated two or more times? Try `abcabcabc` and `abcab`.
 
 > [!SOLUTION] Show solution
 >
@@ -543,7 +543,7 @@ LeetCode 28, Find the Index of the First Occurrence in a String, is the problem 
 >
 > 4. The test costs $\Theta(n)$. A popular one-line alternative searches for $s$ inside $s + s$ with its first and last characters removed, which is correct for the same reason and is linear with a linear-time search.
 
-**Problem 2. Shortest Palindrome (LeetCode 214).** Add the fewest characters to the front of $s$ to make a palindrome. Try $s$ = `aacecaaa`.
+**Problem 2. Shortest Palindrome.** Add the fewest characters to the front of $s$ to make a palindrome. Try $s$ = `aacecaaa`.
 
 > [!SOLUTION] Show solution
 >
@@ -559,7 +559,7 @@ LeetCode 28, Find the Index of the First Occurrence in a String, is the problem 
 >
 > 3. The palindromic prefix is `aacecaa`, the rest is `a`, and the answer is `aaacecaaa`, with one added character, in $\Theta(n)$ time.
 
-**Problem 3. Repeated DNA Sequences (LeetCode 187).** Return every substring of length 10 that occurs more than once in a DNA string. Try `AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT`.
+**Problem 3. Repeated DNA Sequences.** Return every substring of length 10 that occurs more than once in a DNA string. Try `AAAAACCCCCAAAAACCCCCCAAAAAGGGTTT`.
 
 > [!SOLUTION] Show solution
 >
@@ -571,7 +571,7 @@ LeetCode 28, Find the Index of the First Occurrence in a String, is the problem 
 >
 > 4. The example has 23 windows, and two sequences occur twice: `AAAAACCCCC` with shifts 0 and 10, and `CCCCCAAAAA` with shifts 5 and 16. The time is $O(n)$.
 
-**Problem 4. Repeated String Match (LeetCode 686).** How many copies of $a$ must be joined so that $b$ occurs in the result? Try $a$ = `abcd` and $b$ = `cdabcdab`.
+**Problem 4. Repeated String Match.** How many copies of $a$ must be joined so that $b$ occurs in the result? Try $a$ = `abcd` and $b$ = `cdabcdab`.
 
 > [!SOLUTION] Show solution
 >
@@ -586,3 +586,9 @@ LeetCode 28, Find the Index of the First Occurrence in a String, is the problem 
 <Quiz id="q8" />
 
 Stored prefix hashes work like the [prefix sums](/prefix-sums-and-subarray-problems#prefix-sums) of an array of numbers, and they share its weakness: when one character changes, every prefix hash after it is out of date. The next chapter, [range queries](/segment-trees-and-fenwick-trees#range-queries), keeps range sums correct under such changes with two trees in which an update and a query each cost $\Theta(\log n)$.
+
+> [!NOTE] Practice
+> - [Reading a Roman numeral](/strings-problems-1#lc13); [Adding two binary strings](/strings-problems-1#lc67); [Adding two decimal strings](/strings-problems-1#lc415)
+> - [The label of a spreadsheet column](/strings-problems-2#lc168); [The number of a spreadsheet column](/strings-problems-2#lc171); [Vowel stretches with all 5 vowels](/strings-problems-2#lc2062)
+> - [The first place a word appears in a text](/strings-problems-3#lc28); [Is one word a rotation of the other](/strings-problems-3#lc796); [Is the word a block written again and again](/strings-problems-3#lc459)
+> - Harder: [A palindrome by adding in front](/strings-problems-9#lc214), and the all [7 Round 2 chapters](/strings-problems-4) of this pattern.

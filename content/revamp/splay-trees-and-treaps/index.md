@@ -952,7 +952,7 @@ Splay trees and treaps are rarely asked about by name, but they appear as follow
 > 1. Yes. Inserting $1, 2, \dots, n$ in increasing order builds a chain, and the next access of 1 costs $n - 1$ rotations.
 > 2. The promise is about totals: any $m$ operations on a tree of at most $n$ keys cost $O((m + n) \log n)$. The expensive access to 1 roughly halves the depths along the chain and lowers the potential $\sum_x \log_2 s(x)$ by about as much as it cost.
 
-**Question 3.** Design a skip list with `search`, `add` and `erase` in expected $O(\log n)$ time, without using a library (LeetCode 1206, Design Skiplist). Duplicates are allowed.
+**Question 3.** Design a skip list with `search`, `add` and `erase` in expected $O(\log n)$ time, without using a library. Duplicates are allowed.
 
 > [!SOLUTION] Show solution
 >
@@ -970,5 +970,8 @@ Splay trees and treaps are rarely asked about by name, but they appear as follow
 > 2. Rotating the parent first folds the path: every node on it ends up about half as deep. In the potential argument, the parent-first order is what guarantees $s(x) + s'(g) \le s'(x)$, which bounds a zig-zig step by $3\,(r'(x) - r(x))$ and gives the $3 \log_2 n + 1$ bound per splay.
 
 <Quiz id="q8" />
+
+> [!NOTE] Practice
+> - Elsewhere: [A sorted list with express lanes](/design-problems-18#lc1206)
 
 A treap orders its nodes by key and its priorities by heap order. The next chapter, [heaps, priority queues and heapsort](/heaps-priority-queues-and-heapsort), keeps only the heap order, which is enough to hand out the largest item quickly and lets the whole tree live in a plain array.

@@ -152,7 +152,7 @@ In the language of Figure 1, the states are the vertices of the subproblem graph
 
 ## Climbing stairs {#climbing-stairs}
 
-LeetCode 70 describes a staircase with $n$ steps, where each move climbs one or two steps. In how many different sequences of moves can the top be reached? For $n = 3$ there are three: 1+1+1, 1+2 and 2+1. The five questions give the solution.
+A staircase has $n$ steps, where each move climbs one or two steps. In how many different sequences of moves can the top be reached? For $n = 3$ there are three: 1+1+1, 1+2 and 2+1. The five questions give the solution.
 
 - **State:** $W(i)$ is the number of ways to reach step $i$ from the ground.
 - **Recurrence:** the last move onto step $i$ came from step $i - 1$ or from step $i - 2$. The two groups of climbs have no climb in common and together contain every climb, so $W(i) = W(i-1) + W(i-2)$ for $i \ge 2$.
@@ -169,7 +169,7 @@ Other sets of moves change only the recurrence. With moves of 1, 2 or 3 steps, t
 
 ## House robber {#house-robber}
 
-In LeetCode 198, houses stand in a row and house $i$ holds $a[i]$ in cash. The alarms of neighbouring houses are connected, so no two neighbouring houses may be robbed. What is the largest total the robber can take? For the street 2, 7, 9, 3, 1 the answer is 12, from houses 0, 2 and 4.
+Houses stand in a row, and house $i$ holds $a[i]$ in cash. The alarms of neighbouring houses are connected, so no two neighbouring houses may be robbed. What is the largest total the robber can take? For the street 2, 7, 9, 3, 1 the answer is 12, from houses 0, 2 and 4.
 
 Two greedy rules come to mind, and both fail. Robbing the richest house first takes the 3 from the street 2, 3, 2 and blocks both of its neighbours, although 2 + 2 = 4 is more. Taking every other house, the better of the even and the odd positions, gets 3 from the street 2, 1, 1, 2, although houses 0 and 3 give 4.
 
@@ -189,7 +189,7 @@ The table for the street 2, 7, 9, 3, 1 shows both options at each house, skip $=
 
 The state needs only an index, because whether house $i - 1$ was robbed is settled inside $R(i-1)$ and $R(i-2)$. Each entry reads the two before it, so two variables replace the table, as in Fibonacci.
 
-**Houses in a circle.** LeetCode 213 puts the houses around a circle, so the first and the last house are neighbours too. A state that is only an index cannot tell, at the last house, whether house 0 was robbed. Rather than enlarge the state, split the problem: in every allowed plan house 0 is skipped or the last house is skipped, so the answer is the better of the row problems on houses 1 to $n - 1$ and on houses 0 to $n - 2$. For the same five houses in a circle these give 10 and 11, so the answer is 11; the plan 2 + 9 + 1 is no longer allowed, because houses 0 and 4 are now neighbours. A single house needs a case of its own, since both rows would then be empty.
+**Houses in a circle.** Now put the houses around a circle, so the first and the last house are neighbours too. A state that is only an index cannot tell, at the last house, whether house 0 was robbed. Rather than enlarge the state, split the problem: in every allowed plan house 0 is skipped or the last house is skipped, so the answer is the better of the row problems on houses 1 to $n - 1$ and on houses 0 to $n - 2$. For the same five houses in a circle these give 10 and 11, so the answer is 11; the plan 2 + 9 + 1 is no longer allowed, because houses 0 and 4 are now neighbours. A single house needs a case of its own, since both rows would then be empty.
 
 ```c title="robber.c"
 #include <stdio.h>
@@ -229,7 +229,7 @@ The program prints 12 for the street, 11 for the circle and 4 for the street 2, 
 
 ## Coin change: the fewest coins {#coin-min}
 
-LeetCode 322 gives a set of coin values and an amount. With as many coins of each value as needed, what is the smallest number of coins that adds up to the amount, if any combination does? With coins 1, 2 and 5 the amount 11 needs 3 coins, for example 5 + 5 + 1.
+Given a set of coin values and an amount, and as many coins of each value as needed, what is the smallest number of coins that adds up to the amount, if any combination does? With coins 1, 2 and 5 the amount 11 needs 3 coins, for example 5 + 5 + 1.
 
 - **State:** $M(a)$ is the fewest coins that make the amount $a$, or $\infty$ if no combination does.
 - **Recurrence:** the last coin paid is some value $c \le a$, and the coins before it make $a - c$, with as few coins as possible. So $M(a) = 1 + \min_{c \le a} M(a - c)$, where the minimum of no values is $\infty$.
@@ -309,9 +309,9 @@ A greedy algorithm commits to one choice at every step and never reconsiders it.
 
 ## Coin change: counting the ways {#coin-ways}
 
-LeetCode 518 asks a different question about the same coins: in how many ways can the amount be paid, where a way is a combination of coins, so that 1 + 2 + 2 and 2 + 1 + 2 count as the same way? With coins 1, 2 and 5 the amount 5 can be paid in 4 ways: 5, 2+2+1, 2+1+1+1 and 1+1+1+1+1.
+A different question about the same coins asks in how many ways the amount can be paid, where a way is a combination of coins, so that 1 + 2 + 2 and 2 + 1 + 2 count as the same way. With coins 1, 2 and 5 the amount 5 can be paid in 4 ways: 5, 2+2+1, 2+1+1+1 and 1+1+1+1+1.
 
-Copying the recurrence of the previous section gives $N(a) = \sum_{c \le a} N(a - c)$, which splits the payments by their last coin. That counts sequences of coins: 2 + 1 + 2 ends with a 2 and 2 + 2 + 1 ends with a 1, so they fall into different groups and are both counted. For the amount 5 this gives 9. It answers a different problem, LeetCode 377, and climbing stairs is the same count with the coins 1 and 2.
+Copying the recurrence of the previous section gives $N(a) = \sum_{c \le a} N(a - c)$, which splits the payments by their last coin. That counts sequences of coins: 2 + 1 + 2 ends with a 2 and 2 + 2 + 1 ends with a 1, so they fall into different groups and are both counted. For the amount 5 this gives 9. It answers a different problem, the number of ordered sequences, and climbing stairs is the same count with the coins 1 and 2.
 
 To count each combination once, introduce the coin values one at a time.
 
@@ -362,7 +362,7 @@ The program prints 4 combinations and 9 sequences for the amount 5, and 11 combi
 
 ## Longest increasing subsequence {#lis}
 
-A subsequence keeps some elements of an array in their original order, though not necessarily next to each other. LeetCode 300 asks for the length of the longest strictly increasing subsequence. In 10, 9, 2, 5, 3, 7, 101, 18 it is 4, for example 2, 3, 7, 18 or 2, 5, 7, 101.
+A subsequence keeps some elements of an array in their original order, though not necessarily next to each other. The task is to find the length of the longest strictly increasing subsequence. In 10, 9, 2, 5, 3, 7, 101, 18 it is 4, for example 2, 3, 7, 18 or 2, 5, 7, 101.
 
 The state needs care here. A first attempt, "L(i) is the length of the longest increasing subsequence of the first $i + 1$ elements", leads to no recurrence: whether $a[i]$ can extend a subsequence depends on that subsequence's last element, and $L(i-1)$ does not record it. Putting the end into the state fixes this.
 
@@ -420,7 +420,7 @@ The program prints 4 and 3. There are $n$ states and each scans up to $n$ earlie
 
 ## Paths through a grid {#grid-paths}
 
-In LeetCode 62 a robot starts in the top-left cell of a grid with $m$ rows and $n$ columns and moves only right or down. How many different paths reach the bottom-right cell? The state now has two indices.
+A robot starts in the top-left cell of a grid with $m$ rows and $n$ columns and moves only right or down. How many different paths reach the bottom-right cell? The state now has two indices.
 
 - **State:** $P(i, j)$ is the number of paths from the start to the cell in row $i$ and column $j$.
 - **Recurrence:** the last move came from the cell above or from the cell to the left, so $P(i, j) = P(i-1, j) + P(i, j-1)$.
@@ -431,7 +431,7 @@ In LeetCode 62 a robot starts in the top-left cell of a grid with $m$ rows and $
 
 *Figure 4. Paths in a grid with 3 rows and 7 columns. Every cell adds the cell above and the cell to the left, as 4 + 6 = 10 shows; 28 paths reach the goal.*
 
-A closed formula exists for this case. Every path makes $m - 1$ moves down and $n - 1$ moves right in some order, and choosing which of the $m + n - 2$ moves go down fixes the path, so there are $\binom{m+n-2}{m-1}$ paths; for 3 rows and 7 columns, $\binom{8}{2} = 28$. The table method keeps working when the formula stops: blocked cells (LeetCode 63) get $P = 0$, and cells with costs turn the sum into a minimum, as in the problem below.
+A closed formula exists for this case. Every path makes $m - 1$ moves down and $n - 1$ moves right in some order, and choosing which of the $m + n - 2$ moves go down fixes the path, so there are $\binom{m+n-2}{m-1}$ paths; for 3 rows and 7 columns, $\binom{8}{2} = 28$. The table method keeps working when the formula stops: blocked cells get $P = 0$, and cells with costs turn the sum into a minimum.
 
 One row of the table is enough. Before `row[j]` is updated it still holds the value from the row above, and `row[j - 1]` already holds the value of the current row, so `row[j] += row[j - 1]` is the recurrence.
 
@@ -459,47 +459,15 @@ int main(void) {
 
 The program prints 6, 28 and 48620 paths. The time is $\Theta(mn)$, and the space is $\Theta(n)$ in place of the $\Theta(mn)$ of the full table.
 
-**Problem (LeetCode 64, minimum path sum).** Each cell of the grid below holds a cost. Moving only right or down, find the cheapest path from the top-left to the bottom-right cell, where a path costs the sum of the cells it visits, both ends included.
-
-| | col 0 | col 1 | col 2 |
-|:--|--:|--:|--:|
-| row 0 | 1 | 3 | 1 |
-| row 1 | 1 | 5 | 1 |
-| row 2 | 4 | 2 | 1 |
-
-> [!SOLUTION] Show solution
-> 1. State: $D(i, j)$ is the cheapest cost of a path from the start to cell $(i, j)$, including both cells. Recurrence: $D(i, j) = g(i, j) + \min(D(i-1, j), D(i, j-1))$, where a neighbour outside the grid is left out of the minimum. Base case: $D(0, 0) = g(0, 0) = 1$.
-> 2. The top row adds up along the edge, 1, 4, 5, and so does the left column, 1, 2, 6.
-> 3. The middle cell is $5 + \min(4, 2) = 7$, and the next cell in that row is $1 + \min(5, 7) = 6$.
-> 4. In the bottom row, $D(2, 1) = 2 + \min(7, 6) = 8$ and $D(2, 2) = 1 + \min(6, 8) = 7$.
-> 5. The cheapest path costs 7. It goes right, right, down, down through the cells 1, 3, 1, 1, 1:
->
->    $$
->    1 + 3 + 1 + 1 + 1 = 7.
->    $$
-
 <Quiz id="q8" />
 
-## Interview problems {#interview}
-
-The classic interview questions on this chapter's material have been solved above: LeetCode 70 (Climbing Stairs), 198 and 213 (House Robber and House Robber II), 322 (Coin Change), 518 (Coin Change II), 300 (Longest Increasing Subsequence), 62 (Unique Paths) and 64 (Minimum Path Sum). Two more apply the same one-dimensional pattern to strings. In both, the state is a prefix of the string, and the recurrence looks at the last piece.
-
-**Problem 1 (Word Break, LeetCode 139).** Given a string $s$ and a list of words, decide whether $s$ can be cut into pieces that are all words of the list, where words may be used more than once. For example, "leetcode" with the words "leet" and "code" can be cut, while "catsandog" with the words "cats", "dog", "sand", "and" and "cat" cannot.
-
-> [!SOLUTION] Show solution
-> 1. State: $B(i)$ is true when the first $i$ characters of $s$ can be cut into words. Base case: $B(0)$ is true, since the empty prefix needs no words.
-> 2. Recurrence: the last word ends at position $i$. So $B(i)$ is true when some word $w$ of length $\ell \le i$ has $B(i - \ell)$ true and equals the last $\ell$ characters of the prefix.
-> 3. For "leetcode", $B(4)$ is true because the first four characters are "leet", and $B(8)$ is true because $B(4)$ is true and the last four characters are "code". The answer $B(8)$ is true.
-> 4. For "catsandog", $B(3)$ and $B(4)$ are true ("cat", "cats") and $B(7)$ is true ("cat" + "sand" or "cats" + "and"). The only word that could end the string is "dog", which would need $B(6)$, and $B(6)$ is false, so the answer $B(9)$ is false.
-> 5. With $n$ characters and $k$ words of length at most $L$, there are $n + 1$ states, each tries $k$ words and compares up to $L$ characters, so the time is $O(nkL)$. A plain recursion that tries every cut takes exponential time on inputs such as a long run of the letter a followed by b, with the words a, aa and aaa: every way of cutting the run into these words is tried before the b makes each attempt fail.
-
-**Problem 2 (Decode Ways, LeetCode 91).** The letters are encoded as numbers, A as 1 up to Z as 26. Given a string of digits, count the ways to decode it. For example, "226" decodes as BZ (2 26), VF (22 6) and BBF (2 2 6), so there are 3 ways.
-
-> [!SOLUTION] Show solution
-> 1. State: $D(i)$ is the number of decodings of the first $i$ digits, with $D(0) = 1$.
-> 2. Recurrence: the last letter uses one digit or two. One digit works if that digit is not 0, and adds $D(i-1)$. Two digits work if they form a number from 10 to 26, and add $D(i-2)$.
-> 3. For "226": $D(1) = 1$; $D(2) = 1 + 1 = 2$, since 2 and 22 are both letters; $D(3) = 2 + 1 = 3$, since 6 and 26 are both letters.
-> 4. The digit 0 needs care. For "06", the 0 is no letter and 06 is not a two-digit code, so $D(1) = 0$, $D(2) = 0$ and there is no decoding. For "11106" the values are 1, 1, 2, 3, 2, 2, so there are 2 decodings, AAJF and KJF.
-> 5. This is climbing stairs in which some moves are forbidden by the digits, with $\Theta(n)$ time and $\Theta(1)$ space when only the last two values are kept.
-
 The [next chapter](/dynamic-programming-patterns) keeps the five questions and changes the shape of the state: two indices for two strings in the longest common subsequence and the edit distance, an item and a remaining capacity for the knapsack problems, and an interval of a chain for matrix-chain multiplication.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Ways to climb the stairs](/dp-one-dimension-problems-1#lc70); [The n-th Fibonacci number, by memo and by table](/dp-one-dimension-problems-1#lc509)
+> - [Loot without touching neighbours](/dp-one-dimension-problems-2#lc198); [Loot in a circle of houses](/dp-one-dimension-problems-2#lc213)
+> - [Picking values whose neighbours vanish](/dp-one-dimension-problems-3#lc740); [Reading a digit string as letters](/dp-one-dimension-problems-3#lc91)
+> - Harder: the [Round 2 chapters](/dp-one-dimension-problems-4) of this pattern.
+> - Elsewhere: [Fewest coins for an amount](/dp-knapsack-problems-1#lc322); [Ways to pay an amount](/dp-knapsack-problems-2#lc518); [The longest rising run](/dp-strings-and-sequences-problems-1#lc300); [Paths across a grid](/dp-grids-problems-1#lc62); [Paths across a grid with blocked cells](/dp-grids-problems-1#lc63); [Cheapest route across a grid](/dp-grids-problems-2#lc64); [Cutting a string into dictionary words](/dp-knapsack-problems-2#lc139)

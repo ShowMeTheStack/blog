@@ -647,7 +647,7 @@ Quantum computers do not settle the question in practice. Shor's algorithm facto
 > 3. If a near-optimal answer is acceptable, use an approximation algorithm with a guarantee, such as the matching rule for vertex cover, or a heuristic such as local search, measured on real data.
 > 4. Consider relaxing the problem itself, for example by dropping a constraint or returning the best answer found so far.
 
-**Problem 4.** LeetCode 416, Partition Equal Subset Sum, which [Dynamic programming patterns](/dynamic-programming-patterns#interview) solves with a table, asks whether an array can be split into two parts with equal sums. This is subset sum with $T$ equal to half the total, an NP-complete problem. The constraints allow up to 200 numbers, each between 1 and 100. Why does a DP pass?
+**Problem 4.** A program must decide whether an array can be split into two parts with equal sums. This is subset sum with $T$ equal to half the total, an NP-complete problem. The input has up to 200 numbers, each between 1 and 100. Why does a DP pass?
 
 > [!SOLUTION] Show solution
 >
@@ -662,9 +662,10 @@ Quantum computers do not settle the question in practice. Shor's algorithm facto
 >    $$
 >
 >    steps, which takes milliseconds.
-> 3. The small values make the pseudo-polynomial algorithm fast. The constraints of a problem often say which escape route is intended: LeetCode 698, Partition to K Equal Sum Subsets, allows only 16 numbers, so a search over the $2^{16} = 65{,}536$ subsets works, and LeetCode 847, Shortest Path Visiting All Nodes, allows 12 nodes, so a BFS over $12 \times 2^{12} = 49{,}152$ states of the form (node, set visited) works.
+> 3. The small values make the pseudo-polynomial algorithm fast. The limits on the input often say which escape route is available: splitting an array into $k$ parts of equal sum with only 16 numbers allows a search over the $2^{16} = 65{,}536$ subsets, and finding a shortest walk that visits all nodes of a graph with 12 nodes allows a BFS over $12 \times 2^{12} = 49{,}152$ states of the form (node, set visited).
 
-The [practice roadmap](/125-essential-problems-from-leetcode) collects these and the other problems of the series by pattern.
+> [!NOTE] Practice
+> - Elsewhere: [Two equal halves](/dp-knapsack-problems-3#lc416)
 
 ## Sources {#sources}
 

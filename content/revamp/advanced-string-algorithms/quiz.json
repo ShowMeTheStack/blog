@@ -1,0 +1,99 @@
+[
+ {
+  "id": "q1",
+  "after_section": "z-box",
+  "type": "numeric",
+  "prompt": "The Z-function of S = `aabaabaac` reaches index 6 with the box [3, 8), and Z[3] = 5. What is Z[6]?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The partner of index 6 is 6 − 3 = 3. Its match of length 5 is longer than the 8 − 6 = 2 characters left in the box, so case 3 applies and Z[6] = 2 exactly. The box ended because S[8] = c differs from S[5] = b, and S[5] equals S[2], so the match at 6 stops at S[8] too.",
+  "explain_wrong": "Z[3] = 5 cannot be copied, because only r − i = 8 − 6 = 2 of those characters lie inside the box. The answer is min(2, 5) = 2, and it is exact: the box ended because S[8] = c differs from S[5] = b, and S[5] = S[2], so the match at 6 also stops at S[8]."
+ },
+ {
+  "id": "q2",
+  "after_section": "z-linear",
+  "type": "mcq",
+  "prompt": "How many character comparisons does the linear-time Z-function make on a string of n copies of the letter `a`, for n ≥ 2?",
+  "choices": [
+   "n − 1",
+   "2(n − 1)",
+   "n(n − 1)/2",
+   "0"
+  ],
+  "answer": "n − 1",
+  "explain_correct": "At index 1 all n − 1 comparisons succeed, and the box becomes [1, n), which covers the rest of the string. At every later index the box supplies min(r − i, Z[i − l]) = n − i characters, which reach the end, so the loop makes no comparison. For n = 10 that is 9 comparisons.",
+  "explain_wrong": {
+   "2(n − 1)": "That is the upper bound for every string of length n. This string never has a failed comparison, because each match runs to the end of the string, so only the n − 1 successes at index 1 are made.",
+   "n(n − 1)/2": "That is what the direct method makes on this string, comparing from scratch at every index. The box saves all of that work after index 1.",
+   "0": "Index 1 has no box to copy from, because the box starts empty, so its match of length n − 1 has to be found by n − 1 comparisons."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "z-uses",
+  "type": "numeric",
+  "prompt": "The Z-array of `aabaabaaab` is (10, 1, 0, 5, 1, 0, 2, 3, 1, 0). How many times does the prefix `aab` occur in the string, counting the occurrence at index 0?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The prefix of length 3 occurs at index i exactly when Z[i] ≥ 3. That holds at indices 0, 3 and 7, so `aab` occurs 3 times.",
+  "explain_wrong": "Count the indices whose Z-value is at least 3, the length of the prefix: Z[0] = 10, Z[3] = 5 and Z[7] = 3. Indices with a smaller value start with only part of `aab`."
+ },
+ {
+  "id": "q4",
+  "after_section": "separators",
+  "type": "tf",
+  "prompt": "True or false: in Manacher's transformation, the separator must be a character that does not occur anywhere in s.",
+  "answer": false,
+  "explain_correct": "False. An expansion around x compares t[x − d] with t[x + d], two positions of the same parity. Separators sit at the even positions and letters at the odd ones, so a separator is only ever compared with another separator, and its value never matters.",
+  "explain_wrong": "It sounds necessary, but symmetric positions around a centre always have the same parity, so a separator is never compared with a letter of s. Any character works, and the program in this chapter does not even build the transformed string."
+ },
+ {
+  "id": "q5",
+  "after_section": "mirror",
+  "type": "mcq",
+  "prompt": "In Manacher's algorithm the remembered palindrome ends at r = 20. Index i = 17 has a mirror j with radius p[j] = 5. What is known about p[i]?",
+  "choices": [
+   "p[i] = 3 exactly",
+   "p[i] = 5 exactly",
+   "p[i] is at least 3, and expansion continues",
+   "p[i] is at most 3 and could be smaller"
+  ],
+  "answer": "p[i] = 3 exactly",
+  "explain_correct": "Here r − i = 3 < p[j] = 5, which is case 3. The mirror's palindrome sticks out past the left end of the remembered one, and the character that stopped the remembered palindrome on the right reappears, reflected, at distance 4 to the left of i. So the palindrome around i stops at radius 3 exactly, with no comparison that succeeds.",
+  "explain_wrong": {
+   "p[i] = 5 exactly": "Only the part of the mirror's palindrome inside the remembered one is reflected to i. Beyond r nothing is copied, and in this case the reflection even proves that the palindrome at i stops at r.",
+   "p[i] is at least 3, and expansion continues": "That is case 4, which applies when p[j] equals r − i. When p[j] is larger, the character at r + 1 is known to differ from its partner, so there is nothing to expand.",
+   "p[i] is at most 3 and could be smaller": "The 3 characters on each side of i inside the remembered palindrome are reflections of characters inside the mirror's palindrome, so p[i] is at least 3. It is exactly 3."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "prefix-hashes",
+  "type": "numeric",
+  "prompt": "With base 10 and M = 97, the prefix hashes of `31415926` are 0, 3, 31, 23, 37, 84, 73, 53, 51, and 10^4 ≡ 9 (mod 97). What is the hash of the substring `1592`, which runs from index 3 to index 6?",
+  "answer": 40,
+  "tolerance": 0,
+  "explain_correct": "The substring is s[3..6], so its hash is H[7] − H[3] · 10^4 ≡ 53 − 23 · 9 = −154, and −154 + 2 · 97 = 40. Directly, 1592 = 97 · 16 + 40.",
+  "explain_wrong": "Use the prefix hashes at both ends of the window, H[7] = 53 and H[3] = 23, and the power for its length 4: 53 − 23 · 9 = −154. A negative value is brought into range by adding 97 until it is between 0 and 96, which gives 40."
+ },
+ {
+  "id": "q7",
+  "after_section": "birthday",
+  "type": "numeric",
+  "prompt": "About how many pairs of strings do you expect to share a hash when 200000 different strings are hashed with one prime modulus M = 10^9 + 7?",
+  "answer": 20,
+  "tolerance": 1,
+  "explain_correct": "There are n(n − 1)/2, about 2 · 10^10, pairs, and each collides with probability about 1/M, so the expected number is n(n − 1)/(2M), close to 20. Doubling the number of strings multiplies the collisions by four.",
+  "explain_wrong": "Every pair of strings can collide, so count pairs: n(n − 1)/2 is about 2 · 10^10 for n = 200000. Divided by M, about 10^9, that gives about 20 expected collisions."
+ },
+ {
+  "id": "q8",
+  "after_section": "mod-2-64",
+  "type": "numeric",
+  "prompt": "A program hashes strings modulo 2^64 by letting `uint64_t` wrap, with base 256. At most how many characters at the end of a string can affect its hash?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The character k places from the end is multiplied by 256^k = 2^(8k). For k ≥ 8 that is a multiple of 2^64, which is 0 modulo 2^64, so only the last 8 characters count.",
+  "explain_wrong": "Every even base loses characters, and 256 = 2^8 loses them fastest: 256^8 = 2^64, so any character 8 or more places from the end is multiplied by 0 modulo 2^64. Only the last 8 characters remain."
+ }
+]

@@ -322,9 +322,9 @@ LCS of STONE and LONGEST: length 3, ONE
 
 </details>
 
-The table has $(m+1)(n+1)$ cells, so LCS takes $\Theta(mn)$ time and space; the walk back adds $O(m + n)$. This is LeetCode 1143, which asks only for the length.
+The table has $(m+1)(n+1)$ cells, so LCS takes $\Theta(mn)$ time and space; the walk back adds $O(m + n)$. When only the length is needed, the walk back can be skipped.
 
-**Subsequence or substring.** A common interview variant asks for the longest common *substring*, whose characters must be contiguous in both strings (LeetCode 718 asks the same for two arrays). A mismatch then ends the run, so the rule becomes $S[i][j] = S[i-1][j-1] + 1$ on a match and $S[i][j] = 0$ otherwise, and the answer is the largest entry anywhere in the table rather than the corner entry. For STONE and LONGEST it is 2, for ON or ST, while the LCS has length 3.
+**Subsequence or substring.** A common interview variant asks for the longest common *substring*, whose characters must be contiguous in both strings (the same rule works for two arrays). A mismatch then ends the run, so the rule becomes $S[i][j] = S[i-1][j-1] + 1$ on a match and $S[i][j] = 0$ otherwise, and the answer is the largest entry anywhere in the table rather than the corner entry. For STONE and LONGEST it is 2, for ON or ST, while the LCS has length 3.
 
 <Quiz id="q3" />
 
@@ -435,7 +435,7 @@ int main(void) {
 
 </details>
 
-Edit distance and LCS are close relatives. If only insertions and deletions are allowed, every character outside a longest common subsequence must be deleted from $a$ or inserted into $b$, so the distance is $m + n - 2\,\text{LCS}$. For horse and ros the LCS has length 2 (for example "os"), which gives $5 + 3 - 4 = 4$, one more than with replacements, because a replacement does the work of a deletion and an insertion in one step. This problem is LeetCode 72.
+Edit distance and LCS are close relatives. If only insertions and deletions are allowed, every character outside a longest common subsequence must be deleted from $a$ or inserted into $b$, so the distance is $m + n - 2\,\text{LCS}$. For horse and ros the LCS has length 2 (for example "os"), which gives $5 + 3 - 4 = 4$, one more than with replacements, because a replacement does the work of a deletion and an insertion in one step.
 
 <Quiz id="q4" />
 
@@ -450,7 +450,7 @@ A_1 (A_2 A_3) &: 9000 + 18000 = 27000.
 \end{aligned}
 $$
 
-The second order costs six times as much. With $n$ matrices the number of orders is the Catalan number $C_{n-1}$ (the same numbers that count balanced strings of parentheses in [Generate Parentheses](/backtracking#interview)), which is 5 for four matrices and 4862 for ten, so trying them all is hopeless.
+The second order costs six times as much. With $n$ matrices the number of orders is the Catalan number $C_{n-1}$ (the same numbers that count balanced strings of parentheses), which is 5 for four matrices and 4862 for ten, so trying them all is hopeless.
 
 **The state.** Write the dimensions as $p_0, p_1, \dots, p_n$, so that $A_i$ is $p_{i-1} \times p_i$. Every way of computing $A_i \cdots A_j$ ends with one last multiplication, $(A_i \cdots A_k)(A_{k+1} \cdots A_j)$ for some split point $k$, and the two halves must themselves be computed as cheaply as possible. A subproblem is therefore a contiguous interval of the chain, and $m[i][j]$ is the cheapest cost of computing $A_i \cdots A_j$:
 
@@ -554,7 +554,7 @@ four matrices: cost 5000, order ((A1A2)(A3A4))
 
 There are $\Theta(n^2)$ intervals and each tries $O(n)$ split points, so matrix-chain multiplication takes $\Theta(n^3)$ time and $\Theta(n^2)$ space. The same interval state serves optimal binary search trees and the triangulation of a polygon, where the last step splits a contiguous range into two independent ranges. It also serves the longest palindromic subsequence, where each step only trims the ends of the range, so that problem needs only $\Theta(n^2)$ time.
 
-> [!DEEPER] Going deeper: burst balloons (LeetCode 312)
+> [!DEEPER] Going deeper: bursting balloons
 >
 > Balloons with numbers $3, 1, 5, 8$ stand in a row. Bursting a balloon earns the product of its number and the numbers of its current neighbours, with an imaginary 1 beyond each end, and the neighbours then close up. What is the most you can earn?
 >
@@ -573,7 +573,7 @@ There are $\Theta(n^2)$ intervals and each tries $O(n)$ split points, so matrix-
 
 ## DP on trees: house robber III {#tree-dp}
 
-In LeetCode 337, the tree version of [house robber](/dynamic-programming#house-robber), the houses form a binary tree, each house holds some money, and robbing two houses joined by an edge sets off an alarm. The goal is the most money that can be taken without robbing a parent and its child.
+In the tree version of [house robber](/dynamic-programming#house-robber), the houses form a binary tree, each house holds some money, and robbing two houses joined by an edge sets off an alarm. The goal is the most money that can be taken without robbing a parent and its child.
 
 **The state** is a subtree, and the recursion visits children before parents, as in the [tree problems](/binary-tree-problems#pattern) of an earlier chapter. One number per subtree is not enough, because the parent needs to know whether the child itself was robbed. Each call therefore returns a pair:
 
@@ -814,42 +814,21 @@ Input sizes give a second hint. When $n$ is at most about 20, an exponential sta
 
 <Quiz id="q8" />
 
-## Classic interview questions {#interview}
-
-LeetCode 1143 (longest common subsequence), 72 (edit distance) and 337 (house robber III) are worked in the sections above, and 312 (burst balloons) in the box on interval DP. Four more reduce to the patterns of this chapter.
-
-**Problem 1 (LeetCode 416).** Can the array $[1, 5, 11, 5]$ be split into two parts with equal sums?
-
-> [!SOLUTION] Show solution
->
-> 1. The total is $1 + 5 + 11 + 5 = 22$. The two parts must each sum to $22 / 2 = 11$, so the question is whether some subset sums to 11. An odd total would answer "no" at once.
-> 2. This is a 0/1 knapsack in which every item's weight is its value and only feasibility matters: $ok[c]$ is true when some subset of the numbers seen so far sums to $c$. Start with $ok[0]$ true, and for each number $x$ scan $c$ from 11 down to $x$, setting $ok[c] = ok[c] \lor ok[c - x]$.
-> 3. The number 11 alone reaches 11, and so do $1 + 5 + 5$, so the answer is yes: $\{11\}$ and $\{1, 5, 5\}$.
-> 4. The cost is $\Theta(n \cdot S)$ for total $S$, pseudo-polynomial as for knapsack.
-
-**Problem 2 (LeetCode 494).** Put a $+$ or a $-$ in front of each number of $[1, 1, 1, 1, 1]$. In how many ways does the result equal 3?
-
-> [!SOLUTION] Show solution
->
-> 1. Let $P$ be the sum of the numbers with $+$ and $N$ the sum of those with $-$. Then $P - N = 3$ and $P + N = 5$, the total, so $P = (5 + 3)/2 = 4$.
-> 2. The question becomes: how many subsets sum to 4? This is the counting version of the knapsack row: $ways[0] = 1$, and for each number $x$, scanning $c$ downwards, $ways[c] \mathrel{+}= ways[c - x]$.
-> 3. Any four of the five ones sum to 4, so there are 5 ways, one for each choice of the number that gets the minus sign.
-> 4. If the total plus the target is odd or negative, the answer is 0.
-
-**Problem 3 (LeetCode 516).** Find the length of the longest palindromic subsequence of "bbbab".
-
-> [!SOLUTION] Show solution
->
-> 1. A palindrome reads the same backwards, so a palindromic subsequence of $s$ is a common subsequence of $s$ and its reverse, and conversely the longest common subsequence of $s$ and its reverse can be chosen to be a palindrome.
-> 2. The reverse of "bbbab" is "babbb", and their LCS is "bbbb", of length 4.
-> 3. The interval form works too: $P[i][j]$ is $P[i+1][j-1] + 2$ when $s_i = s_j$, and $\max(P[i+1][j], P[i][j-1])$ otherwise, with $P[i][i] = 1$. Both take $\Theta(n^2)$ time.
-
-**Problem 4 (LeetCode 115).** In how many ways does "rabbit" occur as a subsequence of "rabbbit"?
-
-> [!SOLUTION] Show solution
->
-> 1. Use the two-prefix state: $N[i][j]$ is the number of ways the first $j$ characters of $t$ occur as a subsequence of the first $i$ characters of $s$. The base cases are $N[i][0] = 1$ (the empty string occurs once) and $N[0][j] = 0$ for $j > 0$.
-> 2. Character $s_i$ is either not used, giving $N[i-1][j]$, or, when $s_i = t_j$, matched with $t_j$, giving $N[i-1][j-1]$. Since these are different occurrences, the two counts add up.
-> 3. For "rabbbit" and "rabbit", the two b's of "rabbit" are matched to two of the three b's in a row, which can be chosen in 3 ways, and the other letters have one choice each, so the answer is 3.
-
 The next chapter, [P, NP and NP-completeness](/p-np-and-intractability), returns to the knapsack and the travelling salesman. Both are NP-hard, and that chapter explains why no algorithm for either is expected to run in time polynomial in the length of its input, which is why the tables of this chapter grow with the value $W$ or with $2^n$.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Fewest coins for an amount](/dp-knapsack-problems-1#lc322); [Fewest perfect squares that add up to a number](/dp-knapsack-problems-1#lc279)
+> - [Ways to pay an amount](/dp-knapsack-problems-2#lc518); [Cutting a string into dictionary words](/dp-knapsack-problems-2#lc139)
+> - [Two equal halves](/dp-knapsack-problems-3#lc416); [Signs that reach a target](/dp-knapsack-problems-3#lc494)
+> - [The longest rising run](/dp-strings-and-sequences-problems-1#lc300); [Growing a word one letter at a time](/dp-strings-and-sequences-problems-1#lc1048)
+> - [What two words share, in order](/dp-strings-and-sequences-problems-2#lc1143); [The fewest edits](/dp-strings-and-sequences-problems-2#lc72)
+> - [Shuffling two words into a third](/dp-strings-and-sequences-problems-3#lc97)
+> - [Paths across a grid](/dp-grids-problems-1#lc62); [Paths across a grid with blocked cells](/dp-grids-problems-1#lc63)
+> - [Cheapest route across a grid](/dp-grids-problems-2#lc64); [Best path down a triangle](/dp-grids-problems-2#lc120)
+> - [The largest square of ones](/dp-grids-problems-3#lc221)
+> - [How many search trees can n keys form?](/dp-intervals-and-trees-problems-1#lc96); [Robbing houses on a tree](/dp-intervals-and-trees-problems-1#lc337)
+> - [A palindrome hidden in a word](/dp-intervals-and-trees-problems-2#lc516)
+> - [Pop a row of bulbs for the most coins](/dp-intervals-and-trees-problems-3#lc312)
+> - Harder: [Counting ways to spell a word](/dp-strings-and-sequences-problems-5#lc115), and all [14 Round 2 chapters](/dp-knapsack-problems-4) of this pattern.

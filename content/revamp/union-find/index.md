@@ -3,7 +3,7 @@ title: "Union-Find: Disjoint Sets with Union by Rank and Path Compression"
 slug: "union-find"
 date: "2026-12-14"
 updated: "2026-12-14"
-description: "Union-find keeps elements in disjoint groups and answers whether two of them are in the same group while groups keep merging. This chapter builds it from quick-find and quick-union to union by rank with path compression, explains the inverse Ackermann bound, and solves the classic interview problems with it."
+description: "Union-find keeps elements in disjoint groups and answers whether two of them are in the same group while groups keep merging. This chapter builds it from quick-find and quick-union to union by rank with path compression, explains the inverse Ackermann bound, and applies it to components, cycles and spanning trees."
 tags: [data-structures, algorithms, union-find, disjoint-sets, graphs, connected-components, c]
 series: "Data Structures and Algorithms"
 series_order: 42
@@ -15,7 +15,7 @@ merged_from: []
 
 A network grows one cable at a time, and between the new cables someone keeps asking whether two particular computers can already reach each other. [Graph traversal](/graph-traversal) answers one such question with a breadth-first or depth-first search, but a search may visit the whole graph, and its answer is out of date as soon as the next cable is plugged in. The union-find structure, also called a disjoint-set forest, answers the same questions while the graph grows. It remembers only which group each element belongs to, and with two small ideas, union by rank and path compression, each operation costs a small constant on average for any input a computer can hold.
 
-The chapter builds the structure in the order the ideas appeared: an array that answers queries quickly but merges slowly, a forest of parent pointers that merges cheaply but can degrade into a long chain, and the two repairs that keep the trees flat. It then states how fast the result is and uses it on the classic interview problems: counting components, finding the cable that closes a cycle, merging accounts and checking equations. [Kruskal's algorithm](/minimum-spanning-trees) for minimum spanning trees is built on the same structure.
+The chapter builds the structure in the order the ideas appeared: an array that answers queries quickly but merges slowly, a forest of parent pointers that merges cheaply but can degrade into a long chain, and the two repairs that keep the trees flat. It then states how fast the result is and applies it to counting components, finding the cable that closes a cycle and counting the cables to move. [Kruskal's algorithm](/minimum-spanning-trees) for minimum spanning trees is built on the same structure.
 
 **Prerequisites:** [Graphs](/introduction-to-graphs) for vertices, edges and connected components, [graph traversal](/graph-traversal) for finding components with a depth-first search, and [amortized analysis](/dynamic-arrays-and-amortized-analysis) for costs averaged over a sequence of operations. The animations come from [Strux](/strux-the-dsa-workbench), which runs the same C code as this chapter.
 
@@ -480,57 +480,22 @@ The count agrees with the depth-first search of the first section. The two metho
 
 **Grids.** In a grid of land and water cells, each land cell is an element and each pair of neighbouring land cells is a union. The number of islands is the number of land cells minus the successful unions, the same count that a [flood fill](/graph-traversal) produces. Union-find is the better choice when cells turn into land one at a time and the count is wanted after each change.
 
+**Spare cables.** A network of $n$ computers needs at least $n - 1$ cables to be connected, so with $m$ cables and $m < n - 1$ it cannot be done, and the answer to "how many cables must be moved" is $-1$. Otherwise count the components $c$ with union-find. The successful unions use $n - c$ cables, so the other $m - (n - c)$ cables close cycles and are spare. Since $m \ge n - 1$, there are at least $c - 1$ spare cables, and joining $c$ components needs exactly $c - 1$ moves, one spare cable per move. On the network of this chapter there are 7 computers and 6 cables, so enough cables exist. The 2 components need $2 - 1 = 1$ move, for example the spare cable `2-0` replugged as `2-3`.
+
+**Why both techniques.** Path compression alone still allows a slow first find on a long chain, and only both techniques together give the $\alpha(n)$ bound. Rank is not the height after compression: it is an upper bound on the longest path in links. The recursion of `find` goes at most $\lfloor \log_2 n \rfloor + 1$ calls deep with union by rank.
+
 <Quiz id="q7" />
 
-## Interview problems {#interview}
-
-The following problems are standard. Each solution uses the `find` and `unite` of this chapter, with `unite` returning whether it joined two sets.
-
-**Problem 1 (LeetCode 547, Number of Provinces).** An $n \times n$ matrix states for every pair of cities whether they are directly connected. A province is a group of cities connected directly or through other cities. Count the provinces.
-
-> [!SOLUTION] Show solution
->
-> 1. Start with `make_sets(n)` and a counter `provinces = n`.
-> 2. For every pair $i < j$ with a connection, call `unite(i, j)` and lower the counter by one when it returns true.
-> 3. Return the counter. Reading the matrix costs $\Theta(n^2)$, and the at most $n^2/2$ calls to `unite` cost $O(n^2\,\alpha(n))$ in total, which is effectively $\Theta(n^2)$. A depth-first search over the matrix gives the same answer in $\Theta(n^2)$.
-
-**Problem 2 (LeetCode 684, Redundant Connection).** A tree on $n$ vertices received one extra edge, so the graph has exactly one cycle. Return an edge whose removal leaves a tree; if several edges qualify, return the one that appears last in the input.
-
-> [!SOLUTION] Show solution
->
-> 1. Process the edges in input order with `unite`.
-> 2. The first edge whose `unite` returns false joins two vertices that the earlier edges already connect, so it closes the cycle. Return it.
-> 3. Every edge whose removal leaves a tree lies on the cycle, and the returned edge is the cycle edge that comes last in the input, because the cycle cannot close before its last edge arrives. The cost is $O(n\,\alpha(n))$.
-
-**Problem 3 (LeetCode 990, Satisfiability of Equality Equations).** Each equation has the form `a==b` or `a!=b` for lowercase letters. Decide whether integers can be assigned to the letters so that all equations hold.
-
-> [!SOLUTION] Show solution
->
-> 1. Use 26 elements, one per letter.
-> 2. First pass: for every equation `x==y`, call `unite(x, y)`.
-> 3. Second pass: for every equation `x!=y`, return false if `find(x) == find(y)`.
-> 4. Return true; giving each set its own integer satisfies everything. The two passes matter, because an inequality early in the list may be contradicted only by equalities that come later: for `a==b`, `b!=c`, `c==a`, a single pass would accept `b!=c` before `c==a` links `c` to `b`.
-
-**Problem 4 (LeetCode 721, Accounts Merge).** Each account is a name followed by email addresses. Two accounts belong to the same person exactly when they share an address, and people with the same name can be different people. Merge the accounts and list each person's addresses in sorted order.
-
-> [!SOLUTION] Show solution
->
-> 1. Give every distinct address an index with a hash map, and remember the name of the account where it first appeared.
-> 2. For each account, unite its first address with each of its other addresses.
-> 3. Group the addresses by `find`, sort each group, and put the remembered name in front.
-> 4. Names are never united, so two people called John who share no address stay apart. With $E$ addresses in total, the unions cost $O(E\,\alpha(E))$ and the sorting $O(E \log E)$.
-
-**Problem 5 (LeetCode 1319, Number of Operations to Make Network Connected).** There are $n$ computers and a list of cables. A cable may be unplugged and used to join two other computers. Return the least number of moves that connects all computers, or $-1$ if it cannot be done.
-
-> [!SOLUTION] Show solution
->
-> 1. Connecting $n$ computers needs at least $n - 1$ cables, so return $-1$ when the number of cables $m$ is smaller.
-> 2. Otherwise count the components $c$ with union-find. The successful unions use $n - c$ cables, so the other $m - (n - c)$ cables close cycles and are spare. Since $m \ge n - 1$, there are at least $c - 1$ spare cables, and joining $c$ components needs exactly $c - 1$ moves, one spare cable per move.
-> 3. On the network of this chapter there are 7 computers and 6 cables, so enough cables exist. The 2 components need $2 - 1 = 1$ move, for example the spare cable `2-0` replugged as `2-3`.
-
-**Problem 6 (implement union-find with path compression).** This is the code of `uf.c`. The usual follow-up questions are why union by rank is needed as well (compression alone still allows a slow first find on a long chain, and only both together give the $\alpha(n)$ bound), whether rank equals height after compression (it does not, it is an upper bound on the longest path in links), how deep the recursion can go ($\lfloor \log_2 n \rfloor + 1$ calls with union by rank) and how elements that are strings are handled (map them to indices first).
-
 <Quiz id="q8" />
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [The road that closes a loop](/union-find-problems-1#lc684); [Do these edges make a tree](/union-find-problems-1#lc261)
+> - [The fewest cables to move](/union-find-problems-2#lc1319); [Taking stones off the board](/union-find-problems-2#lc947)
+> - [Records of the same person](/union-find-problems-3#lc721); [The smallest string by swaps](/union-find-problems-3#lc1202)
+> - Harder: the [2 Round 2 chapters](/union-find-problems-4) of this pattern.
+> - Elsewhere: [How many friend circles?](/graph-traversal-problems-2#lc547)
 
 The next place this structure appears is [Kruskal's algorithm](/minimum-spanning-trees#kruskal), where union-find decides, edge by edge, whether a cheap edge joins two separate trees or would close a cycle.
 

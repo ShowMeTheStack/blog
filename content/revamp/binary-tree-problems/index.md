@@ -15,9 +15,9 @@ merged_from: []
 
 A binary tree is either empty or a node with two smaller binary trees below it. Almost every question about a tree can therefore be answered by asking the same question about the two subtrees and combining the two answers at the node. This chapter applies that one pattern to the problems that come up again and again in courses and interviews: the height and the diameter, mirrored, identical and symmetric trees, balance, path sums, the view from the right, the lowest common ancestor, and rebuilding and saving a tree.
 
-**Prerequisites:** [Trees and binary trees](/introduction-to-trees) for the [linked node](/introduction-to-trees#linked) and for [height](/introduction-to-trees#height-depth), which this series counts in nodes (an empty tree has height 0, a single node height 1), [binary tree traversals](/binary-tree-traversals) for [pre-order, in-order, post-order](/binary-tree-traversals#depth-first) and [level order](/binary-tree-traversals#level-order) (this chapter writes the first three as one word, preorder, inorder and postorder, as LeetCode does), and [recursion in C](/recursion-in-c) for [base cases](/recursion-in-c#base-and-recursive-case) and [call frames](/recursion-in-c#frames).
+**Prerequisites:** [Trees and binary trees](/introduction-to-trees) for the [linked node](/introduction-to-trees#linked) and for [height](/introduction-to-trees#height-depth), which this series counts in nodes (an empty tree has height 0, a single node height 1), [binary tree traversals](/binary-tree-traversals) for [pre-order, in-order, post-order](/binary-tree-traversals#depth-first) and [level order](/binary-tree-traversals#level-order) (this chapter writes the first three as one word each: preorder, inorder and postorder), and [recursion in C](/recursion-in-c) for [base cases](/recursion-in-c#base-and-recursive-case) and [call frames](/recursion-in-c#frames).
 
-Every program in this chapter builds its trees from a list of keys in level order, the format LeetCode uses: the root first, then the children of each node from left to right, with -1 for an empty place where LeetCode writes null. Empty places get no children of their own in the list, which is where this format differs from the [array representation](/introduction-to-trees#array) that the traversals chapter builds its trees from. The keys are non-negative, so -1 cannot be confused with a key.
+Every program in this chapter builds its trees from a list of keys in level order: the root first, then the children of each node from left to right, with -1 for an empty place. Empty places get no children of their own in the list, which is where this format differs from the [array representation](/introduction-to-trees#array) that the traversals chapter builds its trees from. The keys are non-negative, so -1 cannot be confused with a key.
 
 ## Solve both subtrees, then combine {#pattern}
 
@@ -59,7 +59,7 @@ int min_depth(const struct node *t)
 }
 ```
 
-The combine step needs care whenever the empty tree is not a valid answer to the question. The **minimum depth** (LeetCode 111) is the number of nodes on the shortest path from the root to a leaf. Copying `height` with the larger value replaced by the smaller one gives a wrong answer: for a root 1 whose only child is a left child 2, the empty right subtree reports 0, so the copy returns 1, although the only leaf is 2 and the answer is 2. An empty subtree contains no leaf, so `min_depth` ignores it when the other side is non-empty. In the running tree the nearest leaf is 3, and the minimum depth is 2. Both values can also be found without recursion: a [level-order walk](/binary-tree-traversals#level-order) that counts the levels gives the height, and one that stops at the first leaf it meets gives the minimum depth without visiting the deeper levels at all.
+The combine step needs care whenever the empty tree is not a valid answer to the question. The **minimum depth** is the number of nodes on the shortest path from the root to a leaf. Copying `height` with the larger value replaced by the smaller one gives a wrong answer: for a root 1 whose only child is a left child 2, the empty right subtree reports 0, so the copy returns 1, although the only leaf is 2 and the answer is 2. An empty subtree contains no leaf, so `min_depth` ignores it when the other side is non-empty. In the running tree the nearest leaf is 3, and the minimum depth is 2. Both values can also be found without recursion: a [level-order walk](/binary-tree-traversals#level-order) that counts the levels gives the height, and one that stops at the first leaf it meets gives the minimum depth without visiting the deeper levels at all.
 
 **What a call costs.** Each of these functions makes one call for every node and at most one for every empty link, and each call does a constant amount of work besides its two calls, so the running time is $\Theta(n)$ for $n$ nodes, as for the [traversals](/binary-tree-traversals#dfs-cost). The extra space is the [call stack](/performance-of-algorithms#stack-space), which holds one frame per node on the current path, at most $h$ frames for a tree of height $h$. That is $O(\log n)$ for a balanced tree and $\Theta(n)$ for a chain, where a very deep tree can [overflow the stack](/recursion-in-c#stack-overflow).
 
@@ -190,7 +190,7 @@ root 1 with left child 2: height 2, min depth 2
 
 ## The diameter: the longest path can miss the root {#diameter}
 
-The **diameter** of a tree (LeetCode 543) is the number of edges on the longest path between any two nodes. Every such path goes up from one end to a highest node and then down to the other end, so it bends at exactly one node. If the path bends at node $v$, its best length is the height of $v$'s left subtree plus the height of its right subtree, because each subtree contributes one edge per node on its deepest branch. With height counted in nodes:
+The **diameter** of a tree is the number of edges on the longest path between any two nodes. Every such path goes up from one end to a highest node and then down to the other end, so it bends at exactly one node. If the path bends at node $v$, its best length is the height of $v$'s left subtree plus the height of its right subtree, because each subtree contributes one edge per node on its deepest branch. With height counted in nodes:
 
 $$
 \text{path bending at } v = h(v.\text{left}) + h(v.\text{right}).
@@ -229,7 +229,7 @@ On the running tree the walk compares a bend at each of the 9 nodes and improves
 >
 > The naive version calls `height` on both children at every node. The call at node $v$ visits every node of $v$'s subtree except $v$, so a node at depth $d$ is visited once by each of its $d$ ancestors and the total is the sum of all depths. On the running tree that sum is 20 visits for 9 nodes. On a chain of $n$ nodes it is $0 + 1 + \dots + (n-1) = n(n-1)/2$, which is $\Theta(n^2)$; on a perfect tree it is $\Theta(n \log n)$. The single walk visits each node once, $\Theta(n)$ on every tree.
 >
-> The same idea, with weights, solves the maximum path sum problem in the [interview section](#interview), and it is the simplest case of [dynamic programming on trees](/dynamic-programming-patterns#tree-dp), where each node returns a small summary of its subtree.
+> The same idea, with weights, solves the maximum path sum problem, which the [practice problems](#practice) include, and it is the simplest case of [dynamic programming on trees](/dynamic-programming-patterns#tree-dp), where each node returns a small summary of its subtree.
 
 <details><summary>Full program</summary>
 
@@ -336,9 +336,9 @@ full tree: height 3, diameter = 4 edges
 
 Three classic problems compare shapes.
 
-- **Mirror** (LeetCode 226, Invert Binary Tree): swap the two children of every node. The whole tree then reads right to left, and an inorder walk of the mirror gives the original inorder sequence reversed.
-- **Identical** (LeetCode 100, Same Tree): two trees are identical if both are empty, or both roots have the same key and the left subtrees are identical and the right subtrees are identical.
-- **Symmetric** (LeetCode 101): a tree is symmetric if its left subtree is the mirror image of its right subtree.
+- **Mirror**: swap the two children of every node. The whole tree then reads right to left, and an inorder walk of the mirror gives the original inorder sequence reversed.
+- **Identical**: two trees are identical if both are empty, or both roots have the same key and the left subtrees are identical and the right subtrees are identical.
+- **Symmetric**: a tree is symmetric if its left subtree is the mirror image of its right subtree.
 
 The test for "b is the mirror of a" is the identical test with the pairs crossed: the left subtree of one is compared with the right subtree of the other. A symmetric tree is then a tree whose two subtrees mirror each other, and no copy of the tree is needed.
 
@@ -537,7 +537,7 @@ subtree: 1 and 0
 
 ## Height-balanced in one pass {#balanced}
 
-A binary tree is **height-balanced** (LeetCode 110) if at every node the heights of the two subtrees differ by at most 1. The condition must hold at every node: two tall chains under a root have equal heights there, yet the tree is badly out of balance inside them. [AVL trees](/avl-trees#balance-factor) keep exactly this condition after every insertion and deletion.
+A binary tree is **height-balanced** if at every node the heights of the two subtrees differ by at most 1. The condition must hold at every node: two tall chains under a root have equal heights there, yet the tree is badly out of balance inside them. [AVL trees](/avl-trees#balance-factor) keep exactly this condition after every insertion and deletion.
 
 The obvious solution checks the root with two calls to `height` and then checks both subtrees in the same way. Every node measures its subtrees again, so heights are recomputed many times. The one-pass version lets each call return the height of its subtree, or -1 if it found a node out of balance somewhere below. Heights are never negative, so -1 is free to carry the second answer, and a parent that receives -1 passes it straight up without further work:
 
@@ -716,9 +716,9 @@ perfect tree of 1023 nodes: balanced 1, naive visits 8194
 
 Some questions depend on where a node sits, and that information has to travel down from the root as a parameter.
 
-**Path sum** (LeetCode 112). Given a target, is there a path from the root to a leaf whose keys add up to it? Each call subtracts its own key from the target and passes the rest down. At a leaf the answer is whether the rest is 0. The test has to happen at a leaf: a version that answers at an empty link accepts paths that stop at a node with one child, such as the path 1 alone in a root 1 whose only child is 2, which is not a root-to-leaf path.
+**Path sum.** Given a target, is there a path from the root to a leaf whose keys add up to it? Each call subtracts its own key from the target and passes the rest down. At a leaf the answer is whether the rest is 0. The test has to happen at a leaf: a version that answers at an empty link accepts paths that stop at a node with one child, such as the path 1 alone in a root 1 whose only child is 2, which is not a root-to-leaf path.
 
-**Right-side view** (LeetCode 199). Looking at the tree from the right, which key does one see on each level? It is the last node of each level in level order, so a [level-order walk with a queue](/binary-tree-traversals#level-order) that remembers the last node of every level answers it. A depth-first walk works too: visit the right subtree before the left and pass the depth down; the first node met at each new depth is the one seen from the right.
+**Right-side view.** Looking at the tree from the right, which key does one see on each level? It is the last node of each level in level order, so a [level-order walk with a queue](/binary-tree-traversals#level-order) that remembers the last node of every level answers it. A depth-first walk works too: visit the right subtree before the left and pass the depth down; the first node met at each new depth is the one seen from the right.
 
 ```c id="top-down"
 bool has_path_sum(const struct node *t, int target)
@@ -744,13 +744,13 @@ void right_view(const struct node *t, int depth, int view[], int *levels)
 }
 ```
 
-The full program uses the tree with level order 5, 4, 8, 11, -1, 13, 4, 7, 2, -1, -1, -1, 1 from LeetCode 112. Its four root-to-leaf paths are 5, 4, 11, 7 (sum 27), 5, 4, 11, 2 (22), 5, 8, 13 (26) and 5, 8, 4, 1 (18), so the targets 22, 26 and 18 succeed. The target 9 fails although $5 + 4 = 9$, because the 4 below the root has the child 11 and is not a leaf. The right-side view is 5, 8, 4, 1, and the level-order version prints the same keys. Here the view happens to be the right edge of the tree. In general it is not: when the right side is shorter, the deeper levels are seen through nodes of the left subtree.
+The full program uses the tree with level order 5, 4, 8, 11, -1, 13, 4, 7, 2, -1, -1, -1, 1 from a standard path-sum example. Its four root-to-leaf paths are 5, 4, 11, 7 (sum 27), 5, 4, 11, 2 (22), 5, 8, 13 (26) and 5, 8, 4, 1 (18), so the targets 22, 26 and 18 succeed. The target 9 fails although $5 + 4 = 9$, because the 4 below the root has the child 11 and is not a leaf. The right-side view is 5, 8, 4, 1, and the level-order version prints the same keys. Here the view happens to be the right edge of the tree. In general it is not: when the right side is shorter, the deeper levels are seen through nodes of the left subtree.
 
 Both walks take $O(n)$ time. The depth-first versions use $O(h)$ stack space; the queue holds up to one whole level, which is about $n/2$ nodes on the last level of a perfect tree.
 
 > [!DEEPER] Going deeper: paths that need not start at the root
 >
-> LeetCode 437 (Path Sum III) counts the downward paths with a given sum that may start and end at any node. Pass down the sum of the keys from the root to the current node, a prefix sum, and keep a [hash map](/hashing#frequency-counting) that counts the prefix sums on the current root path, starting with the empty prefix 0 counted once so that paths beginning at the root are found. A path ending at the current node has sum $k$ exactly when some earlier prefix on the path equals the current prefix minus $k$, the same idea as [subarray sum equals k](/prefix-sums-and-subarray-problems#subarray-sum-k). The count of the current prefix is removed from the map on the way back up, so the map always describes one root path, and the whole search takes $O(n)$ expected time.
+> A harder variant counts the downward paths with a given sum that may start and end at any node. Pass down the sum of the keys from the root to the current node, a prefix sum, and keep a [hash map](/hashing#frequency-counting) that counts the prefix sums on the current root path, starting with the empty prefix 0 counted once so that paths beginning at the root are found. A path ending at the current node has sum $k$ exactly when some earlier prefix on the path equals the current prefix minus $k$, the same idea as [subarray sum equals k](/prefix-sums-and-subarray-problems#subarray-sum-k). The count of the current prefix is removed from the map on the way back up, so the map always describes one root path, and the whole search takes $O(n)$ expected time.
 
 <details><summary>Full program</summary>
 
@@ -903,7 +903,7 @@ by levels: 5 8 4 1
 
 ## The lowest common ancestor {#lca}
 
-The **lowest common ancestor** (LCA) of two nodes $x$ and $y$ is the deepest node that has both of them in its subtree, where a node counts as being in its own subtree. In a family tree it is the most recent common ancestor; in a file system it is the deepest folder that contains both files. In a [binary search tree](/binary-search-trees#interview) the order of the keys leads straight to the LCA. A general binary tree has no order, so both subtrees have to be searched (LeetCode 236).
+The **lowest common ancestor** (LCA) of two nodes $x$ and $y$ is the deepest node that has both of them in its subtree, where a node counts as being in its own subtree. In a family tree it is the most recent common ancestor; in a file system it is the deepest folder that contains both files. In a [binary search tree](/binary-search-trees-problems-3#lc235) the order of the keys leads straight to the LCA. A general binary tree has no order, so both subtrees have to be searched.
 
 The recursive solution lets every call report what it found in its subtree:
 
@@ -938,7 +938,7 @@ Figure 2 follows the reports for $x = 7$ and $y = 8$ in the tree with level orde
 
 **One node above the other.** For $x = 5$ and $y = 4$, the call at 5 reports 5 at once and never looks at 4 below it. The answer 5 is still right: since 4 is in the tree and nothing else reports, 4 must lie below 5, and 5 is then the deepest node above both.
 
-**A key that is missing.** That shortcut assumes both keys are in the tree, as LeetCode 236 promises. If $y$ is absent, `lca` returns the node holding $x$ as if it were an answer: for 7 and 42 it returns 7. When the keys may be missing, a version that searches the whole tree and counts how many of the two keys it met returns the LCA only when the count is 2; the full program has one. The function compares keys, which identifies the nodes because the keys are distinct; with repeated keys, pass the two node pointers and compare addresses instead.
+**A key that is missing.** That shortcut assumes both keys are in the tree, as the basic version assumes. If $y$ is absent, `lca` returns the node holding $x$ as if it were an answer: for 7 and 42 it returns 7. When the keys may be missing, a version that searches the whole tree and counts how many of the two keys it met returns the LCA only when the count is 2; the full program has one. The function compares keys, which identifies the nodes because the keys are distinct; with repeated keys, pass the two node pointers and compare addresses instead.
 
 The search visits each node at most once, $O(n)$ time and $O(h)$ stack space. Another solution records the path from the root to each node and walks the two paths together until they part; it needs $O(h)$ extra memory for the paths. With parent pointers, one can lift the deeper node until both are at the same depth and then lift both until they meet, in $O(h)$ time.
 
@@ -1079,7 +1079,7 @@ lca(7, 42) = 7, checked: not both in the tree
 
 ## Rebuilding a tree from two traversals {#rebuild}
 
-A single traversal does not fix the shape of a tree, as [the traversals chapter](/binary-tree-traversals#uses) showed, but preorder and inorder together do, as long as the keys are distinct (LeetCode 105). The two orders answer different questions:
+A single traversal does not fix the shape of a tree, as [the traversals chapter](/binary-tree-traversals#uses) showed, but preorder and inorder together do, as long as the keys are distinct. The two orders answer different questions:
 
 - the **preorder** names the root first: the first key is the root of the whole tree, and after it come all the keys of the left subtree, then all the keys of the right subtree;
 - the **inorder** lists every key of the left subtree before the root and every key of the right subtree after it, so the position of the root splits the inorder into the two subtrees.
@@ -1117,9 +1117,9 @@ Called as `build(pre, in, 0, n - 1, &next)` with `next` set to 0, it makes 7 nod
 
 **Cost.** The scan for the root is the expensive part. On this tree the scans make 12 key comparisons in all. For a chain to the left, with preorder $1, 2, \dots, n$ and inorder $n, \dots, 1$, every root sits at the far end of its part, and the scans make $n + (n-1) + \dots + 1 = n(n+1)/2$ comparisons, which is $\Theta(n^2)$; for $n = 7$ that is 28. Storing the inorder position of every key first, in an array indexed by key when the keys are small or in a [hash map](/hashing#in-practice) otherwise, turns each scan into one lookup, and the whole rebuild takes $\Theta(n)$ time, expected time when a hash map is used.
 
-**Postorder and inorder** (LeetCode 106) work the same way from the other end: the root is the last key of the postorder. The full program rebuilds the tree with postorder 9, 15, 7, 20, 3 and inorder 9, 3, 15, 20, 7, whose root 3 has a left child 9 and a right child 20 with children 15 and 7. When the postorder is consumed from the end with a single index, the right subtree has to be built before the left, because its keys come just before the root.
+**Postorder and inorder** work the same way from the other end: the root is the last key of the postorder. The full program rebuilds the tree with postorder 9, 15, 7, 20, 3 and inorder 9, 3, 15, 20, 7, whose root 3 has a left child 9 and a right child 20 with children 15 and 7. When the postorder is consumed from the end with a single index, the right subtree has to be built before the left, because its keys come just before the root.
 
-**Preorder and postorder are not enough.** Both list the root at one end and the subtrees in the same left-then-right order, so neither says where the left subtree ends when a node has a single child. A root 1 with a left child 2 and a root 1 with a right child 2 both have preorder 1, 2 and postorder 2, 1 (Figure 4). The inorder tells them apart, 2, 1 against 1, 2. If every node has zero or two children, preorder and postorder do determine the tree; LeetCode 889 asks for any one tree that fits both orders. Level order with inorder also works, by the same splitting idea.
+**Preorder and postorder are not enough.** Both list the root at one end and the subtrees in the same left-then-right order, so neither says where the left subtree ends when a node has a single child. A root 1 with a left child 2 and a root 1 with a right child 2 both have preorder 1, 2 and postorder 2, 1 (Figure 4). The inorder tells them apart, 2, 1 against 1, 2. If every node has zero or two children, preorder and postorder do determine the tree; then any one tree that fits both orders will do. Level order with inorder also works, by the same splitting idea.
 
 ![Two small trees side by side. On the left, root 1 with a left child 2; on the right, root 1 with a right child 2. Under each tree its traversals: both have preorder 1, 2 and postorder 2, 1. The inorders differ: 2, 1 on the left and 1, 2 on the right.](figures/pre-post-ambiguous.svg)
 
@@ -1269,7 +1269,7 @@ from postorder and inorder, preorder: 3 9 20 15 7
 
 ## Serializing with null markers {#serialize}
 
-To save a tree to a file or send it over a network, it has to become a flat sequence of values from which the same tree can be built again (LeetCode 297). One traversal alone loses the shape, as the previous section showed. The fix is to write down the empty places too. The **preorder with null markers** writes each key in preorder and a marker, here -1, for every empty subtree.
+To save a tree to a file or send it over a network, it has to become a flat sequence of values from which the same tree can be built again. One traversal alone loses the shape, as the previous section showed. The fix is to write down the empty places too. The **preorder with null markers** writes each key in preorder and a marker, here -1, for every empty subtree.
 
 For the tree with level order 1, 2, 3, -1, 4, 5, the walk writes 1, goes left and writes 2, finds that 2 has no left child and writes -1, writes 4 and the two empty children of 4, and so on, as Figure 5 shows. The result is 1 2 -1 4 -1 -1 3 5 -1 -1 -1: 11 values for 5 keys.
 
@@ -1441,27 +1441,13 @@ read back 11 values, serialized again: the same
 
 <Quiz id="q8" />
 
-## Classic interview questions {#interview}
+## Practice {#practice}
 
-Most of this chapter's problems are interview staples as they stand: maximum depth (LeetCode 104), minimum depth (111), invert (226), same tree (100), symmetric tree (101), balanced tree (110), diameter (543), path sum (112), right-side view (199), the LCA (236), the two rebuilds (105 and 106) and serialization (297). Two more need one extra idea each.
+> [!NOTE] Practice
+> - [How deep is the tree](/binary-trees-problems-1#lc104); [Shortest way down to a leaf](/binary-trees-problems-1#lc111); [Keys in left to right order](/binary-trees-problems-1#lc94); [Flip the tree left to right](/binary-trees-problems-1#lc226)
+> - [Are two trees the same?](/binary-trees-problems-2#lc100); [Is the tree its own mirror?](/binary-trees-problems-2#lc101); [A tree inside a tree](/binary-trees-problems-2#lc572); [A path with the target sum](/binary-trees-problems-2#lc112)
+> - [Every root to leaf path](/binary-trees-problems-3#lc257); [Is the tree balanced?](/binary-trees-problems-3#lc110); [The longest path in a tree](/binary-trees-problems-3#lc543)
+> - [Read the tree level by level](/binary-trees-problems-4#lc102); [Levels in zigzag order](/binary-trees-problems-4#lc103)
+> - Harder: [What you see from the right](/binary-trees-problems-5#lc199); [Counting downward paths with the target sum](/binary-trees-problems-6#lc437); [The lowest common boss of two nodes](/binary-trees-problems-7#lc236); [Rebuild a tree from two orders](/binary-trees-problems-8#lc105); [Tree to text and back](/binary-trees-problems-11#lc297); [Biggest path sum in a tree](/binary-trees-problems-12#lc124), and all the [9 Round 2 chapters](/binary-trees-problems-5) of this pattern.
 
-**Problem 1 (LeetCode 572).** Given trees $s$ and $t$, decide whether $t$ is a subtree of $s$: some node of $s$ together with everything below it is identical to $t$. For $s$ with level order 3, 4, 5, 1, 2 and $t$ with level order 4, 1, 2, what is the answer, and what changes if the 2 in $s$ gets a left child 0?
-
-> [!SOLUTION] Show solution
->
-> 1. Try every node of $s$ as the root of a copy of $t$: the answer is `same(s, t)`, or the same question for the left subtree of $s$, or for its right subtree. An empty $s$ contains only the empty tree.
-> 2. In the first case the left child 4 of $s$ has children 1 and 2, exactly like $t$, so the answer is yes.
-> 3. In the second case the 4 of $s$ has a 0 below its 2, so the comparison at 4 fails, and no other node of $s$ holds the key 4. The answer is no: $t$ must match a whole subtree, down to its leaves.
-> 4. Each call of `same` stops at the first difference but can cost up to the size $m$ of $t$, and it may run at each of the $n$ nodes of $s$, so the worst case is $O(mn)$. Serializing both trees with null markers and searching for one sequence inside the other with a linear-time [string-matching](/string-matching#kmp-matching) algorithm gives $O(m + n)$; the markers are what make a match of sequences equal to a match of subtrees.
-
-**Problem 2 (LeetCode 124).** Every node holds an integer, possibly negative. A path is a sequence of nodes joined by edges, used at most once each, with at least one node. Find the largest sum of keys on any path. In the tree whose root -10 has children 9 and 20, where 20 has children 15 and 7, what is it? (The keys here may be negative, so this tree is described in words.)
-
-> [!SOLUTION] Show solution
->
-> 1. This is the diameter with weights. Let each call return the best sum of a path that starts at its node and goes down into at most one subtree, its "gain". The best path bending at a node $v$ is $v$'s key plus the gains of its two children, where a negative gain is replaced by 0, since the path can leave that side out.
-> 2. Keep the best bend seen so far in a variable passed by address, as in `diameter`, and start it at the smallest possible value, because every path may be negative.
-> 3. Gains: 9 at the leaf 9, 15 and 7 at the leaves, and $20 + \max(15, 7) = 35$ at 20. The bend at 20 is $20 + 15 + 7 = 42$.
-> 4. At the root, the bend is $-10 + 9 + 35 = 34$, which is smaller. The answer is 42, the path 15, 20, 7, which does not use the root.
-> 5. One postorder walk, $\Theta(n)$ time and $O(h)$ space, as for the diameter.
-
-**Last exercise.** The full programs build trees from level order with -1 for empty places, which is the same format as the level-order serialization above. Write the opposite function, which prints a tree in that format with the trailing -1s removed, and check that the trees of this chapter print back as the lists they were built from. The next chapter, [binary search trees](/binary-search-trees), adds an order to the keys, and several problems of this chapter, the [LCA](/binary-search-trees#interview) among them, become a single walk down one path.
+**Last exercise.** The full programs build trees from level order with -1 for empty places, which is the same format as the level-order serialization above. Write the opposite function, which prints a tree in that format with the trailing -1s removed, and check that the trees of this chapter print back as the lists they were built from. The next chapter, [binary search trees](/binary-search-trees), adds an order to the keys, and several problems of this chapter, the [LCA](/binary-search-trees-problems-3#lc235) among them, become a single walk down one path.

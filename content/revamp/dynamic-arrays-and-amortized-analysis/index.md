@@ -702,7 +702,7 @@ These questions come up again and again in interviews. Each has a short answer; 
 >
 > 3. Mention the limits: a single push or pop that resizes costs $\Theta(n)$; pointers to elements become invalid after a resize; and the stack needs no linked nodes, so it is also friendly to the cache. Stacks have their own chapter, [stacks](/introduction-to-stacks#array-stack).
 
-**Problem.** LeetCode 232, "Implement Queue using Stacks": build a [first-in, first-out queue](/introduction-to-queues#queue-adt) from two stacks so that each operation is amortized $O(1)$.
+**Problem.** Build a [first-in, first-out queue](/introduction-to-queues#queue-adt) from two stacks so that each operation is amortized $O(1)$.
 
 > [!SOLUTION] Show solution
 >
@@ -715,3 +715,12 @@ These questions come up again and again in interviews. Each has a short answer; 
 > 4. In accounting terms, charge an enqueue 3 (one for its push, two saved for its move) and a dequeue 1. The saved credits always cover the moves, so both operations are amortized $O(1)$.
 
 The next chapter, [searching](/introduction-to-searching), returns to fixed arrays and asks how fast an element can be found in one.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [The best single trade](/array-basics-problems-1#lc121); [Add one to a number held in a digit array](/array-basics-problems-1#lc66); [The sum triangle, row by row](/array-basics-problems-1#lc118); [Merge into the spare room](/array-basics-problems-1#lc88)
+> - [Numbers that never appear](/array-basics-problems-2#lc448); [A sorted array, turned round?](/array-basics-problems-2#lc1752); [Stretches of consecutive values](/array-basics-problems-2#lc228)
+> - [The third largest distinct value](/array-basics-problems-3#lc414); [Shortest stretch of full degree](/array-basics-problems-3#lc697); [Closest positions of two words](/array-basics-problems-3#lc243)
+> - Harder: the all [4 Round 2 chapters](/array-basics-problems-4) of this pattern.
+> - Elsewhere: [A queue made of two stacks](/stacks-and-queues-problems-1#lc232)

@@ -638,27 +638,9 @@ Three further points decide real cases.
 
 ## Interview questions {#interview}
 
-Three classic questions appear in the quiz: whether an unsorted array can be searched in fewer than $n$ steps (it cannot, without preparation), what searching a linked list costs, and when jump search is preferable to binary search. Two more follow as problems.
+Three classic questions appear in the quiz: whether an unsorted array can be searched in fewer than $n$ steps (it cannot, without preparation), what searching a linked list costs, and when jump search is preferable to binary search. One more follows as a problem.
 
-**Problem 1 (LeetCode 217, Contains Duplicate).** Given an array of $n$ integers, decide whether any value occurs twice. Compare three approaches.
-
-> [!SOLUTION] Show solution
->
-> 1. **Linear search for each element.** For each $i$, search $a[i+1..n-1]$ for $a[i]$. With no duplicate every search is unsuccessful, so the comparisons add up to
->
->    $$
->    \begin{aligned}
->    &(n-1) + (n-2) + \dots + 1\\
->    &\quad= \frac{n(n-1)}{2},
->    \end{aligned}
->    $$
->
->    worst case $\Theta(n^2)$ time and $\Theta(1)$ auxiliary space. For $n = 8$ that is 28 comparisons.
-> 2. **Sort first.** After sorting, equal values are neighbours, so one pass comparing $a[i]$ with $a[i+1]$ finishes the job: $\Theta(n \log n)$ time for the sort plus $n - 1$ comparisons. Sorting in place changes the caller's array, which an interviewer may ask about.
-> 3. **Hash set.** Insert the elements one by one into a [hash set](/hashing#in-practice) and stop when an element is already there: expected $\Theta(n)$ time, but $\Theta(n)$ extra space.
-> 4. This is the trade-off of the previous section in miniature: $n$ searches on $n$ elements is far more than $\log_2 n$ searches, so preparing the data pays off.
-
-**Problem 2 (neighbours differ by at most 1).** In an array whose adjacent elements differ by at most 1, such as 8, 7, 6, 7, 6, 5, 4, 3, 2, 3, 4, 3, find the first occurrence of the key 3 with fewer probes than a linear search.
+**Problem (neighbours differ by at most 1).** In an array whose adjacent elements differ by at most 1, such as 8, 7, 6, 7, 6, 5, 4, 3, 2, 3, 4, 3, find the first occurrence of the key 3 with fewer probes than a linear search.
 
 > [!SOLUTION] Show solution
 >
@@ -669,6 +651,11 @@ Three classic questions appear in the quiz: whether an unsorted array can be sea
 > 5. The jump never skips the first occurrence, because every skipped element provably differs from the key. The worst case is still $\Theta(n)$: when the values stay within 1 of the key, every jump has length 1.
 
 All of these searches leave the sorted case without a guarantee better than $\Theta(\sqrt{n})$. The [next chapter](/binary-search) closes that gap: binary search halves the range at every probe and needs at most $\lfloor \log_2 n \rfloor + 1$ probes, 4 for an array of 8 elements, and it is the base of a whole family of searches on sorted data.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [Does any value repeat?](/hash-maps-problems-1#lc217)
 
 ## Sources {#sources}
 

@@ -49,7 +49,7 @@ The proof is one line: $P[r+1]$ adds $a[0]$ to $a[r]$, $P[l]$ adds $a[0]$ to $a[
 
 **Why P starts with a zero.** Some books define the prefix array inclusively, with $n$ entries $a[0] + \dots + a[i]$. Then the sum of $a[l..r]$ is $P[r] - P[l-1]$, and a query with $l = 0$ reads outside the array and needs a special case. The leading zero stands for the **empty prefix** and removes that case. The same zero returns in the hash-map solution later in this chapter.
 
-**Costs.** Building $P$ takes $\Theta(n)$ time and $\Theta(n)$ extra space, and each query then costs $\Theta(1)$, so $q$ queries cost $\Theta(n + q)$ in total. This is LeetCode 303, Range Sum Query - Immutable, where a class is built once from the array and answers many calls `sumRange(left, right)`.
+**Costs.** Building $P$ takes $\Theta(n)$ time and $\Theta(n)$ extra space, and each query then costs $\Theta(1)$, so $q$ queries cost $\Theta(n + q)$ in total. This is the setting of an object that is built once from the array and then answers many calls `sumRange(left, right)`.
 
 **Use a wide type.** A sum of many `int` values can be far larger than any one of them. With $10^5$ elements of size up to $10^9$, a prefix sum can reach $10^{14}$, while the largest 32-bit `int` is $2^{31} - 1 = 2147483647$. Signed overflow is undefined behaviour in C ([integer overflow](/secure-coding-in-c#integer-overflow) shows what goes wrong), so the programs keep prefix sums in `long long`.
 
@@ -146,7 +146,7 @@ int main(void) {
 }
 ```
 
-It prints the total of the whole grid, 28, and the rectangle sum, 11. Building $S$ costs $\Theta(RC)$ time and space, and every rectangle query costs $\Theta(1)$. This is LeetCode 304, Range Sum Query 2D - Immutable.
+It prints the total of the whole grid, 28, and the rectangle sum, 11. Building $S$ costs $\Theta(RC)$ time and space, and every rectangle query costs $\Theta(1)$.
 
 > [!DEEPER] Going deeper: more dimensions, and building S in two passes
 >
@@ -207,13 +207,13 @@ It prints the final array 1 3 6 5 3 3. With $u$ updates on $n$ elements the tota
 
 Prefix sums and differences undo each other, much as integration and differentiation do: the differences of $P$ are $a$, and the prefix sums of $D$ are $a$. The difference array works when all updates come before the reads. When a read can arrive between updates, a [Fenwick tree](/segment-trees-and-fenwick-trees#fenwick-build) stores the same differences and answers a point read in $\Theta(\log n)$.
 
-A common use is counting overlaps. Meetings and trips usually occupy half-open stretches $[s, e)$: one that ends at time 10 frees its room for one that starts at 10. So write $+1$ at each start $s$ and $-1$ at each end $e$. The prefix sums then give the number of intervals active at each time, and their maximum is the number of rooms needed for a set of meetings. (For closed intervals $[s, e]$, write the $-1$ at $e + 1$, as in the range updates above.) LeetCode 1094, Car Pooling, solved in the [interview section](#interview), is this problem with passengers.
+A common use is counting overlaps. Meetings and trips usually occupy half-open stretches $[s, e)$: one that ends at time 10 frees its room for one that starts at 10. So write $+1$ at each start $s$ and $-1$ at each end $e$. The prefix sums then give the number of intervals active at each time, and their maximum is the number of rooms needed for a set of meetings. (For closed intervals $[s, e]$, write the $-1$ at $e + 1$, as in the range updates above.) The same problem with passengers instead of meetings asks whether a car with a fixed number of seats is ever overfull while it carries trips $(p, s, e)$, each with $p$ passengers on the stretch $[s, e)$: write $+p$ at $s$ and $-p$ at $e$, and compare the largest prefix sum with the number of seats.
 
 <Quiz id="q3" />
 
 ## Counting subarrays with sum k {#subarray-sum-k}
 
-LeetCode 560, Subarray Sum Equals K, gives an integer array that may contain negative numbers and zeros, and asks how many subarrays have a sum of exactly $k$.
+Take an integer array that may contain negative numbers and zeros, and count the subarrays whose sum is exactly $k$.
 
 **Why a sliding window does not work.** When every element is positive, growing a window raises its sum and shrinking it lowers the sum, so a [variable sliding window](/array-problem-patterns#variable-window) can chase the target. A negative element breaks this: in $(1, -1, 5, -2, 3)$ growing the window $(1)$ to $(1, -1)$ lowers its sum, so the window cannot tell whether to grow or shrink. Checking every pair of ends with prefix sums is correct and costs $\Theta(n^2)$.
 
@@ -250,7 +250,7 @@ Two details decide whether the count is right.
 
 ### The longest subarray with sum k {#longest-sum-k}
 
-A close relative asks for the length of the longest subarray with sum $k$ (LeetCode 325, a Premium problem). The identity is the same, but now the best $i$ for a given $j$ is the earliest index with $P[i] = P[j] - k$. So the map stores, for each prefix value, the first index at which it occurred, and an index already stored is never overwritten. In the trace, at $j = 4$ both $P[0]$ and $P[2]$ match: the first gives $a[0..3]$ of length 4, the second gives $a[2..3]$ of length 2. The longest subarray with sum 3 has length 4.
+A close relative asks for the length of the longest subarray with sum $k$. The identity is the same, but now the best $i$ for a given $j$ is the earliest index with $P[i] = P[j] - k$. So the map stores, for each prefix value, the first index at which it occurred, and an index already stored is never overwritten. In the trace, at $j = 4$ both $P[0]$ and $P[2]$ match: the first gives $a[0..3]$ of length 4, the second gives $a[2..3]$ of length 2. The longest subarray with sum 3 has length 4.
 
 The program below keeps both numbers in one map entry: how often a prefix value occurred, and where it occurred first. The map itself is a small chained hash table with head insertion, as built in [hashing](/hashing#chaining), and sits in the full program.
 
@@ -376,7 +376,7 @@ sum 3: 3 subarrays, longest has length 4
 
 The table has $2n + 2$ buckets for at most $n + 1$ distinct keys, so the load factor is at most one half and no rehashing is needed. Negative sums are fine as keys, because converting a negative `long long` to `unsigned long long` is defined in C (it wraps modulo $2^{64}$).
 
-LeetCode 525, Contiguous Array, is the free cousin of the longest version: in a 0/1 array, replace each 0 by $-1$, and the longest subarray with equal numbers of zeros and ones is the longest subarray with sum 0.
+A free cousin of the longest version: in a 0/1 array, replace each 0 by $-1$, and the longest subarray with equal numbers of zeros and ones is the longest subarray with sum 0.
 
 > [!STRUX] Practice in Strux
 > - [Largest sum of k in a row](strux:topic/window-max-sum) slides a fixed window across the array; try each preset and compare the window update with $P[i+k] - P[i]$, which gives the same sums from a prefix array.
@@ -388,13 +388,13 @@ LeetCode 525, Contiguous Array, is the free cousin of the longest version: in a 
 
 ## Divisible sums and parity {#divisible-sums}
 
-LeetCode 974, Subarray Sums Divisible by K, asks how many subarrays have a sum divisible by $k$. The difference $P[j] - P[i]$ is divisible by $k$ exactly when $P[j]$ and $P[i]$ leave the same remainder modulo $k$. So the prefixes fall into $k$ classes by remainder, and every pair of prefixes in the same class is one subarray. A class with $c$ prefixes contributes $c(c-1)/2$ pairs. The remainders lie in $0..k-1$, so a plain array of $k$ counters replaces the hash map.
+Now count the subarrays whose sum is divisible by $k$. The difference $P[j] - P[i]$ is divisible by $k$ exactly when $P[j]$ and $P[i]$ leave the same remainder modulo $k$. So the prefixes fall into $k$ classes by remainder, and every pair of prefixes in the same class is one subarray. A class with $c$ prefixes contributes $c(c-1)/2$ pairs. The remainders lie in $0..k-1$, so a plain array of $k$ counters replaces the hash map.
 
 **An example.** For $a = (2, -5, 4, 1, -3, 6)$ and $k = 5$, the prefix sums are $0, 2, -3, 1, 2, -1, 5$ and their remainders modulo 5 are $0, 2, 2, 1, 2, 4, 0$. Remainder 0 occurs twice (one pair) and remainder 2 three times (three pairs), so $1 + 3 = 4$ subarrays have a sum divisible by 5: $a[0..5]$ with sum 5, $a[1..1]$ with sum $-5$, $a[1..3]$ with sum 0, and $a[2..3]$ with sum 5.
 
 **The remainder of a negative number in C.** The C standard says that integer division truncates toward zero, so the remainder takes the sign of the dividend: `-3 % 5` is $-3$, and the prefix $-3$ would land in a class of its own instead of class 2, losing two of the four pairs. Worse, $-3$ used as an array index is undefined behaviour. The program [normalises the remainder](/what-handles-operations-in-c#true-modulo) with `((P % k) + k) % k`, which lies in $0..k-1$ for every `P`. Java's `%` behaves like C's; Python's `%` already returns a non-negative remainder for a positive divisor.
 
-**Parity.** LeetCode 1524 counts the subarrays with an odd sum. A subarray sum $P[j] - P[i]$ is odd exactly when one of the two prefixes is even and the other odd, so the answer is (number of even prefixes) × (number of odd prefixes). For $a = (1, 2, 3, 4, 5)$ the prefixes are $0, 1, 3, 6, 10, 15$: three even and three odd, so $3 \times 3 = 9$ of the 15 subarrays have an odd sum. The program reaches the same number another way, as all 15 subarrays minus the 6 whose sum is divisible by 2.
+**Parity.** Suppose we count the subarrays with an odd sum. A subarray sum $P[j] - P[i]$ is odd exactly when one of the two prefixes is even and the other odd, so the answer is (number of even prefixes) × (number of odd prefixes). For $a = (1, 2, 3, 4, 5)$ the prefixes are $0, 1, 3, 6, 10, 15$: three even and three odd, so $3 \times 3 = 9$ of the 15 subarrays have an odd sum. The program reaches the same number another way, as all 15 subarrays minus the 6 whose sum is divisible by 2.
 
 ```c title="divisible.c"
 #include <stdio.h>
@@ -437,13 +437,13 @@ $$
 a[l] \oplus \dots \oplus a[r] = X[r+1] \oplus X[l].
 $$
 
-For $a = (5, 3, 6, 1)$ the prefix XORs are $X = (0, 5, 6, 0, 1)$. The XOR of $a[1..2]$ is $X[3] \oplus X[1] = 0 \oplus 5 = 5$, which matches $3 \oplus 6 = 5$. Because $X[3] = X[0]$, the subarray $a[0..2]$ has XOR 0, and counting subarrays with XOR equal to $k$ is the hash-map method again with $X[j] \oplus k$ in place of $P[j] - k$. LeetCode 1310, XOR Queries of a Subarray, is the query version.
+For $a = (5, 3, 6, 1)$ the prefix XORs are $X = (0, 5, 6, 0, 1)$. The XOR of $a[1..2]$ is $X[3] \oplus X[1] = 0 \oplus 5 = 5$, which matches $3 \oplus 6 = 5$. Because $X[3] = X[0]$, the subarray $a[0..2]$ has XOR 0, and counting subarrays with XOR equal to $k$ is the hash-map method again with $X[j] \oplus k$ in place of $P[j] - k$. The query version asks for the XOR of many ranges, and each answer is one XOR of two entries of $X$.
 
 The trick needs an operation that is associative and can be undone. Addition is undone by subtraction and XOR by itself. Multiplication can be undone by division only while no element is zero. Maximum and minimum cannot be undone: knowing the maximum of $a[0..r]$ and of $a[0..l-1]$ says nothing about the maximum of $a[l..r]$ when the overall maximum lies before $l$. Range minimum and maximum queries need other structures, such as a [segment tree](/segment-trees-and-fenwick-trees#segment-tree).
 
 ## The maximum subarray: Kadane's algorithm {#kadane}
 
-LeetCode 53, Maximum Subarray, asks for the largest sum of a non-empty subarray. For $a = (-2, 1, -3, 4, -1, 2, 1, -5, 4)$ the answer is 6, from $a[3..6] = 4 - 1 + 2 + 1$.
+The task is to find the largest sum of a non-empty subarray. For $a = (-2, 1, -3, 4, -1, 2, 1, -5, 4)$ the answer is 6, from $a[3..6] = 4 - 1 + 2 + 1$.
 
 **From prefix sums.** The best subarray that ends just before prefix $j$ has sum $P[j] - \min_{i < j} P[i]$, so one pass that keeps the smallest prefix seen so far solves the problem. Here $P = (0, -2, -1, -4, 0, -1, 1, 2, -3, 1)$; at $j = 7$, $P[7] = 2$ and the smallest earlier prefix is $P[3] = -4$, giving $2 - (-4) = 6$.
 
@@ -506,7 +506,7 @@ It prints the best sum 6, for the subarray from index 3 to index 6, using $\Thet
 
 > [!DEEPER] Going deeper: the circular version and a little history
 >
-> LeetCode 918, Maximum Sum Circular Subarray, lets a subarray wrap from the end of the array to its start. A wrapping subarray is the whole array minus a non-wrapping middle part, so the best wrapping sum is the total minus the smallest subarray sum, which Kadane's algorithm finds with min in place of max. The answer is the larger of the ordinary maximum and that wrapping value. One case needs care: if every element is negative, the smallest subarray is the whole array and the wrapping value describes the empty subarray, so the answer is the ordinary maximum alone. For $(8, -1, -3, 8)$ the total is 12, the ordinary maximum is 12 (the whole array) and the smallest subarray is $-1 - 3 = -4$, so the wrapping value is $12 - (-4) = 16$, the sum $8 + 8$ across the end.
+> A circular array lets a subarray wrap from the end of the array to its start. A wrapping subarray is the whole array minus a non-wrapping middle part, so the best wrapping sum is the total minus the smallest subarray sum, which Kadane's algorithm finds with min in place of max. The answer is the larger of the ordinary maximum and that wrapping value. One case needs care: if every element is negative, the smallest subarray is the whole array and the wrapping value describes the empty subarray, so the answer is the ordinary maximum alone. For $(8, -1, -3, 8)$ the total is 12, the ordinary maximum is 12 (the whole array) and the smallest subarray is $-1 - 3 = -4$, so the wrapping value is $12 - (-4) = 16$, the sum $8 + 8$ across the end.
 >
 > The linear-time algorithm is due to Jay Kadane in 1977, and Jon Bentley's Programming Pearls column in Communications of the ACM made it famous in 1984, together with the cubic, quadratic and divide-and-conquer solutions it replaces.
 
@@ -528,62 +528,13 @@ Subarray questions look alike, and the first step is to name the tool. The table
 | Largest sum | Kadane's algorithm | $\Theta(n)$ |
 | Updates and queries interleaved | Fenwick tree or segment tree | $\Theta(\log n)$ each |
 
-The fixed-window row covers problems such as LeetCode 1176, Diet Plan Performance (Premium): a score goes down by one for every window of $k$ days whose calorie sum is below a lower limit, and up by one for every window above an upper limit. For calories $(1, 2, 3, 4, 5)$, $k = 3$, lower limit 5 and upper limit 10, the window sums are 6, 9 and 12, so only the last window counts and the score is 1.
+The fixed-window row covers questions such as a diet score: the score goes down by one for every window of $k$ days whose calorie sum is below a lower limit, and up by one for every window above an upper limit. For calories $(1, 2, 3, 4, 5)$, $k = 3$, lower limit 5 and upper limit 10, the window sums are 6, 9 and 12, so only the last window counts and the score is 1.
 
 With negative values allowed, the shortest window with sum at least $s$ needs a [monotonic deque over the prefix sums](/dsa-queues#amortized) instead of a sliding window.
 
-## Interview questions {#interview}
+## A minimum length on the subarray {#at-least-k}
 
-The classic questions on this topic are LeetCode 303 and 304 (range sums in one and two dimensions), 560 (subarray sum equals $k$), 974 (sums divisible by $k$), 53 and 918 (maximum subarray, plain and circular), and 1094 (Car Pooling), plus the four problems below. Each solution names the prefix idea it uses.
-
-**Problem 1. Product of Array Except Self (LeetCode 238).** Given $a$, return an array whose entry $i$ is the product of every element except $a[i]$, in $\Theta(n)$ time and without division. For $a = (2, 3, 4, 5)$ the result is $(60, 40, 30, 24)$.
-
-> [!SOLUTION] Show solution
->
-> 1. The product without $a[i]$ is the product of everything left of $i$ times the product of everything right of $i$. Compute prefix products $L$ and suffix products $R$, each starting from the empty product 1:
->
->    $$
->    \begin{aligned}
->    L &= (1, 2, 6, 24),\\
->    R &= (60, 20, 5, 1).
->    \end{aligned}
->    $$
->
-> 2. Multiply entry by entry: $1 \cdot 60 = 60$, $2 \cdot 20 = 40$, $6 \cdot 5 = 30$, $24 \cdot 1 = 24$.
->
-> 3. To save space, write $L$ into the output array, then sweep from the right with a single running suffix product. Extra space beyond the output is $\Theta(1)$.
->
-> 4. Dividing the total product by $a[i]$ fails when an element is zero, and the problem forbids it. The prefix-and-suffix method has no such case, which is why it is the expected answer.
-
-**Problem 2. Car Pooling (LeetCode 1094).** A car with 4 seats drives east. Trip $(p, s, e)$ carries $p$ passengers who board at kilometre $s$ and leave at kilometre $e$. Can the car take the trips $(2, 0, 4)$, $(3, 2, 6)$ and $(2, 4, 7)$?
-
-> [!SOLUTION] Show solution
->
-> 1. Passengers of trip $(p, s, e)$ are in the car on the half-open stretch $[s, e)$, because they leave at $e$ before anyone boarding there gets in. In a difference array this is $D[s] \mathrel{+}= p$ and $D[e] \mathrel{-}= p$.
->
-> 2. The writes are: $D[0] \mathrel{+}= 2$, $D[4] \mathrel{-}= 2$, $D[2] \mathrel{+}= 3$, $D[6] \mathrel{-}= 3$, $D[4] \mathrel{+}= 2$, $D[7] \mathrel{-}= 2$.
->
-> 3. The prefix sums give the load at kilometres 0 to 6:
->
->    $$
->    2, 2, 5, 5, 5, 5, 2.
->    $$
->
-> 4. The load reaches 5 at kilometre 2, more than the 4 seats, so the answer is no. At kilometre 4 one group leaves and another boards, and the load stays at 5. Time is $\Theta(n + L)$ for $n$ trips over $L$ kilometres.
-
-**Problem 3. Continuous Subarray Sum (LeetCode 523).** Does $a$ have a subarray of length at least 2 whose sum is a multiple of $k$? Try $a = (5, 2, 4, 1)$ with $k = 6$, and $a = (6, 1)$ with $k = 6$.
-
-> [!SOLUTION] Show solution
->
-> 1. As in the section on [divisible sums](#divisible-sums), $a[i..j-1]$ has a sum divisible by $k$ exactly when $P[i]$ and $P[j]$ have the same remainder. Its length is $j - i$, so a hash map (or an array, if $k$ is small) stores the first index of each remainder, starting with remainder 0 at index 0, and the test is $j - i \ge 2$.
->
-> 2. For $(5, 2, 4, 1)$ the prefixes are $0, 5, 7, 11, 12$ with remainders $0, 5, 1, 5, 0$. At $j = 3$ the remainder 5 was first seen at index 1, and $3 - 1 = 2$, so $a[1..2] = 2 + 4 = 6$ qualifies. The answer is yes.
->
-> 3. For $(6, 1)$ the prefixes are $0, 6, 7$ with remainders $0, 0, 1$. The remainder 0 repeats at $j = 1$, but $1 - 0 = 1$: the subarray $(6)$ is too short. The answer is no.
->
-> 4. Storing the first index, and never the latest, is what makes the length test right: the earliest match gives the longest subarray.
-
-**Problem 4. The largest sum of length at least k.** Find the largest sum of a subarray with at least $k$ elements, for $a = (2, -1, -4, 3, 1, -2)$ and $k = 3$.
+**The largest sum of length at least k.** Find the largest sum of a subarray with at least $k$ elements, for $a = (2, -1, -4, 3, 1, -2)$ and $k = 3$.
 
 > [!SOLUTION] Show solution
 >
@@ -599,6 +550,13 @@ The classic questions on this topic are LeetCode 303 and 304 (range sums in one 
 >
 > 4. When every element is positive, as in $(4, 3, 5, 2, 1, 3, 2)$ with $k = 3$, the whole array is best, with sum 20.
 
-<Quiz id="q8" />
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [The sum of any stretch](/prefix-sums-problems-1#lc303); [The balance point](/prefix-sums-problems-1#lc724); [The smallest safe starting value](/prefix-sums-problems-1#lc1413)
+> - [The stretch with the largest sum](/prefix-sums-problems-2#lc53); [The largest sum on a circle](/prefix-sums-problems-2#lc918)
+> - [Stretches that add up to k](/prefix-sums-problems-3#lc560); [Sums that are multiples of k](/prefix-sums-problems-3#lc974)
+> - Harder: [A stretch of 2 or more whose sum is a multiple of k](/prefix-sums-problems-4#lc523); [The longest balanced stretch of 0s and 1s](/prefix-sums-problems-4#lc525); [The sum of any rectangle](/prefix-sums-problems-5#lc304); [The product of all the others](/prefix-sums-problems-6#lc238)
+> - Elsewhere: [Does the shuttle ever overflow?](/intervals-and-sweep-line-problems-5#lc1094)
 
 The next chapter, [trees and binary trees](/introduction-to-trees#terminology), turns from arrays and lists to structures that store their items in a hierarchy.

@@ -513,12 +513,6 @@ Most programs should call the library sort, a tuned hybrid. Choosing an algorith
 
 **How would you sort a million integers between 0 and 999?** With counting sort and 1,000 counters, in $\Theta(n + K)$ time, about two million steps. If the values are plain integers with no attached data, writing each value $v$ out `count[v]` times is enough.
 
-**LeetCode 75 (Sort Colors)** sorts an array of 0s, 1s and 2s. Counting sort with three counters solves it in two passes. The one-pass answer an interviewer usually wants is the [Dutch national flag partition](/array-problem-patterns#dutch-flag).
-
-**LeetCode 451 (Sort Characters By Frequency)** counts each character and then lists the characters from the largest count down, using buckets indexed by frequency. Both steps are counting sorts, so the solution is linear in the length of the string.
-
-**LeetCode 274 (H-Index)** asks for the largest $h$ such that $h$ papers have at least $h$ citations each. Counts above $n$ can be capped at $n$, so a counting sort with $n + 1$ counters followed by a scan from the top finds $h$ in $\Theta(n)$ time.
-
 **Problem.** Sort $n$ integers in the range 0 to $n^2 - 1$ in $\Theta(n)$ time.
 
 > [!SOLUTION] Show solution
@@ -530,7 +524,7 @@ Most programs should call the library sort, a tuned hybrid. Choosing an algorith
 
 <Quiz id="q8" />
 
-**Problem (LeetCode 164, Maximum Gap).** Given $n \ge 2$ integers, find the largest difference between two neighbours in sorted order, in linear time. For example, 1 3 9 4 10 16 sorts to 1 3 4 9 10 16, whose largest gap is 6.
+**Problem.** Given $n \ge 2$ integers, find the largest difference between two neighbours in sorted order, in linear time. For example, 1 3 9 4 10 16 sorts to 1 3 4 9 10 16, whose largest gap is 6.
 
 > [!SOLUTION] Show solution
 >
@@ -539,6 +533,13 @@ Most programs should call the library sort, a tuned hybrid. Choosing an algorith
 > 3. In the example, $w = 15/5 = 3$, and the buckets from 1 hold 1 and 3, then 4, then 9, then 10, then nothing, then 16. The differences between neighbouring buckets are 1, 5, 1 and 6, so the answer is 6.
 > 4. One pass fills the buckets and one pass scans them, so the time is $\Theta(n)$ with $\Theta(n)$ extra space. Radix sort followed by a scan also works.
 
-LeetCode 912 (Sort an Array) asks for an $O(n \log n)$ sort such as merge sort or heapsort. LeetCode 56 (Merge Intervals) sorts the intervals by their start and then merges them in one sweep. LeetCode 977 (Squares of a Sorted Array) and 905 (Sort Array By Parity) look like sorting problems but are solved in $\Theta(n)$ with two pointers. LeetCode 229 (Majority Element II) is filed under sorting, but its linear-time answer is the Boyer-Moore voting algorithm.
-
 The MSD radix sort of the deeper note above branches on the first letter of a string, then on the second, and so on. The next chapter, [tries](/tries), builds that tree of letters as a data structure, so that a word is found in time proportional to its length and a walk through the tree in letter order reads every stored word in sorted order.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - [Evens first, odds after](/sorting-problems-1#lc905); [Closest pairs in a list](/sorting-problems-1#lc1200); [Rare values first](/sorting-problems-1#lc1636); [Largest product of three values](/sorting-problems-1#lc628)
+> - [Sort it yourself](/sorting-problems-2#lc912); [Sort three kinds in one pass](/sorting-problems-2#lc75)
+> - [Join the numbers into the largest number](/sorting-problems-3#lc179); [Group the letters, most frequent first](/sorting-problems-3#lc451)
+> - Harder: the [Round 2 chapters](/sorting-problems-4) of this pattern.
+> - Elsewhere: [Join overlapping time ranges](/intervals-and-sweep-line-problems-1#lc56); [Squares in sorted order](/two-pointers-problems-2#lc977); [Values that fill more than a third](/hash-maps-problems-5#lc229)

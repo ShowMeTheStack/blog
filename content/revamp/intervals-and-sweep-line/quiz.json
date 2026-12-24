@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "conventions",
+    "type": "mcq",
+    "prompt": "Which pair of intervals overlaps when the intervals are closed but not when they are half-open?",
+    "choices": [
+      "From 1 to 3 and from 3 to 5",
+      "From 1 to 4 and from 2 to 3",
+      "From 1 to 2 and from 4 to 6",
+      "From 2 to 5 and from 4 to 8"
+    ],
+    "answer": "From 1 to 3 and from 3 to 5",
+    "explain_correct": "The closed intervals [1,3] and [3,5] share the point 3, so they overlap. The half-open intervals [1,3) and [3,5) do not, because 3 is not in [1,3). Only touching intervals depend on the convention.",
+    "explain_wrong": {
+      "From 1 to 4 and from 2 to 3": "This pair is nested: every point of the second lies in the first, so the two overlap under either convention.",
+      "From 1 to 2 and from 4 to 6": "This pair lies apart, with a gap from 2 to 4, so it overlaps under neither convention.",
+      "From 2 to 5 and from 4 to 8": "These overlap on the stretch from 4 to 5, which has length under both conventions, so the verdict does not change."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "attend-all",
+    "type": "numeric",
+    "prompt": "Merge the closed intervals [3,7], [1,2], [6,6], [8,9] and [2,3]. How many intervals remain?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Sorted by start: [1,2], [2,3], [3,7], [6,6], [8,9]. The block [1,2] meets [2,3] at 2 and grows to [1,3], then meets [3,7] at 3 and grows to [1,7]. The point [6,6] lies inside it. [8,9] starts after 7, so it opens a new block. The result is [1,7] and [8,9].",
+    "explain_wrong": "Closed intervals that touch merge, so [1,2], [2,3] and [3,7] form one block, and the single point [6,6] lies inside it. Only [8,9] is separated by a gap."
+  },
+  {
+    "id": "q3",
+    "after_section": "tie-rule",
+    "type": "numeric",
+    "prompt": "What is the largest number of the half-open meetings [0,6), [1,3), [2,5), [4,7) and [2,4) that run at the same moment?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "Sorted with ends first at equal times, the events give the counter 1, 2, 3, 4, 3, 2, 3, 2, 1, 0. The 4 comes at time 2, when [0,6), [1,3), [2,5) and [2,4) all run.",
+    "explain_wrong": "List the ten events in time order, handle an end before a start at equal times, and keep a running count. Two meetings start at time 2 and nothing ends before 3."
+  },
+  {
+    "id": "q4",
+    "after_section": "tie-rule",
+    "type": "mcq",
+    "prompt": "A sweep over the half-open meetings [1,4), [4,6) and [6,8) handles starts before ends at equal times. What largest overlap does it report?",
+    "choices": [
+      "2",
+      "1",
+      "3",
+      "0"
+    ],
+    "answer": "2",
+    "explain_correct": "At time 4 the start of [4,6) is counted before the end of [1,4), so the counter briefly reads 2, and the same happens at time 6. The true largest overlap of these half-open meetings is 1; the half-open tie rule handles ends first.",
+    "explain_wrong": {
+      "1": "That is the correct largest overlap, but this sweep uses the wrong tie rule: it counts the start at time 4 before the end, so its counter reaches 2.",
+      "3": "At each tie one start is counted before one end, so the counter rises from 1 to 2 and falls back; it never reaches 3.",
+      "0": "The counter reads at least 1 as soon as the first meeting starts at time 1."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "difference-array",
+    "type": "numeric",
+    "prompt": "The half-open meetings [2,5) and [4,6) write D[2] += 1, D[5] -= 1, D[4] += 1 and D[6] -= 1 into a difference array of zeros. What is the running sum of D at index 4?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "The running sums for the indices 0 to 5 are 0, 0, 1, 1, 2, 1. At index 4 both meetings have started and neither has ended, so 2 meetings run during that hour.",
+    "explain_wrong": "Add D[0] up to D[4]: only D[2] and D[4] are nonzero there, and each holds 1."
+  },
+  {
+    "id": "q6",
+    "after_section": "active-heap",
+    "type": "mcq",
+    "prompt": "The heap of busy rooms holds meetings that end at 6, 8 and 9. The next half-open meeting, in start order, is [7,11). What happens?",
+    "choices": [
+      "It reuses the room whose meeting ends at 6",
+      "It opens a new room",
+      "It reuses the room whose meeting ends at 9",
+      "It waits until time 8"
+    ],
+    "answer": "It reuses the room whose meeting ends at 6",
+    "explain_correct": "The top of the min-heap is 6, and 6 is at or before the start 7, so that room is free. It is popped, and the pair with end 11 and the same room number is pushed.",
+    "explain_wrong": {
+      "It opens a new room": "A new room is opened only when the top of the heap ends after the start. Here the top ends at 6, before 7.",
+      "It reuses the room whose meeting ends at 9": "That room is still busy at time 7. Only the top of the heap, the earliest end, needs to be checked.",
+      "It waits until time 8": "Meetings keep their times; the algorithm only chooses rooms. A room is already free at 7."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "recognise",
+    "type": "mcq",
+    "prompt": "There are 100000 bookings with start and end times anywhere from 0 to 10⁹ seconds, and you need the largest number that overlap. Which method fits?",
+    "choices": [
+      "Sort the start and end events and sweep",
+      "A difference array indexed by the second",
+      "Merge the bookings and count the blocks",
+      "Compare each booking with the one before it in start order"
+    ],
+    "answer": "Sort the start and end events and sweep",
+    "explain_correct": "The sweep sorts 2n events and walks them once, in Θ(n log n) time, whatever the size of the coordinates.",
+    "explain_wrong": {
+      "A difference array indexed by the second": "The array would need a cell for every second up to 10⁹, which costs gigabytes of memory, unless the times are compressed first.",
+      "Merge the bookings and count the blocks": "Merging tells which stretches are covered. A block of many bookings may still have only two running at any moment, so the number of blocks says nothing about the overlap.",
+      "Compare each booking with the one before it in start order": "That answers whether any two bookings overlap at all, a yes-or-no question. It cannot tell whether three or a thousand run together."
+    }
+  }
+]

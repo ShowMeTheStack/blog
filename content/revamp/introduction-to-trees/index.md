@@ -53,7 +53,7 @@ Two numbers describe how far a node is from the top and from the bottom of the t
 
 In Figure 1, I and J have depth 3, and the height of the tree is 4, because the longest path from the root, A, B, F, I, has four nodes. The height of B is 3 and the height of D is 2. The two numbers count different things: depth counts edges and height counts nodes, so in a tree of height $h$ the deepest nodes have depth $h - 1$, as I and J do here.
 
-This series counts height in nodes, as Strux does and as LeetCode's "maximum depth" problem does. Many textbooks count edges instead. Under the edges convention a leaf has height 0 and the empty tree has height $-1$, so every height is one less than in this series, and every formula with a height changes accordingly. The formulas in this chapter are given in both forms where it matters. Some books also number the levels from 1 at the root, and their formulas shift by one in the same way, so check the convention before you use a formula from another source.
+This series counts height in nodes, as Strux does. Many textbooks count edges instead. Under the edges convention a leaf has height 0 and the empty tree has height $-1$, so every height is one less than in this series, and every formula with a height changes accordingly. The formulas in this chapter are given in both forms where it matters. Some books also number the levels from 1 at the root, and their formulas shift by one in the same way, so check the convention before you use a formula from another source.
 
 Figure 2 shows the binary tree used for the height program: every node is labelled with its height, and the rows with their depth.
 
@@ -128,7 +128,7 @@ The left-right distinction is part of the definition. A root with a single child
 > C_n = \frac{1}{n+1}\binom{2n}{n}.
 > $$
 >
-> Three nodes make five shapes: two chains that bend at the middle node, two straight chains, and the root with two children. LeetCode 96, Unique Binary Search Trees, asks for the same number: each shape holds the keys 1 to $n$ as a [search tree](/binary-search-trees) in exactly one way.
+> Three nodes make five shapes: two chains that bend at the middle node, two straight chains, and the root with two children. The same number counts search trees: each shape holds the keys 1 to $n$ as a [search tree](/binary-search-trees) in exactly one way.
 
 ### Full, complete, perfect and extended binary trees {#kinds}
 
@@ -575,13 +575,11 @@ A balanced search tree is the only column in which every operation is cheap. Eac
 
 The counting rules of this chapter answer several classic interview questions directly, and two more need a short program.
 
-**Maximum depth (LeetCode 104).** The problem defines the maximum depth as the number of nodes on the longest path from the root down to a leaf, which is the height in this series' convention, and the `height` function above is the whole answer.
-
 **How many leaves can a binary tree of height h have?** At least 1 (a chain) and at most $2^{h-1}$ (a perfect tree, whose last level is full): with $n_0 = n_2 + 1$, the node count is at least $n_0 + n_2 = 2n_0 - 1$, and it is at most $2^h - 1$, so $n_0 \le 2^{h-1}$.
 
 **Prove that a full binary tree has one more leaf than internal nodes.** This is the theorem of the [leaves section](#leaves) with $n_1 = 0$; the proof counts the edges once as $n - 1$ and once as two per internal node.
 
-**Check completeness of a binary tree (LeetCode 958).** The [array section](#array) gives a test: a tree with $n$ nodes is complete exactly when every node's array position is less than $n$. Count the nodes, then walk the tree with the positions.
+**Check whether a binary tree is complete.** The [array section](#array) gives a test: a tree with $n$ nodes is complete exactly when every node's array position is less than $n$. Count the nodes, then walk the tree with the positions.
 
 ```c id="is-complete"
 int size(const struct node *t)
@@ -607,7 +605,7 @@ bool is_complete(const struct node *t)
 
 On the tree of Figure 5, which has six nodes, the key 6 sits at position 6, so the test fails. The walk stops at the first position that is too large, so the positions never grow past $2n$ and cannot overflow an `int`, even on a long chain. The usual alternative is a [level-order walk](/binary-tree-traversals#level-order) with a queue that fails if a node appears after the first empty place.
 
-**Count the nodes of a complete tree in less than linear time (LeetCode 222).** Counting every node costs $\Theta(n)$. A complete tree allows less, because some of its subtrees are perfect, and a perfect tree of height $h$ has $2^h - 1$ nodes without any counting.
+**Count the nodes of a complete tree in less than linear time.** Counting every node costs $\Theta(n)$. A complete tree allows less, because some of its subtrees are perfect, and a perfect tree of height $h$ has $2^h - 1$ nodes without any counting.
 
 ```c id="count-complete"
 // nodes of a complete tree; *calls counts the calls made
@@ -750,3 +748,8 @@ For a million nodes, `count_complete` finishes in 39 calls where a full count wo
 <Quiz id="q8" />
 
 The next chapter, [binary tree traversals](/binary-tree-traversals), visits every node of a binary tree in the four standard orders. One of them, level order, is the order of the array positions of this chapter. Two others already appeared here without a name: `degrees` handles a node before its subtrees, which is pre-order, and `height` combines the answers of both subtrees after they return, which is post-order.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [How many search trees can n keys form?](/dp-intervals-and-trees-problems-1#lc96); [How deep is the tree](/binary-trees-problems-1#lc104)

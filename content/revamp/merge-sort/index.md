@@ -521,7 +521,7 @@ This is why merge sort is the standard sort for linked lists. It reads each list
 
 The questions below come up often. The earlier sections answer two of them directly. **Is merge sort in place?** Not on arrays: it needs a $\Theta(n)$ buffer, while the list version merges in $O(1)$ extra space. **Why is merge sort preferred for linked lists?** It needs only sequential access, relinks nodes without a buffer, is stable, and is $\Theta(n \log n)$ on every input.
 
-**Problem (LeetCode 88, Merge Sorted Array).** An array `nums1` holds $m$ sorted values followed by $n$ free slots, and `nums2` holds $n$ sorted values. Merge `nums2` into `nums1` so that `nums1` holds all $m + n$ values in order, using $O(1)$ extra space.
+**Example: merging into spare room.** An array `nums1` holds $m$ sorted values followed by $n$ free slots, and `nums2` holds $n$ sorted values. Merge `nums2` into `nums1` so that `nums1` holds all $m + n$ values in order, using $O(1)$ extra space.
 
 > [!SOLUTION] Show solution
 >
@@ -531,15 +531,15 @@ The questions below come up often. The earlier sections answer two of them direc
 > 4. When `j` drops below 0, the values of `nums1` that are left are already in their final places, so nothing remains to copy.
 > 5. The write position `k` is always greater than `i`, since $k - i = j + 1 \ge 1$, so no unread value is overwritten. On equal values `nums2[j]` is written first, behind the equal `nums1[i]`, which keeps the merge stable. Time $\Theta(m + n)$, extra space $O(1)$.
 
-**Problem (LeetCode 148, Sort List).** Sort a singly linked list in $O(n \log n)$ time.
+**Example: sorting a list in constant extra space.** Sort a singly linked list in $O(n \log n)$ time.
 
 > [!SOLUTION] Show solution
 >
 > 1. Use `sort_list` from the linked-list section: split with the slow and fast pointers, sort both halves recursively, and merge them with a dummy node.
-> 2. The time is $\Theta(n \log n)$ and the merges use $O(1)$ extra space. The problem's follow-up asks for $O(1)$ extra space overall, which the recursion stack of $\Theta(\log n)$ frames exceeds.
-> 3. For the follow-up, merge bottom-up: walk the list merging neighbouring runs of 1 node, then of 2, 4 and so on, cutting each run off before merging and linking the merged run after the previous one. There is no recursion, so the extra space is $O(1)$.
+> 2. The time is $\Theta(n \log n)$ and the merges use $O(1)$ extra space. If the whole sort must use $O(1)$ extra space, the recursion stack of $\Theta(\log n)$ frames is too much.
+> 3. For constant extra space overall, merge bottom-up: walk the list merging neighbouring runs of 1 node, then of 2, 4 and so on, cutting each run off before merging and linking the merged run after the previous one. There is no recursion, so the extra space is $O(1)$.
 
-**Problem (LeetCode 23, Merge k Sorted Lists).** Merge $k$ sorted lists holding $N$ nodes in total.
+**Example: merging many sorted lists.** Merge $k$ sorted lists holding $N$ nodes in total.
 
 > [!SOLUTION] Show solution
 >
@@ -552,3 +552,6 @@ A related classic, counting the inversions of an array in $\Theta(n \log n)$ tim
 <Quiz id="q8" />
 
 The next chapter, [quick sort](/quick-sort), turns the plan around. Merge sort splits without looking at the values and does its work in the merge; quicksort does its work in the split, by partitioning around a pivot, so that nothing is left to merge. It sorts in place, but a bad pivot can make it quadratic.
+
+> [!NOTE] Practice
+> - Elsewhere: [Merge into the spare room](/array-basics-problems-1#lc88); [Sort a list with merge sort](/linked-lists-problems-8#lc148); [Merge k sorted lists into one](/heaps-problems-7#lc23)

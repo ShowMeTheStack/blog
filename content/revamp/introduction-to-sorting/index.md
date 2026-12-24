@@ -460,7 +460,7 @@ The questions below come up often in interviews about simple sorts. The earlier 
 > 1. A swap of two neighbours changes the number of inversions by at most one: it removes one if the pair was out of order, creates one if the left value was smaller, and changes nothing if the two are equal, since every other pair keeps its status (the proof of the theorem on swapping neighbours).
 > 2. A sorted array has no inversions and each swap removes at most one inversion, so an array with $I$ inversions needs at least $I$ neighbour swaps.
 > 3. Bubble sort sorts with exactly $I$ neighbour swaps, so $I$ swaps are also enough. The answer is the number of inversions.
-> 4. Computing it with two loops takes $\Theta(n^2)$ time. A merge sort that counts, during each merge, how many values of the left half each right-half value jumps over takes $\Theta(n \log n)$; it is worked out in [divide and conquer](/divide-and-conquer-and-recurrences). LeetCode 315 (Count of Smaller Numbers After Self) and 493 (Reverse Pairs) are variants of the same counting problem.
+> 4. Computing it with two loops takes $\Theta(n^2)$ time. A merge sort that counts, during each merge, how many values of the left half each right-half value jumps over takes $\Theta(n \log n)$; it is worked out in [divide and conquer](/divide-and-conquer-and-recurrences).
 
 **Problem.** How can you tell whether an array is already sorted, and how many comparisons does it take?
 
@@ -471,5 +471,10 @@ The questions below come up often in interviews about simple sorts. The earlier 
 > 3. No algorithm can do with fewer in the worst case: if some neighbouring pair $a[j], a[j+1]$ is never compared, exchanging those two values in a sorted input of distinct values gives an unsorted input on which every other comparison has the same outcome, so the algorithm cannot tell the two apart.
 
 <Quiz id="q7" />
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [Left more than double the right](/segment-and-fenwick-trees-problems-2#lc493)
 
 The next chapter, [insertion sort](/insertion-sort), uses the inversions of this chapter once more: insertion sort makes one move per inversion, like bubble sort, but it reaches every element in a single left-to-right sweep, so a turtle near the end costs it only one long slide.

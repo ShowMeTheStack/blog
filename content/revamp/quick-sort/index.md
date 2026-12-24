@@ -782,7 +782,7 @@ sorted: 1 1 4 4 4 4 4 7 9 9
 
 </details>
 
-With few distinct keys the savings are large: if the $n$ values take only $k$ different keys, every pivot finishes all copies of its key, so there are at most $k$ partitions in all, and with random pivots the cost grows in proportion to $n \log k$ instead of $n \log n$. The same pass, with the pivot fixed to 1, solves LeetCode 75, Sort Colors, in the [interview questions](#interview); [array patterns](/array-problem-patterns#dutch-flag) returns to it as a two-pointer technique.
+With few distinct keys the savings are large: if the $n$ values take only $k$ different keys, every pivot finishes all copies of its key, so there are at most $k$ partitions in all, and with random pivots the cost grows in proportion to $n \log k$ instead of $n \log n$. The same pass, with the pivot fixed to the middle value, sorts an array of three kinds of value in one scan; [array patterns](/array-problem-patterns#dutch-flag) returns to it as a two-pointer technique.
 
 > [!STRUX] Practice in Strux
 > - [Three-way quick sort against Lomuto](strux:compare/quick-3way,quick-sort) runs both on the same values; type 4 9 4 1 9 4 1 4 and compare the comparison counters.
@@ -817,12 +817,12 @@ int kth_largest(int a[], int n, int k)
 }
 ```
 
-The k-th largest of $n$ values is the value at index $n - k$ of the sorted array, which is how `kth_largest` answers LeetCode 215. On 3 2 1 5 6 4 with $k = 2$ the target index is 4. The first partition, with pivot 4, gives 3 2 1 4 6 5 and puts the pivot at index 3, so the search moves right to 6 5. The second partition puts 5 at index 4, which is the target, so the answer is 5 after $5 + 1 = 6$ comparisons.
+The k-th largest of $n$ values is the value at index $n - k$ of the sorted array, which is how `kth_largest` finds the k-th largest. On 3 2 1 5 6 4 with $k = 2$ the target index is 4. The first partition, with pivot 4, gives 3 2 1 4 6 5 and puts the pivot at index 3, so the search moves right to 6 5. The second partition puts 5 at index 4, which is the target, so the answer is 5 after $5 + 1 = 6$ comparisons.
 
 <details><summary>Full program</summary>
 
 ```c title="quickselect.c"
-// quickselect.c: the k-th largest value (LeetCode 215) by quickselect
+// quickselect.c: the k-th largest value by quickselect
 #include <stdio.h>
 
 void swap(int *x, int *y)
@@ -934,23 +934,6 @@ A different tool for the same question is a min-heap that keeps the $k$ largest 
 
 These are the quicksort questions that come up most often, each with a short model answer.
 
-**Kth Largest Element in an Array (LeetCode 215).** Find the k-th largest value of an unsorted array.
-
-> [!SOLUTION] Show solution
->
-> 1. The k-th largest is the value at index $n - k$ of the sorted array.
-> 2. Run quickselect for that index, with a random pivot (or shuffle the array first) so that no input is slow in advance. Expected time $\Theta(n)$, extra space $O(1)$.
-> 3. Mention the alternative: a min-heap of size $k$ costs $O(n \log k)$ and does not modify the input.
-
-**Sort Colors (LeetCode 75).** An array holds only the values 0, 1 and 2. Sort it in one pass with constant extra space.
-
-> [!SOLUTION] Show solution
->
-> 1. This is one three-way partition with the pivot fixed to 1: zeros go left, twos go right, ones stay in the middle.
-> 2. Start with `lt = 0`, `i = 0` and `gt = n - 1`, and loop while `i <= gt`.
-> 3. If `a[i]` is 0, swap it with `a[lt]` and advance both `lt` and `i`. If it is 2, swap it with `a[gt]` and decrease `gt` only, since the value that arrives at `i` is unexamined. If it is 1, advance `i`.
-> 4. Each step shrinks the unexamined region `a[i..gt]` by one, so the loop runs at most $n$ times. No recursion is needed, because the stripes of 0s and 2s are already sorted.
-
 **Why is quicksort fast in practice, and what is its worst case?**
 
 > [!SOLUTION] Show solution
@@ -962,3 +945,6 @@ These are the quicksort questions that come up most often, each with a short mod
 **Is quicksort stable?** No. The records 2a 2b 1 come out as 1 2b 2a under Lomuto's partition. If the order of equal keys matters, use merge sort or sort pairs of key and original index.
 
 The next chapter, [divide and conquer](/divide-and-conquer-and-recurrences), solves the two recurrences of this chapter, $T(n) = T(n-1) + n$ for the path and $T(n) = 2T(n/2) + n$ for the balanced tree, with recursion trees and the master theorem, and builds the median-of-medians pivot that makes selection linear in the worst case.
+
+> [!NOTE] Practice
+> - Elsewhere: [Sort three kinds in one pass](/sorting-problems-2#lc75); [The k-th largest in an array](/heaps-problems-2#lc215)

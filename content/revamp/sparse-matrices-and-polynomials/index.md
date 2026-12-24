@@ -532,7 +532,7 @@ $$
 
 The $x^2$ terms cancel and so do the $x$ terms, so the product is $x^3 + 1$, two terms from six products. A multiplication that only appends the products would produce a six-node list with two exponents appearing twice each.
 
-The tool for combining is a function that adds one term $c x^e$ into a list in place. It walks to the first node whose exponent is not larger than $e$. If that node has exponent $e$, the coefficients are added, and a node whose coefficient becomes 0 is unlinked and freed. Otherwise a new node is linked in before it. Walking with a pointer to the link, as in [deleting from a singly linked list](/introduction-to-linked-lists#interview), handles the head and the middle of the list in the same way. Multiplication is then two loops around it:
+The tool for combining is a function that adds one term $c x^e$ into a list in place. It walks to the first node whose exponent is not larger than $e$. If that node has exponent $e$, the coefficients are added, and a node whose coefficient becomes 0 is unlinked and freed. Otherwise a new node is linked in before it. Walking with a pointer to the link, as in [deleting from a singly linked list](/introduction-to-linked-lists#delete), handles the head and the middle of the list in the same way. Multiplication is then two loops around it:
 
 ```c id="poly-mul-core"
 // add c x^e to *p in place: like terms combine, a zero result is unlinked
@@ -832,7 +832,7 @@ The interview questions on this topic ask for storage estimates and for algorith
 >
 > 4. Two details complete the answer. The row-major key $\text{row} \times n + \text{col}$ reaches $10^{12}$, beyond a 32-bit `int`, so keys must be 64-bit or compared as pairs. If entries arrive in random order, collect them first and then sort once, or build the matrix in a [hash map](/hashing#in-practice) keyed by (row, column) and convert it at the end, since inserting into a sorted array one entry at a time costs $\Theta(t)$ per entry.
 
-**Problem 2.** Multiply two sparse matrices (LeetCode 311, "Sparse Matrix Multiplication", a Premium problem). For example
+**Problem 2.** Multiply two sparse matrices. For example
 
 $$
 A = \begin{bmatrix} 1 & 0 & 2\\ 0 & 3 & 0 \end{bmatrix},\quad
@@ -853,7 +853,7 @@ $$
 >
 > 4. The method did 3 multiplications where the three nested loops of the textbook product do $2 \times 3 \times 2 = 12$. In general it does one multiplication per pair of matching non-zero entries, and nothing for zeros.
 
-**Problem 3.** Add two polynomials given as linked lists (a GeeksforGeeks classic; LeetCode 1634, "Add Two Polynomials Represented as Linked Lists", is the Premium version). This is `poly_add` from this chapter. An interviewer listens for the three details that the code above handles: a dummy head, so the first node needs no special case; dropping a sum of 0; and an input list that is empty or runs out early.
+**Problem 3.** Add two polynomials given as linked lists. This is `poly_add` from this chapter. An interviewer listens for the three details that the code above handles: a dummy head, so the first node needs no special case; dropping a sum of 0; and an input list that is empty or runs out early.
 
 **A last exercise.** Using only the functions of this chapter, compute $P - Q$ for $P = 3x^2 + 2x + 5$ and $Q = x^3 - 2x - 5$.
 
@@ -873,3 +873,11 @@ $$
 > 3. So $P - Q = -x^3 + 3x^2 + 4x + 10$. As a check, $(P - Q) + (P + Q) = 2P$: adding $x^3 + 3x^2$ gives $6x^2 + 4x + 10$.
 
 Arrays and linked nodes return in the next chapter, where [stacks](/introduction-to-stacks) are built both ways: an array with a fixed capacity, and a linked list that grows one node at a time.
+
+> [!NOTE] Practice
+> - [Turn a chain around](/linked-lists-problems-1#lc206); [One of each in a sorted chain](/linked-lists-problems-1#lc83); [Zip two sorted chains into one](/linked-lists-problems-1#lc21)
+> - [Find the centre of a chain](/linked-lists-problems-2#lc876); [Does the chain loop back?](/linked-lists-problems-2#lc141); [Reads the same from both ends](/linked-lists-problems-2#lc234)
+> - [Where do two chains meet?](/linked-lists-problems-3#lc160); [Drop every node holding x](/linked-lists-problems-3#lc203); [A chain of bits as a number](/linked-lists-problems-3#lc1290)
+> - [Delete a node without the head](/linked-lists-problems-4#lc237); [Drop the n-th from the end](/linked-lists-problems-4#lc19)
+> - Harder: all [eight Round 2 chapters](/linked-lists-problems-5) of this pattern.
+> - Elsewhere: [The product of two mostly empty (sparse) matrices](/matrix-and-simulation-problems-6#lc311)

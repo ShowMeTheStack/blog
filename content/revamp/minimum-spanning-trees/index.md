@@ -598,7 +598,7 @@ Interviewers like to check whether a candidate has understood what the algorithm
 - **Adding a constant changes nothing.** Every spanning tree has $V - 1$ edges, so adding $c$ to every weight adds $(V - 1)c$ to every tree, and the same trees stay minimum. Adding 10 to every road of the six cities raises every spanning tree by 50 and the MST weight to 83. For shortest paths, the same shift changes the answer, because paths have different numbers of edges.
 - **Any increasing transformation changes nothing either.** Squaring positive weights, or taking their logarithms, keeps the order of the edges, so the algorithms take the same edges. A tree that minimises the product of positive weights is therefore an ordinary MST.
 - **Maximum spanning tree.** Sorting from the heaviest edge down, or negating every weight, gives a spanning tree of the largest weight.
-- **The bottleneck property.** For any two vertices, the path between them in a minimum spanning tree has the smallest possible largest edge among all paths between them. In the six cities, the tree path from 0 to 3 is 0, 2, 5, 4, 3 with largest edge 9, and every route from 0 to 3 uses an edge of weight at least 9. This is why union-find over the sorted edges solves "minimise the worst step" problems such as [Path With Minimum Effort](/shortest-paths#interview).
+- **The bottleneck property.** For any two vertices, the path between them in a minimum spanning tree has the smallest possible largest edge among all paths between them. In the six cities, the tree path from 0 to 3 is 0, 2, 5, 4, 3 with largest edge 9, and every route from 0 to 3 uses an edge of weight at least 9. This is why union-find over the sorted edges solves "minimise the worst step" problems such as finding a route across a grid of heights where the effort of a route is its largest single climb.
 
 > [!DEEPER] Going deeper
 >
@@ -617,11 +617,11 @@ Interviewers like to check whether a candidate has understood what the algorithm
 
 <Quiz id="q7" />
 
-## Interview problems {#interview}
+## More worked examples {#examples}
 
-The question asked most often, which algorithm to use for a dense graph, has been answered in [Prim or Kruskal?](#choosing): the array version of Prim. The problems below are the usual exercises.
+The question asked most often, which algorithm to use for a dense graph, has been answered in [Prim or Kruskal?](#choosing): the array version of Prim. The examples below show where each algorithm fits.
 
-**Min Cost to Connect All Points (LeetCode 1584).** Given points on a grid, connect all of them at the least total cost, where joining two points costs their Manhattan distance $|x_1 - x_2| + |y_1 - y_2|$. For the points (0, 0), (2, 2), (3, 10), (5, 2) and (7, 0) the answer is 20.
+**Connecting points on a grid.** Given points on a grid, connect all of them at the least total cost, where joining two points costs their Manhattan distance $|x_1 - x_2| + |y_1 - y_2|$. For the points (0, 0), (2, 2), (3, 10), (5, 2) and (7, 0) the answer is 20.
 
 > [!SOLUTION] Show solution
 >
@@ -630,7 +630,7 @@ The question asked most often, which algorithm to use for a dense graph, has bee
 > 3. On the five points, Prim's algorithm from (0, 0) first takes (2, 2) at cost 4. From there it takes (5, 2) at cost 3 and then (7, 0) at cost 4. Last comes (3, 10) at cost 9, joined from (2, 2). The total is $4 + 3 + 4 + 9 = 20$.
 > 4. Kruskal also works, but it must first build and sort all $n(n - 1)/2$ edges, which takes $O(n^2 \log n)$ time and $\Theta(n^2)$ space. This is the standard case where Prim's array version is the better choice.
 
-**Connecting Cities With Minimum Cost (LeetCode 1135, a Premium problem).** Given $n$ cities and a list of possible connections with costs, return the least cost that connects all cities, or $-1$ if they cannot all be connected.
+**Connecting cities at the least cost.** Given $n$ cities and a list of possible connections with costs, return the least cost that connects all cities, or $-1$ if they cannot all be connected.
 
 > [!SOLUTION] Show solution
 >
@@ -638,7 +638,7 @@ The question asked most often, which algorithm to use for a dense graph, has bee
 > 2. Count the edges taken. If the count reaches $n - 1$, return the total; otherwise the graph is not connected, so return $-1$.
 > 3. The time is $O(E \log E)$ for the sort.
 
-**Optimize Water Distribution in a Village (LeetCode 1168, a Premium problem).** Each house can either dig its own well at a given cost or be connected by pipe to another house that has water. Find the least total cost that supplies every house.
+**Supplying water to a village.** Each house can either dig its own well at a given cost or be connected by pipe to another house that has water. Find the least total cost that supplies every house.
 
 > [!SOLUTION] Show solution
 >
@@ -646,7 +646,7 @@ The question asked most often, which algorithm to use for a dense graph, has bee
 > 2. A house gets water exactly when it is connected to the source, so the answer is the weight of a minimum spanning tree of the enlarged graph.
 > 3. Run Kruskal's algorithm on the pipes plus the well edges. The trick of adding one vertex turns a choice between two kinds of cost into a plain MST problem.
 
-**Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree (LeetCode 1489).** An edge is critical if deleting it raises the MST weight (or disconnects the graph), and pseudo-critical if it lies in some MST but not in all of them. Find both sets.
+**Critical and pseudo-critical edges.** An edge is critical if deleting it raises the MST weight (or disconnects the graph), and pseudo-critical if it lies in some MST but not in all of them. Find both sets.
 
 > [!SOLUTION] Show solution
 >
@@ -656,5 +656,11 @@ The question asked most often, which algorithm to use for a dense graph, has bee
 > 4. That is $O(E)$ runs of $O(E\,\alpha(V))$ each after one sort, fast enough for the problem's limits. The tie analysis of the [uniqueness section](#uniqueness) explains the result: only edges that tie for the heaviest place on some cycle can be pseudo-critical.
 
 <Quiz id="q8" />
+
+> [!NOTE] Practice
+> - [When every city has heard](/weighted-graphs-problems-1#lc743); [The route with the smallest effort](/weighted-graphs-problems-1#lc1631)
+> - [Cheapest trip, at most k stops](/weighted-graphs-problems-2#lc787); [Cheapest wiring of all the points](/weighted-graphs-problems-2#lc1584)
+> - [Water trapped on a 2D height map](/weighted-graphs-problems-3#lc407)
+> - Harder: the [Round 2 chapters](/weighted-graphs-problems-4) of this pattern.
 
 Prim's algorithm keeps returning in this series as the model greedy algorithm: it makes the locally cheapest choice, never undoes it, and the cut property guarantees that the result is optimal. [Greedy algorithms](/greedy-algorithms) asks when that kind of reasoning works for other problems, such as scheduling and data compression, and shows a simple [coin problem](/greedy-algorithms#coin-change) where it fails.

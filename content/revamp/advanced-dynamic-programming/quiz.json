@@ -1,0 +1,89 @@
+[
+ {
+  "id": "q1",
+  "after_section": "subset-states",
+  "type": "mcq",
+  "prompt": "In the assignment table dp[S], the state is only the set S of jobs already given out. Why does it not also need the number of the next worker?",
+  "choices": [
+   "The workers are served in a fixed order, so the next worker is number |S|, which the set already determines",
+   "The order of the workers never affects the total cost, so no worker number is ever needed",
+   "The recurrence takes the minimum over all workers as well as over all jobs",
+   "Each worker charges the same for every job, so it does not matter who is next"
+  ],
+  "answer": "The workers are served in a fixed order, so the next worker is number |S|, which the set already determines",
+  "explain_correct": "Workers are served in the order 0, 1, 2 and so on, and each takes exactly one job. After |S| jobs are gone, exactly the first |S| workers have been served, so the next one is worker |S|. Adding that number to the state would only duplicate information the set already holds.",
+  "explain_wrong": {
+   "The order of the workers never affects the total cost, so no worker number is ever needed": "The table does need to know which worker is next, because the cost of the next job depends on the worker. It just does not store it, since the size of S gives it.",
+   "The recurrence takes the minimum over all workers as well as over all jobs": "The recurrence takes the minimum only over the job j that the last worker took. The worker is fixed: it is number |S| - 1.",
+   "Each worker charges the same for every job, so it does not matter who is next": "The costs differ by worker and by job, which is the whole problem. The worker is known from |S|, so the state does not need to carry it."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "tsp-cost",
+  "type": "numeric",
+  "prompt": "The Held-Karp table dp[mask][v] has one entry for every mask and every city. How many entries does it have for 12 cities, counting all masks?",
+  "answer": 49152,
+  "tolerance": 0,
+  "explain_correct": "There are 2^12 = 4096 masks and 12 possible end cities, so the table has 4096 · 12 = 49152 entries. Each entry tries up to 12 next cities, so the work is about 12 times larger again.",
+  "explain_wrong": "Count the masks first: a 12-city set has 2^12 = 4096 subsets. Each mask is paired with each of the 12 cities as the end of the path, so multiply 4096 by 12. The number of steps, 2^n n^2, is a different quantity."
+ },
+ {
+  "id": "q3",
+  "after_section": "submask-dp",
+  "type": "numeric",
+  "prompt": "A program loops over every mask of a 5-element set and, inside, over every submask of that mask, the empty submask included. How many (mask, submask) pairs does it visit in total?",
+  "answer": 243,
+  "tolerance": 0,
+  "explain_correct": "Each of the 5 elements is in one of three situations: outside the mask, in the mask but not in the submask, or in both. That gives 3^5 = 243 pairs.",
+  "explain_wrong": "Counting all pairs of masks would give 4^5 = 1024, and counting masks alone gives 2^5 = 32. A pair (mask, submask) is fixed by choosing, for each element, one of three situations: outside the mask, in the mask only, or in both, so the count is 3^5."
+ },
+ {
+  "id": "q4",
+  "after_section": "digit-dp",
+  "type": "numeric",
+  "prompt": "Using the tight flag against the limit N = 45, count the integers from 0 to 45 whose digit sum is 5.",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "A first digit of 0, 1, 2 or 3 leaves the second digit free, and it must be 5, 4, 3 or 2: the numbers 5, 14, 23 and 32. A first digit of 4 is tight, so the second digit is at most 5, and it must be 1: the number 41. In total 4 + 1 = 5.",
+  "explain_wrong": "Without the limit there would be 6 numbers from 0 to 99 (5, 14, 23, 32, 41, 50). With N = 45, a first digit of 5 is larger than N's first digit 4 and is not allowed, so 50 drops out."
+ },
+ {
+  "id": "q5",
+  "after_section": "leading-zeros",
+  "type": "tf",
+  "prompt": "True or false: when counting the numbers in [0, N] whose digit sum is divisible by 3, padding short numbers with leading zeros changes the count, so a started flag is needed.",
+  "answer": false,
+  "explain_correct": "False. A leading zero adds nothing to the digit sum, so 7 and 007 have the same sum and the count is the same. A started flag is needed only when the property looks at the digits themselves, such as equal neighbours or the number of digits.",
+  "explain_wrong": "A leading zero adds 0 to the digit sum, so padding does not change whether the sum is divisible by 3. Properties that compare neighbouring digits or count digits are the ones that need a started flag."
+ },
+ {
+  "id": "q6",
+  "after_section": "rerooting",
+  "type": "numeric",
+  "prompt": "A tree has 10 nodes. The sum of the distances from node p to all other nodes is 25, and p's child c has 4 nodes in its subtree (c included). What is the sum of the distances from c?",
+  "answer": 27,
+  "tolerance": 0,
+  "explain_correct": "Moving from p to c brings the 4 nodes of c's subtree one step closer and takes the other 10 - 4 = 6 nodes one step farther, so the sum is 25 - 4 + 6 = 27.",
+  "explain_wrong": "Use ans[c] = ans[p] - size[c] + (n - size[c]). The 4 nodes under c each lose one step and the other 6 each gain one, so the total changes by 6 - 4 = 2."
+ },
+ {
+  "id": "q7",
+  "after_section": "recognise",
+  "type": "mcq",
+  "prompt": "A problem gives up to 16 tasks with their lengths in hours and asks for the fewest shifts of at most T hours each, where a task cannot be split. Which method fits?",
+  "choices": [
+   "Bitmask DP over the set of tasks done, with submasks or the pair (shifts, hours in the last shift)",
+   "Digit DP with a tight flag",
+   "Rerooting on a tree of tasks",
+   "Packing the longest task first into the first shift with room"
+  ],
+  "answer": "Bitmask DP over the set of tasks done, with submasks or the pair (shifts, hours in the last shift)",
+  "explain_correct": "This is the parcels-and-trips problem with tasks for parcels and shifts for trips. With at most 16 tasks, 3^16 submask pairs or 2^16 · 16 pair updates are both fast, and both give the exact answer.",
+  "explain_wrong": {
+   "Digit DP with a tight flag": "Digit DP counts numbers below a limit by their digits. Nothing here is a number built digit by digit.",
+   "Rerooting on a tree of tasks": "The tasks have no tree structure, and the question is about splitting a set into groups.",
+   "Packing the longest task first into the first shift with room": "This is first fit decreasing, and the parcels 3, 3, 2, 2, 2, 2 with a limit of 7 show that it can use one shift too many."
+  }
+ }
+]

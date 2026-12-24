@@ -240,7 +240,7 @@ Inserting 36 then puts it at the front of bucket 1, which now holds 5 of the 8 k
 
 <StruxReplay input="verify/strux/chain-insert-default.json" label="Watch 36 go to the front of its chain in Strux" />
 
-The full program adds deletion and prints the table. Its `erase` walks a [pointer to the link](/introduction-to-linked-lists#interview) that points at the current entry, so unlinking the first entry of a chain needs no special case; Strux's delete topic keeps a second pointer one step behind instead, which does the same job.
+The full program adds deletion and prints the table. Its `erase` walks a [pointer to the link](/introduction-to-linked-lists#worked) that points at the current entry, so unlinking the first entry of a chain needs no special case; Strux's delete topic keeps a second pointer one step behind instead, which does the same job.
 
 <details><summary>Full program</summary>
 
@@ -859,32 +859,9 @@ Between the two kinds sit keyed hashes such as SipHash, used by the flooding def
 
 **When is a hash map the wrong choice?** When the keys must be visited in sorted order, when queries ask for ranges or the nearest key, or when a guaranteed worst case is required. A balanced search tree gives all three at $O(\log n)$ per operation.
 
-**Problem (LeetCode 49, Group Anagrams).** Given a list of words, group the words that are anagrams of each other.
-
-> [!SOLUTION] Show solution
->
-> 1. Two words are anagrams exactly when they have the same letters with the same counts, so give each word a key that depends only on its letters: the word with its letters sorted ("eat", "tea" and "ate" all become "aet"), or its 26 letter counts.
-> 2. Use a hash map from that key to a list of words. For each word, compute the key, and append the word to the list stored under the key, creating the list if the key is new.
-> 3. The lists in the map are the groups. With sorted keys the time is $O(n\,L \log L)$ for $n$ words of length at most $L$; with count keys it is $O(nL)$.
-
-**Problem (LeetCode 128, Longest Consecutive Sequence).** Given an unsorted array of integers, find the length of the longest run of consecutive values, such as 1, 2, 3, 4, in $O(n)$ expected time.
-
-> [!SOLUTION] Show solution
->
-> 1. Put every value in a hash set.
-> 2. For each value $x$ in the set, start counting only if $x - 1$ is not in the set, so that $x$ is the first value of its run. Then look up $x + 1$, $x + 2$, and so on, while they are present, and record the length of the run.
-> 3. Each value is looked up as a successor at most once, inside the walk of the single run that contains it, and every run is walked only from its first value. The total work is therefore $O(n)$ expected, although the inner loop looks quadratic. Sorting the array first would cost $O(n \log n)$.
-
-**Problem (LeetCode 347, Top K Frequent Elements).** Return the $k$ most frequent values of an array.
-
-> [!SOLUTION] Show solution
->
-> 1. Count each value with a hash map, as in the word counter, in expected $O(n)$ time.
-> 2. A count lies between 1 and $n$, so make an array of $n + 1$ lists and put each value in the list at index equal to its count.
-> 3. Walk the lists from index $n$ down to 1, collecting values until $k$ have been collected. The total time is expected $O(n)$. A [min-heap of size $k$](/heaps-priority-queues-and-heapsort#top-k) over the counts also works in $O(n \log k)$ time.
-
-LeetCode 146 (LRU Cache) is the cache of the [previous section](#lru-cache), and LeetCode 1 (Two Sum) is the [two-sum](#two-sum) pattern. The same three patterns solve 217 (Contains Duplicate), 242 (Valid Anagram), 349 (Intersection of Two Arrays), 387 (First Unique Character in a String), 205 (Isomorphic Strings) and 290 (Word Pattern), which map each character or word to its partner. For 202 (Happy Number) a set of seen values detects the repeating cycle, for 136 (Single Number) a set works but an XOR of all values needs no extra space, and 138 (Copy List with Random Pointer) maps each old node to its copy.
-
-<Quiz id="q8" />
-
 Every table in this chapter has room for any number of keys, because a chain can always grow. [Open addressing](/open-addressing) stores the keys in the bucket array itself and follows a probe sequence when the home slot is taken, which saves the pointers but brings clustering and a delicate delete operation.
+
+## Practice {#practice}
+
+> [!NOTE] Practice
+> - Elsewhere: [Words with the same letters](/hash-maps-problems-5#lc49); [The longest consecutive run](/hash-maps-problems-6#lc128); [The k most frequent values](/hash-maps-problems-6#lc347); [A cache that forgets the oldest](/design-problems-2#lc146); [A pair that sums to the target](/hash-maps-problems-1#lc1); [Same letters, new order?](/hash-maps-problems-1#lc242); [Does any value repeat?](/hash-maps-problems-1#lc217); [Values common to two arrays](/hash-maps-problems-2#lc349); [The digit square walk](/hash-maps-problems-4#lc202); [The value with no partner](/bit-manipulation-problems-1#lc136); [Words that follow a pattern](/hash-maps-problems-2#lc290); [Copy a list with extra links](/linked-lists-problems-8#lc138); [Letter by letter rewriting](/hash-maps-problems-2#lc205); [The first letter that stands alone](/hash-maps-problems-1#lc387)

@@ -349,7 +349,7 @@ When 4 comes out first, the reasoning is short. Item 4 arrives last, so all four
 
 ## The monotonic deque and the sliding-window maximum {#monotonic-deque}
 
-Here is the problem, LeetCode 239. Given an array $a$ of $n$ integers and a window size $k$, report the maximum of every window $a[i..i+k-1]$ of $k$ neighbours. There are $n - k + 1$ windows. For the array 1 3 -1 -3 5 3 6 7 and $k = 3$ there are 6 windows, and their maximums are 3 3 5 5 6 7.
+Here is the problem. Given an array $a$ of $n$ integers and a window size $k$, report the maximum of every window $a[i..i+k-1]$ of $k$ neighbours. There are $n - k + 1$ windows. For the array 1 3 -1 -3 5 3 6 7 and $k = 3$ there are 6 windows, and their maximums are 3 3 5 5 6 7.
 
 The direct method finds each maximum from scratch with $k - 1$ comparisons, which gives $(n - k + 1)(k - 1)$ comparisons, which is $O(nk)$ and becomes $\Theta(n^2)$ when $k = n/2$. The usual [fixed-size sliding window](/array-problem-patterns#fixed-window) does not help here. A window sum can be updated in $O(1)$ by adding the value that enters and subtracting the value that leaves, but a maximum cannot be updated that way: when the maximum leaves, nothing tells us which value is the next largest.
 
@@ -421,7 +421,7 @@ This is the [aggregate method](/dynamic-arrays-and-amortized-analysis#aggregate)
 A max-heap of (value, index) pairs would also work, removing an entry lazily when it reaches the top and its index has left the window. Buried old entries are never removed, so on an increasing array the heap grows to $n$ entries and the time is $O(n \log n)$. A structure that deletes the leaving value directly, such as a balanced search tree, gives $O(n \log k)$. The chapter on heaps builds a [binary heap](/heaps-priority-queues-and-heapsort#binary-heap). The deque is both simpler and faster.
 
 > [!DEEPER] Going deeper
-> **Shortest subarray with sum at least K (LeetCode 862).** When the array may hold negative numbers, the two-pointer [variable window](/array-problem-patterns#variable-window) of the array chapter fails, because extending a window can make its sum smaller. The solution uses [prefix sums](/prefix-sums-and-subarray-problems#prefix-sums) $P[0] = 0$ and $P[j] = a[0] + \dots + a[j-1]$, so that the subarray $a[i..j-1]$ has sum $P[j] - P[i]$. Keep a deque of indices whose prefix sums increase from front to back. For each $j$, first pop from the front while $P[j] - P[\text{front}] \ge K$, recording $j - \text{front}$ as a candidate length: no later $j$ can give that front a shorter subarray. Then pop from the back while $P[\text{back}] \ge P[j]$, because $j$ is a later start with a sum no larger, so it is a better start for every future end. Push $j$. Each index is pushed and popped at most once, so the whole search takes $\Theta(n)$ time.
+> **Shortest subarray with sum at least K.** When the array may hold negative numbers, the two-pointer [variable window](/array-problem-patterns#variable-window) of the array chapter fails, because extending a window can make its sum smaller. The solution uses [prefix sums](/prefix-sums-and-subarray-problems#prefix-sums) $P[0] = 0$ and $P[j] = a[0] + \dots + a[j-1]$, so that the subarray $a[i..j-1]$ has sum $P[j] - P[i]$. Keep a deque of indices whose prefix sums increase from front to back. For each $j$, first pop from the front while $P[j] - P[\text{front}] \ge K$, recording $j - \text{front}$ as a candidate length: no later $j$ can give that front a shorter subarray. Then pop from the back while $P[\text{back}] \ge P[j]$, because $j$ is a later start with a sum no larger, so it is a better start for every future end. Push $j$. Each index is pushed and popped at most once, so the whole search takes $\Theta(n)$ time.
 
 <Quiz id="q4" />
 
@@ -855,20 +855,11 @@ int main(void) {
 
 </details>
 
-On an open grid every distance is simply the smallest sum of row and column differences to a 1, which a careful reader can check in Figure 5. The search earns its keep when some cells are blocked: in Rotting Oranges, LeetCode 994, the rotten oranges are the sources, empty cells stop the spread, and the answer is the largest distance reached (the number of minutes). If some fresh orange is never reached, the answer is -1. Besides the neighbour test, only that final check is new.
+On an open grid every distance is simply the smallest sum of row and column differences to a 1, which a careful reader can check in Figure 5. The search earns its keep when some cells are blocked: take a grid of oranges in which every fresh orange next to a rotten one rots each minute: the rotten oranges are the sources, empty cells stop the spread, and the answer is the largest distance reached (the number of minutes). If some fresh orange is never reached, the answer is -1. Besides the neighbour test, only that final check is new.
 
 <Quiz id="q8" />
 
-## Interview questions {#interview}
-
-The deque and queue questions that come up most often, with where this chapter solves them:
-
-- **Sliding Window Maximum** (LeetCode 239): the monotonic deque, $\Theta(n)$ time.
-- **Design Circular Deque** (LeetCode 641): the circular array with a count, with the capacity given at run time, so the array comes from `malloc`.
-- **Shortest Subarray with Sum at Least K** (LeetCode 862): a monotonic deque on prefix sums, in the box above.
-- **First Unique Character in a String** (LeetCode 387): the static form of the stream problem; two passes over a table of counts are enough, since the whole string is known.
-- **Moving Average from Data Stream** (LeetCode 346, a Premium problem): keep the last $k$ values in a queue and their running sum; each new value adds itself and subtracts the value it pushes out, $O(1)$ per value.
-- **Rotting Oranges** (LeetCode 994) and **01 Matrix** (LeetCode 542): multi-source BFS. In 01 Matrix the sources are the 0s.
+## Exercise and practice {#interview}
 
 A last exercise ties the monotonic deque together. Change `window_max` so that it prints the minimum of every window instead. Which part of the code must change, and what does the new version print for the same array?
 
@@ -878,3 +869,14 @@ A last exercise ties the monotonic deque together. Change `window_max` so that i
 > 2. The six windows of 1 3 -1 -3 5 3 6 7 with $k = 3$ have the minimums -1 -3 -3 -3 3 3.
 
 The counts in the stream problem worked because characters are small integers that can index an array. For words, names or other large keys the same idea needs a table indexed by a key of any kind, which is what the next chapter, [hashing](/hashing#frequency-counting), builds.
+
+> [!NOTE] Practice
+> - [Do the brackets close properly?](/stacks-and-queues-problems-1#lc20); [Same text after the back key](/stacks-and-queues-problems-1#lc844); [Knock out equal neighbours](/stacks-and-queues-problems-1#lc1047); [A queue made of two stacks](/stacks-and-queues-problems-1#lc232)
+> - [A stack made of one queue](/stacks-and-queues-problems-2#lc225); [Pings in a sliding time window](/stacks-and-queues-problems-2#lc933); [Average of the last k readings](/stacks-and-queues-problems-2#lc346)
+> - [A stack that knows its minimum](/stacks-and-queues-problems-3#lc155); [Shortest form of a folder path](/stacks-and-queues-problems-3#lc71)
+> - [Remove the fewest brackets](/stacks-and-queues-problems-4#lc1249); [Delete a pattern repeatedly](/stacks-and-queues-problems-4#lc1910)
+> - [First larger value to the right](/monotonic-stack-problems-1#lc496); [Days until a warmer day](/monotonic-stack-problems-1#lc739)
+> - [The next larger value in a circle](/monotonic-stack-problems-2#lc503); [Groups of cars at the finish line](/monotonic-stack-problems-2#lc853)
+> - [Delete k digits, smallest number](/monotonic-stack-problems-3#lc402); [Smallest word, every letter once](/monotonic-stack-problems-3#lc316)
+> - Harder: the all [12 Round 2 chapters](/stacks-and-queues-problems-5) of this pattern.
+> - Elsewhere: [The largest value in every window](/sliding-window-problems-14#lc239); [When has every fruit spoiled?](/shortest-steps-by-bfs-problems-1#lc994); [The first letter that stands alone](/hash-maps-problems-1#lc387); [How far is the nearest zero?](/shortest-steps-by-bfs-problems-1#lc542)
