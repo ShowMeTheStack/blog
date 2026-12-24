@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "principle",
+  "type": "mcq",
+  "prompt": "A fault flips a known bit of one last-round S-box input, and one correct and faulty pair leaves exactly two guesses for the key byte. Why can a single pair of this kind never leave just one guess?",
+  "choices": [
+   "If a guess g passes, the guess g XOR c XOR c* passes too",
+   "The AES S-box has no inverse, so two inputs give the same output",
+   "The attacker does not know the value of the fault",
+   "AddRoundKey adds the key byte twice"
+  ],
+  "answer": "If a guess g passes, the guess g XOR c XOR c* passes too",
+  "explain_correct": "XORing c XOR c* into the guess swaps the two terms of the test: c XOR g becomes c* XOR g and the other way round. The XOR of the two inverse S-box values is unchanged, so guesses pass in pairs.",
+  "explain_wrong": {
+   "The AES S-box has no inverse, so two inputs give the same output": "The S-box is a permutation of the 256 byte values and has an inverse; the test itself uses it. The pairing comes from swapping the two ciphertext bytes.",
+   "The attacker does not know the value of the fault": "In this example the fault is known: bit 0 flips. Even with a known fault, the guess g XOR c XOR c* swaps the two terms of the test and passes whenever g does.",
+   "AddRoundKey adds the key byte twice": "The key byte is XORed once into each run. The pairing comes from the symmetry of the test: XORing c XOR c* into a guess swaps the correct and faulty terms."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "propagation",
+  "type": "numeric",
+  "prompt": "A fault changes one byte of the AES-128 state at the start of round 9, before SubBytes. In how many bytes do the correct and the faulty ciphertext differ?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "SubBytes and ShiftRows keep the difference in one byte, round 9's MixColumns spreads it over the four bytes of one column, and round 10 has no MixColumns. Its ShiftRows only moves those four bytes to four different columns, so 4 ciphertext bytes differ.",
+  "explain_wrong": "Count the MixColumns steps after the fault. Only round 9's MixColumns acts, and it turns one differing byte into a differing column of four bytes; round 10 has no MixColumns, so the answer is 4."
+ },
+ {
+  "id": "q3",
+  "after_section": "filtering",
+  "type": "numeric",
+  "prompt": "In the chapter's simulation of a round-9 byte fault on the FIPS 197 example, how many guesses for the four key bytes survived the first faulty pair when the row of the fault was known?",
+  "answer": 256,
+  "tolerance": 0,
+  "explain_correct": "The program printed 256, close to the estimate of 2³² guesses times 255/2³², about 255. The count is a multiple of 16 because every byte contributes its guesses in pairs.",
+  "explain_wrong": "The estimate is 2³² guesses times the chance 255/2³² that a wrong guess matches one of the 255 allowed patterns, about 255; the simulation printed 256."
+ },
+ {
+  "id": "q4",
+  "after_section": "whole-key",
+  "type": "mcq",
+  "prompt": "The attacker has recovered all 16 bytes of round key 10 of AES-128. Why does that give the 128-bit key?",
+  "choices": [
+   "The key schedule can be run backwards from any complete round key",
+   "Round key 10 is equal to the key",
+   "The last round has no MixColumns",
+   "ShiftRows is a permutation of the bytes"
+  ],
+  "answer": "The key schedule can be run backwards from any complete round key",
+  "explain_correct": "Each schedule word satisfies w(i-4) = w(i) XOR t(i), and t(i) depends only on w(i-1), so the four words of round key 10 give all earlier words, down to the key.",
+  "explain_wrong": {
+   "Round key 10 is equal to the key": "Round key 10 is ten schedule steps away from the key; in the FIPS 197 example its first byte is 0x13 while the key starts with 0x00. It is the invertible schedule that connects them.",
+   "The last round has no MixColumns": "That is why the attack can isolate round key 10 byte by byte, but it does not explain how round key 10 leads to the key. The invertible key schedule does.",
+   "ShiftRows is a permutation of the bytes": "ShiftRows decides which ciphertext bytes a fault reaches. Getting from round key 10 back to the key uses the key schedule, which can be inverted step by step."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "round-eight",
+  "type": "numeric",
+  "prompt": "With the filter of this chapter (no second stage), how many faulty ciphertexts from byte faults between the MixColumns of rounds 7 and 8 leave a single AES-128 key?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "One round-8 fault filters all four columns at once, to about 2³² candidates for the whole round key, and a second fault leaves one. This is Piret and Quisquater's result of 2 faulty ciphertexts.",
+  "explain_wrong": "A round-8 fault reaches all four columns, so it does the work of four round-9 faults. One pair leaves about 2⁸ guesses per column and a second pair leaves one: 2 faulty ciphertexts."
+ },
+ {
+  "id": "q6",
+  "after_section": "countermeasures",
+  "type": "numeric",
+  "prompt": "A device computes AES twice and compares. Each computation suffers an independent fault that changes one byte of the state at the start of round 9; the position (16 choices) and the non-zero error value are uniform. What is the probability that both faults are identical, so that the comparison passes?",
+  "answer": 0.000245,
+  "tolerance": 0.000001,
+  "explain_correct": "There are 16 times 255 = 4080 equally likely faults, so the second fault equals the first with probability 1/4080, about 0.000245. The attacker pays about 4080 times as many encryptions, which raises the cost without stopping the attack.",
+  "explain_wrong": "Count the possible faults: 16 positions times 255 non-zero error values gives 4080. The second fault matches the first with probability 1/4080, about 0.000245."
+ },
+ {
+  "id": "q7",
+  "after_section": "countermeasures",
+  "type": "mcq",
+  "prompt": "Which fault lets a faulty AES ciphertext out of a device that computes twice on the same circuit and releases the result only if both agree?",
+  "choices": [
+   "A laser shot repeated at the same spot and time in both computations",
+   "A random byte fault in round 9 of the first computation only",
+   "A fault in round 1 of the second computation only",
+   "A fault that changes two bytes of the first computation only"
+  ],
+  "answer": "A laser shot repeated at the same spot and time in both computations",
+  "explain_correct": "A repeatable fault gives two equal wrong results, the comparison sees agreement, and the faulty ciphertext is released. Temporal duplication on one circuit is especially exposed to this.",
+  "explain_wrong": {
+   "A random byte fault in round 9 of the first computation only": "AES is a permutation, so any change to the state changes the ciphertext. The two results differ and the device withholds the output.",
+   "A fault in round 1 of the second computation only": "Any state fault in one copy changes that copy's ciphertext, whatever the round, so the comparison fails and nothing is released.",
+   "A fault that changes two bytes of the first computation only": "The number of changed bytes does not matter; a fault in only one copy makes the results differ, and the device withholds them."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "A fault changes byte 5 of the AES-128 state (row 1, column 1) at the start of round 9. Which ciphertext bytes differ?",
+  "choices": [
+   "0, 7, 10 and 13",
+   "4, 5, 6 and 7",
+   "1, 4, 11 and 14",
+   "All 16 bytes"
+  ],
+  "answer": "0, 7, 10 and 13",
+  "explain_correct": "ShiftRows moves row 1 left by one, so byte 5 enters column 0 of round 9's MixColumns, like byte 0. Column 0 then lands in ciphertext bytes 0, 13, 10 and 7 after round 10's ShiftRows.",
+  "explain_wrong": {
+   "4, 5, 6 and 7": "Those are the bytes of column 1. Round 9's ShiftRows first moves byte 5 into column 0, and round 10's ShiftRows then spreads column 0 over bytes 0, 13, 10 and 7.",
+   "1, 4, 11 and 14": "That is where column 1 of the round-10 input would end up. Byte 5 is moved by round 9's ShiftRows into column 0, which ends up in bytes 0, 13, 10 and 7.",
+   "All 16 bytes": "All 16 bytes differ only for a fault one round earlier, which passes through two MixColumns. A round-9 fault passes through one and changes 4 bytes: 0, 7, 10 and 13."
+  }
+ }
+]

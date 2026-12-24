@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "bellcore",
+    "type": "numeric",
+    "prompt": "The toy device signs m = 100 again, but this time the glitch corrupts the half modulo q = 53 and leaves the half modulo p = 61 correct. Which number does gcd(s'^e - m, N) give?",
+    "answer": 61,
+    "tolerance": 0,
+    "explain_correct": "Right. The faulty signature is now correct modulo p and wrong modulo q, so s'^e - m is a multiple of p = 61 and not of q. The gcd is the prime whose half was correct.",
+    "explain_wrong": "The gcd returns the prime whose half was computed correctly. Here the half modulo p = 61 is correct, so s'^e is congruent to m modulo 61 and the gcd is 61."
+  },
+  {
+    "id": "q2",
+    "after_section": "fault-locations",
+    "type": "mcq",
+    "prompt": "A glitch corrupts the padded message m before the device splits the computation into the two CRT halves, so both halves work on the same wrong value. What does gcd(s'^e - m, N) give?",
+    "choices": [
+      "q",
+      "p",
+      "1, so no factor",
+      "N"
+    ],
+    "answer": "1, so no factor",
+    "explain_correct": "Right. Both halves compute a correct signature of the wrong message m'. Then s'^e is m' modulo both primes, so s'^e - m = m' - m, and that difference is a multiple of p or q only with negligible probability (for a one-bit flip it is plus or minus a power of two, which shares no factor with N).",
+    "explain_wrong": {
+      "q": "The gcd gives q only when the result is correct modulo q and wrong modulo p. A wrong m before the split makes the result wrong modulo both primes.",
+      "p": "The gcd gives p only when the half modulo p stays correct. Both halves used the wrong message here.",
+      "N": "A gcd of N means s'^e equals m modulo both primes, which is the case of an ineffective fault. Here the fault changed the message for both halves."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "verify",
+    "type": "tf",
+    "prompt": "A device checks s^e mod N = m and then copies the checked signature to its output buffer. A fault that flips a bit of the signature in the output buffer, after the check, lets the attacker factor N with Lenstra's gcd.",
+    "answer": false,
+    "explain_correct": "Right. A signature corrupted after the recombination is wrong modulo both primes, so the gcd is 1. The check only needs to cover the computation of the two halves and the recombination.",
+    "explain_wrong": "The Bellcore attack needs a result that is correct modulo one prime and wrong modulo the other. A bit flipped in the finished signature makes it wrong modulo both primes, and the gcd is 1."
+  },
+  {
+    "id": "q4",
+    "after_section": "shamir",
+    "type": "mcq",
+    "prompt": "Which single fault passes Shamir's countermeasure (halves computed modulo p t and q t, compared modulo t) and still lets the attacker factor N?",
+    "choices": [
+      "A fault in the exponentiation modulo p t",
+      "A fault in the exponentiation modulo q t",
+      "A fault in Garner's recombination after the comparison",
+      "A fault in the message before both halves"
+    ],
+    "answer": "A fault in Garner's recombination after the comparison",
+    "explain_correct": "Right. Shamir's comparison runs before the recombination. A fault in h still leaves s_q + h q correct modulo q, so the released signature factors N. Aumüller et al. added a check of the recombination for this reason.",
+    "explain_wrong": {
+      "A fault in the exponentiation modulo p t": "That fault changes s_pt modulo t (with probability about 1 - 1/t), and the comparison modulo t refuses the signature.",
+      "A fault in the exponentiation modulo q t": "The comparison modulo t catches a fault in either half in the same way.",
+      "A fault in the message before both halves": "Both halves then compute a correct signature of the wrong message. The check passes, but the gcd is 1, so the attacker learns nothing."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "safe-error",
+    "type": "tf",
+    "prompt": "Checking the signature with the public exponent before output stops a safe-error attack on square-and-multiply-always.",
+    "answer": false,
+    "explain_correct": "Right. The attacker only needs to know whether the fault changed the result. The device answers when the faulted multiplication was a dummy and refuses when it was used, so the refusal itself reveals the bit.",
+    "explain_wrong": "A safe-error attack reads one bit per run from whether the output was correct. With the check, a correct output is released and a wrong one is refused, so the attacker learns the same bit from answer versus refusal."
+  },
+  {
+    "id": "q6",
+    "after_section": "safe-error",
+    "type": "numeric",
+    "prompt": "A device uses square-and-multiply-always with a fixed 2048-bit private exponent whose leading bit is 1. How many faulted runs does a C safe-error attack need to read the whole exponent, with one fault per run and every fault effective?",
+    "answer": 2047,
+    "tolerance": 0,
+    "explain_correct": "Right. The loop has one multiplication per bit after the leading 1, and each faulted run reveals one of those bits, so 2047 runs read the exponent.",
+    "explain_wrong": "The leading bit is known to be 1, and the loop handles each of the remaining 2047 bits with one possibly dummy multiplication. One faulted run per multiplication gives 2047 runs."
+  },
+  {
+    "id": "q7",
+    "after_section": "invalid-curve",
+    "type": "numeric",
+    "prompt": "A fault flips bit 0 of the x-coordinate of the toy base point G = (0, 2), so the device computes with P' = (1, 2). On which curve y^2 = x^3 + x + b' over F_97 does the computation now run? Give b'.",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. The addition formulas never use b, so the computation runs on the curve through P': b' = 2^2 - 1^3 - 1 = 2. On that curve P' has order 4, so the output reveals d mod 4.",
+    "explain_wrong": "Solve the curve equation for the constant term at the faulty point: b' = y^2 - x^3 - a x = 4 - 1 - 1 = 2 (mod 97)."
+  },
+  {
+    "id": "q8",
+    "after_section": "ecc-defences",
+    "type": "mcq",
+    "prompt": "A device checks at boot that its stored base point is on the curve. Later, a fault flips a bit of the point in a register during a scalar multiplication. Which check stops the invalid-curve attack?",
+    "choices": [
+      "The boot-time check of the base point",
+      "Checking that the output point is on the curve before release",
+      "Using deterministic nonces",
+      "None, because the formulas never use b"
+    ],
+    "answer": "Checking that the output point is on the curve before release",
+    "explain_correct": "Right. After the fault the computation runs on another curve, and its output lies on that curve. Checking the output catches the fault no matter when it struck.",
+    "explain_wrong": {
+      "The boot-time check of the base point": "The fault strikes after the boot check, so the check passed on a correct point and says nothing about the faulty register.",
+      "Using deterministic nonces": "Nonce generation is unrelated to which curve the computation runs on. Deterministic nonces even make some fault attacks on ECDSA easier.",
+      "None, because the formulas never use b": "The formulas ignore b, but a check of the output point uses b, and the faulty output does not satisfy the real curve equation."
+    }
+  }
+]
