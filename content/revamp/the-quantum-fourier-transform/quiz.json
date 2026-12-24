@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "dft",
+  "type": "numeric",
+  "prompt": "With the plus-sign convention X_k = Σ x_j ω^(jk) and N = 4, the signal (0, 1, 0, 1) is the signal (1, 0, 1, 0) shifted by one sample. What is X_2 for (0, 1, 0, 1)?",
+  "answer": -2,
+  "tolerance": 0,
+  "explain_correct": "Only x_1 and x_3 are nonzero, so X_2 = ω^2 + ω^6 = i^2 + i^6 = −1 + (−1) = −2. The magnitudes (2, 0, 2, 0) are the same as for (1, 0, 1, 0); a shift changes only the phases, a fact that returns when the QFT meets periodic states.",
+  "explain_wrong": "Use ω_4 = i and keep only the terms with x_j = 1: X_2 = i^(1·2) + i^(3·2) = i^2 + i^6. Both powers equal −1. Answering 2 gives the magnitude but loses the phase that the shift introduces; answering 0 confuses frequency 2 with an odd frequency, which cancels."
+ },
+ {
+  "id": "q2",
+  "after_section": "fft",
+  "type": "numeric",
+  "prompt": "For N = 2^20 samples, by roughly what factor does the FFT beat the direct DFT, using the ratio N^2 / (N log2 N)? Give the factor rounded to the nearest thousand.",
+  "answer": 52000,
+  "tolerance": 1000,
+  "explain_correct": "The ratio is N / log2 N = 2^20 / 20 = 1,048,576 / 20 ≈ 52,429. The direct method needs about 1.1 trillion multiplications and the FFT about 21 million.",
+  "explain_wrong": "Cancel one factor N: the ratio is N / log2 N. With N = 2^20 = 1,048,576 and log2 N = 20, that is about 52,000. A much larger answer usually comes from forgetting the log factor in the FFT cost, and a much smaller one from taking log2 N as the saving."
+ },
+ {
+  "id": "q3",
+  "after_section": "not-fft",
+  "type": "mcq",
+  "prompt": "The QFT on n qubits uses O(n^2) quantum gates, while the FFT of 2^n numbers needs O(n 2^n) steps. Why does this not give exponentially fast Fourier analysis of a classical data set?",
+  "choices": [
+   "Loading 2^n arbitrary numbers as amplitudes costs O(2^n) in general, and a measurement returns one random k instead of the list of X_k",
+   "The QFT is not unitary unless the input has a period that divides N",
+   "The QFT computes the transform with the opposite sign convention, so the answer is wrong",
+   "The O(n^2) count is false; the QFT circuit also needs O(n 2^n) quantum gates"
+  ],
+  "answer": "Loading 2^n arbitrary numbers as amplitudes costs O(2^n) in general, and a measurement returns one random k instead of the list of X_k",
+  "explain_correct": "Both ends fail. Preparing a general n-qubit state already costs as much as the classical FFT, and the Born rule gives one outcome k with probability |X_k|^2/N, so the list itself is never read out. The QFT pays off only when the input comes from a quantum computation and the output is concentrated on a few k.",
+  "explain_wrong": {
+   "The QFT is not unitary unless the input has a period that divides N": "The QFT is unitary for every N = 2^n and on every input: its columns are orthonormal by root orthogonality. Periodicity matters for what a measurement shows, and has nothing to do with unitarity.",
+   "The QFT computes the transform with the opposite sign convention, so the answer is wrong": "The sign convention only relabels k as N − k. It cannot remove a speedup; the real obstacles are loading the data and reading it out.",
+   "The O(n^2) count is false; the QFT circuit also needs O(n 2^n) quantum gates": "The count is correct: n Hadamards and n(n − 1)/2 controlled rotations, n(n + 1)/2 in all. The circuit is cheap; getting arbitrary data in and the full answer out is not."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "product",
+  "type": "tf",
+  "prompt": "True or false: for every basis input |j⟩, the output QFT|j⟩ is an entangled state of the n qubits.",
+  "answer": false,
+  "explain_correct": "False. The product formula writes QFT|j⟩ as a tensor product of n single-qubit states |0⟩ + e^(2πi f)|1⟩, so it is a product state with no entanglement. The QFT can still create entanglement when it acts on a superposition of basis states.",
+  "explain_wrong": "The product formula shows the opposite: each output qubit is its own equator state, with a phase set by a binary fraction of the bits of j. A state that factors into single-qubit states is not entangled."
+ },
+ {
+  "id": "q5",
+  "after_section": "circuit",
+  "type": "numeric",
+  "prompt": "How many Hadamards plus controlled rotations does the QFT circuit of this chapter use on n = 5 qubits? Leave the swaps out of the count.",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "Each of the 5 qubits gets one Hadamard, and qubit l gets 5 − l controlled rotations: 4 + 3 + 2 + 1 + 0 = 10. In total 5 + 10 = 15 = 5 · 6 / 2, the formula n(n + 1)/2. Two swaps come on top.",
+  "explain_wrong": "Count per wire: qubit l receives one H and one controlled rotation from each qubit below it. For n = 5 that is 5 Hadamards and 4 + 3 + 2 + 1 = 10 rotations, so n(n + 1)/2 = 15. Answering 10 forgets the Hadamards; 25 counts n^2."
+ },
+ {
+  "id": "q6",
+  "after_section": "circuit",
+  "type": "mcq",
+  "prompt": "A QFT is followed immediately by measuring every qubit. What is the cheapest correct way to handle the final swaps?",
+  "choices": [
+   "Leave them out and read the measured bits in reverse order",
+   "Leave them out; the swaps change nothing for any input",
+   "Replace them by Hadamards on every qubit",
+   "Keep them; without them some outcomes become impossible"
+  ],
+  "answer": "Leave them out and read the measured bits in reverse order",
+  "explain_correct": "The swaps only reverse the order of the wires. A measurement in the computational basis commutes with relabelling the wires, so you may measure first and reverse the classical bit string afterwards, which costs nothing.",
+  "explain_wrong": {
+   "Leave them out; the swaps change nothing for any input": "Without the swaps the top wire carries the longest fraction, the reverse of the product formula. Dropping them is fine only if you also reverse how you read the result.",
+   "Replace them by Hadamards on every qubit": "Hadamards would change the amplitudes and destroy the phases the circuit just wrote. The swaps are a pure reordering of wires.",
+   "Keep them; without them some outcomes become impossible": "Leaving out the swaps permutes the outcome labels (bit reversal); it makes no outcome impossible. Reading the bits in reverse undoes the permutation exactly."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "periodic",
+  "type": "mcq",
+  "prompt": "Shor's algorithm prepares a periodic state |x0⟩ + |x0 + r⟩ + ... with a random offset x0 that is never seen. With r dividing N, why does the unknown offset not spoil the measurement after the QFT?",
+  "choices": [
+   "The offset multiplies each surviving amplitude by a phase e^(2πi x0 s / r), which does not change any probability",
+   "The QFT removes the offset because it maps every state to the uniform superposition",
+   "The offset is always 0, since the output register is measured first",
+   "The offset shifts the peaks to x0 + sN/r, and the algorithm subtracts x0 afterwards"
+  ],
+  "answer": "The offset multiplies each surviving amplitude by a phase e^(2πi x0 s / r), which does not change any probability",
+  "explain_correct": "After the QFT the state is (1/√r) Σ_s e^(2πi x0 s/r) |sN/r⟩. The offset sits only in phases of modulus 1, so each outcome sN/r still has probability exactly 1/r, whatever x0 was.",
+  "explain_wrong": {
+   "The QFT removes the offset because it maps every state to the uniform superposition": "Only |0⟩ goes to the uniform superposition. A periodic state goes to r spikes at multiples of N/r.",
+   "The offset is always 0, since the output register is measured first": "Measuring the output register is exactly what picks a random x0 between 0 and r − 1; it is unknown, which is why the result must not depend on it.",
+   "The offset shifts the peaks to x0 + sN/r, and the algorithm subtracts x0 afterwards": "A shift in the input becomes a phase in the output, the same rule as for the classical DFT. The peaks stay at sN/r, and x0 is never known, so it could not be subtracted."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "ntt",
+  "type": "mcq",
+  "prompt": "ML-KEM works modulo q = 3329 with polynomials modulo x^256 + 1. Why does its NTT stop one level early, at 128 quadratic factors?",
+  "choices": [
+   "Splitting x^256 + 1 into 256 linear factors needs a primitive 512th root of unity, and 512 does not divide q − 1 = 3328",
+   "The number 17 is not a root of unity modulo 3329",
+   "Root orthogonality fails in the integers modulo a prime",
+   "The last level would make the transform cost O(N^2)"
+  ],
+  "answer": "Splitting x^256 + 1 into 256 linear factors needs a primitive 512th root of unity, and 512 does not divide q − 1 = 3328",
+  "explain_correct": "The roots of x^256 + 1 are elements whose 256th power is −1, which have order 512. The nonzero integers modulo 3329 form a group of order 3328 = 2^8 · 13, so element orders divide 3328 and none is 512. With 17 of order 256 the split reaches 128 quadratics x^2 − γ and stops.",
+  "explain_wrong": {
+   "The number 17 is not a root of unity modulo 3329": "It is: 17^256 ≡ 1 modulo 3329 and no smaller positive power is 1, so 17 is a primitive 256th root. The missing element is a 512th root.",
+   "Root orthogonality fails in the integers modulo a prime": "The proof of root orthogonality uses only ω^N = 1 and ω^m ≠ 1, so it holds modulo q for an element of exact order N. That is why the NTT works at all.",
+   "The last level would make the transform cost O(N^2)": "Every level of the split costs O(N), so one more level would be cheap. The obstacle is that the required root does not exist modulo 3329."
+  }
+ }
+]

@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "heuristic",
+  "type": "mcq",
+  "prompt": "In a random oracle proof of the Fujisaki-Okamoto transform, how does the reduction answer a decapsulation query without the secret key?",
+  "choices": [
+   "It re-encrypts each message on the adversary's list of G queries and looks for one that gives the submitted ciphertext",
+   "It derives the secret key from the public key, which it is allowed to do inside the proof",
+   "It returns a fresh random key for every ciphertext, since the adversary cannot tell the difference",
+   "It rewinds the adversary to just before the query and asks it for the message"
+  ],
+  "answer": "It re-encrypts each message on the adversary's list of G queries and looks for one that gives the submitted ciphertext",
+  "explain_correct": "This is observability. An honestly built ciphertext uses coins G(m), so its message is on the list, and re-encrypting finds it. A ciphertext with no matching message would be rejected by the real decapsulation too, except with tiny probability.",
+  "explain_wrong": {
+   "It derives the secret key from the public key, which it is allowed to do inside the proof": "If the reduction could find the secret key from the public key, the scheme would be broken outright. The point of the simulation is to answer without the key.",
+   "It returns a fresh random key for every ciphertext, since the adversary cannot tell the difference": "The adversary can tell: for a ciphertext it built itself it knows the message and can compute the correct key H(m, c). Random answers would expose the simulation.",
+   "It rewinds the adversary to just before the query and asks it for the message": "Rewinding belongs to the forking lemma for Fiat-Shamir signatures. The FO simulation needs only the list of queries the adversary has already made."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "qrom",
+  "type": "tf",
+  "prompt": "A QROM reduction can learn which inputs a quantum adversary hashed by measuring the query register, without changing the adversary's success probability.",
+  "answer": false,
+  "explain_correct": "Measuring collapses the superposition. In the two-qubit example the adversary tells a constant function from a balanced one with certainty, but once each query is recorded it sees 00 with probability 0.25 in both cases, and its advantage falls from 1 to 0.",
+  "explain_wrong": "A measurement is not a passive look. It collapses the query register to one input, and the interference the adversary relies on is gone: the two-qubit example drops from certainty to a quarter for either function. That is why a QROM proof has no query list."
+ },
+ {
+  "id": "q3",
+  "after_section": "o2h",
+  "type": "numeric",
+  "prompt": "An adversary makes q = 16 quantum queries, and reprogramming the oracle on a set S changes its output probability by 1/2. By the O2H lemma, what is the smallest value that P_guess can have? Give log2 of it.",
+  "answer": -12,
+  "tolerance": 0,
+  "explain_correct": "P_guess is at least (epsilon / 2q)^2 = (1/2 / 32)^2 = (1/64)^2 = 2^-12.",
+  "explain_wrong": "Rearrange the first inequality: P_guess is at least (epsilon / 2q)^2. Here 2q = 32 and epsilon = 1/2, so epsilon / 2q = 1/64 = 2^-6, and squaring gives 2^-12. Forgetting the square gives -6; forgetting the factor 2 gives -10."
+ },
+ {
+  "id": "q4",
+  "after_section": "fo-bounds",
+  "type": "numeric",
+  "prompt": "Ignoring constants and the delta term, a KEM bound has the shape sqrt(q * epsilon). With q = 2^64 queries and a target of 2^-100, what is the largest log2(epsilon) the bound allows?",
+  "answer": -264,
+  "tolerance": 0,
+  "explain_correct": "sqrt(q * epsilon) <= 2^-100 means q * epsilon <= 2^-200, so epsilon <= 2^-200 / 2^64 = 2^-264.",
+  "explain_wrong": "Square both sides first: q * epsilon <= 2^-200. Then divide by q = 2^64 to get epsilon <= 2^-264. The answer -164 forgets to square, and -136 multiplies by q instead of dividing."
+ },
+ {
+  "id": "q5",
+  "after_section": "parameters",
+  "type": "mcq",
+  "prompt": "ML-KEM-512 is rated at 118 bits of classical core-SVP security and placed in NIST category 1, defined by AES-128 key search. Why do its designers accept a number below 128?",
+  "choices": [
+   "Core-SVP charges one SVP call and ignores memory, the number of calls and polynomial factors, so the real attack is argued to cost more than AES-128 key search",
+   "Category 1 asks only for 112 bits of security",
+   "Grover's algorithm reduces AES-128 to 64 bits, so 118 bits is comfortably above it",
+   "The table rounds down, and the exact value with more digits is 128"
+  ],
+  "answer": "Core-SVP charges one SVP call and ignores memory, the number of calls and polynomial factors, so the real attack is argued to cost more than AES-128 key search",
+  "explain_correct": "Core-SVP is a deliberate undercount of the attacker's work. The designers argue that the omitted costs push the real attack above AES-128 key search, and the size of that margin was widely debated during standardisation.",
+  "explain_wrong": {
+   "Category 1 asks only for 112 bits of security": "NIST defines category 1 by the cost of a key search on AES-128. The 112 in the Kyber documentation is the ciphertext estimate without the Learning-With-Rounding assumption, which is a different number.",
+   "Grover's algorithm reduces AES-128 to 64 bits, so 118 bits is comfortably above it": "The designers compare 118 with the classical cost of AES-128 key search, about 2^128 operations, and defend the gap by the costs core-SVP leaves out. Grover's speed-up on AES plays no part in that argument.",
+   "The table rounds down, and the exact value with more digits is 128": "Rounding down loses less than one bit: with the exponent 0.2925 the value for beta = 406 is about 118.7."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "other-papers",
+  "type": "mcq",
+  "prompt": "ML-KEM-512 fails to decrypt an honest ciphertext with probability about 2^-139, yet KyberSlash recovered keys from real implementations. What did KyberSlash exploit?",
+  "choices": [
+   "A division whose running time depended on secret data",
+   "Decryption failures found by a Grover search",
+   "A weakness in the Module-LWE problem for small rank",
+   "A collision in SHA3-256"
+  ],
+  "answer": "A division whose running time depended on secret data",
+  "explain_correct": "The weakness was in the implementation: a division routine that took longer for some secret values. The lesson of the section is that the weakest mathematical link is rarely the practical one.",
+  "explain_wrong": {
+   "Decryption failures found by a Grover search": "That is the reason for the q^2 delta term in QROM theorems. It is a theoretical concern that the small failure probability already addresses.",
+   "A weakness in the Module-LWE problem for small rank": "No such weakness is known. The parameter estimates for MLWE stand; the attack never touched the mathematics.",
+   "A collision in SHA3-256": "No SHA3-256 collision is known. KyberSlash measured timing and needed no property of the hash."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "theorem",
+  "type": "mcq",
+  "prompt": "Why does the illustrative QROM theorem contain q^2 delta where the ROM theorem contains q delta?",
+  "choices": [
+   "A quantum adversary can run Grover's search over its hash queries, so q queries examine about q^2 candidate ciphertexts",
+   "The O2H lemma squares every term of the ROM bound",
+   "A quantum adversary needs twice as many queries, which doubles the exponent",
+   "The decryption failure probability of the scheme is larger against quantum adversaries"
+  ],
+  "answer": "A quantum adversary can run Grover's search over its hash queries, so q queries examine about q^2 candidate ciphertexts",
+  "explain_correct": "Each classical query tests one candidate for a failing ciphertext. Grover's search lets q quantum queries cover about q^2 candidates, so the term grows quadratically, and ML-KEM's delta is chosen much smaller than a classical-only designer would choose.",
+  "explain_wrong": {
+   "The O2H lemma squares every term of the ROM bound": "O2H puts a square root on the advantage term. The q^2 in front of delta has its own cause, the quadratic speed-up of search.",
+   "A quantum adversary needs twice as many queries, which doubles the exponent": "Doubling the number of queries would only double the term. The square of q comes from Grover's search.",
+   "The decryption failure probability of the scheme is larger against quantum adversaries": "Delta is a property of the scheme and its parameters and is the same for every adversary. What changes is how many candidates the adversary can examine."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "where-papers-live",
+  "type": "mcq",
+  "prompt": "You want to follow new side-channel attacks on ML-KEM implementations in peer-reviewed form. Which venue fits best?",
+  "choices": [
+   "CHES and its journal TCHES",
+   "TCC",
+   "PKC",
+   "FIPS 203"
+  ],
+  "answer": "CHES and its journal TCHES",
+  "explain_correct": "CHES and TCHES cover cryptographic hardware and embedded systems: implementations, side channels and fault attacks. New attacks usually appear on ePrint first, unreviewed.",
+  "explain_wrong": {
+   "TCC": "TCC is the theory of cryptography conference, where proofs such as the FO bounds appear.",
+   "PKC": "PKC covers public-key cryptography in general, mostly schemes and proofs, rarely side channels.",
+   "FIPS 203": "FIPS 203 is the standard itself. It specifies ML-KEM and does not report attacks."
+  }
+ }
+]

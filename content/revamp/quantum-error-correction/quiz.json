@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "bit-flip-code",
+    "type": "mcq",
+    "prompt": "In the three-qubit bit-flip code the first check compares qubits 1 and 2 and the second compares qubits 2 and 3. The ancillas read (s₁, s₂) = (0, 1). Which recovery does the decoder apply?",
+    "choices": [
+      "X on qubit 3",
+      "X on qubit 1",
+      "X on qubit 2",
+      "Z on qubit 3"
+    ],
+    "answer": "X on qubit 3",
+    "explain_correct": "s₁ = 0 says qubits 1 and 2 agree, and s₂ = 1 says qubits 2 and 3 disagree. With at most one flip, the odd one out is qubit 3, and X on qubit 3 undoes it because X² = I.",
+    "explain_wrong": {
+      "X on qubit 1": "A flip of qubit 1 makes qubits 1 and 2 disagree and leaves qubits 2 and 3 equal, so it gives (1, 0). Here the first check is quiet.",
+      "X on qubit 2": "Qubit 2 takes part in both checks, so flipping it lights both and gives (1, 1).",
+      "Z on qubit 3": "The parity checks Z₁Z₂ and Z₂Z₃ never see a phase flip; a Z on any qubit gives (0, 0). The syndrome (0, 1) comes from a bit flip."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "break-even",
+    "type": "numeric",
+    "prompt": "Each of the three qubits of the bit-flip code flips independently with probability p = 0.1, and the decoder follows the table. What is the probability that the logical qubit ends up flipped?",
+    "answer": 0.028,
+    "tolerance": 0.0005,
+    "explain_correct": "The decoder fails when two or three qubits flip: 3p²(1 − p) + p³ = 3(0.01)(0.9) + 0.001 = 0.027 + 0.001 = 0.028. That is below p = 0.1, as it must be for any p under one half.",
+    "explain_wrong": "Count the patterns the decoder gets wrong: exactly two flips (three ways, each with probability p²(1 − p)) and all three flips (p³). The formula is 3p² − 2p³. A common slip is to stop at 3p² = 0.03, which overcounts the case where all three flip."
+  },
+  {
+    "id": "q3",
+    "after_section": "shor-code",
+    "type": "mcq",
+    "prompt": "In the Shor code, a phase flip Z hits qubit 5, the middle qubit of the second block. Which checks report it?",
+    "choices": [
+      "Both six-qubit X checks, X₁…X₆ and X₄…X₉",
+      "The two ZZ checks of the middle block",
+      "Only the check X₁…X₆",
+      "None: the Shor code cannot see phase flips"
+    ],
+    "answer": "Both six-qubit X checks, X₁…X₆ and X₄…X₉",
+    "explain_correct": "A Z anywhere in the second block flips that block's sign from |000⟩ + |111⟩ to |000⟩ − |111⟩. Both six-qubit checks include the second block, so both compare it with a neighbour and both read −1. A Z in the first block would light only X₁…X₆, and a Z in the third block only X₄…X₉.",
+    "explain_wrong": {
+      "The two ZZ checks of the middle block": "The ZZ checks catch bit flips. A Z commutes with Z, so every ZZ check stays at +1 after a phase flip.",
+      "Only the check X₁…X₆": "That pattern belongs to a phase flip in the first block, which only the first check contains. The second block sits in both checks.",
+      "None: the Shor code cannot see phase flips": "That is true of the three-qubit bit-flip code alone. The Shor code adds the outer phase-flip code, whose checks compare the signs of the blocks."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "stabilisers",
+    "type": "numeric",
+    "prompt": "A stabiliser code on 16 physical qubits has 10 independent, commuting stabiliser generators. How many logical qubits does it encode?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Each independent generator halves the space, so the code space has dimension 2¹⁶ / 2¹⁰ = 2⁶. That is 6 logical qubits: k = n − (number of generators).",
+    "explain_wrong": "Use k = n − (number of independent generators). The dimension 2¹⁶ is halved once for every generator, leaving 2⁶, which is the space of 6 qubits. Answers such as 10 or 26 confuse the number of checks with the number of qubits they leave free."
+  },
+  {
+    "id": "q5",
+    "after_section": "stabilisers",
+    "type": "tf",
+    "prompt": "True or false: a Pauli error that commutes with every stabiliser of a code can never damage the logical state.",
+    "answer": false,
+    "explain_correct": "False. Such an error is invisible to the checks, but it may be a logical operator. In the bit-flip code, X₁X₂X₃ commutes with Z₁Z₂ and Z₂Z₃ and swaps |000⟩ with |111⟩. Only an invisible error that is itself a product of stabilisers, such as Z₁Z₂, is harmless.",
+    "explain_wrong": "An error that commutes with every check gives the all-zero syndrome, so nothing is corrected. If it is a product of stabilisers it does nothing to codewords, but if it is a logical operator, such as X₁X₂X₃ in the bit-flip code, it changes the encoded qubit without a trace. This is how the distance of a code is defined."
+  },
+  {
+    "id": "q6",
+    "after_section": "overhead",
+    "type": "numeric",
+    "prompt": "Use the rule of thumb p_L ≈ 0.1 (p/p_th)^((d+1)/2) with p = 10⁻³ and p_th = 10⁻². How many physical qubits does one surface-code logical qubit need to reach p_L = 10⁻⁹?",
+    "answer": 449,
+    "tolerance": 0,
+    "explain_correct": "Here p/p_th = 0.1, so p_L ≈ 10^(−1 − (d+1)/2). Reaching 10⁻⁹ needs (d+1)/2 = 8, so d = 15, and the patch has 2·15² − 1 = 449 physical qubits.",
+    "explain_wrong": "First find the distance: with p/p_th = 0.1 the rule gives 10^(−1 − (d+1)/2), so 10⁻⁹ needs (d+1)/2 = 8 and d = 15. Then count 2d² − 1 = 449. Forgetting the leading 0.1 gives d = 17 and 577 qubits; counting only the d² data qubits gives 225."
+  },
+  {
+    "id": "q7",
+    "after_section": "fault-tolerance",
+    "type": "mcq",
+    "prompt": "Why does a fault-tolerant surface-code computer measure its checks about d times in a row before trusting them?",
+    "choices": [
+      "A faulty measurement shows up in one round only, while a real data error keeps showing, so repeated rounds let the decoder tell them apart",
+      "Each round corrects one more error, so d rounds correct d errors",
+      "Repeating the measurement averages away the quantum randomness of each outcome",
+      "The data qubits must be measured d times to learn the encoded state"
+    ],
+    "answer": "A faulty measurement shows up in one round only, while a real data error keeps showing, so repeated rounds let the decoder tell them apart",
+    "explain_correct": "Measurement circuits are noisy too. A false reading is a blip that appears in one round and vanishes in the next, while a real error persists. The decoder matches syndrome changes in space and in time, and about d rounds make a false history as unlikely as a logical error in space.",
+    "explain_wrong": {
+      "Each round corrects one more error, so d rounds correct d errors": "The distance fixes how many errors a code corrects, about (d − 1)/2, however many rounds are run. The rounds guard against wrong syndrome readings.",
+      "Repeating the measurement averages away the quantum randomness of each outcome": "For a Pauli error the syndrome is certain, with no randomness to average. The repetition is there because the measuring hardware itself can fail.",
+      "The data qubits must be measured d times to learn the encoded state": "The data qubits are never measured during correction; only the ancillas are. Measuring data would collapse the encoded superposition."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "december-2026",
+    "type": "mcq",
+    "prompt": "Willow's logical error rate fell by about a factor of 2 for each increase of 2 in the code distance. Under the rule of thumb p_L ≈ 0.1 (p/p_th)^((d+1)/2), what does this say about its physical error rate p?",
+    "choices": [
+      "p was about half the threshold",
+      "p was about one tenth of the threshold",
+      "p was above the threshold",
+      "p was about one hundredth of the threshold"
+    ],
+    "answer": "p was about half the threshold",
+    "explain_correct": "Raising d by 2 multiplies p_L by p/p_th, so the suppression factor per step is p_th/p. A factor of 2 means p ≈ p_th/2. At one tenth of threshold the factor would have been 10.",
+    "explain_wrong": {
+      "p was about one tenth of the threshold": "Then each step of 2 in d would gain a factor of p_th/p = 10, the ideal case in the chapter's table. Willow gained about 2.",
+      "p was above the threshold": "Above threshold a larger code is worse, so the logical error would rise with d. It fell, so the device was below threshold.",
+      "p was about one hundredth of the threshold": "That would give a factor of 100 per step, as at p = 10⁻⁴ in the table."
+    }
+  }
+]

@@ -1,0 +1,136 @@
+[
+  {
+    "id": "q1",
+    "after_section": "decompose",
+    "type": "mcq",
+    "prompt": "With q = 97 and alpha = 16, what is Decompose(90)?",
+    "choices": [
+      "(6, -6)",
+      "(0, -7)",
+      "(5, 10)",
+      "(0, -6)"
+    ],
+    "answer": "(0, -7)",
+    "explain_correct": "The centred remainder of 90 modulo 16 is 90 - 96 = -6, and 90 - (-6) = 96 = q - 1, so the fold applies: the high digit is 0 and the low part is -6 - 1 = -7. Check: 0 * 16 - 7 = -7, which is 90 modulo 97.",
+    "explain_wrong": {
+      "(6, -6)": "This is the decomposition without the fold. The digit 6 does not exist, because there are only m = 6 digits, numbered 0 to 5. The value 90 is close to q - 1, a neighbour of 0, so it belongs to digit 0.",
+      "(5, 10)": "Here 90 = 5 * 16 + 10 is correct arithmetic, but the low part must lie in (-8, 8]. The centred remainder of 90 is -6.",
+      "(0, -6)": "The fold moves the value to digit 0 and also subtracts 1 from the low part, so that 0 * 16 + r0 is still 90 modulo 97. With -6 the equation gives 91."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "perturbation",
+    "type": "numeric",
+    "prompt": "In ML-DSA-65, gamma2 = 261888 and beta = 196. What is the largest absolute value a coefficient of LowBits(w - c s2) can have in a signature the signer releases?",
+    "answer": 261691,
+    "tolerance": 0,
+    "explain_correct": "The signer releases a signature only when every coefficient satisfies |r0| < gamma2 - beta = 261692. The inequality is strict, so the largest allowed value is 261691. Then adding c s2, whose coefficients are at most beta = 196, keeps the low part strictly inside (-gamma2, gamma2), and the high bits do not change.",
+    "explain_wrong": "The condition is |r0| < gamma2 - beta, with beta = tau * eta the largest coefficient of c s2. Here gamma2 - beta = 261888 - 196 = 261692, and the strict inequality leaves 261691 as the largest value. Using gamma2 alone forgets that c s2 can push the low part by up to beta."
+  },
+  {
+    "id": "q3",
+    "after_section": "hints",
+    "type": "mcq",
+    "prompt": "Why does the ML-DSA signer reject a candidate signature when some coefficient of c t0 reaches gamma2?",
+    "choices": [
+      "A large c t0 would reveal t0, and t0 is the part of the secret key that forges signatures.",
+      "A large c t0 makes the signature longer, because each hint then needs two bits.",
+      "The perturbation lemma needs c t0 to be smaller than gamma2 - beta.",
+      "The hint lemma needs a shift of at most gamma2 = alpha/2; a larger one can cross two arcs."
+    ],
+    "answer": "The hint lemma needs a shift of at most gamma2 = alpha/2; a larger one can cross two arcs.",
+    "explain_correct": "UseHint can move a digit by only one step, in the direction its low part points. That is enough only when the shift -c t0 is at most alpha/2 = gamma2 in size. The toy shows the failure: with |z| = 12 > 8 the hint gives the wrong digit in 47 of 194 cases.",
+    "explain_wrong": {
+      "A large c t0 would reveal t0, and t0 is the part of the secret key that forges signatures.": "The check is about correct verification. Its bound comes from the hint lemma, so that UseHint repairs every digit that c t0 moved.",
+      "A large c t0 makes the signature longer, because each hint then needs two bits.": "A hint is always one bit per coefficient, and the signature lists the positions of the ones. The number of ones is capped separately, by omega.",
+      "The perturbation lemma needs c t0 to be smaller than gamma2 - beta.": "The perturbation lemma is applied to c s2, which is bounded by beta. The term c t0 is handled by the hint lemma, whose condition is |shift| <= gamma2."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "parameters",
+    "type": "numeric",
+    "prompt": "ML-DSA-87 has l = 7 and gamma1 = 2^19, so each coefficient of z takes 20 bits. How many bytes of an ML-DSA-87 signature does z occupy?",
+    "answer": 4480,
+    "tolerance": 0,
+    "explain_correct": "z has l * 256 = 1792 coefficients of 20 bits, which is 35840 bits or 4480 bytes. With 64 bytes for c-tilde and omega + k = 83 bytes of hints the signature is 4627 bytes.",
+    "explain_wrong": "Count coefficients first: z is a vector of l = 7 polynomials of 256 coefficients each, 1792 in all. Each needs 20 bits because the range [-gamma1 + 1, gamma1] has 2^20 values. Then 1792 * 20 / 8 = 4480 bytes."
+  },
+  {
+    "id": "q5",
+    "after_section": "hedged",
+    "type": "mcq",
+    "prompt": "A device signs with deterministic ML-DSA. An attacker asks it to sign the same message twice and glitches the second run so that the challenge becomes c' instead of c. What does the attacker learn from the two responses z and z'?",
+    "choices": [
+      "Nothing, because the rejection loop hides s1 in every released signature",
+      "Only t0, because the hints change",
+      "z - z' = (c - c') s1, from which s1 can be solved for",
+      "The mask y, but not the secret"
+    ],
+    "answer": "z - z' = (c - c') s1, from which s1 can be solved for",
+    "explain_correct": "Deterministic signing derives the mask from K and the message only, so both runs use the same y. Subtracting z = y + c s1 and z' = y + c' s1 cancels y and leaves (c - c') s1, with c - c' known. Hedged signing mixes fresh randomness into the mask seed and prevents this.",
+    "explain_wrong": {
+      "Nothing, because the rejection loop hides s1 in every released signature": "Rejection sampling makes one signature independent of s1. Two signatures that share a mask are a different matter: the mask cancels when they are subtracted.",
+      "Only t0, because the hints change": "The hints are functions of public values. The leak comes from z, which contains c s1.",
+      "The mask y, but not the secret": "Once s1 is known, y follows as well, but the first thing the subtraction gives is (c - c') s1, which exposes s1 directly."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "security",
+    "type": "mcq",
+    "prompt": "Why is SelfTargetMSIS stated as a separate assumption in the security argument for ML-DSA?",
+    "choices": [
+      "It is what shows that the public key hides s1 and s2.",
+      "The reduction to MSIS rewinds the forger, which fails against quantum queries.",
+      "MSIS cannot be defined over module lattices.",
+      "SelfTargetMSIS is needed only for the hedged variant."
+    ],
+    "answer": "The reduction to MSIS rewinds the forger, which fails against quantum queries.",
+    "explain_correct": "The forking lemma runs the forger twice from the moment it queries the hash and subtracts the two forgeries to get an MSIS solution. A quantum attacker may query the hash in superposition, and rewinding it is the step these proofs cannot carry over, so the designers assume SelfTargetMSIS directly and prove security in the quantum random oracle model.",
+    "explain_wrong": {
+      "MSIS cannot be defined over module lattices.": "MSIS is defined over module lattices, and it appears in the bound too, for strong unforgeability.",
+      "SelfTargetMSIS is needed only for the hedged variant.": "The concrete bound of Kiltz, Lyubashevsky and Schaffner is stated for the deterministic scheme, and SelfTargetMSIS appears in it.",
+      "It is what shows that the public key hides s1 and s2.": "Hiding the secret is the job of module-LWE, the first term of the bound. SelfTargetMSIS covers the forger's task of finding a short vector that hashes back to its own challenge."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "gaussian",
+    "type": "mcq",
+    "prompt": "What makes GPV signatures such as FN-DSA safe where GGH signatures leaked their basis?",
+    "choices": [
+      "The signer uses Babai rounding with a shorter basis, so the parallelepiped is too small to measure.",
+      "Each signature is encrypted with the public key before it is sent.",
+      "The salt makes every target different, which alone stops the leak.",
+      "The signer samples from a Gaussian wide enough that the output depends only on the lattice and target."
+    ],
+    "answer": "The signer samples from a Gaussian wide enough that the output depends only on the lattice and target.",
+    "explain_correct": "Above the smoothing bound, which is the longest Gram-Schmidt vector times about 1.28 for FN-DSA-512, the discrete Gaussian sampler's output has the same distribution for any good basis. The experiment in this section shows it: Babai rounding gives an error covariance that depends on the basis, the Gaussian gives about sigma^2 times the identity for both.",
+    "explain_wrong": {
+      "The signer uses Babai rounding with a shorter basis, so the parallelepiped is too small to measure.": "Any deterministic rounding with the basis keeps the errors inside its parallelepiped, and averaging many signatures reveals the shape whatever its size.",
+      "Each signature is encrypted with the public key before it is sent.": "Signatures are public and need no encryption. The protection comes from how the lattice point is chosen.",
+      "The salt makes every target different, which alone stops the leak.": "GGH signatures also had different targets for different messages, and they leaked. The salt gives fresh targets for repeated messages, but the leak is stopped by sampling."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "choosing",
+    "type": "mcq",
+    "prompt": "A DNS zone signs every record set, and resolvers fetch keys and signatures over UDP where packets must stay small. Signing happens on well-maintained servers. Which post-quantum scheme fits best?",
+    "choices": [
+      "ML-DSA-65",
+      "SLH-DSA-128s",
+      "FN-DSA-512",
+      "SLH-DSA-128f"
+    ],
+    "answer": "FN-DSA-512",
+    "explain_correct": "Bytes are precious and the signers are servers that can run a careful floating-point sampler. FN-DSA-512 needs 897 + 666 = 1563 bytes for a key and a signature, the smallest of the post-quantum options, and its verification is very fast.",
+    "explain_wrong": {
+      "ML-DSA-65": "ML-DSA-65 is a sound default, but a key and a signature take 1952 + 3309 = 5261 bytes, more than three times FN-DSA-512, which matters for small DNS answers.",
+      "SLH-DSA-128s": "Its public key is only 32 bytes, but each signature is 7856 bytes, far too large to attach to every record set.",
+      "SLH-DSA-128f": "The fast variant has even larger signatures, 17088 bytes, and slow verification."
+    }
+  }
+]

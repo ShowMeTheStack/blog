@@ -1,0 +1,109 @@
+[
+ {
+  "id": "q1",
+  "after_section": "why-hashes",
+  "type": "mcq",
+  "prompt": "Which quantum algorithm matters for the security of a hash-based signature such as SLH-DSA?",
+  "choices": [
+   "Shor's algorithm, because it can invert hash functions",
+   "Grover's search, applied to finding hash preimages",
+   "Quantum lattice reduction, applied to the Merkle tree",
+   "None, because a quantum computer cannot evaluate a hash function"
+  ],
+  "answer": "Grover's search, applied to finding hash preimages",
+  "explain_correct": "Right. The scheme has no algebraic structure, so Shor's algorithm has nothing to work on. The best known quantum attack is Grover's search for a preimage, which takes about the square root of the classical number of tries, and the parameters are chosen to absorb that.",
+  "explain_wrong": {
+   "Shor's algorithm, because it can invert hash functions": "Shor's algorithm finds periods, which is why it factors and computes discrete logarithms. A hash function has no hidden period or group structure for it to exploit; only generic search applies.",
+   "Quantum lattice reduction, applied to the Merkle tree": "A Merkle tree is a tree of hash values. There is no lattice anywhere in a hash-based scheme, so lattice reduction, quantum or classical, has no target.",
+   "None, because a quantum computer cannot evaluate a hash function": "A quantum computer can evaluate any classical function as a reversible circuit, and Grover's search does exactly that. It speeds up preimage search quadratically, so the scheme must account for it."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lamport",
+  "type": "numeric",
+  "prompt": "A Lamport key signs SHA-512 digests, and every secret is 64 bytes long. How many bytes does one signature take?",
+  "answer": 32768,
+  "tolerance": 0,
+  "explain_correct": "Right. A 512-bit digest has 512 bits to sign, and the signature reveals one 64-byte secret per bit: 512 · 64 = 32768 bytes.",
+  "explain_wrong": "The signature reveals one secret per digest bit, so it has 512 secrets of 64 bytes: 512 · 64 = 32768 bytes. Counting both rows (1024 secrets) gives the size of the public or secret key, which is twice as large."
+ },
+ {
+  "id": "q3",
+  "after_section": "lamport",
+  "type": "numeric",
+  "prompt": "One Lamport key for 4-bit messages signs 0101 and then 0110. How many other messages can an attacker now sign from the revealed secrets alone?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Right. Columns 1 and 2 have only the secrets for 0 and 1 exposed, while columns 3 and 4 now have both. The attacker can build any message 01xy: 0100, 0101, 0110 and 0111. Two of them were signed, so 0100 and 0111 are the 2 new forgeries.",
+  "explain_wrong": "List what each column reveals. Both messages start with 0 and then 1, so columns 1 and 2 reveal one secret each. Columns 3 and 4 differ between the two messages, so both secrets are known there. The forgeable messages are 01xy, four in total, and two of them are the signed ones, which leaves 2."
+ },
+ {
+  "id": "q4",
+  "after_section": "winternitz",
+  "type": "numeric",
+  "prompt": "A Winternitz key with w = 16 signs 24-byte digests (n = 24). How many chains does it have in total, message chains plus checksum chains?",
+  "answer": 51,
+  "tolerance": 0,
+  "explain_correct": "Right. A 192-bit digest has 192/4 = 48 base-16 digits. The checksum is at most 48 · 15 = 720, which is below 16^3 = 4096 and needs 3 digits. So there are 48 + 3 = 51 chains, the value of ℓ for SLH-DSA-192.",
+  "explain_wrong": "Count the digits first: 24 bytes are 192 bits and each base-16 digit carries 4 bits, so there are 48 message digits. The largest checksum is 48 · 15 = 720, and writing 720 in base 16 takes 3 digits (16^2 = 256 is too small, 16^3 = 4096 is enough). The total is 48 + 3 = 51."
+ },
+ {
+  "id": "q5",
+  "after_section": "merkle",
+  "type": "numeric",
+  "prompt": "A Merkle tree holds 2^16 one-time keys, and every node is a 32-byte SHA-256 value. How many bytes does the authentication path in one signature take?",
+  "answer": 512,
+  "tolerance": 0,
+  "explain_correct": "Right. A tree with 2^16 leaves has height 16, so the path has one sibling per level, 16 nodes of 32 bytes: 16 · 32 = 512 bytes.",
+  "explain_wrong": "The path holds one node per level of the tree, and a tree with 2^16 leaves has 16 levels below the root. That gives 16 nodes of 32 bytes, 512 bytes in all. The number of leaves itself never appears in the path length."
+ },
+ {
+  "id": "q6",
+  "after_section": "stateful",
+  "type": "mcq",
+  "prompt": "A server signing with an XMSS key crashes and is restored from last night's backup. What is the danger when it resumes signing?",
+  "choices": [
+   "It reuses every leaf it consumed since the backup, and each reused one-time key lets an attacker forge",
+   "The backup holds an old root, so verifiers reject all new signatures",
+   "Nothing, because XMSS picks each leaf from a hash of the message",
+   "The stored authentication paths are stale and must be rebuilt, which delays signing"
+  ],
+  "answer": "It reuses every leaf it consumed since the backup, and each reused one-time key lets an attacker forge",
+  "explain_correct": "Right. The backup's state names a leaf that was already used after the backup was taken. Every signature from then on reuses a one-time key on a new message, and two signatures under one one-time key expose enough secrets to forge.",
+  "explain_wrong": {
+   "The backup holds an old root, so verifiers reject all new signatures": "The root never changes during the life of an XMSS key; it is the public key. Verifiers accept the new signatures, and that is the problem: they are valid, but they reuse one-time keys.",
+   "Nothing, because XMSS picks each leaf from a hash of the message": "That is how the stateless SLH-DSA chooses its leaves. XMSS uses its leaves in order and depends on a counter, which the backup rolled back.",
+   "The stored authentication paths are stale and must be rebuilt, which delays signing": "The paths are fixed by the tree and stay correct. The real issue is security: the rolled-back counter makes the server sign new messages with leaves it has already used."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "slh-dsa",
+  "type": "numeric",
+  "prompt": "SLH-DSA-192s has n = 24, d = 7, h' = 9, a = 14 and k = 17, with w = 16. How many bytes is a signature?",
+  "answer": 16224,
+  "tolerance": 0,
+  "explain_correct": "Right. ℓ = 2 · 24 + 3 = 51. R takes 24 bytes, FORS takes 17 · 15 · 24 = 6120, and each of the 7 layers takes (51 + 9) · 24 = 1440, so 7 · 1440 = 10080. The total is 24 + 6120 + 10080 = 16224 bytes, as in FIPS 205.",
+  "explain_wrong": "Add the three parts. R is n = 24 bytes. FORS reveals k = 17 secrets, each with a path of a = 14 nodes, so 17 · (1 + 14) · 24 = 6120 bytes. Each layer has a WOTS+ signature of ℓ = 51 values and a path of 9 nodes, (51 + 9) · 24 = 1440 bytes, and there are 7 layers: 10080. The sum is 16224."
+ },
+ {
+  "id": "q8",
+  "after_section": "security",
+  "type": "mcq",
+  "prompt": "SLH-DSA-128s uses 16-byte hash outputs, which give only about 2^64 collision resistance. Why is that acceptable?",
+  "choices": [
+   "Every call is separated by its address and the public seed, so only preimages and second preimages of specific values would help an attacker",
+   "Category 1 needs only 64-bit security against classical attackers",
+   "The tree nodes are encrypted, so an attacker never sees the hash outputs",
+   "Inside the trees the outputs are extended to 32 bytes"
+  ],
+  "answer": "Every call is separated by its address and the public seed, so only preimages and second preimages of specific values would help an attacker",
+  "explain_correct": "Right. A forger must match a value that the signer already fixed, which is a preimage or second-preimage problem costing about 2^128 classically and 2^64 Grover steps. A collision between two inputs of the attacker's own choosing never produces a forgery.",
+  "explain_wrong": {
+   "Category 1 needs only 64-bit security against classical attackers": "Category 1 is the level of AES-128, which means about 2^128 classical work. The 16-byte outputs are acceptable because collisions are not needed for a forgery.",
+   "The tree nodes are encrypted, so an attacker never sees the hash outputs": "Nothing in SLH-DSA is encrypted. Signatures publish many hash values openly; their safety comes from the hardness of preimages and second preimages.",
+   "Inside the trees the outputs are extended to 32 bytes": "Every hash output, secret and tree node in SLH-DSA-128s is n = 16 bytes. Collision resistance stays at 2^64, and the scheme does not need more."
+  }
+ }
+]

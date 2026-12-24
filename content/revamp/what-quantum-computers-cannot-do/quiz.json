@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "readout",
+  "type": "numeric",
+  "prompt": "A register of 20 qubits is prepared in a state whose amplitudes encode a large table of data. At most how many classical bits about that preparation can one measurement of all 20 qubits return?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "By the Holevo bound, any measurement of n qubits yields at most n classical bits about the preparation. Here n = 20, so at most 20 bits, however many amplitudes the state has.",
+  "explain_wrong": "The state has 2^20 amplitudes, but they cannot be read out. The Holevo bound caps what any measurement of n qubits reveals at n classical bits, so the answer is 20."
+ },
+ {
+  "id": "q2",
+  "after_section": "readout",
+  "type": "numeric",
+  "prompt": "An experiment estimates the probability of one outcome by repeating a circuit. With 10,000 runs the spread of the estimate is about 0.005. How many runs are needed to bring the spread down to about 0.0025?",
+  "answer": 40000,
+  "tolerance": 0,
+  "explain_correct": "The spread is sqrt(p(1 - p)/M), so it falls like 1/sqrt(M). Halving it needs four times as many runs: 4 x 10,000 = 40,000. This is why each extra bit of precision costs a factor of four.",
+  "explain_wrong": "The spread sqrt(p(1 - p)/M) shrinks with the square root of the number of runs M. Doubling M only divides it by about 1.41; to halve it, M must grow fourfold, from 10,000 to 40,000."
+ },
+ {
+  "id": "q3",
+  "after_section": "tiers",
+  "type": "numeric",
+  "prompt": "A hidden string has 1000 bits that can be read only through queries. What is the smallest number of queries any quantum algorithm needs to compute its parity with certainty?",
+  "answer": 500,
+  "tolerance": 0,
+  "explain_correct": "Pairing the bits and running Deutsch's algorithm on each pair needs N/2 = 500 queries, and the lower bound of Beals, Buhrman, Cleve, Mosca and de Wolf shows that N/2 is also the minimum. The quantum gain over the classical 1000 queries is a factor of 2.",
+  "explain_wrong": "Parity is a problem with almost no quantum speed-up. One query gives the parity of a pair of bits, so 500 queries suffice, and no quantum algorithm can use fewer than N/2 = 500. Grover-style square roots do not apply here."
+ },
+ {
+  "id": "q4",
+  "after_section": "tiers",
+  "type": "mcq",
+  "prompt": "A SAT formula on n = 80 variables is treated as a black box that only says whether an assignment satisfies it. What does the BBBV theorem say about quantum search for a satisfying assignment?",
+  "choices": [
+   "About 2^40 queries are needed: the exponent halves and the cost stays exponential.",
+   "About 80 queries suffice, one per variable.",
+   "About 80^2 queries suffice, a polynomial number.",
+   "No quantum algorithm of any kind can solve SAT in polynomial time."
+  ],
+  "answer": "About 2^40 queries are needed: the exponent halves and the cost stays exponential.",
+  "explain_correct": "There are N = 2^80 assignments, and in the black-box setting Grover's square root is optimal, so about sqrt(2^80) = 2^40 queries are needed. Halving the exponent leaves an exponential cost.",
+  "explain_wrong": {
+   "About 80 queries suffice, one per variable.": "That would need the oracle to reveal the formula's structure. A black box only answers yes or no for whole assignments, and BBBV shows that about the square root of 2^80 such questions are needed.",
+   "About 80^2 queries suffice, a polynomial number.": "No polynomial number of black-box queries is enough. BBBV shows that searching N = 2^80 candidates needs on the order of sqrt(N) = 2^40 queries.",
+   "No quantum algorithm of any kind can solve SAT in polynomial time.": "BBBV is a black-box result. A real formula can be inspected, so the theorem gives an oracle separation and strong evidence, but no proof about algorithms that read the formula."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "square-root",
+  "type": "mcq",
+  "prompt": "Engineers make a quantum computer's Grover iterations 100 times faster while the classical rate stays the same. What happens to the crossover size N_cross?",
+  "choices": [
+   "It falls by a factor of 10,000.",
+   "It falls by a factor of 100.",
+   "It falls by a factor of 10.",
+   "It does not change."
+  ],
+  "answer": "It falls by a factor of 10,000.",
+  "explain_correct": "N_cross = (pi/4)^2 (R_c/R_q)^2 scales as R_q^-2, so a factor of 100 in R_q lowers it by 100^2 = 10,000.",
+  "explain_wrong": {
+   "It falls by a factor of 100.": "The rate ratio enters squared, because the quantum time grows only like sqrt(N). A factor of 100 in R_q becomes a factor of 100^2 = 10,000 in N_cross.",
+   "It falls by a factor of 10.": "That would be the effect on sqrt(N_cross) of a factor of 10. Here R_q changes by 100, and N_cross scales as R_q^-2, so it falls by 10,000.",
+   "It does not change.": "The crossover depends on the rates through (R_c/R_q)^2. A faster quantum computer always lowers it, here by 100^2 = 10,000."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "credible",
+  "type": "mcq",
+  "prompt": "A start-up says that HHL will take its customers' dense linear systems, read from disk, and return every entry of the solution x in time polynomial in log N. Which assessment is right?",
+  "choices": [
+   "The claim fails: loading arbitrary data, a dense matrix and reading out all N entries each break one of HHL's conditions.",
+   "The claim is sound, because HHL runs in time polynomial in log N.",
+   "The claim fails only because the matrix is too large for today's machines.",
+   "The claim is sound as long as the precision required is modest."
+  ],
+  "answer": "The claim fails: loading arbitrary data, a dense matrix and reading out all N entries each break one of HHL's conditions.",
+  "explain_correct": "HHL needs b loadable quickly, A sparse and well conditioned, and only a sample or an expectation value as output. Loading N numbers costs Omega(N) steps and so does reading N entries, so the speed-up disappears.",
+  "explain_wrong": {
+   "The claim is sound, because HHL runs in time polynomial in log N.": "The log N running time holds only under the fine print: fast loading, a sparse well-conditioned matrix and an output that is a quantum state. This pitch breaks three of those conditions.",
+   "The claim fails only because the matrix is too large for today's machines.": "Even an ideal future machine would not help. Loading the data and reading every entry of x each cost on the order of N steps, which is a limit of the method.",
+   "The claim is sound as long as the precision required is modest.": "Precision is only one of the four conditions. Loading arbitrary data from disk, a dense matrix and a full readout each remove the speed-up on their own."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "advantage",
+  "type": "mcq",
+  "prompt": "A random-circuit experiment on many qubits reports an XEB of 0.002. What does this number most directly tell you?",
+  "choices": [
+   "The samples behave as if about 0.2% came from the ideal distribution and the rest were noise.",
+   "The device solved a useful problem 0.2% faster than a classical computer.",
+   "The experiment failed, because a correct device must score 1.",
+   "A classical simulation would take 0.002 years."
+  ],
+  "answer": "The samples behave as if about 0.2% came from the ideal distribution and the rest were noise.",
+  "explain_correct": "For large random circuits ideal samples score about 1 and uniform noise scores 0, so the score estimates the fidelity: about 0.2% of the ideal signal survives. A small positive value that is clearly above 0 is still evidence that the device sampled the circuit's distribution.",
+  "explain_wrong": {
+   "The device solved a useful problem 0.2% faster than a classical computer.": "XEB says nothing about speed or usefulness. It compares the sampled strings with the circuit's ideal probabilities and measures how much of the ideal signal survives.",
+   "The experiment failed, because a correct device must score 1.": "Only a noiseless device scores about 1. A noisy one scores its fidelity, and a value clearly above the 0 of random guessing shows that the samples carry the circuit's signal.",
+   "A classical simulation would take 0.002 years.": "XEB is a sample-quality score. Classical simulation times are separate estimates and depend on the algorithm and hardware chosen."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "crqc",
+  "type": "numeric",
+  "prompt": "Records must stay secret for 7 years, and moving the systems that protect them to post-quantum cryptography will take 6 years. By Mosca's inequality, the records are at risk if a CRQC arrives within fewer than how many years?",
+  "answer": 13,
+  "tolerance": 0,
+  "explain_correct": "With x = 7 and y = 6, x + y = 13. If z, the years until a CRQC, is less than 13, records encrypted before the migration ends are still sensitive when it arrives.",
+  "explain_wrong": "Mosca's inequality is x + y > z, with x the secrecy period and y the migration time. Here x + y = 7 + 6 = 13, so any z below 13 years puts the records at risk."
+ }
+]

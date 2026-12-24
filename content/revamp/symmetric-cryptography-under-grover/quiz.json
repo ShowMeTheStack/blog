@@ -1,0 +1,112 @@
+[
+  {
+    "id": "q1",
+    "after_section": "no-structure",
+    "type": "mcq",
+    "prompt": "Why does Shor's algorithm not break AES the way it breaks RSA?",
+    "choices": [
+      "AES offers no periodic function for the quantum Fourier transform to find",
+      "AES keys are too long to fit in any quantum register",
+      "A permutation cannot be evaluated on a superposition",
+      "Shor's algorithm only works on numbers with exactly two prime factors"
+    ],
+    "answer": "AES offers no periodic function for the quantum Fourier transform to find",
+    "explain_correct": "Shor reduces factoring and discrete logarithms to period finding. A good block cipher is built so that no function of its key or input repeats in a regular pattern, so only Grover's general search applies.",
+    "explain_wrong": {
+      "AES keys are too long to fit in any quantum register": "A 128-bit or 256-bit key fits in that many qubits. The obstacle is the lack of structure, and Grover's search does run on such a register.",
+      "A permutation cannot be evaluated on a superposition": "Any efficiently computable permutation can be built as a reversible circuit and applied to a superposition. That is exactly how Grover's oracle for AES works.",
+      "Shor's algorithm only works on numbers with exactly two prime factors": "Shor's algorithm factors any integer and also solves discrete logarithms. Its limit is that it needs a hidden period, which AES does not provide."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "hash-recap",
+    "type": "numeric",
+    "prompt": "A designer wants a hash function whose generic collision resistance is 2^192 work. What is the smallest output length, in bits, that allows this?",
+    "answer": 384,
+    "tolerance": 0,
+    "explain_correct": "The birthday attack finds a collision after about 2^(n/2) hashes, so n/2 = 192 gives n = 384, the output length of SHA-384.",
+    "explain_wrong": "Collision search costs about 2^(n/2), half the output length in the exponent. The answer 192 confuses collision resistance with preimage resistance, which costs 2^n classically."
+  },
+  {
+    "id": "q3",
+    "after_section": "parallel",
+    "type": "numeric",
+    "prompt": "A Grover key search on one quantum machine would take too long. How many machines, each searching an equal piece of the keys, are needed to finish 32 times sooner?",
+    "answer": 1024,
+    "tolerance": 0,
+    "explain_correct": "With p machines the time is T1 divided by the square root of p, so a speed-up of 32 needs p = 32^2 = 1024 machines. The total work grows by the factor 32.",
+    "explain_wrong": "Grover's time falls only with the square root of the number of machines. The answer 32 is what classical search would need; for Grover it gives a speed-up of only about 5.7."
+  },
+  {
+    "id": "q4",
+    "after_section": "maxdepth",
+    "type": "numeric",
+    "prompt": "NIST estimates quantum key search on AES-256 at 2^285 / MAXDEPTH quantum gates. With MAXDEPTH = 2^40, the cost is 2^x quantum gates. What is x?",
+    "answer": 245,
+    "tolerance": 0,
+    "explain_correct": "Dividing powers of two subtracts exponents: 285 - 40 = 245. The limit binds here, because an unsplit search on AES-256 would be far deeper than 2^40.",
+    "explain_wrong": "Divide 2^285 by 2^40 by subtracting the exponents, 285 - 40 = 245. Halving the exponent of the key length, which gives 128, ignores the depth limit and the gate count of each AES evaluation."
+  },
+  {
+    "id": "q5",
+    "after_section": "categories",
+    "type": "mcq",
+    "prompt": "Which NIST security category does ML-KEM-768 target?",
+    "choices": ["Category 1", "Category 2", "Category 3", "Category 5"],
+    "answer": "Category 3",
+    "explain_correct": "The three ML-KEM parameter sets aim at categories 1, 3 and 5 in order of size, so ML-KEM-768 should be no easier to break than recovering an AES-192 key.",
+    "explain_wrong": {
+      "Category 1": "Category 1, comparable to AES-128 key search, is the target of ML-KEM-512.",
+      "Category 2": "Category 2 is SHA-256 collision search. Among the lattice standards it is the target of ML-DSA-44; no ML-KEM parameter set targets it.",
+      "Category 5": "Category 5, comparable to AES-256 key search, is the target of ML-KEM-1024."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "collisions",
+    "type": "mcq",
+    "prompt": "The BHT algorithm finds a collision in an n-bit hash with about 2^(n/3) evaluations. Why is SHA-256 still considered to keep its 128-bit collision level?",
+    "choices": [
+      "BHT needs a table of 2^(n/3) entries read in superposition at unit cost, which no known hardware provides",
+      "BHT needs more than 2^128 evaluations once the constant factors are included",
+      "Grover's search cannot look for more than one marked input at a time",
+      "SHA-256 is a sponge, and BHT only applies to Merkle-Damgard hashes"
+    ],
+    "answer": "BHT needs a table of 2^(n/3) entries read in superposition at unit cost, which no known hardware provides",
+    "explain_correct": "The 2^(n/3) count assumes quantum random-access memory with unit cost. A realistic lookup touches the whole table, at least 2^(n/3) quantum gates per query, and classical parallel collision search with cheap processors is cheaper under the same accounting.",
+    "explain_wrong": {
+      "BHT needs more than 2^128 evaluations once the constant factors are included": "The constant is about 2, so BHT needs about 2^86 evaluations for SHA-256. The problem is the cost of each lookup.",
+      "Grover's search cannot look for more than one marked input at a time": "Grover's search works with many marked inputs and BHT relies on it: about t of the 2^n inputs are marked.",
+      "SHA-256 is a sponge, and BHT only applies to Merkle-Damgard hashes": "SHA-256 is a Merkle-Damgard hash, and BHT treats the hash as a black box, so the construction does not matter."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "superposition-access",
+    "type": "tf",
+    "prompt": "True or false: the Kuwakado-Morii attack lets an attacker with a quantum computer recover the keys of an Even-Mansour cipher running on a remote server by sending it ordinary network packets.",
+    "answer": false,
+    "explain_correct": "False. The attack is in the Q2 model: the victim must apply its keyed cipher to a superposition the attacker prepared. A server that receives classical packets gives only classical queries, the Q1 model, where Even-Mansour keeps its classical security of about 2^(n/2) queries.",
+    "explain_wrong": "Simon's algorithm needs superposition queries to g(x) = E(x) XOR P(x), and hence to the keyed cipher E itself. Ordinary packets are classical queries, which give no hidden-period measurement at all."
+  },
+  {
+    "id": "q8",
+    "after_section": "what-to-use",
+    "type": "mcq",
+    "prompt": "A company moves its symmetric cryptography to a quantum-safe configuration. Which change is the one that matters?",
+    "choices": [
+      "Move bulk encryption from AES-128 to AES-256 and keep SHA-256",
+      "Replace SHA-256 with a lattice-based hash function",
+      "Replace HMAC-SHA-256 with a post-quantum signature scheme",
+      "Move from SHA-256 to SHA-512 because BHT halves collision security"
+    ],
+    "answer": "Move bulk encryption from AES-128 to AES-256 and keep SHA-256",
+    "explain_correct": "Grover's search is the only general quantum attack on symmetric primitives. Doubling the key length restores a wide margin at the cost of 14 rounds instead of 10, and SHA-256 keeps both its collision and its preimage strength.",
+    "explain_wrong": {
+      "Replace SHA-256 with a lattice-based hash function": "SHA-256 needs no replacement: quantum computers give no useful collision speed-up, and Grover's preimage search still needs depth 2^128.",
+      "Replace HMAC-SHA-256 with a post-quantum signature scheme": "HMAC with a 256-bit key is only exposed to Grover's search for the key, which needs about 2^128 sequential steps. A signature is a different tool with a different purpose.",
+      "Move from SHA-256 to SHA-512 because BHT halves collision security": "BHT does not lower collision security in practice, because it needs quantum memory with unit-cost lookups. SHA-384 or SHA-512 is chosen for extra margin or for CNSA 2.0 compliance."
+    }
+  }
+]

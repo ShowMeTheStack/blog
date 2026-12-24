@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cca",
+  "type": "tf",
+  "prompt": "An attacker who can submit ciphertexts to a K-PKE server recovers the secret key. This shows that the IND-CPA security proof of K-PKE is wrong.",
+  "answer": false,
+  "explain_correct": "Right. The proof covers an attacker who only sees the public key and ciphertexts. An attacker who can also ask for decryptions lies outside that model, so the proof and the attack are both correct. The attack shows that K-PKE needs IND-CCA security, which it does not have.",
+  "explain_wrong": "The proof is correct for what it claims. IND-CPA describes an attacker who only watches. The chosen-ciphertext attacker also talks to the server, which is a stronger model, so the attack does not contradict the proof."
+ },
+ {
+  "id": "q2",
+  "after_section": "attack-512",
+  "type": "numeric",
+  "prompt": "In the attack on ML-KEM-512, the forged u' has the constant 416 and one query sets every coefficient of v' to h = 1040. What value of w_j, between 0 and 3328, does a secret coefficient s_ij = -2 produce?",
+  "answer": 1872,
+  "tolerance": 0,
+  "explain_correct": "w_j = h - c s_ij = 1040 - 416 * (-2) = 1040 + 832 = 1872. It lies between 833 and 2496, so this query answers 1 for s = -2, the second bit of the pattern 1110.",
+  "explain_wrong": "Use w_j = h - c s_ij with c = 416. A negative secret coefficient adds to h: 1040 + 2 * 416 = 1872. Subtracting instead gives 208, which is the value for s_ij = +2."
+ },
+ {
+  "id": "q3",
+  "after_section": "reencrypt",
+  "type": "mcq",
+  "prompt": "ML-KEM Decaps receives a forged ciphertext c* that fails the re-encryption check. What does it return?",
+  "choices": [
+   "J(z || c*), a key that depends only on z and c*",
+   "An error code saying the ciphertext is invalid",
+   "The key K' computed from the decrypted message m'",
+   "A key of 32 zero bytes"
+  ],
+  "answer": "J(z || c*), a key that depends only on z and c*",
+  "explain_correct": "This is implicit rejection. The attacker receives a 32-byte key either way, and the rejection key depends on the secret seed z and the ciphertext, never on s, so it reveals nothing about the decryption.",
+  "explain_wrong": {
+   "An error code saying the ciphertext is invalid": "That would be explicit rejection. It can be proved secure too, but ML-KEM avoids it: the error branch is easy to implement badly and gives the attacker a visible reaction.",
+   "The key K' computed from the decrypted message m'": "K' depends on m', and m' depends on the secret. Returning it for a forged ciphertext would bring the chosen-ciphertext attack back. It is returned only when the check passes.",
+   "A key of 32 zero bytes": "A fixed key would tell the attacker at once that its ciphertext was rejected, which is a reaction it could use. The rejection key must look like any other key."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "hash-ek",
+  "type": "mcq",
+  "prompt": "The ML-KEM decapsulation key is dk_PKE || ek || H(ek) || z. What is z for?",
+  "choices": [
+   "It is the secret seed of the pseudorandom key returned when a ciphertext is rejected",
+   "It is the public seed from which the matrix A is grown",
+   "It holds the K-PKE secret vector s",
+   "It supplies the encryption coins r"
+  ],
+  "answer": "It is the secret seed of the pseudorandom key returned when a ciphertext is rejected",
+  "explain_correct": "Decaps computes J(z || c) on every call and returns it when the re-encryption check fails. Because z is secret, nobody without dk can predict that key.",
+  "explain_wrong": {
+   "It is the public seed from which the matrix A is grown": "That is rho, which sits inside ek and is public.",
+   "It holds the K-PKE secret vector s": "s, in NTT form, is dk_PKE, the first part of dk.",
+   "It supplies the encryption coins r": "The coins come from G(m || H(ek)) at encapsulation, and from G(m' || h) at decapsulation. They never use z."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "three-sizes",
+  "type": "numeric",
+  "prompt": "Suppose a larger ML-KEM variant used module rank k = 5 with the same n = 256 and 12-bit coefficients in the key. How many bytes would its encapsulation key take?",
+  "answer": 1952,
+  "tolerance": 0,
+  "explain_correct": "Each polynomial with 12-bit coefficients packs into 32 * 12 = 384 bytes, and the key adds the 32-byte seed rho: 384 * 5 + 32 = 1952 bytes.",
+  "explain_wrong": "Use |ek| = 384k + 32. The 384 is 256 coefficients times 12 bits divided by 8, and the 32 bytes are the seed rho. With k = 5 that is 1920 + 32 = 1952. Leaving out the seed gives 1920."
+ },
+ {
+  "id": "q6",
+  "after_section": "silicon",
+  "type": "mcq",
+  "prompt": "Which part of ML-KEM may branch on its data and take a variable time without endangering the secret key?",
+  "choices": [
+   "Rejection sampling of the matrix A with SampleNTT",
+   "The centred binomial sampler",
+   "The comparison of c with the re-encryption c'",
+   "Compression of values derived from the secret"
+  ],
+  "answer": "Rejection sampling of the matrix A with SampleNTT",
+  "explain_correct": "A is grown from the public seed rho, so anyone can repeat the sampling. Its timing reveals only public information.",
+  "explain_wrong": {
+   "The centred binomial sampler": "The sampler counts bits of secret coins. Branching on them leaks the noise and the secret.",
+   "The comparison of c with the re-encryption c'": "An early-exit comparison leaks how many leading bytes match c', which depends on the secret and revives the reaction attack.",
+   "Compression of values derived from the secret": "This is exactly what KyberSlash exploited: a variable-time division in compression leaked the key."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "hybrid",
+  "type": "mcq",
+  "prompt": "A hybrid could combine its two 32-byte secrets by XOR or by hashing their concatenation. Why does TLS use the hash of the concatenation?",
+  "choices": [
+   "If an attacker can change one secret by a known difference, XOR passes that difference to the output, and the hash removes any such relation",
+   "XOR would produce a 32-byte output, which is too short for TLS",
+   "XOR is much slower than HKDF",
+   "Concatenation doubles the security level to 512 bits"
+  ],
+  "answer": "If an attacker can change one secret by a known difference, XOR passes that difference to the output, and the hash removes any such relation",
+  "explain_correct": "With XOR, changing a to a XOR Delta changes the output by exactly Delta, a relation the attacker controls. Through a hash, the same change gives an unrelated output.",
+  "explain_wrong": {
+   "XOR would produce a 32-byte output, which is too short for TLS": "32 bytes is plenty for the key schedule. The problem with XOR is the predictable relation between outputs.",
+   "XOR is much slower than HKDF": "XOR is the cheapest operation there is. Speed is not the reason.",
+   "Concatenation doubles the security level to 512 bits": "The hybrid is as strong as the stronger of its two parts. Concatenating does not add their security levels."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "hybrid",
+  "type": "numeric",
+  "prompt": "A hybrid group built the same way from ML-KEM-1024 and X25519 would put ek || X in the ClientHello. How many bytes would that key share take?",
+  "answer": 1600,
+  "tolerance": 0,
+  "explain_correct": "The ML-KEM-1024 encapsulation key is 384 * 4 + 32 = 1568 bytes, and X adds 32: 1568 + 32 = 1600 bytes.",
+  "explain_wrong": "Add the encapsulation key of ML-KEM-1024, 384 * 4 + 32 = 1568 bytes, to the 32-byte X25519 share. That gives 1600. Using the ML-KEM-768 key gives 1216, the size of X25519MLKEM768's share."
+ }
+]

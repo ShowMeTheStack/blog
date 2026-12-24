@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "classical-ciphers",
+  "type": "numeric",
+  "prompt": "Eve has worked out that a Vigenère ciphertext uses a keyword of length 7. How many Caesar trials does frequency analysis need at most to recover the whole keyword, if each of the 7 streams is solved by trying all 26 shifts?",
+  "answer": 182,
+  "tolerance": 0,
+  "explain_correct": "Each of the 7 streams is a Caesar cipher with 26 possible shifts, and the streams are solved one at a time, so the work is 26 times 7 = 182 trials, against 26 to the power 7 (about 8 billion) for brute force over whole keywords.",
+  "explain_wrong": "The streams are independent, so their costs add: 26 shifts for each of 7 streams is 26 times 7 = 182. Multiplying the counts, 26 to the power 7, is what brute force over whole keywords would cost, and that is exactly the work frequency analysis avoids."
+ },
+ {
+  "id": "q2",
+  "after_section": "public-key",
+  "type": "mcq",
+  "prompt": "A software vendor already protects its update files with a MAC under a key shared with each customer. Which goal does switching to a digital signature add?",
+  "choices": [
+   "Non-repudiation",
+   "Confidentiality",
+   "Integrity",
+   "Authentication between the vendor and one customer"
+  ],
+  "answer": "Non-repudiation",
+  "explain_correct": "A MAC can be computed by anyone who holds the key, so the customer could have made the tag too, and a third party cannot tell who did. Only the vendor can produce a signature, so it can later be shown to anyone as proof of origin.",
+  "explain_wrong": {
+   "Confidentiality": "Neither a MAC nor a signature hides anything: both are computed over a message that stays readable. Confidentiality comes from encryption.",
+   "Integrity": "The MAC already detects any change to the file in transit. A signature gives integrity too, but that is nothing new here.",
+   "Authentication between the vendor and one customer": "The MAC already convinces the customer that the vendor sent the file, because only the two of them hold the key. What it cannot do is convince a third party."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "public-key",
+  "type": "tf",
+  "prompt": "True or false: in a KEM, Alice picks the 256-bit shared secret herself and Encaps encrypts it to Bob's public key.",
+  "answer": false,
+  "explain_correct": "False. Encaps takes only the public key as input and generates the shared secret itself, returning it together with the ciphertext. Alice never chooses it; what she needs is randomness that Bob ends up sharing through Decaps.",
+  "explain_wrong": "Encaps has no message input. It produces both the ciphertext and the shared secret, so the secret is chosen by the algorithm. Encrypting a value of Alice's choice is what general public-key encryption does, and the post-quantum standards define KEMs instead."
+ },
+ {
+  "id": "q4",
+  "after_section": "tls",
+  "type": "mcq",
+  "prompt": "An agency stores TLS 1.3 traffic today and expects to own a large quantum computer in fifteen years. Which part of today's handshakes lets it read today's traffic then?",
+  "choices": [
+   "The X25519 key shares",
+   "The ECDSA signature in CertificateVerify",
+   "The CA's signature on the server certificate",
+   "The AES-256-GCM encryption of the application data"
+  ],
+  "answer": "The X25519 key shares",
+  "explain_correct": "Shor recovers an ephemeral secret from a stored key share, so the agency can recompute the traffic keys and decrypt the stored records. This is harvest now, decrypt later, and it is why key exchange is the urgent part of the transition.",
+  "explain_wrong": {
+   "The ECDSA signature in CertificateVerify": "A forged signature lets an attacker impersonate the server in a live handshake. Breaking a stored signature later reveals no traffic key, so it does not open recorded traffic.",
+   "The CA's signature on the server certificate": "Forging a CA signature would let the attacker issue a false TLS certificate and impersonate servers in real time after the machine exists. It reveals nothing about traffic recorded today.",
+   "The AES-256-GCM encryption of the application data": "Against AES the quantum computer has only Grover's search, which leaves AES-256 with about 128 bits of security. The weak point of the recording is the key exchange that produced the AES key."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "security",
+  "type": "numeric",
+  "prompt": "In the IND-CPA game an adversary guesses the bit b correctly with probability 0.75. What is its advantage?",
+  "answer": 0.5,
+  "tolerance": 0,
+  "explain_correct": "The advantage is |2 Pr[b' = b] - 1| = |2 times 0.75 - 1| = 0.5. It measures how far the adversary is from random guessing (advantage 0) towards a perfect attack (advantage 1).",
+  "explain_wrong": "Use |2 Pr[b' = b] - 1|. With 0.75 this is |1.5 - 1| = 0.5. The value 0.75 is the success probability itself, and 0.25 is its distance from one half, which the definition doubles."
+ },
+ {
+  "id": "q6",
+  "after_section": "rsa",
+  "type": "mcq",
+  "prompt": "Shor's period finding reports that the base x = 2 has order r = 10 modulo n = 33. What does the classical post-processing do next?",
+  "choices": [
+   "It draws a new base, because 2^5 is congruent to -1 mod 33",
+   "It outputs the factor gcd(2^5 - 1, 33) = 31",
+   "It outputs the factors 3 and 11 from gcd(2^5 + 1, 33)",
+   "It concludes that 33 is prime"
+  ],
+  "answer": "It draws a new base, because 2^5 is congruent to -1 mod 33",
+  "explain_correct": "Here 2^5 = 32, which is -1 modulo 33. Then gcd(31, 33) = 1 and gcd(33, 33) = 33 are both trivial, so this base gives no factor. At least half of the bases work, so a new random base almost always succeeds within a few tries.",
+  "explain_wrong": {
+   "It outputs the factor gcd(2^5 - 1, 33) = 31": "31 is 2^5 - 1, but gcd(31, 33) = 1 because 31 is prime and does not divide 33. A gcd always divides n, and 31 does not divide 33.",
+   "It outputs the factors 3 and 11 from gcd(2^5 + 1, 33)": "2^5 + 1 = 33, so gcd(33, 33) = 33, the whole modulus. That is a trivial divisor, the symptom of x^(r/2) being congruent to -1.",
+   "It concludes that 33 is prime": "One failed base says nothing about primality. A composite odd n that is not a prime power always has many bases that work, and 33 = 3 times 11 is an ordinary semiprime."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "curves",
+  "type": "numeric",
+  "prompt": "On the toy curve over F_17 with n = 19 and r = 9, a device signs the hashes z1 = 2 and z2 = 5 with the same nonce and outputs s1 = 2 and s2 = 14. What nonce k does an attacker recover?",
+  "answer": 5,
+  "tolerance": 0,
+  "explain_correct": "k = (z1 - z2)(s1 - s2)^(-1) mod 19 = (-3)(-12)^(-1) = 3 times 12^(-1). Since 12 times 8 = 96 = 5 times 19 + 1, 12^(-1) = 8, so k = 24 mod 19 = 5. With k known, d = (s1 k - z1) r^(-1) = 8 times 17 = 136, which is 3 mod 19.",
+  "explain_wrong": "Subtract the two signing equations: s1 - s2 = k^(-1)(z1 - z2), so k = (z1 - z2)(s1 - s2)^(-1) mod 19. Here that is (-3) times the inverse of -12, which equals 3 times 12^(-1) = 3 times 8 = 24, and 24 mod 19 = 5. A common slip is to forget that every division is a modular inverse mod 19."
+ },
+ {
+  "id": "q8",
+  "after_section": "scoreboard",
+  "type": "mcq",
+  "prompt": "Why does a single quantum algorithm break RSA, finite-field Diffie-Hellman and elliptic-curve cryptography at once?",
+  "choices": [
+   "All three reduce to a hidden subgroup problem in an abelian group, which period finding solves",
+   "All three use keys shorter than 4096 bits",
+   "All three rely on factoring",
+   "A quantum computer evaluates every possible key at once and reads out the right one"
+  ],
+  "answer": "All three reduce to a hidden subgroup problem in an abelian group, which period finding solves",
+  "explain_correct": "Factoring hides the multiples of an order, a discrete logarithm hides the subgroup generated by (-x, 1), and the curve version is the same with points. Quantum period finding finds hidden subgroups of abelian groups efficiently, so all three fall together.",
+  "explain_wrong": {
+   "All three use keys shorter than 4096 bits": "Key length is not the reason: the Shor cost grows only polynomially, so RSA with 15360 bits falls too. No key size repairs these schemes.",
+   "All three rely on factoring": "Only RSA rests on factoring. Diffie-Hellman and elliptic curves rest on discrete logarithms, a different problem; what they share with factoring is the abelian hidden subgroup structure.",
+   "A quantum computer evaluates every possible key at once and reads out the right one": "Measuring a superposition returns one random outcome, which is almost never the right key. Shor's algorithm works because interference through the quantum Fourier transform concentrates the amplitude on information about a period."
+  }
+ }
+]

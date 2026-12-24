@@ -1,0 +1,122 @@
+[
+ {
+  "id": "q1",
+  "after_section": "exact",
+  "type": "numeric",
+  "prompt": "Solve 3x ≡ 5 (mod 7). Give x as a number from 0 to 6.",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "The inverse of 3 modulo 7 is 5, because 3 · 5 = 15 = 2 · 7 + 1. Multiplying both sides by 5 gives x ≡ 25 ≡ 4. Check: 3 · 4 = 12 ≡ 5.",
+  "explain_wrong": "Dividing by 3 means multiplying by the inverse of 3, which is 5 modulo 7 (3 · 5 = 15 ≡ 1). So x ≡ 5 · 5 = 25 ≡ 4. Ordinary division, 5/3, has no meaning in Z_7."
+ },
+ {
+  "id": "q2",
+  "after_section": "noise",
+  "type": "mcq",
+  "prompt": "Why must the LWE error distribution be neither always 0 nor uniform on Z_q?",
+  "choices": [
+   "With no error the secret follows by elimination; with uniform error b is uniform whatever s is, so even the key owner cannot remove the noise",
+   "With no error the problem becomes search-LWE, which is harder than decision-LWE; with uniform error it becomes too easy",
+   "Both extremes make elimination impossible, so nothing can be computed from the samples",
+   "Uniform error is fine for security and decryption; only zero error is excluded"
+  ],
+  "answer": "With no error the secret follows by elimination; with uniform error b is uniform whatever s is, so even the key owner cannot remove the noise",
+  "explain_correct": "Zero error gives exact equations, which elimination solves in about n^3 steps. Uniform error makes b independent of s, which is perfectly hiding and perfectly useless: decryption subtracts ⟨u, s⟩ and must find a small remainder, and uniform noise is not small.",
+  "explain_wrong": {
+   "With no error the problem becomes search-LWE, which is harder than decision-LWE; with uniform error it becomes too easy": "Search and decision LWE are equivalent for prime q of polynomial size, and without error both are easy. Uniform error makes the problem impossible to solve, which is the opposite of easy.",
+   "Both extremes make elimination impossible, so nothing can be computed from the samples": "Without error, elimination works perfectly and recovers s. The trouble at that extreme is that the problem is too easy.",
+   "Uniform error is fine for security and decryption; only zero error is excluded": "Uniform error is secure but breaks decryption: the receiver's value d would be uniform on the circle and decode to 0 or 1 at random."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "toy-run",
+  "type": "numeric",
+  "prompt": "With the toy key of this section (b = (2, 14, 0, 15, 7, 12, 5)), the sender encrypts the bit 1 using rows 2 and 6 only. What centred value d, in the range from -11 to 11, does the receiver compute?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "d = ⟨r, e⟩ + 11 with ⟨r, e⟩ = e_2 + e_6 = -1 - 1 = -2, so d = 9. Directly: u = (16, 18, 15, 15), v = 14 + 12 + 11 = 37 ≡ 14, ⟨u, s⟩ = 626 ≡ 5, and 14 - 5 = 9. Since 9 > 5.75 the bit decodes as 1.",
+  "explain_wrong": "Use d = ⟨r, e⟩ + μ⌊q/2⌋. The chosen errors are e_2 = -1 and e_6 = -1, so ⟨r, e⟩ = -2 and d = -2 + 11 = 9, which already lies between -11 and 11. A common slip is to forget the 11 that encodes the bit 1."
+ },
+ {
+  "id": "q4",
+  "after_section": "security-proof",
+  "type": "mcq",
+  "prompt": "In the hop from Game 0 to Game 1, the LWE distinguisher B simulates the IND-CPA game for the adversary A. What does B need for the simulation?",
+  "choices": [
+   "Only its challenge (A, b), used as the public key; it encrypts with the public formula",
+   "The secret s, so that it can check A's answers",
+   "A decryption oracle, so that it can answer A's queries",
+   "A search-LWE solver, so that it can recover s from (A, b)"
+  ],
+  "answer": "Only its challenge (A, b), used as the public key; it encrypts with the public formula",
+  "explain_correct": "Encryption needs only the public key, so B can compute the challenge ciphertext itself. If (A, b) is a real LWE instance, A sees Game 0; if b is uniform, A sees Game 1. B outputs 1 when A guesses correctly.",
+  "explain_wrong": {
+   "The secret s, so that it can check A's answers": "B never knows s; it only receives (A, b). It checks A's guess against the bit β that it chose itself.",
+   "A decryption oracle, so that it can answer A's queries": "IND-CPA gives the adversary no decryption queries, so none need answering. Decryption would require s, which B lacks.",
+   "A search-LWE solver, so that it can recover s from (A, b)": "The reduction must work without solving LWE; it converts A into a decision-LWE distinguisher. Assuming a search solver would assume away the problem."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "ring-lwe",
+  "type": "mcq",
+  "prompt": "For n = 256, the full negacyclic NTT needs a primitive 512-th root of unity modulo the prime q. Which of these primes provides one?",
+  "choices": ["3329", "7681", "8191", "4099"],
+  "answer": "7681",
+  "explain_correct": "A primitive 512-th root exists when 512 divides q - 1. Here 7680 = 15 · 512, so 7681 works.",
+  "explain_wrong": {
+   "3329": "3328 = 2^8 · 13 is divisible by 256 but not by 512, so ML-KEM's modulus has 256-th roots of unity only and its NTT stops one level early.",
+   "8191": "8190 = 2 · 4095 contains only one factor of 2, so 8191 has no primitive 4th root of unity, let alone a 512-th.",
+   "4099": "4098 = 2 · 2049 contains only one factor of 2, so 4099 cannot support even a short NTT of this kind."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "module-lwe",
+  "type": "numeric",
+  "prompt": "ML-KEM-1024 uses k = 4 and n = 256. How many coefficients of Z_q does its matrix A hold in total?",
+  "answer": 4096,
+  "tolerance": 0,
+  "explain_correct": "A is a k × k matrix of ring elements, so it holds 4^2 = 16 polynomials of 256 coefficients each: 16 · 256 = 4096. They are never sent; both sides expand them from a 32-byte seed.",
+  "explain_wrong": "Count ring elements first: a k × k matrix with k = 4 has 16 entries, each a polynomial with n = 256 coefficients, giving 4096. The answer 1024 is the LWE dimension nk, which counts the columns of the equivalent integer matrix, and 1024 × 1024 would be the size of that integer matrix if it were stored in full."
+ },
+ {
+  "id": "q7",
+  "after_section": "sis-ntru",
+  "type": "mcq",
+  "prompt": "Given a uniform A in Z_q^{n×m} with m > n, what makes SIS hard?",
+  "choices": [
+   "The solution z must be short; nonzero solutions of Az ≡ 0 are easy to find",
+   "Az ≡ 0 has no nonzero solutions for most A",
+   "Gaussian elimination does not work modulo a prime q",
+   "There are too few solutions to find one by linear algebra"
+  ],
+  "answer": "The solution z must be short; nonzero solutions of Az ≡ 0 are easy to find",
+  "explain_correct": "With m > n the kernel modulo q has q^(m-n) elements, and elimination produces them at once. Almost all are long; asking for one of norm at most β, much smaller than q, is a short-vector problem in a lattice.",
+  "explain_wrong": {
+   "Az ≡ 0 has no nonzero solutions for most A": "With more columns than rows there are always nonzero solutions, q^(m-n) of them modulo q when A has full rank.",
+   "Gaussian elimination does not work modulo a prime q": "Elimination works perfectly modulo a prime, as the first section showed. It just ignores the length of the answer.",
+   "There are too few solutions to find one by linear algebra": "There are q^(m-n) solutions, and linear algebra finds them directly; the difficulty is entirely in the shortness requirement."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "attacks",
+  "type": "mcq",
+  "prompt": "Where does the figure of about 118 bits for ML-KEM-512 come from?",
+  "choices": [
+   "A core-SVP estimate of the primal attack, which needs BKZ block size 406",
+   "Regev's worst-case reduction, which turns the parameters into a bit count",
+   "The leftover hash lemma with λ = 118",
+   "The NIST category 1 definition, which fixes the security at exactly 118 bits"
+  ],
+  "answer": "A core-SVP estimate of the primal attack, which needs BKZ block size 406",
+  "explain_correct": "The Kyber specification finds the smallest BKZ block size for which the primal attack succeeds, 406, and charges one SVP call in that dimension at 2^(0.292β) classical operations: 0.292 · 406 ≈ 118.6.",
+  "explain_wrong": {
+   "Regev's worst-case reduction, which turns the parameters into a bit count": "The reduction is qualitative and loose; parameters it would certify are far larger than ML-KEM's. Deployed parameters come from attack estimates.",
+   "The leftover hash lemma with λ = 118": "ML-KEM does not use the leftover hash lemma at all; its ciphertexts are made pseudorandom by a second Module-LWE assumption.",
+   "The NIST category 1 definition, which fixes the security at exactly 118 bits": "Category 1 is defined by the cost of AES-128 key search. Core-SVP undercounts the true attack cost, which is why 118 core-SVP bits can still count as category 1."
+  }
+ }
+]

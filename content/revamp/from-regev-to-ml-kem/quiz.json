@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cbd",
+  "type": "numeric",
+  "prompt": "ML-KEM-512 draws its secret coefficients from the centred binomial distribution with eta = 3. What is the probability that one coefficient equals 0? Give a decimal.",
+  "answer": 0.3125,
+  "tolerance": 0.0001,
+  "explain_correct": "With eta = 3 there are 6 fair coins, so 64 equally likely patterns. The output is 0 when both groups of three coins have the same number of ones: 1 + 9 + 9 + 1 = 20 patterns, and 20/64 = 0.3125.",
+  "explain_wrong": "Count the patterns of 6 coins in which the first three and the last three hold the same number of ones. For j ones in each group there are C(3, j) squared patterns, giving 1 + 9 + 9 + 1 = 20 out of 64. The value 6/16 = 0.375 is the answer for eta = 2."
+ },
+ {
+  "id": "q2",
+  "after_section": "compression",
+  "type": "numeric",
+  "prompt": "For q = 3329 and d = 6, what is the largest possible round-trip error, the distance around the circle between x and Decompress_6(Compress_6(x)), over all x?",
+  "answer": 26,
+  "tolerance": 0,
+  "explain_correct": "The bound is round(q / 2^(d+1)) = round(3329 / 128) = round(26.008) = 26, and as for the other values of d some input attains it.",
+  "explain_wrong": "Use the round-trip bound round(q / 2^(d+1)). With d = 6 the denominator is 2^7 = 128, and 3329 / 128 is about 26.008, which rounds to 26. Dividing by 2^6 instead gives 52, the distance between neighbouring levels, which is twice the worst error."
+ },
+ {
+  "id": "q3",
+  "after_section": "split",
+  "type": "mcq",
+  "prompt": "Why does the NTT of ML-KEM stop at 128 quadratic factors instead of splitting x^256 + 1 into 256 linear factors?",
+  "choices": [
+   "512 does not divide 3328, so each constant gamma, an odd power of zeta, is not a square modulo 3329 and x^2 - gamma cannot split",
+   "A further layer would make the transform slower than schoolbook multiplication",
+   "The quadratics are kept on purpose so that the transform runs in constant time",
+   "The quadratics do split modulo 3329, but the standard leaves out the last layer to save memory"
+  ],
+  "answer": "512 does not divide 3328, so each constant gamma, an odd power of zeta, is not a square modulo 3329 and x^2 - gamma cannot split",
+  "explain_correct": "A linear factor x - r needs a root r of order 512. The squares modulo 3329 form a subgroup of order 1664, and an odd power of zeta has order 256, which does not divide 1664, so x^2 - gamma has no root.",
+  "explain_wrong": {
+   "A further layer would make the transform slower than schoolbook multiplication": "One more layer would cost another 128 multiplications, far below the 65,536 of schoolbook multiplication. The layer is missing because the field has no suitable root.",
+   "The quadratics are kept on purpose so that the transform runs in constant time": "Every layer of butterflies runs in constant time. The stopping point is forced by number theory: no element of order 512 exists modulo 3329.",
+   "The quadratics do split modulo 3329, but the standard leaves out the last layer to save memory": "They do not split. Each gamma is a non-square, so x^2 - gamma is irreducible modulo 3329."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "butterflies",
+  "type": "numeric",
+  "prompt": "Suppose the modulus had a 512th root of unity, so that x^256 + 1 split all the way into 256 linear factors, as with the earlier modulus 7681. How many butterfly multiplications would one forward transform of 256 coefficients need?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "Splitting down to degree 1 takes log2(256) = 8 halvings, each a layer of 128 butterflies with one multiplication each: 8 x 128 = 1024.",
+  "explain_wrong": "Each layer still has 128 butterflies of one multiplication each. Going from degree 256 down to degree 1 takes 8 layers instead of 7, so the count is 8 x 128 = 1024. The value 896 is ML-KEM's transform, which stops at degree 2."
+ },
+ {
+  "id": "q5",
+  "after_section": "algorithms",
+  "type": "mcq",
+  "prompt": "A K-PKE encryption is computed twice with the same encryption key ek, the same message m and the same 32 bytes of coins r. What happens?",
+  "choices": [
+   "The two ciphertexts are identical",
+   "They differ, because SampleNTT draws a fresh matrix each time",
+   "They differ in the parts that carry the errors e1 and e2",
+   "They differ, because compression rounds at random"
+  ],
+  "answer": "The two ciphertexts are identical",
+  "explain_correct": "Encryption draws no randomness of its own. The matrix comes from the seed in ek, and y, e1 and e2 come from the PRF applied to r, so the ciphertext is a deterministic function of ek, m and r.",
+  "explain_wrong": {
+   "They differ, because SampleNTT draws a fresh matrix each time": "SampleNTT expands the public seed rho with SHAKE128, so it rebuilds the same matrix every time.",
+   "They differ in the parts that carry the errors e1 and e2": "The errors e1 and e2 come from SHAKE256 applied to r and a counter, so the same r gives the same errors.",
+   "They differ, because compression rounds at random": "Compress_d rounds to the nearest level, with halves rounded up. It is a fixed function."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "correctness",
+  "type": "mcq",
+  "prompt": "Decryption computes w = v' - s^T u' = mu + epsilon. Which of these terms does not appear in the noise epsilon?",
+  "choices": [
+   "s^T A^T y",
+   "e^T y",
+   "s^T c_u",
+   "c_v"
+  ],
+  "answer": "s^T A^T y",
+  "explain_correct": "The large term (As)^T y from t^T y equals s^T A^T y, because transposition reverses a product and polynomials commute, so it cancels against the same term from s^T u'.",
+  "explain_wrong": {
+   "e^T y": "This is the product of the key error e with the encryption randomness y, left over from t^T y = (As + e)^T y.",
+   "s^T c_u": "Decompressing u adds the rounding error c_u, and decryption multiplies it by s, so this term stays.",
+   "c_v": "Decompressing v adds the rounding error c_v directly to w, so it is part of the noise."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "correctness",
+  "type": "tf",
+  "prompt": "True or false: like textbook RSA, K-PKE decryption with the correct key returns the encrypted message for every choice of the message and the encryption coins.",
+  "answer": false,
+  "explain_correct": "False. Decryption rounds mu + epsilon, and a rare combination of noise terms can push a coefficient past the margin of 832. The failure probability is tiny, about 2^-164.8 for ML-KEM-768, but it is not zero.",
+  "explain_wrong": "RSA decryption is exact because m^(ed) = m for every message. K-PKE decryption is a rounding step, and it fails whenever some coefficient of the noise reaches 832 in the wrong direction. That happens with probability about 2^-164.8 for ML-KEM-768, and the design has to keep it that small because failures reveal information about the secret."
+ },
+ {
+  "id": "q8",
+  "after_section": "toy",
+  "type": "numeric",
+  "prompt": "In the toy ring Z_17[x]/(x^4 + 1), what is the constant coefficient of x^3 times (2 + 5x + 7x^2 + 4x^3), written as a number from 0 to 16?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Multiplying by x^3 shifts every coefficient up three places. The coefficient 5 of x lands on x^4 = -1, so the constant coefficient is -5, which is 12 modulo 17.",
+  "explain_wrong": "Shift up three places and flip the sign of every coefficient that wraps past x^3. Only the term 5x lands exactly on x^4, which becomes -1, so the constant coefficient is -5 = 12 modulo 17. Forgetting the sign flip gives 5."
+ }
+]

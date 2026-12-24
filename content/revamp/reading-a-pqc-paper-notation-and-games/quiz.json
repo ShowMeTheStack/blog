@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "anatomy",
+    "type": "mcq",
+    "prompt": "You open a new paper that proposes a post-quantum KEM. On the first pass, what should you look for first?",
+    "choices": [
+      "The statement of the main theorem, and then the parameter table",
+      "The preliminaries, because every later section depends on them",
+      "The proof of the main theorem in the appendix",
+      "The conclusion, because it lists the open questions"
+    ],
+    "answer": "The statement of the main theorem, and then the parameter table",
+    "explain_correct": "The theorem is the paper's contract: it says which problem the scheme rests on, which game it wins and in which model. The parameter table says what meeting that contract costs. If either fails to convince you, the paper does not deserve a second pass.",
+    "explain_wrong": {
+      "The preliminaries, because every later section depends on them": "Reading in page order is the common mistake. The preliminaries make sense only once you know which theorem they serve, so they belong to the second pass.",
+      "The proof of the main theorem in the appendix": "The proof is the third pass, which can take days. It is worth that time only after the first two passes show that the result matters to you.",
+      "The conclusion, because it lists the open questions": "The conclusion tells you where the authors think the field is going, but not what they proved or built. Start with the theorem and the table."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "negligible",
+    "type": "tf",
+    "prompt": "True or false: the function 1/λ^1000 is negligible, because at λ = 128 it equals 2^-7000, far below 2^-128.",
+    "answer": false,
+    "explain_correct": "Negligible describes how a function shrinks as λ grows: it must fall below 1/p(λ) for every polynomial p. The polynomial p(λ) = λ^1001 defeats 1/λ^1000 for every λ > 1, so the function is not negligible, however small it is at one value of λ.",
+    "explain_wrong": "The value at λ = 128 is irrelevant to the definition. Take p(λ) = λ^1001: then 1/λ^1000 = λ/p(λ), which is larger than 1/p(λ) for every λ > 1, so 1/λ^1000 is not negligible. The function 2^-λ is negligible even though it is the larger of the two until λ reaches 13747."
+  },
+  {
+    "id": "q3",
+    "after_section": "ind-cpa",
+    "type": "numeric",
+    "prompt": "A paper bounds the two-sided advantage |Pr[b' = 1 | b = 1] - Pr[b' = 1 | b = 0]| of every adversary by 0.02. What bound does this give on the standard advantage |Pr[b' = b] - 1/2|?",
+    "answer": 0.01,
+    "tolerance": 0,
+    "explain_correct": "With b uniform, Pr[b' = b] - 1/2 equals half the difference of the two conditional probabilities. The standard advantage is therefore at most 0.02 / 2 = 0.01.",
+    "explain_wrong": "Write P1 = Pr[b' = 1 | b = 1] and P0 = Pr[b' = 1 | b = 0]. Then Pr[b' = b] = P1/2 + (1 - P0)/2, so Pr[b' = b] - 1/2 = (P1 - P0)/2. The two-sided form is twice the standard one, and the bound halves to 0.01. Comparing bounds without this conversion is off by a factor of 2."
+  },
+  {
+    "id": "q4",
+    "after_section": "ind-cca",
+    "type": "mcq",
+    "prompt": "Why is the IND-CCA game for a KEM stated in real-or-random form, with the adversary shown either the encapsulated key or a fresh random key?",
+    "choices": [
+      "The key goes on to a symmetric cipher, so it must look like a fresh uniform key even to someone who sees the ciphertext and can query decapsulation",
+      "A KEM cannot take two messages of equal length, so the left-or-right game would be trivial to win",
+      "A real-or-random game needs no decapsulation oracle, which makes the proof shorter",
+      "Decapsulation returns the failure symbol on every ciphertext except the challenge"
+    ],
+    "answer": "The key goes on to a symmetric cipher, so it must look like a fresh uniform key even to someone who sees the ciphertext and can query decapsulation",
+    "explain_correct": "The security proof of the symmetric cipher assumes a uniformly random key. The real-or-random game asks exactly that the encapsulated key be indistinguishable from one, which lets the two proofs be composed.",
+    "explain_wrong": {
+      "A KEM cannot take two messages of equal length, so the left-or-right game would be trivial to win": "A KEM takes no message at all: Encaps chooses the key itself. That is why the game compares the key with a random one, but the reason the comparison is the right one is how the key is used afterwards.",
+      "A real-or-random game needs no decapsulation oracle, which makes the proof shorter": "The IND-CCA KEM game does give the adversary a decapsulation oracle. Only the challenge ciphertext is refused.",
+      "Decapsulation returns the failure symbol on every ciphertext except the challenge": "It is the other way round: the oracle refuses only the challenge ciphertext and answers every other query with Decaps(sk, ct)."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "euf-cma",
+    "type": "mcq",
+    "prompt": "An adversary asks the sign oracle for a signature σ on a message m, and then produces a different valid signature σ' on the same m. Which games does it win?",
+    "choices": [
+      "SUF-CMA only",
+      "EUF-CMA only",
+      "Both EUF-CMA and SUF-CMA",
+      "Neither"
+    ],
+    "answer": "SUF-CMA only",
+    "explain_correct": "EUF-CMA records queried messages, and m is among them, so the forgery does not count. SUF-CMA records message-signature pairs, and (m, σ') was never returned by the oracle, so it wins.",
+    "explain_wrong": {
+      "EUF-CMA only": "EUF-CMA requires a message that was never queried, and m was queried. Every EUF-CMA win is also a SUF-CMA win, but this forgery shows that the converse fails.",
+      "Both EUF-CMA and SUF-CMA": "The message m is in the EUF-CMA query set, so the adversary does not win that game.",
+      "Neither": "The SUF-CMA game counts a new signature on an old message as a win, because it records pairs (m, σ) rather than messages."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "tightness",
+    "type": "numeric",
+    "prompt": "A proof bounds a scheme's advantage by q_H^2 times the advantage against the underlying problem, and the paper allows q_H = 2^50 hash queries. What hardness, in bits, must the underlying problem have for a literal 128-bit guarantee?",
+    "answer": 228,
+    "tolerance": 0,
+    "explain_correct": "The loss is L = q_H^2 = 2^100, so ℓ = 100 bits are lost, and the problem needs s ≥ 128 + 100 = 228 bits.",
+    "explain_wrong": "The loss factor is q_H squared, so log2 L = 2 × 50 = 100. With s bits of problem hardness the theorem guarantees s - 100 bits, and s - 100 ≥ 128 gives s ≥ 228. Answering 178 counts q_H only once."
+  },
+  {
+    "id": "q7",
+    "after_section": "game-hopping",
+    "type": "mcq",
+    "prompt": "Why does the second hop of the proof use a module-LWE instance with k + 1 rows instead of k?",
+    "choices": [
+      "The ciphertext holds k + 1 noisy equations in the k unknowns of r: k in u and one in v",
+      "The public key has k + 1 polynomials once the message is added",
+      "One extra row is needed to make the matrix square",
+      "The extra row stores the secret key s for the reduction"
+    ],
+    "answer": "The ciphertext holds k + 1 noisy equations in the k unknowns of r: k in u and one in v",
+    "explain_correct": "Stacking the rows of A^T and the row t^T gives a matrix with k + 1 rows and k columns, and (u, v - round(q/2) m) is that matrix times r plus noise: one sample with secret r and k + 1 rows.",
+    "explain_wrong": {
+      "The public key has k + 1 polynomials once the message is added": "The message is never added to the public key. The extra row comes from t, which in game G1 is uniform and joins A^T as the last row.",
+      "One extra row is needed to make the matrix square": "The matrix A' has k + 1 rows and k columns, so it is not square. Module-LWE allows any number of rows.",
+      "The extra row stores the secret key s for the reduction": "The reduction never knows s; in game G1 no secret key exists at all. The secret of the second instance is the encryption randomness r."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "game-hopping",
+    "type": "tf",
+    "prompt": "True or false: in hop 1, the distinguisher B1 decrypts the challenge with the secret key s to check whether the adversary guessed correctly.",
+    "answer": false,
+    "explain_correct": "B1 chose the bit b itself, so it can compare the guess b' with b directly. It has no s, and when t is uniform no s exists. This is why the hop requires an encryption algorithm that uses only the public key.",
+    "explain_wrong": "B1 never holds the secret key: it receives (A, t) from its own challenger, and in the uniform case there is no s behind t. It encrypts m_b with the public formula and outputs 1 when b' equals the bit b it chose, which needs no decryption."
+  }
+]

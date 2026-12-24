@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "orders",
+  "type": "numeric",
+  "prompt": "What is the order of 4 modulo 21?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "The powers of 4 modulo 21 are 4, then 16, then 4 times 16 = 64 = 3 times 21 + 1, which is 1. The first power equal to 1 is the third, so the order is 3. A shortcut: 4 = 2 squared, and 2 has order 6, so 4 has order 6/2 = 3.",
+  "explain_wrong": "List the powers and reduce each one: 4, 16, 64. Since 64 = 63 + 1 and 63 is a multiple of 21, the third power is 1, and no earlier power is. An answer of 6 is the order of 2, which is a different element."
+ },
+ {
+  "id": "q2",
+  "after_section": "reduction",
+  "type": "mcq",
+  "prompt": "Why does the base x = N - 1 never lead to a factor of an odd N?",
+  "choices": [
+   "Its order is 2 and x^(r/2) = x is -1 modulo N, which the theorem excludes",
+   "Its order is odd, so r/2 is not an integer",
+   "gcd(N - 1, N) is greater than 1, so the order is undefined",
+   "Its order is N - 1, which is too large for the circuit to find"
+  ],
+  "answer": "Its order is 2 and x^(r/2) = x is -1 modulo N, which the theorem excludes",
+  "explain_correct": "(N - 1) squared = N(N - 2) + 1, which is 1 modulo N, so the order is 2. Then y = x^(r/2) = N - 1, so y + 1 = N and y - 1 = N - 2: the gcds with N are N and 1, both trivial.",
+  "explain_wrong": {
+   "Its order is odd, so r/2 is not an integer": "An odd order is the failure of x = 1, whose order is 1. The order of N - 1 is 2, which is even; it fails for the other reason.",
+   "gcd(N - 1, N) is greater than 1, so the order is undefined": "Consecutive integers are always coprime, so gcd(N - 1, N) = 1 and the order exists. It equals 2.",
+   "Its order is N - 1, which is too large for the circuit to find": "The order of N - 1 is 2, because (N - 1) squared leaves remainder 1. In any case every order is below N, and the circuit is built for that range."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "circuit",
+  "type": "mcq",
+  "prompt": "After the controlled multiplications the state holds x^a mod N for every a in superposition. Why is that alone not a speed-up?",
+  "choices": [
+   "Measuring it returns one random pair (a, x^a mod N), which a classical computer can produce just as easily",
+   "The work register is too small to hold all the values",
+   "The controlled multiplications have not finished computing the higher powers yet",
+   "Superposition is destroyed by the Hadamards on the controls"
+  ],
+  "answer": "Measuring it returns one random pair (a, x^a mod N), which a classical computer can produce just as easily",
+  "explain_correct": "A measurement samples one term of the superposition. The useful information is the period r, a global property of all the terms, and only the inverse QFT, through interference, turns it into a likely measurement outcome.",
+  "explain_wrong": {
+   "The work register is too small to hold all the values": "The work register needs only n qubits, because x^a mod N is always below N, and in fact it takes only r distinct values. Its size is not the obstacle.",
+   "The controlled multiplications have not finished computing the higher powers yet": "After the ladder every control value a is paired with x^a mod N; the arithmetic is complete. The problem is that a measurement reveals only one pair.",
+   "Superposition is destroyed by the Hadamards on the controls": "The Hadamards create the superposition of all a; they come before the multiplications and destroy nothing."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "continued-fractions",
+  "type": "mcq",
+  "prompt": "The order is r = 6 and a run returns an estimate of s/6 for a random s from 0 to 5. For which values of s does the continued-fraction candidate equal 6 directly?",
+  "choices": [
+   "s = 1 and s = 5",
+   "s = 0, 1 and 5",
+   "s = 2 and s = 4",
+   "Every s from 1 to 5"
+  ],
+  "answer": "s = 1 and s = 5",
+  "explain_correct": "The candidate is the denominator of s/6 in lowest terms, which is 6 exactly when gcd(s, 6) = 1. Among 0 to 5 only 1 and 5 qualify, so a single run gives r directly with probability 2/6, which is phi(6)/6.",
+  "explain_wrong": {
+   "s = 0, 1 and 5": "s = 0 gives the fraction 0/1, whose denominator 1 says nothing about r; that run is repeated.",
+   "s = 2 and s = 4": "2/6 reduces to 1/3 and 4/6 to 2/3, so both give the candidate 3, a proper divisor of 6. Doubling repairs them, but they do not give 6 directly.",
+   "Every s from 1 to 5": "Only s coprime to 6 keep the denominator 6. The values 2, 3 and 4 reduce to denominators 3, 2 and 3."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "factoring-15",
+  "type": "numeric",
+  "prompt": "For N = 15, x = 7 and Q = 256, what is the probability that a single run gives the order 4 directly, before any small multiples are tried?",
+  "answer": 0.5,
+  "tolerance": 0.001,
+  "explain_correct": "The four outcomes 0, 64, 128 and 192 each have probability 1/4. Only 64 and 192 give fractions 1/4 and 3/4 with denominator 4, so the probability is 2/4 = 0.5.",
+  "explain_wrong": "List the outcomes: y = 0 gives no information, y = 128 gives 1/2 and the candidate 2, which fails the test 7^2 = 4. Only y = 64 and y = 192 give the candidate 4, so the answer is 1/4 + 1/4 = 0.5. The value 0.75 is the success rate after trying multiples."
+ },
+ {
+  "id": "q6",
+  "after_section": "factoring-21",
+  "type": "mcq",
+  "prompt": "For N = 21 and Q = 1024, why is the peak at y = 512 higher (0.167) than the peak at y = 171 (0.114)?",
+  "choices": [
+   "512 = 3Q/6 exactly, so all its terms add in phase, while the ideal peak 170.67 lies a third of a step from 171",
+   "The value s = 3 is more likely than s = 1",
+   "The comb for y = 512 has more terms than the others",
+   "Measurement noise in the simulator lowers the peaks that are not powers of 2"
+  ],
+  "answer": "512 = 3Q/6 exactly, so all its terms add in phase, while the ideal peak 170.67 lies a third of a step from 171",
+  "explain_correct": "At an integer peak the probability is 1/r = 0.167. At 171 the offset from 1024/6 is 1/3, and the factor (sin(pi/3)/(pi/3))^2, about 0.684, lowers the probability to about 0.114; the rest spreads to the neighbours.",
+  "explain_wrong": {
+   "The value s = 3 is more likely than s = 1": "Every s from 0 to 5 is equally likely, with probability 1/6. The difference is how well each ideal peak sQ/r lines up with an integer.",
+   "The comb for y = 512 has more terms than the others": "Combs belong to work values, not to outcomes, and their lengths differ only between 170 and 171. Every outcome receives contributions from all of them.",
+   "Measurement noise in the simulator lowers the peaks that are not powers of 2": "The simulation is exact and has no noise. The heights follow from where the points jQ/r fall relative to the integers."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "discrete-log",
+  "type": "mcq",
+  "prompt": "Why does breaking a 256-bit elliptic curve key need fewer Toffolis than factoring a 2048-bit RSA modulus, even though the curve is at least as strong classically?",
+  "choices": [
+   "The group order is about 2²⁵⁶, so the registers are far smaller, which outweighs the extra cost of point addition",
+   "Point addition is cheaper than modular multiplication",
+   "Elliptic curves have no hidden period, so a simpler circuit suffices",
+   "The QFT over an elliptic curve group needs no quantum gates"
+  ],
+  "answer": "The group order is about 2²⁵⁶, so the registers are far smaller, which outweighs the extra cost of point addition",
+  "explain_correct": "The cost of Shor's method grows with the size of the numbers it works on. A curve over a 256-bit field gives registers of a few hundred qubits instead of thousands, so even with the modular inversions inside point addition the total count and the run are smaller.",
+  "explain_wrong": {
+   "Point addition is cheaper than modular multiplication": "It is more expensive: a reversible point addition includes a modular inversion. The saving comes from the much smaller numbers.",
+   "Elliptic curves have no hidden period, so a simpler circuit suffices": "They do have one, the vector (m, 1) of f(a, b) = [a]P - [b]H, and that is exactly why Shor's method breaks them.",
+   "The QFT over an elliptic curve group needs no quantum gates": "The QFTs act on the two exponent registers and cost quantum gates as usual. They are a small part of the total, and so is not the reason."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "resources",
+  "type": "tf",
+  "prompt": "True or false: an estimate of 2330 logical qubits for P-256 tells you roughly how many qubits a machine must have to run the attack.",
+  "answer": false,
+  "explain_correct": "False. Each logical qubit is built from hundreds to thousands of physical qubits, and magic-state production adds more, so the physical count is orders of magnitude larger and depends on the error rate, the code and the architecture.",
+  "explain_wrong": "A logical count leaves out the error-correction overhead. With physical qubits failing about once per thousand operations, every logical qubit costs hundreds to thousands of physical ones, so the machine needs far more than 2330 qubits."
+ }
+]

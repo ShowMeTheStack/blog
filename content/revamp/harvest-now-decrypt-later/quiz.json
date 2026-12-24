@@ -1,0 +1,135 @@
+[
+  {
+    "id": "q1",
+    "after_section": "hndl",
+    "type": "tf",
+    "prompt": "A server that runs a fresh ephemeral X25519 exchange for every session has forward secrecy. Therefore its TLS sessions recorded today stay confidential even after an adversary builds a CRQC.",
+    "answer": false,
+    "explain_correct": "Right. Forward secrecy protects past sessions when a long-term key is stolen. A CRQC does not need that key: the ephemeral public values of each connection were sent in the clear, and Shor's algorithm recovers the discrete logarithm of each one separately, which gives that connection's session key.",
+    "explain_wrong": "Forward secrecy answers a different threat, the theft of the server's long-term key. The ephemeral public values of every connection sit in the recording, and Shor's algorithm breaks each exchange on its own. Only an ephemeral exchange that is itself post-quantum, such as a hybrid with ML-KEM, keeps recorded TLS sessions safe."
+  },
+  {
+    "id": "q2",
+    "after_section": "shelf-life",
+    "type": "mcq",
+    "prompt": "All four of these are sent today over TLS with an elliptic-curve key exchange. Which one most urgently needs a post-quantum key exchange?",
+    "choices": [
+      "A one-time login passcode",
+      "A press release under embargo until tomorrow",
+      "A supplier's price list valid for five years",
+      "Genome sequences uploaded to a research biobank"
+    ],
+    "answer": "Genome sequences uploaded to a research biobank",
+    "explain_correct": "Right. Genomic data must stay secret for several generations, because it also identifies relatives. Its shelf life is the longest of the four, so it will certainly still matter when a CRQC could decrypt a recording of it.",
+    "explain_wrong": {
+      "A one-time login passcode": "A passcode is worthless minutes after it is used, so a recording decrypted years later reveals nothing useful.",
+      "A press release under embargo until tomorrow": "An embargo lasts days; its value is in the timing, and it is public long before any CRQC exists.",
+      "A supplier's price list valid for five years": "Pricing has a shelf life of a few years, which matters, but genomic data must stay secret for generations and so is far more exposed."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "mosca",
+    "type": "numeric",
+    "prompt": "Data must stay secret for x = 7 years, the migration takes y = 4 years, and a CRQC arrives at z = 9 years. How many years' worth of pre-migration traffic is decrypted while it still matters?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. x + y = 11 exceeds z = 9, and the exposed amount is min(y, x + y - z) = min(4, 2) = 2 years: the data sent between year 2 and year 4.",
+    "explain_wrong": "Use the exposed window max(0, z - x) < s < y. Here z - x = 2, so the window runs from year 2 to year 4 and has length 2, which equals min(4, 11 - 9). Answering 4 counts the whole migration period, which would be right only if z were below x."
+  },
+  {
+    "id": "q4",
+    "after_section": "mosca",
+    "type": "mcq",
+    "prompt": "In Mosca's inequality x + y > z, which quantity can no organisation know or change?",
+    "choices": [
+      "x, the shelf life of its data",
+      "y, the time its migration takes",
+      "z, the time until a CRQC exists",
+      "x + y, their sum"
+    ],
+    "answer": "z, the time until a CRQC exists",
+    "explain_correct": "Right. Nobody knows when a CRQC will exist. The shelf life is a property of the organisation's own data, and the migration time depends largely on its own decisions and its suppliers, so the planning effort goes into x and y.",
+    "explain_wrong": {
+      "x, the shelf life of its data": "Shelf life is a property of the organisation's own data and of the rules that govern it, so the organisation can establish it.",
+      "y, the time its migration takes": "Migration time depends largely on the organisation's own choices, budget and suppliers; starting earlier or demanding agile products shortens it.",
+      "x + y, their sum": "Both terms of the sum are known or controllable, so the sum is too. The unknown is the other side of the inequality."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "two-clocks",
+    "type": "mcq",
+    "prompt": "Why do the first mandatory government post-quantum requirements concern firmware and software signing rather than encryption?",
+    "choices": [
+      "Signatures recorded today let an attacker forge new signatures before a CRQC exists",
+      "Signed devices stay in service for a decade or more and cannot change the key they trust, so the scheme must be chosen before they ship",
+      "Shor's algorithm breaks signatures but not key agreement",
+      "Post-quantum signatures are smaller than classical ones, so they are easy to adopt"
+    ],
+    "answer": "Signed devices stay in service for a decade or more and cannot change the key they trust, so the scheme must be chosen before they ship",
+    "explain_correct": "Right. Forgery only becomes possible at year z, but a device that ships today with an RSA or elliptic-curve key in read-only memory is still in service then. The lead time equals the device's lifetime.",
+    "explain_wrong": {
+      "Signatures recorded today let an attacker forge new signatures before a CRQC exists": "A recorded signature gives no help in forging new ones until a CRQC exists; signatures are an attack on the future.",
+      "Shor's algorithm breaks signatures but not key agreement": "Shor's algorithm breaks both RSA and elliptic-curve signatures and Diffie-Hellman key agreement.",
+      "Post-quantum signatures are smaller than classical ones, so they are easy to adopt": "Post-quantum signatures are much larger: an ML-DSA-65 signature is about 50 times an ECDSA P-256 signature."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "primitives",
+    "type": "mcq",
+    "prompt": "Which of these is weakened by a quantum computer but survives with larger parameters?",
+    "choices": [
+      "RSA-4096",
+      "ECDSA on P-384",
+      "AES-128",
+      "X25519"
+    ],
+    "answer": "AES-128",
+    "explain_correct": "Right. Grover's search only takes a square root of the key search, so AES-128 is weakened and AES-256 restores the margin. The other three rest on factoring or discrete logarithms and are broken whatever the key size.",
+    "explain_wrong": {
+      "RSA-4096": "Shor's cost grows only polynomially with the key length, so doubling the RSA key makes the quantum attack about 4 to 8 times slower. No RSA size is safe.",
+      "ECDSA on P-384": "A larger curve still falls to Shor's algorithm for the elliptic-curve discrete logarithm, at a polynomially larger cost.",
+      "X25519": "X25519 is elliptic-curve Diffie-Hellman, which Shor's algorithm breaks; this is exactly the part of a recorded handshake that harvest now, decrypt later targets."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "standards",
+    "type": "mcq",
+    "prompt": "Under NIST IR 8547, what is the status of ECDSA signatures in a new system in 2032?",
+    "choices": [
+      "Allowed without conditions",
+      "Deprecated: allowed only with a risk assessment",
+      "Disallowed: not compliant",
+      "Not covered by the document"
+    ],
+    "answer": "Deprecated: allowed only with a risk assessment",
+    "explain_correct": "Right. IR 8547 deprecates the quantum-vulnerable algorithms, ECDSA among them, after 2030 and disallows them after 2035. In 2032 ECDSA is deprecated.",
+    "explain_wrong": {
+      "Allowed without conditions": "The unconditional period ends with 2030; after that the algorithm is deprecated.",
+      "Disallowed: not compliant": "Disallowed applies only after 2035. Deprecated and disallowed are different stages.",
+      "Not covered by the document": "IR 8547 names ECDSA explicitly among the quantum-vulnerable algorithms, together with RSA, EdDSA and both kinds of Diffie-Hellman."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "agility",
+    "type": "mcq",
+    "prompt": "A team says its product is crypto-agile because it already uses ML-KEM. Which property does crypto-agility actually require?",
+    "choices": [
+      "Using only algorithms standardised in the last five years",
+      "Algorithms named by negotiated identifiers, with no fixed key or signature sizes, so one can be replaced by configuration",
+      "Encrypting every message twice, with a classical and a post-quantum cipher",
+      "Keeping all keys in a hardware security module"
+    ],
+    "answer": "Algorithms named by negotiated identifiers, with no fixed key or signature sizes, so one can be replaced by configuration",
+    "explain_correct": "Right. Agility is the ability to replace an algorithm without redesigning the system: negotiable identifiers, no assumed sizes, room for more than one algorithm, and a tested rotation procedure. A product hard-wired to ML-KEM is no more agile than one hard-wired to X25519.",
+    "explain_wrong": {
+      "Using only algorithms standardised in the last five years": "Which algorithms a system uses today says nothing about how easily it can change them, and young schemes such as SIKE have been broken.",
+      "Encrypting every message twice, with a classical and a post-quantum cipher": "Hybrid key exchange combines two key agreements, which helps, but agility is about being able to swap algorithms, and the symmetric cipher is not doubled.",
+      "Keeping all keys in a hardware security module": "Hardware key storage protects keys from theft; it does not make the algorithms replaceable."
+    }
+  }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "problem",
+  "type": "numeric",
+  "prompt": "A function on 3-bit strings has exactly one winner, equally likely to be any of the 8 inputs. A classical searcher tests inputs one at a time in a fixed order and stops as soon as it knows the winner (after seven refusals the last input must be it). What is the average number of queries?",
+  "answer": 4.375,
+  "tolerance": 0.001,
+  "explain_correct": "The winner is found on query 1, 2, ..., 7 with probability 1/8 each, and the eighth case also needs only 7 queries. The average is (1 + 2 + ... + 7 + 7)/8 = (28 + 7)/8 = 35/8 = 4.375, close to N/2 = 4.",
+  "explain_wrong": "Add the number of queries for each of the 8 equally likely positions of the winner: 1, 2, 3, 4, 5, 6, 7 and, for the last position, 7 again, because seven refusals already identify it. The sum is 35, and 35/8 = 4.375. Answering 4.5 counts an eighth query that is not needed."
+ },
+ {
+  "id": "q2",
+  "after_section": "plane",
+  "type": "tf",
+  "prompt": "For N = 2 (one qubit, one winner), a single Grover iteration finds the winner with certainty.",
+  "answer": false,
+  "explain_correct": "Right, it is false. With N = 2, sin θ = 1/√2, so θ = 45°. Before any iteration the angle is 45° and after one it is 3θ = 135°, and sin² of both is 1/2. Grover's algorithm gives no help at all when N = 2.",
+  "explain_wrong": "Compute the angles. sin θ = 1/√2 gives θ = 45°, and the angle after k iterations is (2k + 1)θ: 45° for k = 0 and 135° for k = 1. Both have sin² equal to 1/2, so the iteration overshoots the winner by exactly as much as the start fell short."
+ },
+ {
+  "id": "q3",
+  "after_section": "overcooking",
+  "type": "mcq",
+  "prompt": "A search over N = 8 items with one winner should stop after 2 iterations, but it is run for 4. Which success probability is closest to what it gets?",
+  "choices": [
+   "0.012",
+   "0.945",
+   "1.000",
+   "0.330"
+  ],
+  "answer": "0.012",
+  "explain_correct": "After 4 iterations the angle is 9θ = 186.3°, just past 180°, so sin² is about 0.012. The state has rotated past the winner and almost back onto the loser axis.",
+  "explain_wrong": {
+   "0.945": "0.945 is the probability at the optimum, k = 2. Extra iterations keep rotating the state, so the probability falls after the optimum.",
+   "1.000": "Grover's algorithm does not saturate at certainty. Each iteration rotates the state by 2θ, so running longer carries it past the winner.",
+   "0.330": "0.330 is the value after 3 iterations (angle 144.9°). After 4 the angle is 186.3° and the probability is about 0.012."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "diffusion-circuit",
+  "type": "mcq",
+  "prompt": "The circuit H, X, multi-controlled Z, X, H on every qubit implements -D in place of D. What does the sign change about the algorithm?",
+  "choices": [
+   "Nothing observable: the sign is a global phase",
+   "The rotation reverses, so the state moves away from the winner",
+   "The success probability becomes cos² of the angle",
+   "One extra Hadamard layer is needed to cancel the sign"
+  ],
+  "answer": "Nothing observable: the sign is a global phase",
+  "explain_correct": "Each iterate becomes -G, so after k iterations the state is multiplied by (-1)^k. A factor that multiplies the whole state changes no measurement probability.",
+  "explain_wrong": {
+   "The rotation reverses, so the state moves away from the winner": "Multiplying every amplitude by -1 does not change the direction of the state in the plane, only an overall sign that no measurement sees.",
+   "The success probability becomes cos² of the angle": "Probabilities are squared moduli, and (-a)² = a² for every amplitude, so sin² of the angle is unchanged.",
+   "One extra Hadamard layer is needed to cancel the sign": "An extra Hadamard layer would change the state completely. The sign needs no correction because it is global."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "many",
+  "type": "numeric",
+  "prompt": "A search space of N = 2²⁰ items contains M = 16 winners. Using k ≈ (π/4)√(N/M), about how many Grover iterations are needed? Give the nearest integer.",
+  "answer": 201,
+  "tolerance": 1,
+  "explain_correct": "N/M = 2²⁰/16 = 65,536, whose square root is 256, and (π/4) × 256 ≈ 201.06, so about 201 iterations. With a single winner the search would need four times as many, because k grows as the square root of N/M.",
+  "explain_wrong": "Divide first: N/M = 2²⁰/2⁴ = 2¹⁶, and the square root is 2⁸ = 256. Then (π/4) × 256 ≈ 201. A common slip is to use √N = 1024 and divide by M afterwards, which gives about 50."
+ },
+ {
+  "id": "q6",
+  "after_section": "amplification",
+  "type": "numeric",
+  "prompt": "A randomised algorithm succeeds with probability p = 1/10000 and its answer can be checked. Repeating it classically takes about 10,000 runs on average. Using π/(4√p), about how many amplitude-amplification iterations are needed? Give the nearest integer.",
+  "answer": 79,
+  "tolerance": 1,
+  "explain_correct": "√p = 1/100, so π/(4√p) = 100π/4 ≈ 78.5, about 79 iterations, each running the algorithm forwards and backwards once. That is roughly 1/√p against 1/p classically.",
+  "explain_wrong": "Take the square root of p first: √(1/10000) = 1/100. Then π/(4√p) = 25π ≈ 78.5. The answer 7854 comes from using p in place of √p."
+ },
+ {
+  "id": "q7",
+  "after_section": "optimality",
+  "type": "mcq",
+  "prompt": "What does the BBBV lower bound imply for an NP-complete problem such as satisfiability with n variables?",
+  "choices": [
+   "Black-box search over the 2^n assignments needs about 2^(n/2) queries, still exponential",
+   "Grover solves it in polynomial time, since the square root of 2^n is polynomial in n",
+   "It proves unconditionally that NP-complete problems are outside BQP",
+   "It shows that quantum computers give no speed-up at all for satisfiability"
+  ],
+  "answer": "Black-box search over the 2^n assignments needs about 2^(n/2) queries, still exponential",
+  "explain_correct": "Unstructured search over N = 2^n candidates needs Ω(√N) = Ω(2^(n/2)) queries, which is exponential in n. A polynomial-time quantum algorithm would have to exploit the structure of the formula.",
+  "explain_wrong": {
+   "Grover solves it in polynomial time, since the square root of 2^n is polynomial in n": "The square root of 2^n is 2^(n/2), which is still exponential in n.",
+   "It proves unconditionally that NP-complete problems are outside BQP": "The result holds relative to an oracle. It rules out black-box methods and leaves open algorithms that use the problem's structure.",
+   "It shows that quantum computers give no speed-up at all for satisfiability": "Grover still gives a quadratic speed-up over classical brute force. The bound says that this quadratic gain is the most a black-box search can achieve."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "crypto",
+  "type": "mcq",
+  "prompt": "An attacker runs Grover key search for AES-128 on p = 2²⁰ quantum machines, each searching its own share of the keys. Compared with one machine searching all keys, what happens?",
+  "choices": [
+   "Wall time falls by 2¹⁰ and total work rises by 2¹⁰",
+   "Wall time falls by 2²⁰ and total work stays the same",
+   "Wall time stays the same, because Grover's algorithm cannot be split",
+   "Wall time falls by 2¹⁰ and total work stays the same"
+  ],
+  "answer": "Wall time falls by 2¹⁰ and total work rises by 2¹⁰",
+  "explain_correct": "Each machine searches N/p keys in time (π/4)√(N/p), which is the single-machine time divided by √p = 2¹⁰. The total work p(π/4)√(N/p) = (π/4)√(Np) is 2¹⁰ times the single-machine work.",
+  "explain_wrong": {
+   "Wall time falls by 2²⁰ and total work stays the same": "That is classical brute force, which splits perfectly. A Grover search over N/p keys takes √(N/p) steps, so the time falls only by √p.",
+   "Wall time stays the same, because Grover's algorithm cannot be split": "The key space can be split, and each machine runs Grover on its share. Each search is shorter, by a factor of √p.",
+   "Wall time falls by 2¹⁰ and total work stays the same": "The time is right, but p machines each doing (π/4)√(N/p) iterations do (π/4)√(Np) in total, which grows with p."
+  }
+ }
+]

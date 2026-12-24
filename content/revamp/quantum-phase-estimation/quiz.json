@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "eigenphases",
+  "type": "mcq",
+  "prompt": "Which of these numbers cannot be an eigenvalue of any unitary matrix?",
+  "choices": [
+   "$-1$",
+   "$0.6 + 0.8i$",
+   "$0.5i$",
+   "$e^{2\\pi i/3}$"
+  ],
+  "answer": "$0.5i$",
+  "explain_correct": "An eigenvalue of a unitary has modulus 1, because $1 = \\bra{u}U^\\dagger U\\ket{u} = |\\lambda|^2$. The number $0.5i$ has modulus $0.5$, so it lies inside the unit circle and no unitary has it as an eigenvalue.",
+  "explain_wrong": {
+   "$-1$": "The number $-1$ has modulus 1 and is the eigenvalue of $Z$ on $\\ket{1}$, with eigenphase $1/2$.",
+   "$0.6 + 0.8i$": "This one looks untidy but is allowed: $0.6^2 + 0.8^2 = 0.36 + 0.64 = 1$, so it lies on the unit circle and equals $e^{2\\pi i\\varphi}$ for some eigenphase $\\varphi$.",
+   "$e^{2\\pi i/3}$": "This is a point on the unit circle with eigenphase $1/3$. The diagonal unitary $\\mathrm{diag}(1, e^{2\\pi i/3})$ has it as an eigenvalue."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "hadamard-test",
+  "type": "numeric",
+  "prompt": "In the Hadamard test the target holds an eigenvector with eigenphase $\\varphi = 1/3$. What is the probability that the control qubit reads 0?",
+  "answer": 0.25,
+  "tolerance": 0.005,
+  "explain_correct": "The test gives $\\Pr(0) = \\cos^2(\\pi\\varphi) = \\cos^2(\\pi/3) = (1/2)^2 = 0.25$.",
+  "explain_wrong": "Use $\\Pr(0) = \\cos^2(\\pi\\varphi)$, with the angle $\\pi\\varphi$. Here $\\cos(\\pi/3) = 1/2$, and the probability is its square, $0.25$. The value $0.5$ forgets the square: it is the cosine itself, which is not a probability."
+ },
+ {
+  "id": "q3",
+  "after_section": "circuit",
+  "type": "mcq",
+  "prompt": "A phase estimation circuit has $t = 5$ control qubits, numbered 1 at the top to 5 at the bottom. Which power of $U$ does control qubit 2 drive?",
+  "choices": [
+   "$U^2$",
+   "$U^4$",
+   "$U^8$",
+   "$U^{16}$"
+  ],
+  "answer": "$U^8$",
+  "explain_correct": "Control $l$ drives $U^{2^{t-l}}$. With $t = 5$ and $l = 2$ that is $U^{2^3} = U^8$. The top qubit drives $U^{16}$ and the bottom one $U$.",
+  "explain_wrong": {
+   "$U^2$": "That would be $U^{2^l}$ with $l = 1$, counting from the bottom. In this circuit the top qubit carries the highest power, and control $l$ drives $U^{2^{t-l}}$.",
+   "$U^4$": "That is $U^{2^l}$ with $l = 2$, the power counted from the bottom. Control $l$ drives $U^{2^{t-l}}$, so qubit 2 of 5 drives $U^8$.",
+   "$U^{16}$": "That is the power of control qubit 1, the top one: $2^{5-1} = 16$. Qubit 2 drives half of it."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "exact-examples",
+  "type": "mcq",
+  "prompt": "An eigenvector has eigenphase $\\varphi = 3/8$, and phase estimation runs with $t = 3$ control qubits. What does the measurement of the controls (qubit 1 first) give?",
+  "choices": [
+   "011 in every run",
+   "110 in every run",
+   "011 with probability $3/8$",
+   "a random 3-bit string"
+  ],
+  "answer": "011 in every run",
+  "explain_correct": "In binary $3/8 = 0.011_2$, a fraction with three digits. So $\\varphi = b/2^3$ with $b = 3 = 011_2$, the register is $\\mathrm{QFT}_8\\ket{011}$, and the inverse QFT returns $\\ket{011}$ with certainty.",
+  "explain_wrong": {
+   "110 in every run": "This is 011 read backwards. The top qubit carries the highest power, which matches the QFT product formula, so the bits come out in order with $\\varphi_1$ first.",
+   "011 with probability $3/8$": "The probability of the right answer does not depend on the size of the phase. Because $3/8$ has exactly three binary digits, the answer is certain.",
+   "a random 3-bit string": "The outcome is random only when $\\varphi$ needs more than $t$ binary digits. Here $3/8 = 0.011_2$ fits exactly."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "inexact",
+  "type": "numeric",
+  "prompt": "How many control qubits does the formula $t = n + \\lceil\\log_2(2 + 1/(2\\epsilon))\\rceil$ give for $n = 8$ binary digits with failure probability at most $\\epsilon = 0.05$?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Here $2 + 1/(2 \\cdot 0.05) = 2 + 10 = 12$, and $\\log_2 12 \\approx 3.58$ rounds up to 4. So $t = 8 + 4 = 12$.",
+  "explain_wrong": "Compute $1/(2\\epsilon) = 10$ first, add 2 to get 12, and take $\\lceil\\log_2 12\\rceil = 4$, since $2^3 = 8 < 12 \\le 16 = 2^4$. Then $t = 8 + 4 = 12$. Forgetting to round up gives a number of qubits that is not a whole number."
+ },
+ {
+  "id": "q6",
+  "after_section": "inexact",
+  "type": "tf",
+  "prompt": "With enough control qubits, a single run of phase estimation returns the eigenphase $\\varphi = 1/3$ exactly.",
+  "answer": false,
+  "explain_correct": "False. The outcome is a $t$-bit number $b$ and the estimate is $b/2^t$, a binary fraction with $t$ digits. One third is $0.0101\\ldots_2$ forever, so no $t$ gives it exactly. More qubits make the estimate sharper and more likely to be close, never exact.",
+  "explain_wrong": "Phase estimation is exact only when $\\varphi$ is a binary fraction with at most $t$ digits. Since $1/3 = 0.0101\\ldots_2$ never terminates, every run returns an approximation, and the circuit's output is random around $2^t/3$."
+ },
+ {
+  "id": "q7",
+  "after_section": "superposition-input",
+  "type": "mcq",
+  "prompt": "Phase estimation runs with $U = T$, $t = 3$ controls and the target in $(\\ket{0} + \\ket{1})/\\sqrt2$. What happens?",
+  "choices": [
+   "It reads 000 or 001, each with probability 1/2, and the target is left in the matching eigenvector",
+   "It reads 001 in every run",
+   "It reads a value near the average phase $1/16$",
+   "It reads 000 or 001, and the target stays in $(\\ket{0} + \\ket{1})/\\sqrt2$"
+  ],
+  "answer": "It reads 000 or 001, each with probability 1/2, and the target is left in the matching eigenvector",
+  "explain_correct": "The input is $c_0\\ket{0} + c_1\\ket{1}$ with $|c_0|^2 = |c_1|^2 = 1/2$, a mix of the eigenvectors with phases 0 and $1/8$. The circuit produces $c_0\\ket{000}\\ket{0} + c_1\\ket{001}\\ket{1}$, so reading the controls picks one branch and collapses the target with it.",
+  "explain_wrong": {
+   "It reads 001 in every run": "That is the answer for the eigenvector $\\ket{1}$ alone. Half of this input lies along $\\ket{0}$, whose phase is 0, so 000 also appears.",
+   "It reads a value near the average phase $1/16$": "Phase estimation does not average eigenphases. There are no cross terms between eigenvectors, and the circuit behaves as if one eigenvector had been chosen at random first.",
+   "It reads 000 or 001, and the target stays in $(\\ket{0} + \\ket{1})/\\sqrt2$": "After the circuit the controls and the target are entangled, $c_0\\ket{000}\\ket{0} + c_1\\ket{001}\\ket{1}$. Reading 000 leaves the target in $\\ket{0}$ and reading 001 leaves it in $\\ket{1}$."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "order-finding",
+  "type": "numeric",
+  "prompt": "Order finding runs with $x = 2$ and $N = 21$, many control qubits, and the target in $\\ket{1}$. What is the probability that the estimate of the eigenphase is close to $1/2$?",
+  "answer": 0.1667,
+  "tolerance": 0.002,
+  "explain_correct": "The powers of 2 modulo 21 are 2, 4, 8, 16, 11 and 1, so $r = 6$. The circuit returns an estimate of $s/6$ for $s$ chosen uniformly from $0, \\ldots, 5$, each with probability $1/6$. Only $s = 3$ gives $s/r = 1/2$, so the probability is $1/6 \\approx 0.1667$.",
+  "explain_wrong": "First find the order: $2^6 = 64 = 3 \\cdot 21 + 1$, and no smaller power of 2 is 1 modulo 21, so $r = 6$. The input $\\ket{1}$ spreads evenly over the six eigenvectors with phases $s/6$, and only $s = 3$ is near $1/2$. The answer $1/2$ would be right only if $r$ were 2."
+ }
+]

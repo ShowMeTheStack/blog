@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "inventory",
+  "type": "mcq",
+  "prompt": "A web server's configuration lists X25519MLKEM768 first. What can a passive tap on its network link tell the inventory team that the configuration cannot?",
+  "choices": [
+   "Which key-exchange group each connection actually used",
+   "The private key behind the server certificate",
+   "Whether the server's firmware signing key is fused into ROM",
+   "Which call sites in the source code use RSA"
+  ],
+  "answer": "Which key-exchange group each connection actually used",
+  "explain_correct": "Right. A TLS 1.3 handshake names its group and signature algorithm in the clear, so the tap sees what clients and server agreed on. Clients that do not offer the hybrid still get plain X25519, however the server is configured.",
+  "explain_wrong": {
+   "The private key behind the server certificate": "Nothing on the wire reveals a private key. Dynamic observation sees the algorithms and groups that were negotiated.",
+   "Whether the server's firmware signing key is fused into ROM": "That is invisible to both scans. It comes from documentary evidence, such as the datasheet or a vendor statement.",
+   "Which call sites in the source code use RSA": "That is what static analysis finds by reading code and binaries. The tap sees traffic, and only for systems that talk on the network it watches."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "priorities",
+  "type": "mcq",
+  "prompt": "Someone who stores today's traffic and later gets a quantum computer still cannot forge the signature in a TLS session that ended years ago. Which of these signatures still belongs high on the migration list?",
+  "choices": [
+   "A firmware signature that devices in the field will check until 2040",
+   "The handshake signature of yesterday's TLS sessions",
+   "An SSH host key that can be rotated in a day",
+   "A short-lived token signature that expires after an hour"
+  ],
+  "answer": "A firmware signature that devices in the field will check until 2040",
+  "explain_correct": "Right. A signature that is verified in the future is exposed like a recorded secret: once a CRQC exists, a forged firmware image signed under the old key would be accepted. Long-lived roots of trust are tier 2.",
+  "explain_wrong": {
+   "The handshake signature of yesterday's TLS sessions": "That signature was checked while the TLS session ran, against keys that were sound then. Breaking the key later cannot change a decision already made.",
+   "An SSH host key that can be rotated in a day": "Everyday authentication fails only once a CRQC exists and can then be rotated quickly, so it is tier 4.",
+   "A short-lived token signature that expires after an hour": "It is verified only within the hour, long before any CRQC, so a later break forges nothing that anyone still accepts."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "hybrid",
+  "type": "mcq",
+  "prompt": "The hybrid bound is q times the minimum of the X25519 and ML-KEM advantages, plus a negligible term. Why the minimum?",
+  "choices": [
+   "Each reduction assumes nothing about the other component, so both bounds hold and the better one can be used",
+   "The adversary must break both components, so the advantages multiply and the product is below the minimum",
+   "The KDF outputs the shorter of the two secrets",
+   "ML-KEM's advantage is always smaller, so the minimum is just ML-KEM's"
+  ],
+  "answer": "Each reduction assumes nothing about the other component, so both bounds hold and the better one can be used",
+  "explain_correct": "Right. One reduction turns the adversary into a CDH solver while simulating ML-KEM honestly; the other turns it into an ML-KEM attacker while simulating X25519. Each gives a valid upper bound on its own, so the smaller one applies. The factor q comes from guessing which oracle query holds the secret.",
+  "explain_wrong": {
+   "The adversary must break both components, so the advantages multiply and the product is below the minimum": "No reduction proves a product: that would need the two breaks to be independent events. The proof gives two separate bounds, and the minimum is the better of them.",
+   "The KDF outputs the shorter of the two secrets": "The KDF hashes the 64-byte concatenation; both secrets are 32 bytes. The minimum is taken over advantages; lengths play no part.",
+   "ML-KEM's advantage is always smaller, so the minimum is just ML-KEM's": "Against a quantum adversary X25519's advantage is close to 1 and ML-KEM's is small; against a hypothetical classical lattice attack it is the other way round. The minimum covers both cases without knowing which one holds."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "protocols",
+  "type": "tf",
+  "prompt": "A browser that negotiates X25519MLKEM768 with a server in December 2026 has a connection that is protected against a future quantum attacker in both its key exchange and its authentication.",
+  "answer": false,
+  "explain_correct": "Right. Only the key exchange is post-quantum. The server's X.509 certificate chain and its handshake signature are still RSA or ECDSA almost everywhere, which is fine for a TLS session that ends today, but it means post-quantum TLS is not yet post-quantum PKI.",
+  "explain_wrong": "The hybrid protects confidentiality: a recording cannot be decrypted later. TLS certificates and handshake signatures remain classical almost everywhere in 2026, so authentication would fail once a CRQC exists, and the PKI still has to migrate."
+ },
+ {
+  "id": "q5",
+  "after_section": "pki",
+  "type": "numeric",
+  "prompt": "A server stops sending its OCSP staple, so its handshake carries five ML-DSA-44 signatures and two ML-DSA-44 public keys. How many bytes of authentication data is that?",
+  "answer": 14724,
+  "tolerance": 0,
+  "explain_correct": "Right: 5 × 2420 + 2 × 1312 = 12100 + 2624 = 14724 bytes. That is still 124 bytes over the 14600-byte initial window, so dropping one signature is not enough for ML-DSA-44 to avoid the extra round trip.",
+  "explain_wrong": "Multiply the signature size by the number of signatures and add the keys: 5 × 2420 + 2 × 1312 = 14724 bytes, which is still just over the 14600-byte window."
+ },
+ {
+  "id": "q6",
+  "after_section": "agility",
+  "type": "mcq",
+  "prompt": "An attacker on the path deletes X25519MLKEM768 from a TLS 1.3 ClientHello, hoping both sides settle on plain X25519. What stops it?",
+  "choices": [
+   "The server's signature and the Finished MACs cover a hash of the whole transcript, including the offer",
+   "The server refuses any connection that offers only one group",
+   "X25519 cannot be used without ML-KEM in TLS 1.3",
+   "The client encrypts its ClientHello under the server's public key"
+  ],
+  "answer": "The server's signature and the Finished MACs cover a hash of the whole transcript, including the offer",
+  "explain_correct": "Right. The two sides authenticate what they each saw. The server's transcript lacks the hybrid group and the client's contains it, so the MACs and the signature do not match and the client aborts. The attacker cannot fix the MAC because it is keyed by the TLS session secret.",
+  "explain_wrong": {
+   "The server refuses any connection that offers only one group": "Servers happily accept a single group; old clients offer exactly that. Detection comes from authenticating the negotiation.",
+   "X25519 cannot be used without ML-KEM in TLS 1.3": "Plain X25519 is a normal TLS 1.3 group and the fallback for clients without the hybrid.",
+   "The client encrypts its ClientHello under the server's public key": "The ClientHello travels in the clear (Encrypted Client Hello is a separate extension and protects other things). Protection against tampering comes from the transcript hash."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "timelines",
+  "type": "mcq",
+  "prompt": "Under NIST IR 8547, RSA and ECC become disallowed after 2035. What does that date say?",
+  "choices": [
+   "It is a policy date for planning and makes no prediction of when a CRQC will exist",
+   "NIST expects a CRQC to be built in 2035",
+   "RSA is safe to use until the end of 2035 for any data",
+   "It applies only to national security systems"
+  ],
+  "answer": "It is a policy date for planning and makes no prediction of when a CRQC will exist",
+  "explain_correct": "Right. Nobody can predict the arrival of a CRQC. The dates are chosen so that migrations of about a decade finish in time for data with shelf lives of 5 to 10 years, in line with Mosca's inequality.",
+  "explain_wrong": {
+   "NIST expects a CRQC to be built in 2035": "The guidance makes no forecast; the arrival date of a CRQC cannot be predicted. The date is chosen for planning.",
+   "RSA is safe to use until the end of 2035 for any data": "Data with a long shelf life sent under RSA or ECDH today is already exposed to harvest-now-decrypt-later, whatever the disallow date says.",
+   "It applies only to national security systems": "That is the scope of the NSA's CNSA 2.0. NIST's guidance covers federal systems generally and is followed far more widely."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "mistakes",
+  "type": "mcq",
+  "prompt": "An LMS signing server fails, and the operators restore it from last week's backup and carry on signing. Why is this a total break?",
+  "choices": [
+   "The restored state reuses one-time keys that already signed, and two signatures under one one-time key let anyone forge",
+   "Restoring a backup changes the public key, so old signatures stop verifying",
+   "LMS signatures expire after a week",
+   "The backup was encrypted with RSA, which a CRQC can break"
+  ],
+  "answer": "The restored state reuses one-time keys that already signed, and two signatures under one one-time key let anyone forge",
+  "explain_correct": "Right. The counter in the backup points at one-time keys used after the backup was taken. Signing again with them hands out more secret chain values for the same one-time key, and a forger can combine the values from the two signatures into a valid signature on a new message. The Lamport program shows the idea in its simplest form, where each bit has two secrets and both get revealed. NIST SP 800-208 sets rules for state, or use stateless SLH-DSA.",
+  "explain_wrong": {
+   "Restoring a backup changes the public key, so old signatures stop verifying": "The public key, the root of the Merkle tree, is unchanged. The danger is the opposite: everything still verifies, including forgeries.",
+   "LMS signatures expire after a week": "LMS signatures have no expiry. The problem is the reused one-time state.",
+   "The backup was encrypted with RSA, which a CRQC can break": "That would be a confidentiality issue for later. The immediate, classical break is the reuse of one-time keys."
+  }
+ }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "deutsch",
+    "type": "mcq",
+    "prompt": "Why does the bottom qubit of Deutsch's circuit start in |1⟩?",
+    "choices": [
+      "After its Hadamard it is |−⟩, and with |−⟩ as its second input U_f only multiplies each branch by (−1)^f(x)",
+      "U_f accepts only |1⟩ as its second input",
+      "The bottom qubit stores the value f(1) for the second half of the query",
+      "It makes the global sign of the final state equal to +1"
+    ],
+    "answer": "After its Hadamard it is |−⟩, and with |−⟩ as its second input U_f only multiplies each branch by (−1)^f(x)",
+    "explain_correct": "Adding a bit to |−⟩ either leaves it alone or swaps |0⟩ and |1⟩, which multiplies it by −1. The function value lands on the top qubit as a sign, a relative phase that the last Hadamard turns into a bit.",
+    "explain_wrong": {
+      "U_f accepts only |1⟩ as its second input": "U_f is defined on every basis state |x⟩|y⟩ and on every superposition of them. Starting the bottom qubit in |0⟩ is allowed, but then the query writes f(x) into that qubit as a bit, and the top qubit carries no sign that the final Hadamard could read.",
+      "The bottom qubit stores the value f(1) for the second half of the query": "There is one query and no second half. The bottom qubit comes out in |−⟩ exactly as it went in, whatever f is, so it holds no function value at all.",
+      "It makes the global sign of the final state equal to +1": "The global sign is (−1)^f(0), which is −1 for two of the four functions. It cannot be observed, so the circuit does not need to control it."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "deutsch",
+    "type": "tf",
+    "prompt": "True or false: after one run of Deutsch's algorithm on the function f(x) = 1 − x, you also know the value f(0).",
+    "answer": false,
+    "explain_correct": "False. The measured bit is f(0) ⊕ f(1) = 1, which says the function is balanced. The value f(0) appears only in the global sign (−1)^f(0), and a global sign changes no measurement probability, so f(x) = x and f(x) = 1 − x give identical statistics.",
+    "explain_wrong": "The measured bit is the XOR of the two values, and both balanced functions give 1. The value f(0) survives only as the global sign of the state, which no measurement can see. The algorithm trades the individual values for the one global property."
+  },
+  {
+    "id": "q3",
+    "after_section": "deutsch-jozsa",
+    "type": "numeric",
+    "prompt": "A Deutsch-Jozsa box computes a function of n = 10 bits that is promised to be constant or balanced. How many queries does the best deterministic classical algorithm need in the worst case?",
+    "answer": 513,
+    "tolerance": 0,
+    "explain_correct": "There are 1024 inputs. After 512 equal answers the function could still be balanced, with every unseen input giving the other value, so one more query is needed: 2^9 + 1 = 513.",
+    "explain_wrong": "Count how many equal answers a balanced function can give: half of the 1024 inputs, which is 512. After 512 equal answers both cases remain possible, and the next answer decides, so the worst case is 2^(n−1) + 1 = 513. The quantum algorithm needs 1 query."
+  },
+  {
+    "id": "q4",
+    "after_section": "deutsch-jozsa",
+    "type": "numeric",
+    "prompt": "The Deutsch-Jozsa circuit is run with n = 3 on a function that breaks the promise: it is 1 on exactly one input and 0 on the other seven. What is the probability that the measurement returns 000, so that the algorithm answers \"constant\"? Give 4 decimal places.",
+    "answer": 0.5625,
+    "tolerance": 0.0005,
+    "explain_correct": "The amplitude of 000 is the average of the signs (−1)^f(x): seven +1s and one −1 over 8 inputs give 6/8 = 0.75, and its square is 0.5625.",
+    "explain_wrong": "Use a = (1/N) Σ (−1)^f(x) with N = 8. Seven terms are +1 and one is −1, so a = (7 − 1)/8 = 0.75, and the probability is a² = 0.5625. Forgetting to square gives 0.75; treating the function as balanced gives 0."
+  },
+  {
+    "id": "q5",
+    "after_section": "bernstein-vazirani",
+    "type": "mcq",
+    "prompt": "Bernstein-Vazirani returns all n bits of s from one query, while a classical query returns one bit. Which statement is correct?",
+    "choices": [
+      "The query writes a sign on every one of the 2^n branches, and measuring the n-qubit register returns n bits, which is all that n qubits can deliver",
+      "The measurement returns more than n bits, which quantum mechanics permits",
+      "The circuit secretly makes n queries, one for each input qubit",
+      "The algorithm works only when s contains a single 1"
+    ],
+    "answer": "The query writes a sign on every one of the 2^n branches, and measuring the n-qubit register returns n bits, which is all that n qubits can deliver",
+    "explain_correct": "The information enters through the phases, one sign per input, and the final Hadamards turn the sign pattern H^⊗n|s⟩ back into |s⟩. Measuring n qubits gives n bits, so nothing exceeds any limit.",
+    "explain_wrong": {
+      "The measurement returns more than n bits, which quantum mechanics permits": "Measuring n qubits in the computational basis gives an n-bit string, never more. The algorithm returns exactly n bits.",
+      "The circuit secretly makes n queries, one for each input qubit": "U_f is called once on the whole register. The n input qubits are acted on together by that single call.",
+      "The algorithm works only when s contains a single 1": "The derivation holds for every s: the state after the query is H^⊗n|s⟩ for any n-bit string s, and the program recovers s = 101101."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "simon",
+    "type": "mcq",
+    "prompt": "In Simon's algorithm with n = 3, two rounds return y = 101 and y = 010. What is the hidden string s?",
+    "choices": ["101", "010", "111", "110"],
+    "answer": "101",
+    "explain_correct": "The equations are s1 ⊕ s3 = 0 and s2 = 0, so s is 000 or 101. Since s is not zero, s = 101. Two independent strings are n − 1 = 2, so this is enough.",
+    "explain_wrong": {
+      "010": "Every y satisfies y · s = 0, but 010 · 010 = 1, so s cannot be 010.",
+      "111": "The string 101 is fine, since 101 · 111 = 0, but 010 · 111 = 1, so 111 breaks the second equation.",
+      "110": "Here 101 · 110 = 1, so 110 breaks the first equation s1 ⊕ s3 = 0."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "simon",
+    "type": "numeric",
+    "prompt": "In Simon's algorithm with n = 10, what is the probability that the first 9 rounds all return independent strings, so that 9 rounds already determine s? Give 3 decimal places.",
+    "answer": 0.289,
+    "tolerance": 0.001,
+    "explain_correct": "The probability is the product (1 − 1/2)(1 − 1/4)···(1 − 1/512) over j = 1 to 9, which is about 0.2894, just above the infinite product 0.2888.",
+    "explain_wrong": "With k independent strings found, the next round is new with probability 1 − 2^(k−9). Multiplying these for k = 0 to 8 gives the product of (1 − 2^(−j)) for j = 1 to 9, about 0.289. It is a little above the limit 0.2888 because the factors left out are all below 1."
+  },
+  {
+    "id": "q8",
+    "after_section": "query-complexity",
+    "type": "mcq",
+    "prompt": "Which of these quantum query advantages disappears when the classical algorithm may flip coins and accept a small probability of error?",
+    "choices": ["Deutsch-Jozsa", "Simon", "Bernstein-Vazirani", "Search among N items"],
+    "answer": "Deutsch-Jozsa",
+    "explain_correct": "Ten random queries already decide the Deutsch-Jozsa problem with error below 0.2%, so randomised classical query complexity is O(1) and the exponential gap was only against deterministic algorithms.",
+    "explain_wrong": {
+      "Simon": "Simon's problem needs about 2^(n/2) queries even for randomised classical algorithms, against O(n) quantum queries. It was the first exponential gap that survives randomness.",
+      "Bernstein-Vazirani": "Each classical query returns one bit of information about s, so even a randomised algorithm needs n queries, against 1 quantum query.",
+      "Search among N items": "Randomised classical search still needs on the order of N queries, against about √N for Grover's algorithm, a quadratic gap that survives randomness."
+    }
+  }
+]

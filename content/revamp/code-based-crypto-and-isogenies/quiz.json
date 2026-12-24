@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hamming",
+  "type": "numeric",
+  "prompt": "A Hamming (7,4) receiver gets the word r = 0110011. Which bit position (1 to 7) does the syndrome decoder flip?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The three checks give 1, 0 and 1, so the syndrome is (1,0,1), which read as a binary number is 5. Column 2 of H is 101, so the decoder flips bit 2 and obtains the codeword 0010011, whose message is 0010.",
+  "explain_wrong": "Compute s = Hr^T row by row. Row 1101100 meets the ones of r in position 2 only, giving 1; row 1011010 meets them in positions 3 and 6, giving 0; row 0111001 meets them in positions 2, 3 and 7, giving 1. The syndrome (1,0,1) equals column 2 of H."
+ },
+ {
+  "id": "q2",
+  "after_section": "hamming",
+  "type": "mcq",
+  "prompt": "A Hamming (7,4) codeword suffers exactly two bit flips. What does the syndrome decoder do?",
+  "choices": [
+   "It flips a third bit and returns a wrong message",
+   "It reports that two errors happened and returns nothing",
+   "It corrects both errors",
+   "It sees a zero syndrome and returns the received word unchanged"
+  ],
+  "answer": "It flips a third bit and returns a wrong message",
+  "explain_correct": "The syndrome is the sum of two different columns of H. Every non-zero 3-bit value is a column, so the sum is a third column, and the decoder flips that bit. The result is three bits away from the codeword that was sent.",
+  "explain_wrong": {
+   "It reports that two errors happened and returns nothing": "The decoder cannot tell two errors from one: the syndrome of two errors is exactly the syndrome of some single error.",
+   "It corrects both errors": "With minimum distance 3 the code corrects only floor((3-1)/2) = 1 error. Two errors move the word closer to a different codeword.",
+   "It sees a zero syndrome and returns the received word unchanged": "A zero syndrome would need the two columns to be equal, and all seven columns of H are different."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "syndrome-decoding",
+  "type": "mcq",
+  "prompt": "Syndrome decoding was proved NP-complete in 1978. Why is that result alone not a reason to trust a code-based cryptosystem?",
+  "choices": [
+   "It concerns the worst case over arbitrary matrices, while the cryptosystem needs random-looking instances to be hard",
+   "NP-complete problems can be solved in polynomial time by Shor's algorithm",
+   "The proof covers only codes over large fields, not binary codes",
+   "NP-completeness says nothing about problems that have a decision version"
+  ],
+  "answer": "It concerns the worst case over arbitrary matrices, while the cryptosystem needs random-looking instances to be hard",
+  "explain_correct": "A worst-case result guarantees that some instances are hard. Cryptography needs the instances its key generator produces to be hard on average, and the evidence for that is the long failure of information-set decoding and its successors to become subexponential.",
+  "explain_wrong": {
+   "NP-complete problems can be solved in polynomial time by Shor's algorithm": "Shor's algorithm finds hidden periods; no quantum algorithm is known to solve NP-complete problems in polynomial time, and decoding has no period to find.",
+   "The proof covers only codes over large fields, not binary codes": "The 1978 proof is about binary codes, the setting McEliece uses.",
+   "NP-completeness says nothing about problems that have a decision version": "NP-completeness is defined for decision problems; the result is precisely about the decision version of syndrome decoding."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "mceliece",
+  "type": "numeric",
+  "prompt": "A Classic McEliece parameter set has n = 4608 and t = 96, and its Goppa code uses the field with 2^13 elements, so n - k = 13t. How many bytes is the public key in systematic form?",
+  "answer": 524160,
+  "tolerance": 0,
+  "explain_correct": "n - k = 13 x 96 = 1248, so k = 4608 - 1248 = 3360. The key stores the k x (n - k) block: 3360 x 1248 = 4,193,280 bits, which is 524,160 bytes.",
+  "explain_wrong": "First find k = n - 13t = 4608 - 1248 = 3360. The identity block is not sent, so the key holds k(n - k) = 3360 x 1248 bits; divide by 8 to get bytes. Multiplying k by n, or forgetting to divide by 8, gives a number that is too large."
+ },
+ {
+  "id": "q5",
+  "after_section": "hqc-bike",
+  "type": "mcq",
+  "prompt": "Why must a code-based KEM such as BIKE keep its decoding failure rate below about 2^-128, when a failure only means one lost message?",
+  "choices": [
+   "An attacker who sends crafted ciphertexts and observes which ones fail learns about the secret key",
+   "A failure leaks the shared key of the failed message to the network",
+   "A failure forces the receiver to publish its secret key",
+   "The failure rate must be small so that the public key fits in one packet"
+  ],
+  "answer": "An attacker who sends crafted ciphertexts and observes which ones fail learns about the secret key",
+  "explain_correct": "Failures depend on how the error interacts with the secret key, so the pattern of failing ciphertexts is a signal about the key. At a rate below 2^-128 an attacker cannot collect enough failures to use. HQC's advantage over BIKE is that its failure rate can be bounded by a formula.",
+  "explain_wrong": {
+   "A failure leaks the shared key of the failed message to the network": "A failed decryption produces a wrong or rejected key; nothing about that message's key is sent anywhere.",
+   "A failure forces the receiver to publish its secret key": "Nothing in the protocol publishes the secret key. The danger is the information that many failures reveal together.",
+   "The failure rate must be small so that the public key fits in one packet": "Key size and failure rate are separate parameters; BIKE's 1,541-byte key is small whatever its failure rate."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "csidh-sqisign",
+  "type": "mcq",
+  "prompt": "Which statement about the 2022 attack on SIDH and SIKE is correct?",
+  "choices": [
+   "It relies on images of torsion points, which SIDH publishes and CSIDH and SQIsign never do",
+   "It solves path finding in any supersingular isogeny graph, so all isogeny schemes are broken",
+   "It is a quantum attack based on Kuperberg's algorithm",
+   "It works only against the category 1 parameters of SIKE"
+  ],
+  "answer": "It relies on images of torsion points, which SIDH publishes and CSIDH and SQIsign never do",
+  "explain_correct": "Kani's theorem turns knowledge of how the secret isogeny acts on torsion points into a test for each guess of the walk. CSIDH uses a commutative group action and SQIsign uses quaternion algebras, and neither publishes such images.",
+  "explain_wrong": {
+   "It solves path finding in any supersingular isogeny graph, so all isogeny schemes are broken": "Bare path finding still costs about the square root of p classically. The attack solved path finding plus extra torsion information.",
+   "It is a quantum attack based on Kuperberg's algorithm": "The attack is classical and ran on an ordinary computer. Kuperberg's algorithm is the quantum threat to CSIDH, which is a different scheme.",
+   "It works only against the category 1 parameters of SIKE": "Category 5 fell in under a day, and Robert's version runs in polynomial time for every parameter choice."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "families",
+  "type": "mcq",
+  "prompt": "SIKE and Rainbow were both broken in 2022, while Classic McEliece, plain UOV and the lattice schemes stand. What did the two broken schemes have in common?",
+  "choices": [
+   "Each added structure for efficiency (torsion images, layers) that an attack from outside the usual toolkit exploited",
+   "Both were broken by Shor's algorithm on a small quantum computer",
+   "Both had public keys of more than a megabyte",
+   "Both relied on the syndrome decoding problem"
+  ],
+  "answer": "Each added structure for efficiency (torsion images, layers) that an attack from outside the usual toolkit exploited",
+  "explain_correct": "SIDH published torsion images to make the key exchange work, and Rainbow stacked layers to shrink keys. Kani's theorem from algebraic geometry and Beullens's differential attack exploited exactly those additions, while the unstructured problems beneath them were untouched.",
+  "explain_wrong": {
+   "Both were broken by Shor's algorithm on a small quantum computer": "Both attacks were classical: about ten minutes on one core for SIKE category 1 and about 53 hours on a laptop for Rainbow.",
+   "Both had public keys of more than a megabyte": "SIKE had the smallest keys of any NIST candidate, 330 bytes; Classic McEliece is the scheme with megabyte keys, and it stands.",
+   "Both relied on the syndrome decoding problem": "SIKE relied on an isogeny problem and Rainbow on a layered multivariate system; neither is a code-based scheme."
+  }
+ }
+]
