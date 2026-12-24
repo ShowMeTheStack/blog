@@ -1,0 +1,89 @@
+[
+  {
+    "id": "q1",
+    "after_section": "one-set",
+    "type": "numeric",
+    "prompt": "In the chapter's model a probed line costs 40 cycles on a hit and 200 on a miss, and the receiver probes 4 lines. The sender sent a 0, but other programs evicted 2 of the receiver's lines during the slot. How many cycles does the probe take, ignoring measurement noise?",
+    "answer": 480,
+    "tolerance": 0,
+    "explain_correct": "Two lines hit and two miss: 2 × 40 + 2 × 200 = 480 cycles. That is close to the halfway point between 160 and 800, so two foreign lines in one slot make a 0 hard to read, which is why long slots on a busy machine collect errors.",
+    "explain_wrong": "Count the hits and the misses separately. With the reversed probe order each evicted line causes exactly one miss, so 2 lines hit at 40 cycles and 2 miss at 200 cycles: 80 + 400 = 480."
+  },
+  {
+    "id": "q2",
+    "after_section": "threshold",
+    "type": "numeric",
+    "prompt": "A receiver collects four probe times, 200, 260, 720 and 780 cycles, and runs one-dimensional two-means clustering starting from the smallest and the largest sample. Where does it put the threshold, in cycles?",
+    "answer": 490,
+    "tolerance": 0,
+    "explain_correct": "200 and 260 join the low centroid and 720 and 780 the high one, so the centroids move to 230 and 750 and no sample changes side. The threshold is halfway: (230 + 750) / 2 = 490.",
+    "explain_wrong": "Start with centroids 200 and 780, assign each sample to the nearer one, and replace each centroid by the mean of its group: (200 + 260) / 2 = 230 and (720 + 780) / 2 = 750. The threshold is the midpoint of the two centroids, 490."
+  },
+  {
+    "id": "q3",
+    "after_section": "framing",
+    "type": "mcq",
+    "prompt": "A receiver that counts its probes, as in the chapter's model, misses one probe in the middle of a frame protected by an interleaved Hamming(7,4) code and a CRC. What happens to that frame?",
+    "choices": [
+      "The Hamming code repairs the lost bit, because a lost bit looks like one flipped bit.",
+      "Every later bit of the frame is read one slot off, the code meets many errors at once, the CRC fails and the frame must be sent again.",
+      "Only the codeword that contained the lost slot is damaged, thanks to the interleaving.",
+      "The preamble of the same frame realigns the receiver, so the rest of the frame is read correctly."
+    ],
+    "answer": "Every later bit of the frame is read one slot off, the code meets many errors at once, the CRC fails and the frame must be sent again.",
+    "explain_correct": "A lost probe that the receiver does not notice is a deletion. Every reading after it is compared with the wrong slot, so roughly half of the remaining bits disagree, far more than one per codeword. The CRC detects the damage, and only resending repairs it. The next preamble limits the damage to this one frame.",
+    "explain_wrong": {
+      "The Hamming code repairs the lost bit, because a lost bit looks like one flipped bit.": "A lost bit shifts every later bit by one slot. That looks like many flipped bits, and a Hamming(7,4) code repairs only one flip per codeword of 7 bits.",
+      "Only the codeword that contained the lost slot is damaged, thanks to the interleaving.": "Interleaving spreads adjacent flips over different codewords, which helps against substitutions. A deletion shifts all later positions, so every codeword that has bits after the lost slot is affected.",
+      "The preamble of the same frame realigns the receiver, so the rest of the frame is read correctly.": "The preamble sits at the start of the frame and was already used to find it. The receiver realigns at the next frame's preamble, so the damage stops at the end of this frame but is not undone inside it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "capacity",
+    "type": "numeric",
+    "prompt": "A cache covert channel sends 800 kbit/s raw with a bit error rate of 10%, and the errors behave like a binary symmetric channel. What information rate, in kbit/s, can it carry at most? Give one decimal place.",
+    "answer": 424.8,
+    "tolerance": 0.2,
+    "explain_correct": "H(0.1) = 0.469, so the capacity is 1 - 0.469 = 0.531 bits per symbol, and 800 × 0.531 = 424.8 kbit/s. One wrong bit in ten costs almost half the raw rate.",
+    "explain_wrong": "Use R(1 - H(p)) with H(p) = -p log2 p - (1 - p) log2(1 - p). For p = 0.1, H = 0.1 × 3.322 + 0.9 × 0.152 = 0.469, so the rate is 800 × 0.531 = 424.8 kbit/s. Subtracting 10% of the bits (720 kbit/s) overestimates it, because the receiver does not know which bits are wrong."
+  },
+  {
+    "id": "q5",
+    "after_section": "cloud",
+    "type": "tf",
+    "prompt": "True or false: if a cooperating sender and receiver cannot get any information through a cache, a victim program cannot leak information to an attacker through that cache either.",
+    "answer": true,
+    "explain_correct": "True. A victim that leaks by accident uses the same medium with an input distribution set by its data, while the cooperating pair may choose the best encoding and timing. Capacity is the maximum over all encodings, so a side channel can never beat it, and a capacity of zero rules out the leak. This is why measuring covert channels gives a defender the worst case.",
+    "explain_wrong": "It is true. A side channel is the covert channel with an encoding the victim did not choose, so its information rate is at most the covert channel's capacity. If even a cooperating sender gets nothing across, the victim cannot either. The converse fails: a channel with high capacity does not mean that a given victim leaks."
+  },
+  {
+    "id": "q6",
+    "after_section": "mcu",
+    "type": "numeric",
+    "prompt": "Two containers on a microcontroller alternate every 12.5 ms, so one symbol takes 25 ms. The sender fills one of four cache levels per symbol. What is the raw bit rate in bit/s?",
+    "answer": 80,
+    "tolerance": 0,
+    "explain_correct": "Four levels carry log2 4 = 2 bits, and one symbol every 0.025 s is 40 symbols per second, so the raw rate is 2 × 40 = 80 bit/s. With one bit per symbol the same schedule gives the 40 bit/s that Buil et al. reported for Toit.",
+    "explain_wrong": "A symbol takes 25 ms, so there are 1 / 0.025 = 40 symbols per second. Four distinguishable fill levels carry 2 bits each, which gives 80 bit/s."
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "Interview question: a host runs WebAssembly tenants in turn on one microcontroller core. Which defence closes a whole-cache Prime+Probe channel between them at the lowest cost?",
+    "choices": [
+      "Disable the data cache.",
+      "Flush the cache after every container call.",
+      "Reject modules that contain the memory.init instruction.",
+      "Round the timer that containers can read to hundredths of a second."
+    ],
+    "answer": "Flush the cache after every container call.",
+    "explain_correct": "The tenants take turns, so emptying the cache at every hand-over leaves the receiver nothing to observe. Buil et al. measured accuracy near 50% with flushing, at 1.7% extra time on the RP2350 and no change in CoreMark.",
+    "explain_wrong": {
+      "Disable the data cache.": "It closes the channel too, but every program slows down: on the RP2350 the message took 37.9 times as long and CoreMark fell by 98.1%. On some boards it also needs a permanent write to one-time-programmable memory.",
+      "Reject modules that contain the memory.init instruction.": "This stops one implementation. Other instructions that read flash, present or future, can serve the sender and receiver, so the protection is only partial.",
+      "Round the timer that containers can read to hundredths of a second.": "A coarse timer slows the channel down but can be worked around, for example by interpolating between ticks or building a clock from a counting thread, and a container with network access can ask a remote party for the time."
+    }
+  }
+]

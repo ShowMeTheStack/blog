@@ -1,0 +1,91 @@
+[
+  {
+    "id": "q1",
+    "after_section": "two-kinds",
+    "type": "mcq",
+    "prompt": "Which of these values is control data?",
+    "choices": ["A saved return address", "A cached user ID", "A pointer to a configuration string", "A loop counter"],
+    "answer": "A saved return address",
+    "explain_correct": "A saved return address is loaded into the program counter by the return, a jalr on RISC-V. The other three only ever reach loads, stores, arithmetic and branch comparisons, which makes them non-control data even when they are security-critical.",
+    "explain_wrong": {
+      "A cached user ID": "A user ID is compared and passed to calls such as seteuid, but it never becomes a jump target. It is non-control data, the target of the WU-FTPD attack.",
+      "A pointer to a configuration string": "A pointer to data is still non-control data: the program loads through it but never jumps to it. Null HTTPD's CGI path was attacked through exactly such data.",
+      "A loop counter": "A loop counter decides how often a branch is taken, but the branch targets themselves are fixed in the code. Corrupting it keeps every jump on a legal edge."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "chen",
+    "type": "mcq",
+    "prompt": "In the SSH server's authentication loop, the vulnerable packet read can overwrite the flag authenticated. Which change makes that overwrite useless, as Chen and colleagues proposed?",
+    "choices": ["Set authenticated = 0 again right after the packet read", "Make authenticated a global variable", "Compile with a stack canary", "Mark the stack non-executable"],
+    "answer": "Set authenticated = 0 again right after the packet read",
+    "explain_correct": "Resetting the flag after the vulnerable call shortens its lifetime: whatever the overflow wrote is replaced before the loop tests it, so only the password check can set it.",
+    "explain_wrong": {
+      "Make authenticated a global variable": "Moving the flag does not help when the bug gives an arbitrary write, as the SSH integer overflow does. The attacker writes wherever the flag is.",
+      "Compile with a stack canary": "The canary is checked when the function returns. The attack never returns early and never touches the return address; it changes the flag in place.",
+      "Mark the stack non-executable": "No code is injected or run from the stack. W^X has nothing to stop in a non-control-data attack."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "toy",
+    "type": "numeric",
+    "prompt": "In the console toy, the attacker types pin, a space and thirteen 9s, a 17-character line. The character 9 has code 57. What value does authenticated hold afterwards?",
+    "answer": 57,
+    "tolerance": 0,
+    "explain_correct": "The 17th character lands in byte 16, the lowest byte of the little-endian int, and the terminating zero in byte 17. The other two bytes stay 0, so the flag is 57, which counts as true.",
+    "explain_wrong": "Count the bytes: the line fills bytes 0 to 16 and the zero goes to byte 17. Only byte 16 of the flag receives a character, and on a little-endian machine that is its lowest byte, so the flag equals that character's code."
+  },
+  {
+    "id": "q4",
+    "after_section": "dop",
+    "type": "tf",
+    "prompt": "A CFI policy built from the server loop's exact control-flow graph stops the DOP model's attack.",
+    "answer": false,
+    "explain_correct": "False. All 23 edges the attack took are edges of the loop's graph, and a normal session uses the same 8 edges. CFI checks only which jump is taken, and every jump was legal; the attack changed the addresses the gadgets worked on.",
+    "explain_wrong": "A precise CFG does not help. The gadgets run in their normal order along normal paths, so every transfer is one the graph allows. Only the pointers changed, and CFI does not look at data."
+  },
+  {
+    "id": "q5",
+    "after_section": "leaks",
+    "type": "mcq",
+    "prompt": "A leak returns the pointer 0x3b2c80, and the library file shows that this pointer lies 0x1c80 bytes after the library's start. Where was the library loaded?",
+    "choices": ["0x3b1000", "0x3b2c80", "0x3b4900", "0x3b0000"],
+    "answer": "0x3b1000",
+    "explain_correct": "The base is the leaked pointer minus its offset: 0x3b2c80 - 0x1c80 = 0x3b1000, which is page-aligned as a load address must be. Every other address in the library is this base plus its offset.",
+    "explain_wrong": {
+      "0x3b2c80": "That is the leaked pointer itself. It points into the library, 0x1c80 bytes past the start, so the start lies below it.",
+      "0x3b4900": "This adds the offset instead of subtracting it. The pointer sits above the base, so the base is the pointer minus the offset.",
+      "0x3b0000": "This rounds down to a 64 KiB boundary. Libraries are placed at page granularity, and the subtraction gives 0x3b1000 exactly."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "Which of these defences, as described in the chapter, stops the console toy's flag overwrite?",
+    "choices": ["Data-flow integrity with a field-sensitive analysis", "DIFT with Suh and colleagues' policy", "Fine-grained CFI", "ASLR with a position-independent executable"],
+    "answer": "Data-flow integrity with a field-sensitive analysis",
+    "explain_correct": "DFI checks each read of authenticated against the writes allowed to reach it, the initial zero and con.authenticated = 1. The value it finds was written by scanf, so the check fails before the door opens. A field-insensitive analysis, like Castro and colleagues' prototype, treats the whole structure as one object and would let scanf's write through.",
+    "explain_wrong": {
+      "DIFT with Suh and colleagues' policy": "The flag is tagged after the overflow, but the policy traps only when a tagged value is an instruction, a jump target or a store address. The flag is only tested by a branch, which neither traps nor propagates tags.",
+      "Fine-grained CFI": "Every jump in the attack is one an honest session takes, so even a policy built from the exact CFG accepts it.",
+      "ASLR with a position-independent executable": "The flag lies at a fixed distance from the buffer inside one structure. Moving the whole region changes no distance, and the attack needs no address."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "An interviewer asks for an example of a non-control-data attack. Which answer qualifies?",
+    "choices": ["Overwriting a cached user ID so that a server's privilege drop restores root", "Overwriting a saved return address so that the return reaches a gadget", "Overwriting a function pointer so that an indirect call reaches another function", "Injecting code onto the stack and jumping to it"],
+    "answer": "Overwriting a cached user ID so that a server's privilege drop restores root",
+    "explain_correct": "This is the WU-FTPD attack of Chen and colleagues. The server's code runs exactly as written; it calls seteuid with a corrupted argument, 0, and the privilege drop leaves it running as root.",
+    "explain_wrong": {
+      "Overwriting a saved return address so that the return reaches a gadget": "A return address is control data, and returning to a gadget is return-oriented programming, a control-flow hijack that CFI and shadow stacks target.",
+      "Overwriting a function pointer so that an indirect call reaches another function": "A function pointer is control data. Even when the new target is one the call may legally reach, the attack corrupts a code pointer.",
+      "Injecting code onto the stack and jumping to it": "Code injection needs a jump into the injected bytes, a corrupted code pointer. W^X stops it, unlike a non-control-data attack."
+    }
+  }
+]

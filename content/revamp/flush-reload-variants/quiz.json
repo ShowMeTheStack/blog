@@ -1,0 +1,110 @@
+[
+ {
+  "id": "q1",
+  "after_section": "evict-reload",
+  "type": "numeric",
+  "prompt": "An Evict+Reload attacker's eviction pass takes 600 cycles of each 3000-cycle round. The victim reads the shared line at a uniformly random moment in the round, and with random replacement any read that lands inside the pass is pushed out again before the reload. What fraction of the victim's reads does the attacker miss? Give a decimal.",
+  "answer": 0.2,
+  "tolerance": 0.001,
+  "explain_correct": "A read is lost exactly when it lands inside the pass, which covers 600 of the 3000 cycles, so 600 / 3000 = 0.2 of the reads are missed. A 41-cycle flush in the same round would lose only about 0.014 of them, which is why a long eviction step costs accuracy.",
+  "explain_wrong": "The read time is uniform over the round, so the probability that it falls inside the pass is the pass length divided by the round length: 600 / 3000 = 0.2."
+ },
+ {
+  "id": "q2",
+  "after_section": "evict-reload",
+  "type": "mcq",
+  "prompt": "A RISC-V kernel leaves senvcfg.CBCFE clear, so cbo.flush traps in user mode. An attacker shares a library page with the victim and has a precise timer. Which technique can it still use to watch one line of that page?",
+  "choices": [
+   "Evict+Reload",
+   "Flush+Reload",
+   "Flush+Flush",
+   "None: watching a single line needs a flush instruction"
+  ],
+  "answer": "Evict+Reload",
+  "explain_correct": "Evict+Reload pushes the shared line out with ordinary loads of congruent lines and then times a reload, so it needs shared memory and a timer but no flush instruction.",
+  "explain_wrong": {
+   "Flush+Reload": "Flush+Reload starts every round with a flush, which traps here.",
+   "Flush+Flush": "Flush+Flush times the flush itself, so it needs the flush instruction even more directly.",
+   "None: watching a single line needs a flush instruction": "Eviction does the flush's job: once W congruent lines have been used after the shared line under LRU, it is gone. Gruss, Spreitzer and Mangard built Evict+Reload to show exactly this."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "flush-flush",
+  "type": "numeric",
+  "prompt": "On some processor a flush of a cached line takes 10 cycles longer than a flush of an uncached one. The timing noise is Gaussian with a standard deviation of 2.5 cycles, and the threshold sits halfway between the two peaks. What percentage of the bits does a Flush+Flush attacker read wrongly?",
+  "answer": 2.3,
+  "tolerance": 0.1,
+  "explain_correct": "Half the gap is 5 cycles, which is 2 standard deviations, so the error rate is Φ(-2), about 2.3%.",
+  "explain_wrong": "A bit is wrong when the noise moves a flush more than half the gap (5 cycles) towards the other peak. That is 5 / 2.5 = 2 standard deviations, and Φ(-2) is about 0.023, or 2.3%."
+ },
+ {
+  "id": "q4",
+  "after_section": "prime-abort",
+  "type": "numeric",
+  "prompt": "A processor's LLC slices are 16-way set associative. A transaction reads lines that all map to the same slice and set. At least how many such lines must it read before an eviction from its read set, and so an abort, is certain?",
+  "answer": 17,
+  "tolerance": 0,
+  "explain_correct": "A set holds 16 lines, so a 17th line of the same slice and set must evict one of them, and the transaction aborts. Disselkoen and co-authors used exactly this test to build eviction sets without a timer.",
+  "explain_wrong": "Sixteen lines fit in the 16 ways of the set, so the transaction can hold them all. The abort becomes certain only with one line more than the associativity, 16 + 1 = 17."
+ },
+ {
+  "id": "q5",
+  "after_section": "prime-abort",
+  "type": "mcq",
+  "prompt": "A provider rounds every timer that user code can read to whole microseconds and adds random jitter. Against which technique does this do nothing at all?",
+  "choices": [
+   "Prime+Abort",
+   "Flush+Reload",
+   "Evict+Reload",
+   "Flush+Flush"
+  ],
+  "answer": "Prime+Abort",
+  "explain_correct": "Prime+Abort reads no timer. The hardware aborts the transaction when a read-set line is evicted and the handler runs at once, so a coarse or noisy timer changes nothing.",
+  "explain_wrong": {
+   "Flush+Reload": "Flush+Reload times a reload, so a coarse timer forces it to repeat measurements and average, which slows it down.",
+   "Evict+Reload": "Evict+Reload also ends with a timed reload, so coarse timers hurt it just as they hurt Flush+Reload.",
+   "Flush+Flush": "Flush+Flush depends on a gap of about a dozen cycles, so it suffers most from a coarse or noisy timer."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "detection",
+  "type": "mcq",
+  "prompt": "A detector flags any process whose LLC misses per instruction-TLB event exceed a threshold. Why does it miss a Flush+Flush spy that it would catch running Flush+Reload?",
+  "choices": [
+   "The spy makes no memory loads, so it causes no LLC misses of its own",
+   "A flush finishes too fast for the counters to record it",
+   "The spy runs inside a transaction, which hides its counters",
+   "The victim's misses are charged to the kernel"
+  ],
+  "answer": "The spy makes no memory loads, so it causes no LLC misses of its own",
+  "explain_correct": "Flush+Flush only executes flushes. The misses happen in the victim, when it reads the line after a flush, so the per-process counters of the spy stay near zero, 0.000 misses per instruction-TLB event in the paper's keystroke attack.",
+  "explain_wrong": {
+   "A flush finishes too fast for the counters to record it": "Speed has nothing to do with it. A miss counter counts misses, and the spy simply causes none.",
+   "The spy runs inside a transaction, which hides its counters": "Transactions belong to Prime+Abort. Flush+Flush uses no transactional memory.",
+   "The victim's misses are charged to the kernel": "The victim's misses are charged to the victim, and a system-wide count still sees them; what the detector cannot do is name the spy."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "comparison",
+  "type": "mcq",
+  "prompt": "Which single defence stops Evict+Reload, Flush+Flush and Prime+Abort alike?",
+  "choices": [
+   "Victim code whose memory addresses and branches never depend on secrets",
+   "A constant-time flush instruction",
+   "Disabling TSX",
+   "No shared memory between trust domains",
+   "Coarser timers"
+  ],
+  "answer": "Victim code whose memory addresses and branches never depend on secrets",
+  "explain_correct": "All three observe which line or set the victim touches. If that never depends on a secret, every observation is worthless, whatever technique made it. Partitioning the cache between domains would also cover all three.",
+  "explain_wrong": {
+   "A constant-time flush instruction": "It removes the Flush+Flush signal only; Evict+Reload uses no flush and Prime+Abort uses no timer.",
+   "Disabling TSX": "Only Prime+Abort uses TSX.",
+   "No shared memory between trust domains": "It stops Evict+Reload and Flush+Flush, but Prime+Abort works on a set, as Prime+Probe does, and needs no shared memory.",
+   "Coarser timers": "Prime+Abort reads no timer, and the other two can repeat and average their measurements."
+  }
+ }
+]

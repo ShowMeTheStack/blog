@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "three-ways",
+    "type": "tf",
+    "prompt": "True or false: on a system that enforces W^X, a return-into-libc attack cannot work, because the attacker's bytes on the stack are not executable.",
+    "answer": false,
+    "explain_correct": "Right. Return-into-libc never executes the bytes on the stack. It overwrites a return address so that the return lands at the start of a library function that is already in an executable page; the stack only supplies addresses and, on 32-bit x86, arguments. W^X checks whether bytes may execute, and every instruction that runs here may.",
+    "explain_wrong": "W^X stops injected code, but return-into-libc injects none. The overwritten return address points at a function that already lives in an executable page, and the stack contents are only read as data (addresses and, on 32-bit x86, arguments)."
+  },
+  {
+    "id": "q2",
+    "after_section": "gadgets",
+    "type": "numeric",
+    "prompt": "In Shacham's catalogue of one GNU C library, 5,483 bytes in the covered code had the value c3 and 3,429 of them were real return instructions. What percentage of the c3 bytes were parts of other instructions? Give one decimal place.",
+    "answer": 37.5,
+    "tolerance": 0.1,
+    "explain_correct": "Right. 5,483 minus 3,429 is 2,054 bytes that belong to other instructions (immediates, offsets, register-selecting bytes), and 2,054 / 5,483 is 37.5%. Each of them is a place where decoding from the middle of an instruction meets a return nobody wrote.",
+    "explain_wrong": "Subtract the real returns from all c3 bytes first: 5,483 - 3,429 = 2,054. Then divide by all c3 bytes: 2,054 / 5,483 = 0.375, which is 37.5%."
+  },
+  {
+    "id": "q3",
+    "after_section": "jop",
+    "type": "mcq",
+    "prompt": "A program has a perfect shadow stack for every return and no other control-flow defence. Which code-reuse technique does the shadow stack leave open?",
+    "choices": [
+      "Return-oriented programming with gadgets that end in ret",
+      "Jump-oriented programming with a dispatcher gadget",
+      "Return-into-libc through an overwritten saved ra",
+      "None: a shadow stack stops every code-reuse attack"
+    ],
+    "answer": "Jump-oriented programming with a dispatcher gadget",
+    "explain_correct": "Right. Jump-oriented programming transfers control with indirect jumps through registers other than ra, which are forward edges. The returns that still happen match their shadow copies, so the shadow stack sees nothing wrong.",
+    "explain_wrong": {
+      "Return-oriented programming with gadgets that end in ret": "Every gadget return in a ROP chain loads an address the attacker wrote, which differs from the shadow copy, so the first one fails the check.",
+      "Return-into-libc through an overwritten saved ra": "The overwritten saved ra no longer matches the shadow stack's copy, so the return fails the check before the library function runs.",
+      "None: a shadow stack stops every code-reuse attack": "A shadow stack guards only backward edges. Jump-oriented and call-oriented programming use indirect jumps and calls, which it never checks."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "compressed",
+    "type": "numeric",
+    "prompt": "A 4 KiB region of RISC-V code is built for RV64GC, which includes the C extension. At how many addresses in the region may an instruction start?",
+    "answer": 2048,
+    "tolerance": 0,
+    "explain_correct": "Right. With C, IALIGN is 16 bits, so every even address is a possible start: 4096 / 2 = 2048. Without C it would be 4096 / 4 = 1024, all of them the starts of instructions the compiler wrote, and on x86 all 4096 byte offsets.",
+    "explain_wrong": "With the C extension an instruction may start at any 2-byte boundary, so divide the region's 4096 bytes by 2. Dividing by 4 gives the count without C, and 4096 is the x86 count."
+  },
+  {
+    "id": "q5",
+    "after_section": "wx-not-enough",
+    "type": "mcq",
+    "prompt": "An interviewer asks: why does W^X not stop code reuse?",
+    "choices": [
+      "Code reuse writes only data such as code pointers and runs instructions that are legitimately executable, so no page ever needs to be both writable and executable",
+      "Code reuse briefly makes the stack executable through a system call before it jumps there",
+      "W^X is enforced only in the kernel, and code reuse runs in user mode",
+      "Code reuse overwrites the program's code pages, which W^X leaves writable"
+    ],
+    "answer": "Code reuse writes only data such as code pointers and runs instructions that are legitimately executable, so no page ever needs to be both writable and executable",
+    "explain_correct": "Right. W^X answers whether bytes may execute. Code reuse never asks that question of data: it corrupts return addresses or function pointers in writable pages and runs code that sits in executable pages by design. What W^X cannot check is whether a transfer goes where the program intended, which is control-flow integrity's job.",
+    "explain_wrong": {
+      "Code reuse briefly makes the stack executable through a system call before it jumps there": "That would be code injection with extra steps. Classic code reuse needs no executable data page at all; every instruction it runs is already in the program's code.",
+      "W^X is enforced only in the kernel, and code reuse runs in user mode": "W^X applies to user pages too: the toy programs fault in user mode when they fetch from the stack. Code reuse passes it because it executes only legitimately executable pages.",
+      "Code reuse overwrites the program's code pages, which W^X leaves writable": "W^X makes code pages non-writable, which stops code corruption. Code reuse writes no code at all; it changes code pointers in data."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "defence-ladder",
+    "type": "mcq",
+    "prompt": "Which defence most directly breaks return-oriented programming at the moment a corrupted return executes?",
+    "choices": [
+      "A shadow stack",
+      "Unlabelled landing pads",
+      "W^X",
+      "A stack canary checked at function exit"
+    ],
+    "answer": "A shadow stack",
+    "explain_correct": "Right. Each return compares the address it is about to use with the protected copy pushed at the call. A ROP chain overwrites only the ordinary copy, so the first corrupted return fails.",
+    "explain_wrong": {
+      "Unlabelled landing pads": "Landing pads check the targets of indirect calls and jumps. A return through ra is not one of the jumps that expects a pad, so ROP gadgets reached by returns are not checked.",
+      "W^X": "Every gadget is in an executable page, so W^X has nothing to refuse.",
+      "A stack canary checked at function exit": "A canary detects a contiguous overflow from a local buffer, and can be stepped over by an arbitrary write or leaked; it checks one value at one point, not where each return goes, and later gadget returns are never checked at all."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "defence-ladder",
+    "type": "tf",
+    "prompt": "True or false: on a 64-bit system, ASLR alone stops code-reuse attacks, because the attacker cannot guess where the gadgets are.",
+    "answer": false,
+    "explain_correct": "Right. Randomisation moves whole modules, so one leaked code address reveals a module's base and with it the address of every gadget inside. More bits slow guessing without stopping it and do nothing against a leak, and just-in-time code reuse showed that even fine-grained randomisation falls to a repeatable memory disclosure.",
+    "explain_wrong": "More random bits make blind guessing slower, but ASLR shifts each module as a whole. An information leak of a single code pointer gives the base, and every gadget is the base plus a fixed offset."
+  }
+]

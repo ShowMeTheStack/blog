@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "early-exit",
+  "type": "numeric",
+  "prompt": "A 5-digit PIN is checked digit by digit with an early exit, and the timing is noise-free. The attacker finds each of the first four digits by timing all 10 candidates, and the last digit by trying candidates until the device accepts. What is the largest number of guesses the attack can need?",
+  "answer": 50,
+  "tolerance": 0,
+  "explain_correct": "Four digits take 10 timed guesses each, 40 in all, and the last digit takes at most 10 tries: 4 × 10 + 10 = 50. Guessing blindly needs up to 10^5 = 100000.",
+  "explain_wrong": "Count 10 guesses for each of the first four digits and at most 10 for the last one, which the accept answer reveals: 4 × 10 + 10 = 50. An answer of 100000 is the blind search, which the leak avoids."
+ },
+ {
+  "id": "q2",
+  "after_section": "early-exit",
+  "type": "numeric",
+  "prompt": "Each timing of a PIN check carries Gaussian noise with standard deviation 60 cycles. How many timings per guess must be averaged so that the standard deviation of the average is 5 cycles?",
+  "answer": 144,
+  "tolerance": 0,
+  "explain_correct": "The average of R independent timings has standard deviation 60/√R. Setting 60/√R = 5 gives √R = 12, so R = 144.",
+  "explain_wrong": "Averaging divides the standard deviation by the square root of the number of timings, not by the number itself: 60/√R = 5 gives R = (60/5)^2 = 144. The answer 12 forgets to square."
+ },
+ {
+  "id": "q3",
+  "after_section": "kocher",
+  "type": "tf",
+  "prompt": "In Kocher's variance attack, if the attacker guesses one exponent bit wrongly, the later bits still show a clear variance gap between their two guesses, so the error goes unnoticed until the end.",
+  "answer": false,
+  "explain_correct": "After a wrong bit the attacker's intermediate values are wrong, so the times she emulates for every later iteration are unrelated to the victim's. Both candidate guesses then add variance and the gap between them disappears. That is Kocher's error-detection property: within a few bits the attacker sees that no guess helps and goes back to the last clear decision.",
+  "explain_wrong": "A wrong bit makes every later emulated value wrong, so no later guess lowers the variance and the gap disappears. Within a few bits the attacker sees that no guess helps any more, which lets her return to the last clear decision."
+ },
+ {
+  "id": "q4",
+  "after_section": "kocher",
+  "type": "numeric",
+  "prompt": "In Kocher's RSAREF setting (w = 127 iterations), the attacker compares a correct guess for the first bit pair (b = 1) with a wrong one (c = 0), using j = 1000 timings. Using his estimate Φ(√(j(b − c) / (2(w − b)))), what is the probability that the correct guess has the smaller variance? Give it to three decimal places.",
+  "answer": 0.977,
+  "tolerance": 0.002,
+  "explain_correct": "The argument is √(1000 × 1 / (2 × 126)) = √(1000/252) = 1.992, and Φ(1.992) = 0.977. Four times Kocher's 250 timings doubles the argument of Φ, which raises the 0.84 of his example to 0.977.",
+  "explain_wrong": "Compute √(1000 × 1 / (2 × 126)) = 1.992 first and then the standard normal distribution function Φ(1.992) = 0.977. Forgetting the factor 2 in the denominator gives Φ(2.817) = 0.998; using w instead of w − b changes the third decimal only slightly."
+ },
+ {
+  "id": "q5",
+  "after_section": "crt",
+  "type": "mcq",
+  "prompt": "In the attack on RSA with the Chinese remainder theorem, the attacker who wants the victim to multiply by g mod q sends u = g·R^-1 mod N instead of g. Why?",
+  "choices": [
+   "The victim converts its input into Montgomery form by multiplying by R, so the operand of every multiplication modulo q becomes g mod q.",
+   "Multiplying by R^-1 hides the chosen value from the victim, so the victim cannot detect the attack.",
+   "R^-1 mod N reveals q directly once the victim has decrypted it.",
+   "The victim rejects ciphertexts larger than R, so the attacker must scale g down."
+  ],
+  "answer": "The victim converts its input into Montgomery form by multiplying by R, so the operand of every multiplication modulo q becomes g mod q.",
+  "explain_correct": "The extra subtraction depends on the operand in Montgomery form. Sending g·R^-1 cancels the victim's conversion, so the attacker controls that operand exactly and can walk it up to q and past it. R is public, so she can compute R^-1 mod N.",
+  "explain_wrong": {
+   "Multiplying by R^-1 hides the chosen value from the victim, so the victim cannot detect the attack.": "The point is control over the victim's operand, not secrecy: the victim's own conversion multiplies by R, and the attacker pre-cancels it so the operand is g mod q.",
+   "R^-1 mod N reveals q directly once the victim has decrypted it.": "R is public and its inverse carries no information about q. The factor only cancels the conversion into Montgomery form.",
+   "The victim rejects ciphertexts larger than R, so the attacker must scale g down.": "Any value below N is a valid ciphertext. The factor R^-1 is there to cancel the victim's multiplication by R when it converts into Montgomery form."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "Why does base blinding (decrypting c·r^e and then multiplying by r^-1, with a fresh random r) defeat Kocher's attack?",
+  "choices": [
+   "The values the exponentiation works on depend on the unknown r, so the attacker's predicted operation times are unrelated to the real ones and both guesses leave the same variance.",
+   "It makes every modular multiplication take the same time.",
+   "It removes the Hamming weight of d from the total time.",
+   "It adds random noise that the attacker cannot average away."
+  ],
+  "answer": "The values the exponentiation works on depend on the unknown r, so the attacker's predicted operation times are unrelated to the real ones and both guesses leave the same variance.",
+  "explain_correct": "Kocher's test subtracts times the attacker computes from the known input. With blinding the victim exponentiates c·r^e, which is uniformly random to her, so the predictions for both guesses are equally wrong. In the chapter's simulation, 4000 timings then give 15 of 30 bits right, which is chance.",
+  "explain_wrong": {
+   "It makes every modular multiplication take the same time.": "The multiplication times still vary with the operands, final subtraction included. Blinding hides which operands are used, which is what the attack needs.",
+   "It removes the Hamming weight of d from the total time.": "Base blinding leaves the number of multiplications, and so the Hamming weight, visible in the average time. Exponent blinding, with d + kφ(N), hides it.",
+   "It adds random noise that the attacker cannot average away.": "The time of each decryption is not made noisier; it becomes unrelated to the attacker's prediction. Noise could be averaged away, and the chapter shows that random delays only raise the sample count."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "defences",
+  "type": "numeric",
+  "prompt": "A timing attack succeeds with 2000 measurements when the timing noise has standard deviation 5 µs. The victim adds an independent random delay with standard deviation 50 µs. About how many measurements does the attack need now?",
+  "answer": 202000,
+  "tolerance": 2000,
+  "explain_correct": "The number of measurements grows with the noise variance. The variance rises from 5^2 = 25 to 25 + 50^2 = 2525, a factor of 101, so 2000 × 101 = 202000 measurements. Kocher's rule of thumb, which uses the ratio of the delay to the old noise, gives 2000 × (50/5)^2 = 200000, about the same.",
+  "explain_wrong": "Measurements scale with the variance of the noise, not with its standard deviation: (25 + 2500)/25 = 101, and 2000 × 101 = 202000. Scaling by the ratio of standard deviations, 10, would give only 20000."
+ },
+ {
+  "id": "q8",
+  "after_section": "exercise",
+  "type": "mcq",
+  "prompt": "You test a compare function with ten million interleaved timings of two input classes and Welch's t-test gives |t| = 1.2. What may you conclude?",
+  "choices": [
+   "No leak was detected at this sample size; the compiled code still needs inspecting, because a smaller leak or another input pattern could escape the test.",
+   "The function is proven to run in constant time.",
+   "The function leaks, because |t| is not zero.",
+   "Nothing, because the t-test only applies to power traces."
+  ],
+  "answer": "No leak was detected at this sample size; the compiled code still needs inspecting, because a smaller leak or another input pattern could escape the test.",
+  "explain_correct": "A value well below the usual threshold of 4.5 means the two classes were not told apart. It does not prove the absence of a leak: a leak smaller than the test can resolve with this many timings, or one triggered by inputs outside both classes, would pass. That is why the answer to the interview question includes reading the compiled code.",
+  "explain_wrong": {
+   "The function is proven to run in constant time.": "A statistical test that finds nothing has limited power. It cannot rule out a leak below its resolution or one that the chosen classes never trigger.",
+   "The function leaks, because |t| is not zero.": "Random noise alone gives nonzero t values. Leakage tests flag a leak only when |t| exceeds about 4.5.",
+   "Nothing, because the t-test only applies to power traces.": "Welch's t-test compares the means of any two sets of measurements, timings included; dudect applies it to execution times."
+  }
+ }
+]

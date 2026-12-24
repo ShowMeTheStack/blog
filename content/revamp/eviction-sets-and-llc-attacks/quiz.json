@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "random-sets",
+  "type": "numeric",
+  "prompt": "An LLC has 8 slices of 1024 sets with 64-byte lines, and the attacker uses 4 KiB pages. A line at the target's page offset is congruent with the target with probability 1/n. What is n?",
+  "answer": 128,
+  "tolerance": 0,
+  "explain_correct": "The index is bits 15 to 6. The page offset covers bits 11 to 6, so bits 15 to 12 are unknown: 16 possible sets. With 8 slices, n = 16 x 8 = 128. Vila, Köpf and Morales computed this probability, 2^-7, for an Intel Skylake processor with 4 KiB pages.",
+  "explain_wrong": "Count the unknown possibilities: the index bits above bit 11 (bits 15 to 12, so 16 sets) times the 8 slices the hash may choose."
+ },
+ {
+  "id": "q2",
+  "after_section": "random-sets",
+  "type": "mcq",
+  "prompt": "Why do 2 MiB pages make eviction sets much easier to find in the chapter's LLC model?",
+  "choices": [
+   "The 21-bit page offset covers every index bit, so only the slice is unknown",
+   "Huge pages switch off the slice hash",
+   "Lines in huge pages bypass the private caches",
+   "Huge pages make the LLC inclusive"
+  ],
+  "answer": "The 21-bit page offset covers every index bit, so only the slice is unknown",
+  "explain_correct": "The index is bits 16 to 6, all inside a 21-bit offset. A line at the right offset then misses the target's slice with probability 3/4 and is congruent with probability 1/4, instead of 1/128 with 4 KiB pages, so about 64 lines already contain 16 congruent ones on average.",
+  "explain_wrong": {
+   "Huge pages switch off the slice hash": "The hash still uses address bits up to bit 34, far above a 21-bit offset. That is why the slice stays unknown even with huge pages.",
+   "Lines in huge pages bypass the private caches": "Page size does not change which caches hold a line. Huge pages change only which address bits the attacker knows.",
+   "Huge pages make the LLC inclusive": "Inclusion is a property of the hardware hierarchy. The page size changes which address bits the attacker controls."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "reduction",
+  "type": "numeric",
+  "prompt": "Group testing reduces a pool of 1000 lines for a 12-way set. What upper bound on memory accesses does the bound T(N) <= NW(W+1) give?",
+  "answer": 156000,
+  "tolerance": 0,
+  "explain_correct": "NW(W+1) = 1000 x 12 x 13 = 156000. The line-at-a-time walk would need about N^2/2 = 500000 accesses, and the gap grows with N.",
+  "explain_wrong": "Multiply N by W and by W + 1: 1000 x 12 x 13. The factor W + 1 comes from the geometric series 1 + r + r^2 + ... with r = W/(W+1)."
+ },
+ {
+  "id": "q4",
+  "after_section": "reduction",
+  "type": "mcq",
+  "prompt": "Interview question: why does group testing split the candidate set into exactly W + 1 groups?",
+  "choices": [
+   "Any W congruent lines fill at most W groups, so some group can be removed and the rest still evicts x",
+   "W + 1 is the number of slices in the cache",
+   "Each group must contain exactly one congruent line",
+   "With fewer groups a test would touch more than N lines"
+  ],
+  "answer": "Any W congruent lines fill at most W groups, so some group can be removed and the rest still evicts x",
+  "explain_correct": "This is the pigeonhole step of threshold group testing. With W + 1 groups at least one group holds none of the chosen W congruent lines, so every round can drop about a fraction 1/(W+1) of the set, and the total cost is linear in N.",
+  "explain_wrong": {
+   "W + 1 is the number of slices in the cache": "The number of groups depends only on the associativity W. The slice count enters the probability p, which decides how large the first eviction set must be.",
+   "Each group must contain exactly one congruent line": "The algorithm does not know where the congruent lines are; groups may hold several or none. It needs only one group that holds none of some W congruent lines.",
+   "With fewer groups a test would touch more than N lines": "No test ever touches more than the current set. With W groups or fewer, all of them may hold a needed line, and then no group can be dropped."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "llc-prime-probe",
+  "type": "mcq",
+  "prompt": "The cross-core attack of Liu and co-authors needed an inclusive LLC. Why?",
+  "choices": [
+   "Back-invalidation removes the victim's line from its private cache when the prime evicts it from the LLC",
+   "Only inclusive caches are divided into slices",
+   "Inclusive caches use LRU replacement, which the attack needs",
+   "An inclusive LLC lets the attacker flush lines it does not own"
+  ],
+  "answer": "Back-invalidation removes the victim's line from its private cache when the prime evicts it from the LLC",
+  "explain_correct": "Without it the victim keeps using its line from its own L1 or L2, and the LLC never sees the access. With it, every prime pushes the line out of the whole hierarchy, so the victim's next use must load it into the LLC and replace an attacker line. The non-inclusive row of the model's output shows the attack failing without this property.",
+  "explain_wrong": {
+   "Only inclusive caches are divided into slices": "Slicing and inclusion are independent; Skylake-X has a sliced, non-inclusive LLC.",
+   "Inclusive caches use LRU replacement, which the attack needs": "Inclusion says which levels hold a line, and the replacement policy is a separate choice. The attack works with LRU-like policies whether or not the LLC is inclusive.",
+   "An inclusive LLC lets the attacker flush lines it does not own": "Prime+Probe uses no flush instruction at all; it evicts by filling the set with the attacker's own lines."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "directory",
+  "type": "tf",
+  "prompt": "A non-inclusive last-level cache protects a victim's private-cache lines from cross-core conflict (Prime+Probe style) attacks.",
+  "answer": false,
+  "explain_correct": "False. The directory that tracks private lines must stay inclusive of the private caches. On Skylake-X its extended part has 12 ways per set while one L2 holds 16, so an attacker on one core can fill a directory set and force the victim's line, or its own, out of an L2, as Yan and co-authors showed.",
+  "explain_wrong": "A non-inclusive LLC stops the classic LLC Prime+Probe, but the directory stays inclusive of the private caches and has fewer ways than all the L2s together, so conflicts in it still evict the victim's lines from its L2."
+ },
+ {
+  "id": "q7",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "Interview question: a cache indexes its sets with a fixed secret permutation of all index bits, so the attacker controls none of them. Does that stop LLC Prime+Probe?",
+  "choices": [
+   "No, group testing still finds eviction sets in seconds, so the mapping must also change over time",
+   "Yes, without any known index bit no eviction set can be found",
+   "Yes, provided huge pages are also disabled",
+   "No, because the permutation makes the cache inclusive"
+  ],
+  "answer": "No, group testing still finds eviction sets in seconds, so the mapping must also change over time",
+  "explain_correct": "Vila and co-authors measured about 1.8 s per eviction set on Skylake for an attacker with no control over the index bits. Randomised caches such as CEASER therefore re-key the mapping, and must do so faster than the attacker can search.",
+  "explain_wrong": {
+   "Yes, without any known index bit no eviction set can be found": "The timing test works on any set of addresses. With p = 2^-13 the first eviction set is large, but linear-time reduction shrinks it quickly.",
+   "Yes, provided huge pages are also disabled": "A permutation of all index bits already takes away everything huge pages would give, and the attack still succeeds in seconds.",
+   "No, because the permutation makes the cache inclusive": "Index mapping and inclusion are unrelated. The defence fails because eviction sets can be found by timing alone."
+  }
+ }
+]

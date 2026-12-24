@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "toy",
+    "type": "numeric",
+    "prompt": "In the chapter's 64-set model the four T-tables start at a 4 KiB boundary. The first-round lookup for key byte 5 reads table T1 at index 0xB7 (that is, p5 XOR k5). Which cache set does it touch?",
+    "answer": 27,
+    "tolerance": 0,
+    "explain_correct": "Byte 5 uses table 5 mod 4 = 1. The line inside the table is the high nibble of 0xB7, which is 11, and line y of table l sits in set 16l + y = 16 + 11 = 27.",
+    "explain_wrong": "Take the table number l = 5 mod 4 = 1 and the line y = 0xB7 >> 4 = 11 (the high nibble). Table T1 occupies sets 16 to 31, so the set is 16 + 11 = 27."
+  },
+  {
+    "id": "q2",
+    "after_section": "evict-time",
+    "type": "mcq",
+    "prompt": "In the 16-set toy cache with 64-byte lines, which address is congruent to the victim's line at 0x41C0 (set 7)?",
+    "choices": [
+      "0x105C0",
+      "0x10580",
+      "0x11000",
+      "0x43C0"
+    ],
+    "answer": "0x105C0",
+    "explain_correct": "0x105C0 / 64 = 0x417, and 0x417 mod 16 = 7. It differs from 0x101C0 by exactly 1 KiB, the distance between two addresses in the same set.",
+    "explain_wrong": {
+      "0x10580": "0x10580 / 64 = 0x416, which is set 6. It is one line below a congruent address.",
+      "0x11000": "0x11000 / 64 = 0x440, which is set 0. Its low 10 bits are zero, so it maps to the first set.",
+      "0x43C0": "0x43C0 / 64 = 0x10F, which is set 15. Adding 0x200 to 0x41C0 moves 8 sets on."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "prime-probe",
+    "type": "numeric",
+    "prompt": "A 4-way LRU set is primed by loading A0, A1, A2, A3 in that order. The victim then loads one line of its own into the set. The attacker probes by loading A0, A1, A2, A3 in the same order. How many of the four probe loads miss?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "The victim's line replaced A0, the oldest. A0 then misses and its refill evicts A1, the next line to be probed; A1 evicts A2, A2 evicts A3, and A3 evicts the victim's line. One eviction shows up as four misses, which is why the probe runs in reverse order.",
+    "explain_wrong": "Follow the LRU order. After the victim, the set holds A1, A2, A3 and V, oldest first. Every miss evicts the oldest line, which is always the next line the probe will load, so all four loads miss. Probing A3, A2, A1, A0 instead gives one miss."
+  },
+  {
+    "id": "q4",
+    "after_section": "compare",
+    "type": "mcq",
+    "prompt": "Which requirement does Evict+Time have that synchronous Prime+Probe does not?",
+    "choices": [
+      "Timing the victim's whole run",
+      "Memory shared with the victim",
+      "A flush instruction",
+      "Being able to trigger the victim's encryption"
+    ],
+    "answer": "Timing the victim's whole run",
+    "explain_correct": "Evict+Time measures the victim's run time, so all the noise of that run enters the measurement. Prime+Probe times only the attacker's own loads after the victim has finished.",
+    "explain_wrong": {
+      "Memory shared with the victim": "Neither technique needs shared memory; both work through congruent lines in a shared cache. Shared memory is what Flush+Reload needs.",
+      "A flush instruction": "Both evict with the attacker's own congruent lines, so neither needs a flush instruction.",
+      "Being able to trigger the victim's encryption": "Both synchronous techniques trigger encryptions of known plaintexts. Only the asynchronous form of Prime+Probe works without triggering."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "first-round",
+    "type": "numeric",
+    "prompt": "In the paper's AES implementation, besides the first-round lookup for key byte k_i, its table receives 35 other lookups per encryption, and a table spans 16 lines. Treating those lookups as random, what is the probability that one noise-free encryption rules out a given wrong candidate for the high nibble of k_i? Give three decimals.",
+    "answer": 0.104,
+    "tolerance": 0.001,
+    "explain_correct": "The wrong candidate's line must escape all 35 other lookups, each of which misses it with probability 15/16, so the probability is (15/16)^35, about 0.104.",
+    "explain_wrong": "The candidate is ruled out only when its predicted line stays untouched. Each of the 35 other lookups misses that line with probability 15/16, so the answer is (15/16)^35, about 0.104. With the chapter's toy victim, 39 other lookups give 0.081."
+  },
+  {
+    "id": "q6",
+    "after_section": "noise",
+    "type": "numeric",
+    "prompt": "In the noisy simulations, averaged Prime+Probe ranked all 16 nibbles first from encryption 1214 on, and Evict+Time from measurement 59,000 on, each measurement taking two encryptions. How many times as many encryptions did Evict+Time use? Round to a whole number.",
+    "answer": 97,
+    "tolerance": 0,
+    "explain_correct": "Evict+Time used 2 x 59,000 = 118,000 encryptions, and 118,000 / 1214 is about 97. Two encryptions per measurement and 64 sets per Prime+Probe run account for a factor of 128; the different noise levels and run-to-run variation bring the observed ratio down to about 97.",
+    "explain_wrong": "Count encryptions on both sides: Evict+Time needs two per measurement, so 118,000, against 1214 for Prime+Probe. The ratio is about 97."
+  },
+  {
+    "id": "q7",
+    "after_section": "second-round",
+    "type": "numeric",
+    "prompt": "After the first-round attack, a second-round equation involves the unknown low nibbles of four key bytes. How many candidates does the attacker test for that equation?",
+    "answer": 65536,
+    "tolerance": 0,
+    "explain_correct": "Four unknown nibbles of 4 bits each give 16^4 = 2^16 = 65,536 candidates, small enough to enumerate. The low nibble of the fifth key byte in the equation only moves the lookup inside its line, so it does not count.",
+    "explain_wrong": "Each low nibble has 16 values and four of them matter, so there are 16^4 = 65,536 candidates. The fifth key byte's low nibble does not change which line is touched."
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "Adding random delays to the victim's encryption stops synchronous Prime+Probe.",
+    "answer": false,
+    "explain_correct": "Prime+Probe times the attacker's own loads after the encryption, so delays inside the victim's run do not change what it measures. Random delays only weaken Evict+Time, which times the victim.",
+    "explain_wrong": "The attacker in Prime+Probe never times the victim. It times its own probe loads, which depend on which lines the victim displaced, so delays in the victim's run leave the signal intact."
+  }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "shared-pages",
+    "type": "tf",
+    "prompt": "True or false: if the victim's library is loaded at a randomised virtual address (ASLR), an attacker who maps the same library file cannot use Flush+Reload on it, because it does not know the victim's addresses.",
+    "answer": false,
+    "explain_correct": "False. Both mappings of the file use the same physical frames from the page cache, and the shared cache finds a line by its physical address. The attacker flushes and reloads through its own mapping and never needs the victim's virtual addresses; it only needs the offset of the interesting code in the file.",
+    "explain_wrong": "The attacker never uses the victim's virtual addresses. It maps the file itself, so its own virtual page points to the same physical frame, and the cache sees one line at one physical address whatever virtual address each process uses."
+  },
+  {
+    "id": "q2",
+    "after_section": "cycle",
+    "type": "mcq",
+    "prompt": "Why does each Flush+Reload round start with a flush, even when the previous reload was slow?",
+    "choices": [
+      "The reload itself brought the line into the cache, so without a flush the next reload would be fast whatever the victim does.",
+      "The flush synchronises the attacker with the victim's code.",
+      "The flush makes the victim's next access to the line slow, which the attacker measures.",
+      "The flush resets the cycle counter used for timing."
+    ],
+    "answer": "The reload itself brought the line into the cache, so without a flush the next reload would be fast whatever the victim does.",
+    "explain_correct": "A reload is an ordinary load: fast or slow, it leaves the line cached. Only a flush returns the line to the known state 'in memory only', so that a later fast reload must be the victim's doing.",
+    "explain_wrong": {
+      "The flush synchronises the attacker with the victim's code.": "Attacker and victim are not synchronised at all; the attacker probes at its own fixed rate. The flush resets the line's cache state.",
+      "The flush makes the victim's next access to the line slow, which the attacker measures.": "The attacker never times the victim. It times its own reload, and the flush is what makes that reload informative.",
+      "The flush resets the cycle counter used for timing.": "A flush acts on one cache line and has nothing to do with the time-stamp counter."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "threshold",
+    "type": "numeric",
+    "prompt": "With a threshold T, a victim access (a hit) is read as a miss with probability 0.4% and a miss is read as a hit with probability 1.0%. Secret bits are 0 and 1 equally often, and a 1 means the victim touches the line. What is the bit error rate, in percent?",
+    "answer": 0.7,
+    "tolerance": 0.001,
+    "explain_correct": "A 1 bit is wrong when its hit is read as a miss and a 0 bit is wrong when its miss is read as a hit, so the bit error rate is the average (0.4% + 1.0%) / 2 = 0.7%.",
+    "explain_wrong": "Each bit value contributes its own error, weighted by how often it occurs: 0.5 x 0.4% + 0.5 x 1.0% = 0.7%. Adding the two rates without the weights counts every bit twice."
+  },
+  {
+    "id": "q4",
+    "after_section": "threshold",
+    "type": "mcq",
+    "prompt": "An attacker calibrates its threshold by timing repeated loads of a line it has just loaded itself and repeated loads of a flushed line, then attacks a victim on another core. What goes wrong?",
+    "choices": [
+      "Its hits were L1 hits, but the victim's line will be found in the LLC, which is slower, so the threshold is too low and real accesses read as misses.",
+      "Its misses were too fast, so the threshold is too high and every reload reads as a hit.",
+      "Nothing, because a hit takes the same time at every cache level.",
+      "The victim's accesses evict the attacker's calibration line, so the threshold drifts."
+    ],
+    "answer": "Its hits were L1 hits, but the victim's line will be found in the LLC, which is slower, so the threshold is too low and real accesses read as misses.",
+    "explain_correct": "In a cross-core attack the victim's load fills its own L1 and the shared LLC, and the attacker's reload hits in the LLC. Yarom and Falkner measured 44 cycles for L1 hits and raised their threshold to 120 cycles for this reason; in the chapter's model the L1-based threshold of 49 cycles misreads 97.2% of victim accesses.",
+    "explain_wrong": {
+      "Its misses were too fast, so the threshold is too high and every reload reads as a hit.": "The flushed line comes from DRAM in calibration exactly as in the attack. The error is on the hit side: an L1 hit is faster than the LLC hits the attack sees.",
+      "Nothing, because a hit takes the same time at every cache level.": "An L1 hit takes a few cycles and an LLC hit a few dozen. That gap is exactly what makes the L1-based threshold wrong.",
+      "The victim's accesses evict the attacker's calibration line, so the threshold drifts.": "Calibration happens once, before the attack; the threshold does not drift. It is simply placed using the wrong kind of hit."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "timing-errors",
+    "type": "numeric",
+    "prompt": "An attacker probes once per slot, and its reload and flush leave a blind window of 300 cycles in which a victim access is lost. The victim touches the watched line once per operation, at a time spread evenly over the slot. With slots of 2000 cycles, what percentage of the accesses is lost?",
+    "answer": 15,
+    "tolerance": 0.001,
+    "explain_correct": "An evenly spread access lands in the blind window with probability w / L = 300 / 2000 = 0.15, so 15% are lost.",
+    "explain_wrong": "The lost fraction is the share of the slot covered by the blind window: 300 / 2000 = 0.15, which is 15%. Shorter slots raise it; repeated accesses in one slot lower it."
+  },
+  {
+    "id": "q6",
+    "after_section": "dedup",
+    "type": "mcq",
+    "prompt": "An interviewer asks: how does turning off KSM on a KVM host protect one guest from a Flush+Reload attacker in another guest?",
+    "choices": [
+      "Without merging, the two guests never map the same physical frame, so the attacker's flushes and reloads act on its own copy of the library and never see the victim's accesses.",
+      "KSM is what lets a guest execute clflush, so turning it off makes the flush trap.",
+      "Turning off KSM makes the LLC non-inclusive.",
+      "Turning off KSM lowers the timer resolution inside guests."
+    ],
+    "answer": "Without merging, the two guests never map the same physical frame, so the attacker's flushes and reloads act on its own copy of the library and never see the victim's accesses.",
+    "explain_correct": "Across virtual machines, the only source of shared pages is content-based merging. Without it each guest's copy of a library sits in its own frames and its own cache lines, and the attack loses its first ingredient. The cost is memory: identical pages are stored once per guest.",
+    "explain_wrong": {
+      "KSM is what lets a guest execute clflush, so turning it off makes the flush trap.": "Whether clflush is allowed is decided by the processor (on x86 it is always allowed on readable memory); KSM only merges pages.",
+      "Turning off KSM makes the LLC non-inclusive.": "Inclusion is a property of the cache hardware; no kernel setting changes it.",
+      "Turning off KSM lowers the timer resolution inside guests.": "KSM has nothing to do with timers. It removes the shared page, which is the ingredient the attack cannot do without."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "defences",
+    "type": "tf",
+    "prompt": "True or false: on RISC-V, a kernel that clears senvcfg.CBCFE, so that cbo.flush traps in U-mode, has removed every way for a user process to watch a shared line through the cache.",
+    "answer": false,
+    "explain_correct": "False. The kernel must also keep the CBIE field at 00, because any other setting enables cbo.inval, which removes a clean shared line (01 runs it as a flush, 11 as an invalidate). And even without any flush instruction, the attacker can remove the line by loading enough congruent lines and then reload it: Evict+Reload, slower and noisier, but the same signal.",
+    "explain_wrong": "Clearing CBCFE removes cbo.flush and cbo.clean only. An enabled cbo.inval (CBIE = 01 or 11) is another way to flush, and eviction with congruent lines needs no instruction at all; that is Evict+Reload."
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "A cloud provider gives every guest a timer that ticks only every 1000 cycles and declares Flush+Reload solved. In the chapter's run, what does a careful evaluation show?",
+    "choices": [
+      "One reload per bit gives a 39.9% bit error rate, but when the victim repeats the step 100 times the attacker averages its way back to 0.4%, so the defence only raises the cost.",
+      "The bit error rate stays at 50% however often the attacker repeats, so the defence is complete.",
+      "The coarse timer makes every reload read as a hit, so the attacker reads all ones.",
+      "The coarse timer has no effect, because a reload always spans at least one tick."
+    ],
+    "answer": "One reload per bit gives a 39.9% bit error rate, but when the victim repeats the step 100 times the attacker averages its way back to 0.4%, so the defence only raises the cost.",
+    "explain_correct": "A coarse timer still ticks during a slow reload more often than during a fast one (about 27.6% against 7.2% of the time for a 1000-cycle tick), so averaging many observations recovers the difference. An evaluation must include an attacker who repeats; counting threads can also rebuild a fine clock.",
+    "explain_wrong": {
+      "The bit error rate stays at 50% however often the attacker repeats, so the defence is complete.": "With one observation the error is 39.9%, already better than guessing, and with 100 repetitions it is 0.4%. Noise added by a defence averages out.",
+      "The coarse timer makes every reload read as a hit, so the attacker reads all ones.": "Most reloads read as zero ticks, but slow reloads cross a tick more often than fast ones, and that difference carries the bit.",
+      "The coarse timer has no effect, because a reload always spans at least one tick.": "A reload of 72 to 276 cycles is much shorter than a 1000-cycle tick, so most reloads see no tick at all. The timer does hurt the attacker; it just does not stop one who repeats."
+    }
+  }
+]

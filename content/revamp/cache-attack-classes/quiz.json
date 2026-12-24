@@ -1,0 +1,108 @@
+[
+  {
+    "id": "q1",
+    "after_section": "classes",
+    "type": "mcq",
+    "prompt": "An evaluator places a current probe on a smart card and can see, in each power trace, which AES table lookups missed the cache. Which class of cache attack does this observation support?",
+    "choices": [
+      "Time-driven",
+      "Trace-driven",
+      "Access-driven",
+      "None: power traces are not a cache channel"
+    ],
+    "answer": "Trace-driven",
+    "explain_correct": "The probe shows hit or miss for each access, in program order. That is the trace of cache activity which defines a trace-driven attack.",
+    "explain_wrong": {
+      "Time-driven": "A time-driven attacker sees only the total time of each encryption. Here the attacker sees the individual accesses, which is far more information.",
+      "Access-driven": "An access-driven attacker learns which lines were used, usually by preparing and probing a shared cache, and does not see the order of the accesses. The probe gives the order of hits and misses.",
+      "None: power traces are not a cache channel": "A miss takes extra cycles and draws a different current, so the cache state shows up in the power trace. The observation is about the cache even though the medium is power."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "leak",
+    "type": "numeric",
+    "prompt": "A T-table AES with 1 KiB tables runs on a core with 32-byte cache lines, and each table starts on a line boundary. How many bits of each key byte can an observer learn from the cache line of one first-round lookup?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "A 32-byte line holds 8 entries of 4 bytes, so a table spans 1024/32 = 32 lines. The line number is the upper log2(32) = 5 bits of the index p XOR k, and p is known.",
+    "explain_wrong": "Count the lines: a table of 1024 bytes in lines of 32 bytes spans 32 lines, and the line reveals log2 of that number of index bits. The 3 low bits choose an entry inside the line and stay hidden."
+  },
+  {
+    "id": "q3",
+    "after_section": "leak",
+    "type": "numeric",
+    "prompt": "With 32-byte lines a 1 KiB table spans 32 lines. If the 36 lookups of one encryption into that table behave like independent uniform indices, what is the probability that a given line is not touched at all? Give a decimal to three places.",
+    "answer": 0.319,
+    "tolerance": 0.002,
+    "explain_correct": "Each lookup misses the line with probability 31/32, so all 36 miss it with probability (31/32)^36, about 0.319. Smaller lines are left untouched more often, which is why the simulated time-driven signal was larger with 32-byte lines.",
+    "explain_wrong": "Each of the 36 lookups avoids the line with probability 1 - 1/32 = 31/32, and the lookups are treated as independent, so the probabilities multiply: (31/32)^36."
+  },
+  {
+    "id": "q4",
+    "after_section": "time-driven",
+    "type": "numeric",
+    "prompt": "Single encryption times vary with a standard deviation of 130 cycles. How many timings must be averaged for the mean to have a standard deviation of 0.1 cycles?",
+    "answer": 1690000,
+    "tolerance": 1000,
+    "explain_correct": "The mean of N timings has deviation 130/sqrt(N). Setting 130/sqrt(N) = 0.1 gives sqrt(N) = 1300 and N = 1300^2 = 1,690,000. Bernstein averaged about four million timings per byte value for the same reason.",
+    "explain_wrong": "Use the deviation of a mean, sigma/sqrt(N), and solve 130/sqrt(N) = 0.1 for N. The number of samples grows with the square of the ratio sigma over the target deviation."
+  },
+  {
+    "id": "q5",
+    "after_section": "trace-driven",
+    "type": "numeric",
+    "prompt": "A noiseless trace-driven observer watches the first round of a T-table AES (four 1 KiB tables, four first-round lookups each) on a core with 128-byte lines, starting from an empty cache. How many key bits can the first round reveal?",
+    "answer": 36,
+    "tolerance": 0,
+    "explain_correct": "A table spans 1024/128 = 8 lines, so a line equality compares the upper 3 bits of two indices. Each table gives 3 differences of 3 bits, and four tables give 4 x 3 x 3 = 36 bits.",
+    "explain_wrong": "Hits and misses only compare lines within one table, so each table gives differences relative to its first byte: 3 of them, each of log2(8) = 3 bits, for 4 tables."
+  },
+  {
+    "id": "q6",
+    "after_section": "access-driven",
+    "type": "mcq",
+    "prompt": "Which of these techniques only works when the attacker and the victim map the same physical memory, for instance a shared library holding the tables?",
+    "choices": [
+      "Prime+Probe",
+      "Evict+Time",
+      "Flush+Reload",
+      "Bernstein's correlation attack"
+    ],
+    "answer": "Flush+Reload",
+    "explain_correct": "Flush+Reload flushes a line and later reloads the same line to see whether the victim brought it back, so the line must belong to memory both programs map.",
+    "explain_wrong": {
+      "Prime+Probe": "Prime+Probe fills cache sets with the attacker's own lines and checks which of them were evicted. A shared cache is all it needs.",
+      "Evict+Time": "Evict+Time evicts a set with the attacker's own congruent lines and times the victim. It needs no memory shared with the victim.",
+      "Bernstein's correlation attack": "Bernstein's attack is time-driven: it only sends packets and times the replies, possibly from another computer."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "last-round",
+    "type": "tf",
+    "prompt": "An access-driven observer of the last AES round, like one of the first round, can learn at most the upper 4 bits of each key byte when lines hold 16 table entries.",
+    "answer": false,
+    "explain_correct": "False. The last-round index is S^-1(c XOR k), so neighbouring guesses for the key byte predict different lines, and enough encryptions single out the whole byte. In the chapter's model 21 encryptions gave all 16 bytes of round key 10.",
+    "explain_wrong": "The first round is limited because p XOR k keeps guesses with equal upper bits on the same line. In the last round the guess passes through the nonlinear inverse S-box before it selects a line, which separates those guesses."
+  },
+  {
+    "id": "q8",
+    "after_section": "defences",
+    "type": "mcq",
+    "prompt": "An interviewer asks why AES instructions such as AES-NI or RISC-V Zkne stop time-driven, trace-driven and access-driven cache attacks alike. Which answer is right?",
+    "choices": [
+      "The S-box is computed in the execution unit, so no memory address depends on the key",
+      "The instructions flush the cache after every round",
+      "The instructions run faster, so there are fewer samples to measure",
+      "The tables are stored in a cache partition that other programs cannot use"
+    ],
+    "answer": "The S-box is computed in the execution unit, so no memory address depends on the key",
+    "explain_correct": "All three classes observe the cache lines that key-dependent lookups load. With the S-box in logic there are no such lookups, and with a data-independent-timing guarantee the instruction latency does not depend on the data either.",
+    "explain_wrong": {
+      "The instructions flush the cache after every round": "They do not touch the cache for the S-box at all. Flushing would not help anyway against an attacker who watches the lookups while they happen.",
+      "The instructions run faster, so there are fewer samples to measure": "Speed does not remove a leak; an attacker simply collects more encryptions. The leak disappears because no key-dependent address exists.",
+      "The tables are stored in a cache partition that other programs cannot use": "There are no tables. Partitioning is a separate defence against access-driven spies, and it does nothing against time-driven attacks."
+    }
+  }
+]
