@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "disturbance",
+    "type": "mcq",
+    "prompt": "A loop loads one address X, flushes its cache line and repeats as fast as it can, on a controller that keeps rows open. In Kim et al.'s experiments this flipped no bits. Why?",
+    "choices": [
+      "After the first load every access to X is a row hit, so X's row is not activated again",
+      "Flushing X writes its row back, which refreshes the neighbouring rows",
+      "One address cannot be loaded more than 139,000 times in 64 ms",
+      "The fence stops the loads from reaching DRAM"
+    ],
+    "answer": "After the first load every access to X is a row hit, so X's row is not activated again",
+    "explain_correct": "Disturbance comes from toggling the aggressor's wordline. With an open-page controller, X's row stays in the row buffer, so the loads are row hits and the wordline stays up. A second row of the same bank forces a conflict, and with it a new activation, on every access.",
+    "explain_wrong": {
+      "Flushing X writes its row back, which refreshes the neighbouring rows": "clflush acts on the cache line. It does not refresh any DRAM row, and a refresh restores only the cells of the refreshed row itself.",
+      "One address cannot be loaded more than 139,000 times in 64 ms": "A processor loop can reach DRAM millions of times per second. The problem is that those accesses hit the open row instead of activating it.",
+      "The fence stops the loads from reaching DRAM": "The flush makes every load miss the cache, and the fence only orders the flush before the next load. The loads do reach DRAM, as row hits."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "disturbance",
+    "type": "tf",
+    "prompt": "True or false: a Rowhammer flip can only change a stored 1 into a 0.",
+    "answer": false,
+    "explain_correct": "False. A disturbed cell loses charge, and what charge means depends on the cell's orientation. A true cell holding 1 falls to 0, but an anti cell stores 0 as charge and falls from 0 to 1. Kim et al. found modules with large regions of anti cells, where 0-to-1 errors dominated.",
+    "explain_wrong": "A disturbed cell loses charge, but an anti cell stores a 0 as charge. When it leaks, it reads as 1, so flips in both directions occur."
+  },
+  {
+    "id": "q3",
+    "after_section": "refresh-window",
+    "type": "numeric",
+    "prompt": "A DRAM bank has a row cycle time of 45 ns and a 64 ms refresh window. At most how many activations of the bank fit in one window?",
+    "answer": 1422222,
+    "tolerance": 500,
+    "explain_correct": "Divide the window by the row cycle time: 64 ms / 45 ns = 1,422,222. A program that alternates two rows gives each of them half of that.",
+    "explain_wrong": "Divide the refresh window by the row cycle time, keeping the units consistent: 64 ms is 64,000,000 ns, and 64,000,000 / 45 = 1,422,222."
+  },
+  {
+    "id": "q4",
+    "after_section": "sided",
+    "type": "mcq",
+    "prompt": "A study reports a first-flip hammer count of 4,800 for a chip tested double-sided, counting activations of each aggressor row. How many activations did the first flip need in total?",
+    "choices": [
+      "2,400",
+      "4,800",
+      "9,600",
+      "19,200"
+    ],
+    "answer": "9,600",
+    "explain_correct": "In double-sided hammering both neighbours are activated 4,800 times each, so the total is 9,600. Papers that count total activations would report 9,600 for the same chip.",
+    "explain_wrong": {
+      "2,400": "That halves the count. The hammer count is per aggressor, and there are two aggressors.",
+      "4,800": "That is the count for one aggressor. The other neighbour is activated just as often.",
+      "19,200": "That doubles the count twice. There are two aggressors, each activated 4,800 times."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "model",
+    "type": "mcq",
+    "prompt": "In the chapter's model, at a hammer count of 473,524 per aggressor, double-sided hammering gives about 363 times the expected flips of single-sided hammering. Why so much more than twice?",
+    "choices": [
+      "The victim gets twice the hits, and in the steep tail of the threshold distribution the flip count grows as the hits to a power of about 8.5 across that doubling ($2^{8.5} \\approx 363$)",
+      "Double-sided hammering also disturbs cells two rows away from the victim",
+      "Double-sided hammering activates rows twice as fast as single-sided hammering",
+      "The model adds an extra penalty when hits arrive from both sides"
+    ],
+    "answer": "The victim gets twice the hits, and in the steep tail of the threshold distribution the flip count grows as the hits to a power of about 8.5 across that doubling ($2^{8.5} \\approx 363$)",
+    "explain_correct": "Only the weakest cells in the tail of the threshold distribution flip, and the tail gets steeper the further down it you go: the local power is about 9.5 at 473,524 hits and 7.5 at 947,048. Across the doubling it averages about 8.5, and $2^{8.5} \\approx 363$. Kim et al. fitted powers of 6.23 to 7.3 to real modules.",
+    "explain_wrong": {
+      "Double-sided hammering also disturbs cells two rows away from the victim": "The model gives hits only to the two rows next to an activated row; it has no effect at a distance of two.",
+      "Double-sided hammering activates rows twice as fast as single-sided hammering": "Both patterns alternate two rows of one bank at one activation per row cycle. The difference is that both of the double-sided rows hit the victim.",
+      "The model adds an extra penalty when hits arrive from both sides": "In the model hits simply add up. The large factor comes from the steep threshold distribution."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "rowpress",
+    "type": "mcq",
+    "prompt": "A defence refreshes the neighbours of any row once that row has been activated 4,000 times in a refresh window. Which access pattern can still flip bits in the chapter's newer module?",
+    "choices": [
+      "Single-sided pressing with the aggressor held open 70.2 µs per activation",
+      "Single-sided hammering at the shortest on-time of 36 ns",
+      "Double-sided hammering at the shortest on-time",
+      "None, since every pattern needs more than 4,000 activations"
+    ],
+    "answer": "Single-sided pressing with the aggressor held open 70.2 µs per activation",
+    "explain_correct": "With 70.2 µs of on-time, half the rows flip after about 540 activations, long before the counter reaches 4,000. A defence that counts only activations must also cap how long a row may stay open and lower its threshold to match, as the RowPress authors did.",
+    "explain_wrong": {
+      "Single-sided hammering at the shortest on-time of 36 ns": "At 36 ns the hammer threshold decides, and half the rows need about 94,705 activations, far more than 4,000.",
+      "Double-sided hammering at the shortest on-time": "Double-sided hammering halves the per-aggressor count to about 47,352, still far above 4,000.",
+      "None, since every pattern needs more than 4,000 activations": "Pressing needs far fewer activations: about 540 at 70.2 µs, because the long open time does the damage."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "rowpress",
+    "type": "numeric",
+    "prompt": "In the model, the weakest press cell of a typical row tolerates 37.9 ms of total neighbour open time. With the aggressor held open for 70.2 µs per activation, how many activations does that cell need? Round up to a whole number.",
+    "answer": 540,
+    "tolerance": 0,
+    "explain_correct": "Each activation adds 70.2 µs of open time, so the cell needs 37.9 ms / 70.2 µs = 539.9, rounded up to 540 activations.",
+    "explain_wrong": "Divide the open-time budget by the open time per activation, in the same units: 37,900 µs / 70.2 µs = 539.9, and a partial activation counts as a whole one, so 540."
+  }
+]

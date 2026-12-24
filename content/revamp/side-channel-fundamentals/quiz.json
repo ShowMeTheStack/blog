@@ -1,0 +1,93 @@
+[
+  {
+    "id": "q1",
+    "after_section": "taxonomy",
+    "type": "mcq",
+    "prompt": "Six attacks: (a) Flush+Reload on a shared library, (b) Spectre reading kernel memory, (c) DPA on a smart card's AES, (d) recovering an RSA key from the sound of a laptop, (e) timing an early-exit password compare over a network, (f) EM analysis with a near-field probe. Which grouping matches the three families of the taxonomy?",
+    "choices": [
+      "Microarchitectural: a, b. Physical: c, d, f. Software-visible timing: e.",
+      "Microarchitectural: a. Physical: c, d, f. Software-visible timing: b, e.",
+      "Microarchitectural: a, b, e. Physical: c, f. Software-visible timing: d.",
+      "Microarchitectural: a, b, f. Physical: c, d. Software-visible timing: e."
+    ],
+    "answer": "Microarchitectural: a, b. Physical: c, d, f. Software-visible timing: e.",
+    "explain_correct": "Flush+Reload and Spectre read shared processor state (Spectre usually through a cache channel). DPA, acoustic and EM analysis measure a physical quantity with an instrument. The early-exit compare leaks through the total running time of one operation, with no shared hardware state needed.",
+    "explain_wrong": {
+      "Microarchitectural: a. Physical: c, d, f. Software-visible timing: b, e.": "Spectre ends in a timing measurement, but the secret-dependent state it reads is cache state left by rolled-back execution, so it is microarchitectural.",
+      "Microarchitectural: a, b, e. Physical: c, f. Software-visible timing: d.": "The password compare needs no shared hardware state; its own running time is the medium. Sound is a physical quantity picked up by a microphone, so the acoustic attack is physical.",
+      "Microarchitectural: a, b, f. Physical: c, d. Software-visible timing: e.": "EM analysis measures the field created by the chip's currents with a probe: a physical channel, the same family as power analysis."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "covert",
+    "type": "tf",
+    "prompt": "A browser plugin deliberately fills one cache set to send a 1 and leaves it alone to send a 0, while a colluding process outside the browser times its own accesses to that set. This is a side channel.",
+    "answer": false,
+    "explain_correct": "Both ends cooperate: the plugin is a trojan sending on purpose and the other process is the spy. That makes it a covert channel (by the Orange Book definitions a storage channel through cache state, conventionally called a timing channel). A side channel has an unaware victim whose normal computation happens to move the medium.",
+    "explain_wrong": "The cache is the same medium a side channel would use, but the sender here encodes bits on purpose. Lampson and the Orange Book call that a covert channel; in a side channel the victim is not trying to communicate."
+  },
+  {
+    "id": "q3",
+    "after_section": "leakage",
+    "type": "numeric",
+    "prompt": "What leakage does the Hamming distance model predict when a register holding 0x3c is overwritten with 0x7e?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "0x3c XOR 0x7e = 0x42, which has two 1 bits, so two register bits change.",
+    "explain_wrong": "Hamming distance counts the bits that differ: XOR the old and new values, 0x3c XOR 0x7e = 0x42, then count its 1 bits. An answer of 6 is the Hamming weight of the new value 0x7e and 4 is the weight of the old value 0x3c; both use the Hamming weight model, which ignores what the register held before."
+  },
+  {
+    "id": "q4",
+    "after_section": "snr",
+    "type": "numeric",
+    "prompt": "A sample leaks HW(v) of a uniformly random byte with gain 1. Eight other bits that look random to the attacker switch at the same time, and the electronic noise has variance 0.5. What is the SNR (variance ratio)?",
+    "answer": 0.8,
+    "tolerance": 0.001,
+    "explain_correct": "The signal variance is Var(HW(v)) = 8 × 1/4 = 2. The noise variance is 8 × 1/4 = 2 from the other bits plus 0.5 electronic, 2.5 in all. SNR = 2 / 2.5 = 0.8.",
+    "explain_wrong": "Count both noise sources. Each random bit contributes variance 1/4, so the eight other bits add 2 and the electronics add 0.5. The answer 4 would ignore the other bits, which are noise because the attacker cannot predict them."
+  },
+  {
+    "id": "q5",
+    "after_section": "snr",
+    "type": "mcq",
+    "prompt": "A paper reports an SNR of 3, defined as the ratio of the standard deviations of signal and noise. What is the SNR of the same leak in the variance-ratio definition used in this chapter?",
+    "choices": ["9", "3", "1.73", "4.77"],
+    "answer": "9",
+    "explain_correct": "Variances are squared standard deviations, so the variance ratio is 3 squared, 9. In decibels both give the same value: 20 log10(3) = 10 log10(9), about 9.54 dB.",
+    "explain_wrong": {
+      "3": "That is the amplitude ratio the paper reported. The variance ratio is its square.",
+      "1.73": "That is the square root of 3, which goes the wrong way: the variance ratio is the square of the amplitude ratio.",
+      "4.77": "That is 10 log10(3), a decibel value computed as if 3 were already a variance ratio."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "capacity",
+    "type": "numeric",
+    "prompt": "What is the capacity, in bits per symbol, of a binary symmetric channel with error rate p = 0.1? Give three decimals.",
+    "answer": 0.531,
+    "tolerance": 0.001,
+    "explain_correct": "H(0.1) = 0.1 log2(10) + 0.9 log2(1/0.9) = 0.332 + 0.137 = 0.469, so C = 1 - 0.469 = 0.531 bits per symbol.",
+    "explain_wrong": "Use C = 1 - H(p) with H(p) = -p log2 p - (1 - p) log2(1 - p). A common mistake is 0.9, the fraction of correct bits: errors cost more than their share, because the receiver does not know which bits are wrong."
+  },
+  {
+    "id": "q7",
+    "after_section": "capacity",
+    "type": "numeric",
+    "prompt": "A covert channel sends 2000 symbols per second with error rate 0.05. What is the highest information rate it can carry, in bits per second, to the nearest whole number?",
+    "answer": 1427,
+    "tolerance": 1,
+    "explain_correct": "H(0.05) = 0.2864, so C = 0.7136 bits per symbol and the rate is 2000 × 0.7136, about 1427 bits per second.",
+    "explain_wrong": "Multiply the symbol rate by the capacity per symbol, 1 - H(0.05) = 0.7136. Taking 95% of 2000, 1900, overstates the rate, because the receiver does not know which bits were flipped."
+  },
+  {
+    "id": "q8",
+    "after_section": "capacity",
+    "type": "tf",
+    "prompt": "A binary symmetric channel with error rate 0.9 carries as much information per symbol as one with error rate 0.1.",
+    "answer": true,
+    "explain_correct": "The receiver inverts every bit, which turns error rate 0.9 into 0.1. Formally H(0.9) = H(0.1), so both capacities are 0.531 bits per symbol. Only p = 0.5 closes the channel.",
+    "explain_wrong": "A channel that is wrong 90% of the time is very informative: inverting every received bit makes it right 90% of the time. H(p) is symmetric about 0.5, so C(0.9) = C(0.1) = 0.531."
+  }
+]

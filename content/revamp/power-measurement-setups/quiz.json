@@ -1,0 +1,98 @@
+[
+  {
+    "id": "q1",
+    "after_section": "chain",
+    "type": "numeric",
+    "prompt": "A device's current rises by 0.1 mA for each extra 1 bit it handles, and it is measured across a 10 Ω shunt. The constant part is blocked, and an 8-bit ADC covers a range of ±10 mV. How many ADC steps does one extra bit move the reading? Give one decimal.",
+    "answer": 12.8,
+    "tolerance": 0.05,
+    "explain_correct": "One bit gives 0.1 mA × 10 Ω = 1 mV. The range of 20 mV split into 2^8 = 256 steps gives steps of 0.078125 mV, so one bit is 1 / 0.078125 = 12.8 steps.",
+    "explain_wrong": "First the signal: 0.1 mA × 10 Ω = 1 mV. Then the step: the full range from -10 to +10 mV is 20 mV, divided into 256 steps, 0.078125 mV each. Divide the signal by the step."
+  },
+  {
+    "id": "q2",
+    "after_section": "sampling",
+    "type": "mcq",
+    "prompt": "A device clocked at 10 MHz is sampled at 25 MS/s with no filter in front of the ADC. At what frequency does the 30 MHz harmonic of its clock appear in the samples?",
+    "choices": [
+      "5 MHz",
+      "30 MHz",
+      "12.5 MHz",
+      "55 MHz"
+    ],
+    "answer": "5 MHz",
+    "explain_correct": "The Nyquist frequency is 12.5 MHz. The alias of 30 MHz is |30 - k × 25| for the k that brings it below 12.5 MHz: with k = 1 it is 5 MHz.",
+    "explain_wrong": {
+      "30 MHz": "30 MHz is above the Nyquist frequency of 12.5 MHz, so the samples cannot show it there. It folds down to |30 - 25| = 5 MHz.",
+      "12.5 MHz": "12.5 MHz is the Nyquist frequency itself, the boundary. The alias is |30 - 25| = 5 MHz.",
+      "55 MHz": "Aliases appear below the Nyquist frequency, never above the sampling rate. Subtract the sampling rate: |30 - 25| = 5 MHz."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "sampling",
+    "type": "tf",
+    "prompt": "For a device clocked at 10 MHz, an oscilloscope with 50 MHz bandwidth sampling at 20 MS/s is good enough, because 20 MS/s is twice the clock frequency.",
+    "answer": false,
+    "explain_correct": "False. The current contains harmonics far above the clock, and a front end with 50 MHz bandwidth passes them all to an ADC whose Nyquist frequency is 10 MHz, so they alias on top of the signal. The sampling rate should be several times the bandwidth (the 2011 methodology asks for 5 times), with the bandwidth itself at least half the clock for software.",
+    "explain_wrong": "Twice the clock frequency is not the criterion. Nyquist applies to the highest frequency that reaches the ADC, here up to 50 MHz, so 20 MS/s folds everything above 10 MHz onto the band below it."
+  },
+  {
+    "id": "q4",
+    "after_section": "averaging",
+    "type": "numeric",
+    "prompt": "Each input is captured 100 times and the captures are averaged. With the SNR defined as signal variance divided by noise variance, by what factor does the SNR of the averaged trace exceed that of one capture?",
+    "answer": 100,
+    "tolerance": 0,
+    "explain_correct": "The signal is the same in all 100 captures and the noise is independent, so the noise variance falls to σ²/100 while the signal variance stays. The SNR grows by 100, which is 20 dB. The noise standard deviation falls by √100 = 10, which is why an amplitude-ratio SNR grows by 10, also 20 dB.",
+    "explain_wrong": "The answer 10 is the factor for the noise standard deviation, or for an SNR defined as a ratio of amplitudes. As a ratio of variances the SNR grows by m = 100, because the variance of a mean of 100 independent values is σ²/100."
+  },
+  {
+    "id": "q5",
+    "after_section": "filtering",
+    "type": "mcq",
+    "prompt": "In the chapter's simulation, a 21-point moving average leaves less noise than a 5-point one, yet the correlation at the leaking sample is lower. Why?",
+    "choices": [
+      "The long window mixes the target pulse with neighbouring cycles whose bytes are unrelated",
+      "A long moving average adds noise",
+      "The long filter delays the trace, so the leak moves to another sample",
+      "Moving averages only work on averaged traces"
+    ],
+    "answer": "The long window mixes the target pulse with neighbouring cycles whose bytes are unrelated",
+    "explain_correct": "With 10 samples per cycle, 21 samples span two whole cycles. The filtered sample then carries the pulses of other cycles, whose Hamming weights are independent of the target, so the signal share falls faster than the noise.",
+    "explain_wrong": {
+      "A long moving average adds noise": "It removes noise: the remaining noise falls as σ/√k, from 1.347 at k = 5 to 0.660 at k = 21 in the simulation. The loss is in the signal.",
+      "The long filter delays the trace, so the leak moves to another sample": "The chapter's moving average is centred, so it does not delay the trace. A causal filter would, which is why zero-delay filters are used.",
+      "Moving averages only work on averaged traces": "A moving average works on any single trace; it averages neighbouring samples instead of repeated captures."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "elastic",
+    "type": "numeric",
+    "prompt": "A leak occupies a single sample, and each trace's offset is equally likely to be any of 4 positions. Without alignment, about how many times more traces does a correlation attack need than with perfectly aligned traces?",
+    "answer": 16,
+    "tolerance": 0,
+    "explain_correct": "At a fixed sample only 1 trace in 4 shows the leak, so the covariance falls by 4 while the variance stays about the same: ρ falls by 4. Traces needed grow as 1/ρ², so by 4² = 16.",
+    "explain_wrong": "The correlation falls by the number of positions, 4. The trace count grows as 1/ρ², so the factor is 4² = 16."
+  },
+  {
+    "id": "q7",
+    "after_section": "elastic",
+    "type": "tf",
+    "prompt": "Elastic alignment always gives at least the correlation that static alignment gives, because a warp path can represent any single shift.",
+    "answer": false,
+    "explain_correct": "False. The warp path is chosen to make each trace resemble the reference, so it also bends to noise and to the data-dependent part of each sample. In the simulation, elastic alignment raised the late leak from 0.067 to 0.523 but lowered the early leak, which static alignment had already fixed, from 0.560 to 0.451.",
+    "explain_wrong": "A warp path can represent a shift, but DTW picks the path of lowest cost, and with noise that is often a slightly bent path that matches some samples to the wrong neighbours. The simulation shows a loss from 0.560 to 0.451 where one shift was enough."
+  },
+  {
+    "id": "q8",
+    "after_section": "exercise",
+    "type": "numeric",
+    "prompt": "At the sample of interest the signal variance is 2 and the noise standard deviation is 8, all of it independent from capture to capture. How many captures of each input must be averaged for the correlation to reach 0.6?",
+    "answer": 18,
+    "tolerance": 0,
+    "explain_correct": "Averaging m captures gives SNR = 2m/64 = m/32, and ρ = 1/√(1 + 32/m). ρ ≥ 0.6 needs 1 + 32/m ≤ 1/0.36, so 32/m ≤ 1.7778 and m ≥ 18.",
+    "explain_wrong": "Start from ρ² = 1/(1 + 1/SNR) with SNR = 2m/64. Setting ρ² = 0.36 gives 1/SNR = 1/0.36 - 1 = 1.7778, so m = 32/1.7778 = 18."
+  }
+]

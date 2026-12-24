@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q1",
+    "after_section": "success-rate",
+    "type": "numeric",
+    "prompt": "Twenty independent attacks rank the true key at positions 1, 3, 1, 1, 2, 7, 1, 1, 2, 1, 1, 4, 1, 1, 1, 2, 1, 9, 1, 1. What is the estimated success rate of order 2?",
+    "answer": 0.8,
+    "tolerance": 0.01,
+    "explain_correct": "Thirteen ranks are 1 and three are 2, so 16 of the 20 attacks have the key within the top 2, and the estimate is 16/20 = 0.8.",
+    "explain_wrong": "The success rate of order 2 counts every attack whose rank is at most 2, including those of rank 2. Thirteen ranks are 1 and three are 2, which gives 16/20 = 0.8."
+  },
+  {
+    "id": "q2",
+    "after_section": "guessing-entropy",
+    "type": "mcq",
+    "prompt": "Which statement defines the guessing entropy of a side-channel attack with N traces?",
+    "choices": [
+      "The expected rank of the true key in the attack's sorted list of guesses",
+      "The probability that the attack ranks the true key first",
+      "The Shannon entropy, in bits, of the key after the attack",
+      "The number of traces at which the success rate reaches 0.9"
+    ],
+    "answer": "The expected rank of the true key in the attack's sorted list of guesses",
+    "explain_correct": "Guessing entropy is the average position of the true key when the guesses are sorted by score, which is the average number of candidates the attacker tests before reaching it.",
+    "explain_wrong": {
+      "The probability that the attack ranks the true key first": "That is the first-order success rate. Guessing entropy is the expected rank, which also counts how far from the top a failed attack leaves the key.",
+      "The Shannon entropy, in bits, of the key after the attack": "Massey showed that guessing entropy and Shannon entropy are different quantities. Guessing entropy is an expected number of guesses, the expected rank of the true key.",
+      "The number of traces at which the success rate reaches 0.9": "That is a trace count read off the success-rate curve. Guessing entropy is the expected rank of the true key at a given number of traces."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "quantile",
+    "type": "numeric",
+    "prompt": "Use Mangard's formula with the one-sided quantile to find the number of traces for which the correct key, with correlation 0.1, beats one uncorrelated wrong key with probability 99.99%. Round up to a whole trace.",
+    "answer": 2751,
+    "tolerance": 1,
+    "explain_correct": "The one-sided quantile is 3.719, so z squared is 13.83, and ln(1.1/0.9) = 0.2007. Then N = 3 + 8 × 13.83 / 0.2007^2, about 2750.8, which rounds up to 2751.",
+    "explain_wrong": "Use N = 3 + 8 z^2 / ln^2((1 + rho)/(1 - rho)) with the one-sided quantile 3.719 for 99.99%. The two-sided value 3.891 gives 3011, and the rule of thumb 28/rho^2 gives 2800; the formula itself gives 2751."
+  },
+  {
+    "id": "q4",
+    "after_section": "formula-vs-simulation",
+    "type": "mcq",
+    "prompt": "For the simulated device with rho = 1/3, Mangard's formula at 99% gives 94 traces. In the 1000 simulated attacks, what fraction of byte attacks with about that many traces rank the true key first?",
+    "choices": [
+      "About 99%",
+      "Between about 45% and 62%",
+      "About 75%",
+      "Below 10%"
+    ],
+    "answer": "Between about 45% and 62%",
+    "explain_correct": "The 99% is the probability of beating one wrong key. The byte attack must beat all 255, and the simulated success rate is 0.448 at 75 traces and 0.624 at 100.",
+    "explain_wrong": {
+      "About 99%": "The formula's 99% refers to one wrong key. Against all 255 wrong keys the simulated success rate lies between 0.448 at 75 traces and 0.624 at 100.",
+      "About 75%": "That is close to the formula's probability of beating one wrong key at 10 traces. At about 94 traces the byte success rate lies between 0.448 at 75 traces and 0.624 at 100.",
+      "Below 10%": "The success rate is that low only below about 25 traces. At about 94 traces it lies between 0.448 at 75 traces and 0.624 at 100."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "rank-estimation",
+    "type": "mcq",
+    "prompt": "A rank estimate multiplies the histograms of all 16 key bytes. The true key's bins add up to J* = 500. Which bin sums J are counted for the lower bound, the keys that surely score above the true key?",
+    "choices": [
+      "J ≥ 516",
+      "J ≥ 501",
+      "J ≥ 508",
+      "J ≥ 485"
+    ],
+    "answer": "J ≥ 516",
+    "explain_correct": "Each byte's score lies less than one bin above its bin's lower edge, so a full key's score is known only to within 16 bins. Only keys whose bin sum is at least 500 + 16 = 516 surely score higher.",
+    "explain_wrong": {
+      "J ≥ 501": "A key one bin above may still score lower, because each of the 16 bytes adds an uncertainty of up to one bin. The sure region starts at 500 + 16 = 516.",
+      "J ≥ 508": "Every byte, not half of them, contributes up to one bin of uncertainty, so the margin is 16 bins: J ≥ 516.",
+      "J ≥ 485": "Bin sums of 485 and above are the keys that may score above the true key, which gives the upper bound. The lower bound counts only J ≥ 500 + 16 = 516."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "evaluation",
+    "type": "mcq",
+    "prompt": "A countermeasure lowers the correct key's correlation from 0.09 to 0.03. By about what factor does the number of traces for the same success rate rise?",
+    "choices": ["3", "9", "27", "1.7"],
+    "answer": "9",
+    "explain_correct": "For small correlations the trace count grows as 1/rho^2. The correlation falls by a factor of 3, so the traces rise by 3^2 = 9.",
+    "explain_wrong": {
+      "3": "The trace count grows as 1/rho^2, because chance correlations shrink only as 1/sqrt(N). A factor of 3 in rho is a factor of 9 in traces.",
+      "27": "The trace count grows as 1/rho^2, so a factor of 3 in rho gives 3^2 = 9; a cube would apply only if it grew as 1/rho^3.",
+      "1.7": "That is the square root of 3. The trace count grows as 1/rho^2, so a factor of 3 in rho gives 9."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "exercise",
+    "type": "tf",
+    "prompt": "True or false: an evaluation in which no attack ranked the key first up to one million traces shows that the device is secure against power analysis.",
+    "answer": false,
+    "explain_correct": "False. The result is a measurement for the attacks that were run, at the trace counts that were tried. A different attack, or more traces, may succeed; the report should state the attacks, the largest trace count and the measured correlation or SNR.",
+    "explain_wrong": "The result covers only the attacks the evaluator ran and the trace counts tried. A stronger attack, such as a profiled one, or more traces may succeed, so it gives a lower bound on the attacker's cost and proves nothing about security."
+  }
+]

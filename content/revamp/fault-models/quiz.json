@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "parameters",
+    "type": "mcq",
+    "prompt": "A laser pulse forces bit 3 of the instruction register to one during the cycle in which a branch is decoded, and the next fetch overwrites the register. In the tuple (location, timing, multiplicity, effect), what is the effect?",
+    "choices": [
+      "A bit set",
+      "A bit flip",
+      "Transient",
+      "One bit"
+    ],
+    "answer": "A bit set",
+    "explain_correct": "The effect is the logical change to the bit. Forcing it to one is a bit set: it changes the value only if the bit held zero.",
+    "explain_wrong": {
+      "A bit flip": "A flip inverts the bit whatever it held. Here the bit is forced to one, which leaves a bit that already held one unchanged.",
+      "Transient": "Transient describes how long the fault lasts, until the next write. That belongs to the timing parameter.",
+      "One bit": "The number of wrong bits is the multiplicity. The effect says what the wrong value is."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "bit-effects",
+    "type": "numeric",
+    "prompt": "A register holds 0xB7, and a bit-set fault hits one of its 8 bit positions, chosen uniformly at random. What is the probability that the register value changes?",
+    "answer": 0.25,
+    "tolerance": 0.001,
+    "explain_correct": "0xB7 is 1011 0111 in binary. Only its two zero bits, bits 3 and 6, change when set, so the probability is 2/8 = 0.25.",
+    "explain_wrong": "A set changes a bit only if it held zero. Write 0xB7 in binary, 1011 0111, count the zeros (two) and divide by the 8 positions: 2/8 = 0.25."
+  },
+  {
+    "id": "q3",
+    "after_section": "instruction-skip",
+    "type": "mcq",
+    "prompt": "In the PIN check, bit 7 of the grant instruction `addi a2, zero, 1` flips, giving `addi a3, zero, 1`. The correct PIN is entered. What happens?",
+    "choices": [
+      "Access is refused, as if the grant had been skipped",
+      "Access is granted, because the instruction still runs",
+      "The core raises an illegal-instruction exception",
+      "The core hangs in a loop"
+    ],
+    "answer": "Access is refused, as if the grant had been skipped",
+    "explain_correct": "The constant goes to a3, and a2 keeps the 0 written by the first instruction. Seen from a2 the grant never ran: a destination-field flip looks exactly like an instruction skip.",
+    "explain_wrong": {
+      "Access is granted, because the instruction still runs": "The instruction runs, but it writes a3. The program decides on a2, which still holds 0.",
+      "The core raises an illegal-instruction exception": "`addi a3, zero, 1` is a legal instruction; only the destination register changed.",
+      "The core hangs in a loop": "A loop needs a branch to itself, which bit 10 of the branch produces. This flip only changes a destination register."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "fetch-words",
+    "type": "mcq",
+    "prompt": "Why did Alshaer et al. state their fault models on 32-bit flash words rather than on instructions?",
+    "choices": [
+      "The flash returns 32 bits per access, and with compressed instructions one word can hold parts of two instructions",
+      "All E31 instructions have the same length, so words and instructions are the same",
+      "A clock glitch always corrupts one whole word",
+      "The decode stage works on whole words only"
+    ],
+    "answer": "The flash returns 32 bits per access, and with compressed instructions one word can hold parts of two instructions",
+    "explain_correct": "The glitch disturbs the fetch, which moves whole flash words. Because RISC-V code with the C extension is a stream of 16-bit parcels, a lost or repeated word can cut instructions apart and join parcels into new ones.",
+    "explain_wrong": {
+      "The decode stage works on whole words only": "Decode works on instructions built from parcels. The models sit before decode, at the fetch.",
+      "All E31 instructions have the same length, so words and instructions are the same": "The E31 implements the C extension, so instructions are either compressed or full length, and full-length instructions can straddle two flash words.",
+      "A clock glitch always corrupts one whole word": "How much a glitch corrupts depends on where the timing violation lands. The word size comes from the width of the flash access."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "pipeline",
+    "type": "mcq",
+    "prompt": "After a glitch, `addi x28, x28, 0x3b` left x28 unchanged, yet the next instruction, which reads x28, computed its correct result. Which explanation fits?",
+    "choices": [
+      "The result reached the next instruction through forwarding but was never written back",
+      "The instruction never entered the pipeline",
+      "Four bits of the destination field kept their previous values",
+      "The register file was reset to zero"
+    ],
+    "answer": "The result reached the next instruction through forwarding but was never written back",
+    "explain_correct": "This is skip with forwarding: the instruction executed far enough for the forwarding network to pass its result on, but the write to the register file was lost.",
+    "explain_wrong": {
+      "The instruction never entered the pipeline": "Then no correct value of x28 would exist anywhere, and the next instruction would have used the old one.",
+      "Four bits of the destination field kept their previous values": "That partial update sends the result to another register; it does not explain why the dependent instruction saw the right value.",
+      "The register file was reset to zero": "A reset would change x28 to zero, but x28 kept its initial value."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "multiplicity",
+    "type": "numeric",
+    "prompt": "A routine has 50 instructions, and the fault model is a single bit flip in one instruction word. How many distinct unordered pairs of such flips must a double-fault campaign consider, ignoring timing?",
+    "answer": 1279200,
+    "tolerance": 0,
+    "explain_correct": "There are 50 × 32 = 1600 single sites, so the number of pairs is 1600 × 1599 / 2 = 1,279,200.",
+    "explain_wrong": "Count the single sites first, 50 × 32 = 1600, then the unordered pairs n(n − 1)/2 = 1600 × 1599 / 2 = 1,279,200."
+  },
+  {
+    "id": "q7",
+    "after_section": "multiplicity",
+    "type": "mcq",
+    "prompt": "A PIN check computes t0 = a0 − a1 once and tests t0 with two identical branches. Which single fault still lets a wrong PIN in?",
+    "choices": [
+      "The result of the subtraction is written as zero",
+      "One of the two branches is skipped",
+      "The grant instruction is skipped",
+      "Bit 10 of one branch flips, so it jumps to itself"
+    ],
+    "answer": "The result of the subtraction is written as zero",
+    "explain_correct": "Both branches read the same t0. One zeroing fault in the instruction that produces it makes both tests pass, which is why duplicating the consumer does not protect the producer.",
+    "explain_wrong": {
+      "One of the two branches is skipped": "The other branch still tests t0 and jumps over the grant. This is the fault duplication was designed to stop.",
+      "The grant instruction is skipped": "Skipping the grant can only refuse access.",
+      "Bit 10 of one branch flips, so it jumps to itself": "A wrong PIN then makes the core loop forever: a denial of service, with no access granted."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "multiplicity",
+    "type": "tf",
+    "prompt": "If a protection register reads back with several wrong bits after a glitch, the attacker must have injected several faults.",
+    "answer": false,
+    "explain_correct": "False. In the 2026 study each run had exactly one glitched cycle, yet CVA6's protection registers came back set to all ones, cleared or shifted. One upstream fault, such as a single flipped bit in decode, can corrupt many bits downstream.",
+    "explain_wrong": "One fault upstream can look like several downstream. Even with one glitched cycle per run, CVA6's protection registers came back set to all ones, cleared or shifted, because one flipped bit upstream, for example in decode, can corrupt many bits downstream."
+  }
+]

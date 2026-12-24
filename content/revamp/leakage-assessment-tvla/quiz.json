@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "fixed-random",
+    "type": "numeric",
+    "prompt": "At one sample, 900 fixed-input traces have mean 10.4 and variance 9, and 1600 random-input traces have mean 10.0 and variance 16. What is Welch's t at this sample? Give two decimals.",
+    "answer": 2.83,
+    "tolerance": 0.01,
+    "explain_correct": "The standard error is the square root of 9/900 + 16/1600 = 0.01 + 0.01 = 0.02, which is 0.1414. The difference of means, 0.4, divided by 0.1414 gives t = 2.83, below the threshold of 4.5.",
+    "explain_wrong": "Divide the difference of the means, 0.4, by the square root of the sum of each variance divided by its own count: 9/900 + 16/1600 = 0.02, whose square root is 0.1414, so t = 0.4 / 0.1414 = 2.83."
+  },
+  {
+    "id": "q2",
+    "after_section": "procedure",
+    "type": "mcq",
+    "prompt": "In a fixed-versus-random test with two data sets, set 1 has t = +6.0 at sample 812 and nothing else above 4.5 in absolute value. Set 2 has t = +5.0 at sample 1377, t = +2.1 at sample 812, and nothing else above 4.5. What does the two-set rule decide?",
+    "choices": [
+      "The device passes this test at this number of traces, because no sample exceeds the threshold with the same sign in both sets",
+      "The device fails, because |t| = 6 is far above 4.5",
+      "The device fails, because both sets exceed +4.5 somewhere",
+      "The result is invalid, because the two sets disagree"
+    ],
+    "answer": "The device passes this test at this number of traces, because no sample exceeds the threshold with the same sign in both sets",
+    "explain_correct": "The rule asks for agreement at the same sample with the same sign. Sample 812 crosses only in set 1, and sample 1377 only in set 2, so neither confirms the other. A careful evaluator may still collect more traces to see whether sample 812 is a real leak near the threshold.",
+    "explain_wrong": {
+      "The device fails, because |t| = 6 is far above 4.5": "A single crossing in one data set is what the second set exists to confirm or reject. In a long trace a crossing somewhere is not rare, and here set 2 gives only 2.1 at sample 812.",
+      "The device fails, because both sets exceed +4.5 somewhere": "The crossings must be at the same sample. Crossings at different samples are what chance produces in long traces.",
+      "The result is invalid, because the two sets disagree": "Disagreement is the normal outcome when one of the crossings is a false alarm. The rule simply records no confirmed failure."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "simulated",
+    "type": "mcq",
+    "prompt": "In the simulation with fixed plaintext byte 0x00 and key byte 0x2b, sample 12 handles p XOR k and leaks its Hamming weight, yet its fixed-versus-random t stays near 0. Why?",
+    "choices": [
+      "In the fixed class p XOR k = 0x2b, whose Hamming weight 4 equals the average weight of a random byte, so the class means agree",
+      "The key addition does not consume power in the model",
+      "The noise at sample 12 is larger than at the other samples",
+      "XOR with a key byte removes all dependence on the plaintext"
+    ],
+    "answer": "In the fixed class p XOR k = 0x2b, whose Hamming weight 4 equals the average weight of a random byte, so the class means agree",
+    "explain_correct": "The fixed-versus-random test compares means. A fixed intermediate whose weight equals the random average gives no difference in means, so the first-order test is blind to that sample for this fixed input. The variances still differ (16 against 18), which a second-order test or a different fixed input would expose.",
+    "explain_wrong": {
+      "The key addition does not consume power in the model": "It does: sample 12 is the Hamming weight of p XOR k plus noise, exactly like samples 5 and 19.",
+      "The noise at sample 12 is larger than at the other samples": "Every sample has the same noise, standard deviation 4.",
+      "XOR with a key byte removes all dependence on the plaintext": "For a fixed key, p XOR k is a one-to-one function of p, so it depends on p completely. The blindness comes from the particular fixed value."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "multiple",
+    "type": "numeric",
+    "prompt": "A device that does not leak is tested with one data set and threshold 4.5. Each sample of its t-trace crosses the threshold by chance with probability 6.8e-6, independently of the others. What is the probability of at least one false alarm in a trace of 50000 samples? Give three decimals.",
+    "answer": 0.288,
+    "tolerance": 0.003,
+    "explain_correct": "The probability of no false alarm is (1 - 6.8e-6) raised to the power 50000, about 0.712, so at least one false alarm has probability 0.288: more than one secure device in four would fail.",
+    "explain_wrong": "Compute the complement: 1 - (1 - 6.8e-6)^50000. Multiplying 50000 by 6.8e-6 gives 0.34, which is only an upper bound because it counts overlapping events twice."
+  },
+  {
+    "id": "q5",
+    "after_section": "trace-counts",
+    "type": "mcq",
+    "prompt": "A hardware AES with first-order Boolean masking passes a first-order fixed-versus-random test with 10 million traces. Why must the evaluator also run a second-order test?",
+    "choices": [
+      "Masking makes each share independent of the secret, so the dependence moves into how the shares vary together, which the centred square or centred product exposes",
+      "A first-order test with 10 million traces has a high false-alarm rate, so its pass is unreliable",
+      "Second-order tests need fewer traces than first-order tests",
+      "The second-order test checks that the random mask generator is uniform"
+    ],
+    "answer": "Masking makes each share independent of the secret, so the dependence moves into how the shares vary together, which the centred square or centred product exposes",
+    "explain_correct": "With two shares, every first-order moment is independent of the secret by design, so a first-order pass is expected. The variance of a sample that sees both shares, or the covariance of two samples that see one each, still depends on the secret.",
+    "explain_wrong": {
+      "A first-order test with 10 million traces has a high false-alarm rate, so its pass is unreliable": "False alarms make a device fail wrongly; they cannot make a leaky device pass. The pass is expected because masking removes first-order dependence.",
+      "Second-order tests need fewer traces than first-order tests": "The opposite: the second-order signal is weaker and its noise grows as the fourth power of sigma, so the test needs many more traces.",
+      "The second-order test checks that the random mask generator is uniform": "It tests whether the power's variance or covariance depends on the data. A biased mask generator would show up as first-order leakage instead."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "meaning",
+    "type": "tf",
+    "prompt": "True or false: a device that passes the TVLA fixed-versus-random test with 10 million traces at first and second order is secure against power analysis.",
+    "answer": false,
+    "explain_correct": "False. The pass covers 10 million traces, those input classes, those orders and sample combinations, and that measurement setup. A leak smaller than the test could detect, a leak at a higher order or across two samples, a leak the chosen fixed input hides, or a better measurement can each defeat the device.",
+    "explain_wrong": "A pass is evidence about one experiment and proves nothing in general. It says no dependence was detected with these traces, classes, orders and setup; it bounds only leaks large enough to appear at that size."
+  },
+  {
+    "id": "q7",
+    "after_section": "pitfalls",
+    "type": "mcq",
+    "prompt": "A masked software AES processes the mask at one instruction and the masked S-box output a few instructions later. It passes first-order and univariate second-order tests at every sample. What should the evaluator do next?",
+    "choices": [
+      "Run a bivariate test on centred products of pairs of samples around the two instructions",
+      "Declare the implementation secure against second-order attacks",
+      "Repeat the univariate second-order test with a higher threshold",
+      "Run a third-order univariate test at every sample"
+    ],
+    "answer": "Run a bivariate test on centred products of pairs of samples around the two instructions",
+    "explain_correct": "When the shares appear at different times, each single sample is a uniformly random byte at every order, so no univariate test can see the leak. The product of the two centred samples has a mean that depends on the secret, 2 for a fixed output 0x00 against 0 for random outputs in the chapter's model.",
+    "explain_wrong": {
+      "Declare the implementation secure against second-order attacks": "The univariate test cannot see shares that never meet in one sample. A second-order attack that multiplies the two samples can.",
+      "Repeat the univariate second-order test with a higher threshold": "A higher threshold only makes detection harder; the univariate statistic has no signal here at all.",
+      "Run a third-order univariate test at every sample": "Every single sample is still a random byte, independent of the secret at every order. The leak is in the joint behaviour of two samples."
+    }
+  }
+]

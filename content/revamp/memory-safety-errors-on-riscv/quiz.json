@@ -1,0 +1,97 @@
+[
+  {
+    "id": "q1",
+    "after_section": "spatial-temporal",
+    "type": "mcq",
+    "prompt": "A function returns the address of its local array, and the caller later writes through that pointer. Which kind of memory-safety error is the write?",
+    "choices": ["A spatial error", "A temporal error", "Both a spatial and a temporal error", "No error, because the stack memory is still mapped"],
+    "answer": "A temporal error",
+    "explain_correct": "The write may land exactly inside the array's old bounds, so it is not out of bounds. It is outside the array's lifetime, which ended when the function returned, so it is a temporal error, like a use after free on the stack.",
+    "explain_wrong": {
+      "A spatial error": "A spatial error leaves the object's bounds. Here the address can be exactly the array's old address; what is wrong is the time of the access.",
+      "Both a spatial and a temporal error": "Nothing in the description makes the write leave the old bounds. The two properties are independent, and only the lifetime rule is broken.",
+      "No error, because the stack memory is still mapped": "Mapped memory is not the same as a live object. The next call reuses that stack memory for its own frame, and the C standard makes the access undefined."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "overflow",
+    "type": "numeric",
+    "prompt": "In another build, a compiler places a 32-byte buffer at s0 - 48 and the saved ra at s0 - 8, with strcpy as the only write. What is the shortest name, in characters, whose terminating zero lands on the lowest byte of the saved ra?",
+    "answer": 40,
+    "tolerance": 0,
+    "explain_correct": "The distance is (s0 - 8) - (s0 - 48) = 40 bytes. A name of L characters writes its terminator at buf + L, so L = 40 reaches the first byte of the saved ra.",
+    "explain_wrong": "Subtract the buffer's offset from the saved ra's offset: (s0 - 8) - (s0 - 48) = 40. The terminator of an L-character name lands at buf + L, so the answer is that distance itself, with no extra 1."
+  },
+  {
+    "id": "q3",
+    "after_section": "eternal-war",
+    "type": "mcq",
+    "prompt": "In the Eternal War model, at which step does address space layout randomisation act?",
+    "choices": ["Step 1, making a pointer go out of bounds", "Step 3, modifying a code pointer", "Step 4, giving the pointer an address that works", "Step 6, running injected code"],
+    "answer": "Step 4, giving the pointer an address that works",
+    "explain_correct": "ASLR does not stop the overflow or the overwrite. It makes the attacker's target address unknown, so the value written in step 3 does not point where the attacker wants.",
+    "explain_wrong": {
+      "Step 1, making a pointer go out of bounds": "Step 1 is the bug itself. Only memory safety (bounds and lifetime checks) acts there; ASLR leaves the bug in place.",
+      "Step 3, modifying a code pointer": "With ASLR the code pointer is still overwritten. Code pointer integrity is the policy for step 3.",
+      "Step 6, running injected code": "Step 6 is where non-executable data acts. ASLR has already done its work earlier, by hiding which address to write."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "canary",
+    "type": "mcq",
+    "prompt": "Interview question: why does a stack canary protect poorly against an arbitrary-write bug, where the attacker controls both the address and the value of a store?",
+    "choices": [
+      "The attacker can write the saved ra directly and leave the canary untouched",
+      "Arbitrary writes always go to the heap, where canaries are not placed",
+      "The canary is checked only when the program starts",
+      "An arbitrary write disables the stack protector at compile time"
+    ],
+    "answer": "The attacker can write the saved ra directly and leave the canary untouched",
+    "explain_correct": "The canary only notices damage to itself. A contiguous overflow must cross it to reach the saved ra; a write to a chosen address can skip it, and the check before ret then passes.",
+    "explain_wrong": {
+      "Arbitrary writes always go to the heap, where canaries are not placed": "An arbitrary write can target any address, including the saved ra in the current frame. Its location is not the problem; skipping the canary is.",
+      "The canary is checked only when the program starts": "The guard is chosen at start-up, but each protected function checks its frame's copy just before it returns.",
+      "An arbitrary write disables the stack protector at compile time": "The protector is code the compiler inserted; a run-time bug cannot remove it. The check runs, and passes, because the canary was never touched."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "wx",
+    "type": "tf",
+    "prompt": "True or false: marking the stack and heap non-executable (W^X) stops data-only attacks such as overwriting an admin flag.",
+    "answer": false,
+    "explain_correct": "False. A data-only attack never executes new code; it changes a variable that legitimate code then uses. W^X acts at step 6 of the chain, which such an attack never reaches.",
+    "explain_wrong": "W^X only forbids executing writable memory. Overwriting admin from 0 to 65 executes nothing new, so the program runs its own code on the changed value and W^X never sees it."
+  },
+  {
+    "id": "q6",
+    "after_section": "aslr",
+    "type": "numeric",
+    "prompt": "A 32-bit RISC-V Linux system randomises the library area with 8 random bits. If every wrong guess crashes the program and it restarts with a fresh layout, how many guesses does an attacker need on average to hit the right position?",
+    "answer": 256,
+    "tolerance": 0,
+    "explain_correct": "8 bits give 2^8 = 256 equally likely positions. With a fresh layout each time, every guess succeeds with probability 1/256, and the expected number of tries of such a geometric process is 256.",
+    "explain_wrong": "Count the positions first: 8 random bits give 2^8 = 256. Each independent guess succeeds with probability 1/256, so the expected number of guesses is 256; half of that, 128, applies only when the layout stays fixed and the attacker can try each position once."
+  },
+  {
+    "id": "q7",
+    "after_section": "embedded",
+    "type": "mcq",
+    "prompt": "A RISC-V microcontroller without an MMU runs its firmware in M-mode. Which configuration gives it W^X?",
+    "choices": [
+      "Locked PMP entries: flash readable and executable, SRAM readable and writable",
+      "PMP entries with the same permissions but no lock bit, since PMP always applies to M-mode",
+      "A stack canary seeded from the true random number generator",
+      "Linking the firmware at a random address in flash"
+    ],
+    "answer": "Locked PMP entries: flash readable and executable, SRAM readable and writable",
+    "explain_correct": "PMP gives each region its own R, W and X bits, so no region is writable and executable. For code running in M-mode the entries must be locked (or Smepmp's rules turned on), otherwise M-mode ignores them.",
+    "explain_wrong": {
+      "PMP entries with the same permissions but no lock bit, since PMP always applies to M-mode": "PMP entries without the lock bit restrict S-mode and U-mode only. M-mode is checked against an entry only when its lock bit is set or Smepmp's machine-mode rules are on.",
+      "A stack canary seeded from the true random number generator": "A well-seeded canary is a good idea, but it detects overflows at function return. It does nothing about which memory can execute.",
+      "Linking the firmware at a random address in flash": "That is a fixed layout chosen once at build time, so it is not even ASLR, and in any case randomising addresses does not change permissions."
+    }
+  }
+]

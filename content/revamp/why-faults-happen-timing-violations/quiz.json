@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "timing-budget",
+  "type": "numeric",
+  "prompt": "A path has a clock-to-Q delay of 0.4 ns, a longest logic delay of 6.3 ns and a setup time of 0.3 ns, with no skew. What is the minimum clock period in nanoseconds?",
+  "answer": 7.0,
+  "tolerance": 0.05,
+  "explain_correct": "The data must leave the launching register, cross the logic and be stable one setup time before the next edge: 0.4 + 6.3 + 0.3 = 7.0 ns. The highest clock frequency is therefore about 143 MHz.",
+  "explain_wrong": "Add all three terms of the setup inequality: clock-to-Q, the longest logic delay and the setup time, 0.4 + 6.3 + 0.3 = 7.0 ns. Leaving out the clock-to-Q delay gives 6.6 ns and leaving out the setup time gives 6.7 ns; both periods are too short."
+ },
+ {
+  "id": "q2",
+  "after_section": "timing-budget",
+  "type": "tf",
+  "prompt": "A chip fails because one of its paths violates the hold time of the register it feeds. Running the chip at a lower clock frequency fixes the failure.",
+  "answer": false,
+  "explain_correct": "Right. The hold constraint compares the clock-to-Q delay plus the shortest logic delay with the hold time plus the skew. The period does not appear in it, so the chip fails at every frequency. The fix is to add delay to the short path.",
+  "explain_wrong": "Slowing the clock gives a slow path more time before the next edge, which cures a setup violation. A hold violation is about new data arriving too soon after the same edge, and the clock period does not enter that inequality, so a slower clock changes nothing."
+ },
+ {
+  "id": "q3",
+  "after_section": "clock-glitch",
+  "type": "mcq",
+  "prompt": "An 8-bit ripple-carry adder is on the critical path. A clock glitch shortens one cycle to slightly less than the minimum period. Which bits of the latched sum are most likely to be wrong?",
+  "choices": [
+   "The high-order bits, at the end of the longest carry chains",
+   "The low-order bits, because they are computed first",
+   "All eight bits equally often",
+   "No bits, because a glitch only disturbs the clock tree"
+  ],
+  "answer": "The high-order bits, at the end of the longest carry chains",
+  "explain_correct": "A slightly short cycle cuts off only the latest-arriving signals, and in a ripple-carry adder those are the high sum bits that wait for a long carry. In the chapter's sweep, every fault at 8.5 ns was a single wrong bit in the top of the sum.",
+  "explain_wrong": {
+   "The low-order bits, because they are computed first": "Being computed first is exactly why the low bits are safe: they settle early and are stable long before even a shortened edge.",
+   "All eight bits equally often": "Timing faults are not uniform. A bit fails only when its own path misses the deadline, and the paths to the high bits are the longest.",
+   "No bits, because a glitch only disturbs the clock tree": "The early edge makes every register sample sooner, so any signal still settling at that moment is captured wrong."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "voltage-delay",
+  "type": "mcq",
+  "prompt": "The clock of a chip is left unchanged, but its supply voltage is lowered below the specified range. Why does it start to compute wrong results?",
+  "choices": [
+   "Its transistors deliver less current, logic gates charge their loads more slowly, and the longest paths miss the setup deadline",
+   "The lower voltage directly flips the bits stored in every flip-flop",
+   "The clock frequency falls with the voltage, so registers sample too late",
+   "The lower voltage shortens hold times, so data race through the registers"
+  ],
+  "answer": "Its transistors deliver less current, logic gates charge their loads more slowly, and the longest paths miss the setup deadline",
+  "explain_correct": "The delay of each logic gate grows as the supply approaches the threshold voltage (the alpha-power law). The period stays fixed, so once the critical path plus setup exceeds it, the capturing register samples before the data settle. This is the same setup-time violation a clock glitch produces, approached from the delay side.",
+  "explain_wrong": {
+   "The lower voltage directly flips the bits stored in every flip-flop": "A moderate undervolt leaves stored values alone; the faults appear only in data that are still being computed when the edge comes, and only on long paths.",
+   "The clock frequency falls with the voltage, so registers sample too late": "The clock comes from a separate source and keeps its period. Sampling late would be harmless; the problem is that the data arrive late relative to an unchanged edge.",
+   "The lower voltage shortens hold times, so data race through the registers": "Slower logic makes short paths slower too, which helps hold timing. The failure is on the setup side."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "voltage-glitch",
+  "type": "numeric",
+  "prompt": "In the chapter's model the delay factor at 0.70 V is 1.565. A 0.70 V dip overlaps the 10 ns cycle that carries the 9 ns path. What is the shortest overlap, in ns, that makes the path miss its edge? Use the condition (T - L) + L/s < d.",
+  "answer": 2.77,
+  "tolerance": 0.02,
+  "explain_correct": "With T = 10, d = 9 and s = 1.565 the condition becomes L(1 - 1/1.565) > 1, so L > 1/0.361 = 2.77 ns. In the grid, the first faulting dip at 0.70 V starts at 37 ns and overlaps the cycle from 40 to 43 ns, 3 ns, while the dip starting at 36 ns overlaps it for only 2 ns.",
+  "explain_wrong": "Rearrange (10 - L) + L/1.565 < 9 to L(1 - 1/1.565) > 1. The bracket is 0.361, so the overlap must exceed 1/0.361 = 2.77 ns. Using 1/1.565 instead of 1 - 1/1.565 for the bracket, or dividing the 9 ns path by the factor, gives a wrong value."
+ },
+ {
+  "id": "q6",
+  "after_section": "vocabulary",
+  "type": "mcq",
+  "prompt": "A glitch makes one late bit of a register keep its old value. The old value happens to equal the correct new value, so the computation finishes with the right result. How is this fault classified?",
+  "choices": [
+   "Ineffective",
+   "Detected",
+   "Permanent",
+   "Effective"
+  ],
+  "answer": "Ineffective",
+  "explain_correct": "The injection changed nothing the attacker can observe, so the fault is ineffective, like the late bit of 0x3F + 0x01 in the chapter. Ineffective faults still leak information, because whether a fault is ineffective depends on the data; ineffective fault attacks rely on exactly this.",
+  "explain_wrong": {
+   "Detected": "Detected means a countermeasure noticed the fault. Here nothing noticed anything; the result was simply right.",
+   "Permanent": "Permanent describes how long a wrong value lasts, for example a stuck-at bit after damage. This register is rewritten at the next edge.",
+   "Effective": "An effective fault changes the observed result. Here the result was correct."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "defences",
+  "type": "mcq",
+  "prompt": "A firmware check runs twice, a few microseconds apart, and the chip continues only if both runs agree. Against which fault does this repetition give no protection?",
+  "choices": [
+   "A stuck-at fault in the register that both runs read",
+   "A single clock glitch during the first run",
+   "A single voltage dip during the second run",
+   "A transient wrong bit in the first comparison result"
+  ],
+  "answer": "A stuck-at fault in the register that both runs read",
+  "explain_correct": "Repeating a check in time assumes the fault is transient and gone by the second run. A stuck-at bit gives the same wrong value twice, so both runs agree on it. Spatial redundancy or codes are needed, and coordinated multiple glitches can also defeat a duplicated check.",
+  "explain_wrong": {
+   "A single clock glitch during the first run": "One glitch disturbs one run; the second run computes correctly and the mismatch is caught.",
+   "A single voltage dip during the second run": "Again only one run is disturbed, so the two disagree and the chip stops.",
+   "A transient wrong bit in the first comparison result": "A transient fault is exactly what repetition is designed for: the second comparison gives the right answer and the disagreement is detected."
+  }
+ }
+]

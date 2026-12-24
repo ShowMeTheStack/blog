@@ -1,0 +1,99 @@
+[
+  {
+    "id": "q1",
+    "after_section": "hw-hd",
+    "type": "numeric",
+    "prompt": "What is the Hamming weight of the byte 0xb6?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "0xb6 is 1011 0110 in binary. The high nibble 0xb = 1011 has three ones and the low nibble 0x6 = 0110 has two, so HW(0xb6) = 5.",
+    "explain_wrong": "Write each hex digit as four bits and count the ones: 0xb = 1011 has three ones and 0x6 = 0110 has two, so the weight is 5."
+  },
+  {
+    "id": "q2",
+    "after_section": "hw-hd",
+    "type": "numeric",
+    "prompt": "A register holds 0x3c and is overwritten with 0xa5 at the next clock edge. Under the Hamming distance model, how many bits does the overwrite change?",
+    "answer": 4,
+    "tolerance": 0,
+    "explain_correct": "HD(0x3c, 0xa5) = HW(0x3c XOR 0xa5) = HW(0x99). 0x99 is 1001 1001, which has four ones, so 4 bits change.",
+    "explain_wrong": "The Hamming distance is the weight of the XOR; the difference of the two weights is a different quantity. Here 0x3c XOR 0xa5 = 0x99 = 1001 1001, which has 4 ones. The weights of the two values, 4 each, would wrongly suggest that nothing changes."
+  },
+  {
+    "id": "q3",
+    "after_section": "dynamic-power",
+    "type": "numeric",
+    "prompt": "A circuit's supply voltage is lowered from 1.0 V to 0.8 V while its switched capacitance, activity and clock frequency stay the same. By what percentage does its dynamic power fall?",
+    "answer": 36,
+    "tolerance": 0.5,
+    "explain_correct": "Dynamic power is proportional to the square of the supply voltage. The ratio is (0.8/1.0)^2 = 0.64, so the power falls by 36%.",
+    "explain_wrong": "Power scales with the square of the voltage. A 20% lower voltage gives (0.8)^2 = 0.64 of the power, a reduction of 36%, which is more than the 20% a linear rule would suggest."
+  },
+  {
+    "id": "q4",
+    "after_section": "which-model",
+    "type": "mcq",
+    "prompt": "A hardware AES core keeps its state in a 128-bit register that is overwritten by the next state at every clock edge. Which leakage model fits the power drawn at those clock edges?",
+    "choices": [
+      "The Hamming weight of the new state",
+      "The Hamming distance between the old and the new state",
+      "The Hamming weight of the old state",
+      "The number of 1 bits in the round key"
+    ],
+    "answer": "The Hamming distance between the old and the new state",
+    "explain_correct": "A register draws power only for the bits that change when the clock edge loads the new value, so the energy follows the Hamming distance between consecutive states.",
+    "explain_wrong": {
+      "The Hamming weight of the new state": "The Hamming weight fits a bus precharged to 0, where the old value is always zero. A register keeps its previous content, so bits that are 1 in both states do not switch and cost nothing.",
+      "The Hamming weight of the old state": "The old state alone does not decide which bits switch; the switching bits are those where the old and new states differ.",
+      "The number of 1 bits in the round key": "The round key is the same in every encryption, so its weight cannot explain power that changes from one encryption to the next, and the register in question holds the state."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "which-model",
+    "type": "mcq",
+    "prompt": "A data bus is precharged to all ones (0xff) before every transfer. When the transferred byte v has one more 1 bit, what happens to the number of lines that switch?",
+    "choices": [
+      "It goes up by one",
+      "It stays the same",
+      "It goes down by one",
+      "It depends on the key"
+    ],
+    "answer": "It goes down by one",
+    "explain_correct": "The lines that fall are the zeros of v, so the number of switching lines is 8 - HW(v). The Hamming weight model still fits exactly, but with a negative gain, so an attack must look at the size of the relation and ignore its sign.",
+    "explain_wrong": {
+      "It goes up by one": "That is a bus precharged to 0. Precharged to 1, the lines that switch are the zeros of v, so more ones mean fewer switching lines.",
+      "It stays the same": "The number of switching lines is exactly 8 - HW(v), so it changes by one for each extra 1 bit, in the decreasing direction.",
+      "It depends on the key": "How a value on the bus relates to the lines that switch is set by the circuit. The key only decides which value v appears."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "aes-leaks",
+    "type": "mcq",
+    "prompt": "Software XORs the key byte k into a register that holds the plaintext byte p. The overwrite leaks HD(p, p XOR k). Why is this leak of little use to an attacker who correlates key guesses with power over many traces?",
+    "choices": [
+      "It equals HW(k) for every plaintext, so it does not change from trace to trace",
+      "XOR instructions draw no power",
+      "The Hamming distance model never applies to registers",
+      "It depends on two key bytes at once"
+    ],
+    "answer": "It equals HW(k) for every plaintext, so it does not change from trace to trace",
+    "explain_correct": "p XOR (p XOR k) = k, so the distance is HW(k) whatever the plaintext. A leak that is the same in every trace cannot be tested against changing inputs; it reveals only the weight of the key byte, which 70 of the 256 bytes share when it is 4.",
+    "explain_wrong": {
+      "XOR instructions draw no power": "Every instruction draws power; the XOR sample in this chapter's simulation has its own base value plus HW(k). The problem is that its data part is constant.",
+      "The Hamming distance model never applies to registers": "Registers are exactly where the Hamming distance model applies. Here it applies and gives HW(k), a constant.",
+      "It depends on two key bytes at once": "Only the one key byte k enters the XOR; the leak is HW(k)."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "model-limits",
+    "type": "numeric",
+    "prompt": "On a bus, seven bit lines leak with gain 1 and the eighth line leaks nothing (gain 0). For uniformly random bytes, what is the correlation between the leak and the Hamming weight model? Give two decimals.",
+    "answer": 0.94,
+    "tolerance": 0.005,
+    "explain_correct": "With bit gains b_i, the correlation is sum(b_i) / sqrt(8 sum(b_i^2)) = 7 / sqrt(8 x 7) = sqrt(7/8), which is about 0.94. Losing one bit of eight costs only a little strength.",
+    "explain_wrong": "Use rho = sum(b_i) / sqrt(8 sum(b_i^2)). With seven gains of 1 and one of 0, both sums are 7, so rho = 7 / sqrt(56) = sqrt(7/8), about 0.94. It is not 7/8 = 0.875: the square root comes from the standard deviations."
+  }
+]
