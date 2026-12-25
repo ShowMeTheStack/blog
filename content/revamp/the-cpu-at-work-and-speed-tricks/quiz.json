@@ -1,0 +1,89 @@
+[
+ {
+  "id": "q1",
+  "after_section": "longer",
+  "type": "numeric",
+  "prompt": "A program starts with LOAD R0, 30 and LOAD R1, 7, then runs SUB R0, R0, R1 twice. What does R0 hold after the second SUB?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "Right. The first SUB reads 30 and 7 and writes 23 into R0. The second SUB reads the new value, 23, and writes 23 - 7 = 16.",
+  "explain_wrong": "Each SUB works on whatever R0 holds when it runs. The first one turns 30 into 23 and overwrites R0, so the second one works out 23 - 7 = 16. If you got 23, you stopped after one subtraction; if you subtracted from 30 both times, remember that the first SUB has already changed R0."
+ },
+ {
+  "id": "q2",
+  "after_section": "pc",
+  "type": "tf",
+  "prompt": "In the program LOAD R0, 15; JUMP 3; LOAD R0, 99; STORE R0, 45; HALT, the jump at address 1 is changed to JUMP 2. True or false: address 45 now ends up holding 99.",
+  "answer": true,
+  "explain_correct": "True. JUMP 2 writes 2 into the PC, which is where the PC was going anyway, so nothing is skipped. LOAD R0, 99 runs and replaces the 15, and the STORE copies 99 to address 45.",
+  "explain_wrong": "A jump only decides where the next fetch comes from. JUMP 2 sends the PC to address 2, the next address in memory, so LOAD R0, 99 does run this time. R0 becomes 99 before the STORE, and address 45 ends up holding 99."
+ },
+ {
+  "id": "q3",
+  "after_section": "loops",
+  "type": "numeric",
+  "prompt": "In the multiplication loop, address 0 is changed to LOAD R0, 5 and everything else stays the same (address 2 still loads 4). What value does the STORE put at address 50?",
+  "answer": 20,
+  "tolerance": 0,
+  "explain_correct": "Yes. The count starts at 5, so the ADD runs five times before the SUB brings the count to 0 and the JZ leaves the loop. The total is 4 + 4 + 4 + 4 + 4 = 20.",
+  "explain_wrong": "R0 now counts five additions of the 4 in R2. The loop adds 4 and then takes 1 off the count; after the fifth pass the count is 0, the zero flag is 1, and JZ 7 jumps to the STORE. The total is 5 x 4 = 20."
+ },
+ {
+  "id": "q4",
+  "after_section": "clock",
+  "type": "numeric",
+  "prompt": "A processor's clock runs at 5 GHz. How long is one tick, in nanoseconds?",
+  "answer": 0.2,
+  "tolerance": 0.001,
+  "explain_correct": "Right. 5 GHz is 5 billion ticks per second, so one tick lasts 1/5 of a billionth of a second: 0.2 ns.",
+  "explain_wrong": "The time per tick is 1 divided by the clock speed. At 1 GHz a tick lasts 1 ns, so at 5 GHz, five times as many ticks per second, each one lasts 1/5 ns = 0.2 ns."
+ },
+ {
+  "id": "q5",
+  "after_section": "pipelining",
+  "type": "numeric",
+  "prompt": "SimplePC's three-stage pipeline (fetch, decode, execute, one tick each) runs 10 instructions with no jumps. How many ticks does the run take, counting until the last instruction finishes executing?",
+  "answer": 12,
+  "tolerance": 0,
+  "explain_correct": "Yes. The first instruction needs 3 ticks to pass through all three stages, and after that one more finishes every tick: 3 + 10 - 1 = 12 ticks.",
+  "explain_wrong": "Use k + n - 1 with k = 3 stages and n = 10 instructions: 12 ticks. If you got 30, that is the time without overlap, 3 ticks for each instruction one after another. If you got 10, remember that the pipeline takes 3 ticks to fill before the first instruction comes out."
+ },
+ {
+  "id": "q6",
+  "after_section": "prediction",
+  "type": "numeric",
+  "prompt": "A processor's predictor guesses 95 out of every 100 branches correctly, and each wrong guess costs 20 ticks. On average, how many ticks are lost per branch?",
+  "answer": 1,
+  "tolerance": 0.001,
+  "explain_correct": "Right. 5 guesses in 100 are wrong, a fraction of 0.05, and each costs 20 ticks: 0.05 x 20 = 1 tick per branch on average.",
+  "explain_wrong": "Multiply the fraction of wrong guesses by the cost of one flush. The predictor is wrong 5 times in 100, which is 0.05, so the average loss is 0.05 x 20 = 1 tick per branch. Multiplying 0.95 by 20 gives the wrong answer, because right guesses cost nothing."
+ },
+ {
+  "id": "q7",
+  "after_section": "prediction",
+  "type": "tf",
+  "prompt": "True or false: when the branch predictor guesses wrong, the program can end up with a wrong answer.",
+  "answer": false,
+  "explain_correct": "False is right. The instructions fetched on a wrong guess are thrown away in a pipeline flush before they change any register or memory. The program's results are the same; only time is lost.",
+  "explain_wrong": "A wrong guess costs time and never correctness. The processor checks every guess when the branch executes, throws away the speculative instructions if the guess was wrong, and fetches from the right address. In the multiplication loop, the run with wrong guesses still stores 12."
+ },
+ {
+  "id": "q8",
+  "after_section": "superscalar",
+  "type": "mcq",
+  "prompt": "A two-lane processor is running ADD R3, R1, R2 in lane 1. Which of these instructions can run in lane 2 in the same tick?",
+  "choices": [
+   "ADD R5, R2, R2",
+   "SUB R4, R3, R1",
+   "STORE R3, 50",
+   "ADD R6, R3, R3"
+  ],
+  "answer": "ADD R5, R2, R2",
+  "explain_correct": "Yes. ADD R5, R2, R2 reads only R2, which the first ADD does not change, so the two instructions are independent and can run side by side.",
+  "explain_wrong": {
+   "SUB R4, R3, R1": "This SUB reads R3, and R3 is the result the first ADD is still working out. It has to wait one tick for that result.",
+   "STORE R3, 50": "The STORE copies R3 to memory, but R3 gets its new value only when the first ADD finishes. Storing in the same tick would save the old value, so the STORE must wait.",
+   "ADD R6, R3, R3": "This ADD reads R3 twice, and R3 is exactly what the first ADD is producing. It depends on that result and must wait a tick."
+  }
+ }
+]

@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "opening",
+  "type": "mcq",
+  "prompt": "A photo app opens /Photos/Vacation/beach.jpg. Who walks through the folders and finds which blocks hold the photo?",
+  "choices": [
+   "The operating system, reading one folder at a time until it reaches the file's record",
+   "The app, which reads the block numbers straight from the SSD",
+   "The SSD, which looks up file names by itself",
+   "Nobody: the extension .jpg tells the computer where the photo is"
+  ],
+  "answer": "The operating system, reading one folder at a time until it reaches the file's record",
+  "explain_correct": "Right. The app hands over the path, and the operating system reads the root folder, then Photos, then Vacation, and finally the record of beach.jpg, which lists the blocks. The app only ever gets a handle back.",
+  "explain_wrong": {
+   "The app, which reads the block numbers straight from the SSD": "Apps never touch the storage device. They deal only in names, paths and handles; the operating system alone deals in blocks, which is also what lets it check permissions.",
+   "The SSD, which looks up file names by itself": "The SSD only stores numbered blocks. Names, folders and records are the file system's work, and the file system is run by the operating system.",
+   "Nobody: the extension .jpg tells the computer where the photo is": "An extension is only a hint about what the bytes are. It says nothing about where they are stored, and renaming a file leaves its bytes exactly where they were."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "conversation",
+  "type": "mcq",
+  "prompt": "A game running in user mode wants to read a saved file. What actually happens?",
+  "choices": [
+   "It runs a trap instruction; the CPU switches to kernel mode, the kernel checks and does the read, then returns to user mode",
+   "It sets a register that switches the CPU into kernel mode and then reads the SSD itself",
+   "It sends commands straight to the SSD, because that is faster than asking",
+   "It jumps to whichever address inside the kernel's code it likes"
+  ],
+  "answer": "It runs a trap instruction; the CPU switches to kernel mode, the kernel checks and does the read, then returns to user mode",
+  "explain_correct": "Yes. The trap is the only door from user mode into the kernel. The kernel checks the handle, the memory and the permission, reads the data, puts the result in a register and switches back to user mode.",
+  "explain_wrong": {
+   "It sets a register that switches the CPU into kernel mode and then reads the SSD itself": "If a program could switch itself into kernel mode, the two modes would protect nothing. Only the trap instruction changes the mode, and it always lands in the kernel's own code.",
+   "It sends commands straight to the SSD, because that is faster than asking": "In user mode the CPU refuses direct access to devices. Without that rule, any buggy or malicious app could overwrite other apps' files.",
+   "It jumps to whichever address inside the kernel's code it likes": "The trap jumps to one address that the kernel chose when the machine started. The program cannot pick where it lands, so it cannot skip the kernel's checks."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "drivers",
+  "type": "mcq",
+  "prompt": "What problem does a device driver solve?",
+  "choices": [
+   "It translates the operating system's general requests into the signals and commands one particular device understands",
+   "It makes a device run faster than its hardware allows",
+   "It lets apps bypass the kernel and talk to the device directly",
+   "It stores the files that a device needs"
+  ],
+  "answer": "It translates the operating system's general requests into the signals and commands one particular device understands",
+  "explain_correct": "Right. The kernel says something general, such as \"print this page\", and the driver turns it into the voltages, timing and command formats of that printer. Changing the printer changes only the driver.",
+  "explain_wrong": {
+   "It makes a device run faster than its hardware allows": "A driver cannot change what the hardware can do. Its job is to speak the device's own language on behalf of the operating system.",
+   "It lets apps bypass the kernel and talk to the device directly": "Drivers usually run inside the kernel, in kernel mode. Apps still reach the device only through system calls.",
+   "It stores the files that a device needs": "Storing files is the file system's job. A driver is code that knows how to talk to one kind of hardware."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "polling",
+  "type": "numeric",
+  "prompt": "You wait for a friend's message by checking your phone every 20 seconds. The message arrives after 1 hour, just as you make a check, and that check finds it. How many of your checks found nothing?",
+  "answer": 179,
+  "tolerance": 0,
+  "explain_correct": "Right. One hour is 3,600 seconds, so you checked 3,600 / 20 = 180 times. Only the last check found the message, so 179 found nothing. That waste is the cost of polling.",
+  "explain_wrong": "One hour is 3,600 seconds. Checking every 20 seconds gives 3,600 / 20 = 180 checks, and only the last one finds the message, so 180 - 1 = 179 found nothing."
+ },
+ {
+  "id": "q5",
+  "after_section": "timer",
+  "type": "mcq",
+  "prompt": "A program is stuck in an endless loop and never makes a system call. How does the operating system get the CPU back to run other programs?",
+  "choices": [
+   "A hardware timer that the operating system set raises an interrupt, and the handler runs the scheduler",
+   "The operating system keeps running alongside the program on the same core and stops it",
+   "It cannot: the program keeps the CPU until the user restarts the machine",
+   "The program notices that its turn is over and hands the CPU back"
+  ],
+  "answer": "A hardware timer that the operating system set raises an interrupt, and the handler runs the scheduler",
+  "explain_correct": "Yes. Before handing the CPU over, the operating system sets the timer, for example to 10 milliseconds. When it fires, the CPU jumps into the operating system's handler whatever the program is doing, and the scheduler picks the next process.",
+  "explain_wrong": {
+   "The operating system keeps running alongside the program on the same core and stops it": "While the program runs, the core is running the program's instructions and none of the operating system's. Something outside the program has to take the CPU back, and that is the timer's interrupt.",
+   "It cannot: the program keeps the CPU until the user restarts the machine": "That would happen without interrupts. The timer interrupt exists exactly so that the operating system always gets the CPU back.",
+   "The program notices that its turn is over and hands the CPU back": "A program stuck in a loop notices nothing. The operating system cannot rely on programs to give up the CPU, so it uses the timer."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "A video editor loads a 2 GB clip from the SSD into memory. Which method leaves the CPU most free for other work?",
+  "choices": [
+   "Direct memory access, with one interrupt when the transfer is done",
+   "Polling the SSD's status register until each byte is ready",
+   "One interrupt for every byte, with the CPU copying each byte",
+   "The CPU copying the bytes in a loop with loads and stores"
+  ],
+  "answer": "Direct memory access, with one interrupt when the transfer is done",
+  "explain_correct": "Right. The CPU writes a few settings into the DMA controller and goes back to other work. The controller moves all the bytes and raises a single interrupt at the end.",
+  "explain_wrong": {
+   "Polling the SSD's status register until each byte is ready": "Polling keeps the CPU busy checking for the whole transfer, and it still has to copy every byte.",
+   "One interrupt for every byte, with the CPU copying each byte": "That would be two billion interrupts. Interrupts suit single unpredictable events; bulk data is DMA's job.",
+   "The CPU copying the bytes in a loop with loads and stores": "That turns the CPU into a courier: at least one load and one store for every byte, billions of instructions in all."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "races",
+  "type": "numeric",
+  "prompt": "A counter holds 10. Three threads each add 1 to it with the three steps read, add, write, and all three threads read the counter before any of them writes. What does the counter hold at the end?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "Right. All three threads read 10, each adds 1 in its own register and gets 11, and each writes 11. Three likes went in and the counter rose by one: two updates were lost.",
+  "explain_wrong": "Each thread works on its own copy in a register. All three read 10 before any writes, so each computes 10 + 1 = 11 and writes 11. The last write leaves 11, although the right answer would be 13."
+ },
+ {
+  "id": "q8",
+  "after_section": "smt",
+  "type": "numeric",
+  "prompt": "A laptop chip has 6 performance cores with simultaneous multithreading (2 threads each) and 4 efficiency cores without it. How many logical cores does the operating system see?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "Right. The performance cores count twice, 6 x 2 = 12, and the efficiency cores once, so the operating system sees 12 + 4 = 16 logical cores. The chip still has only 10 physical cores.",
+  "explain_wrong": "Each core with SMT appears to the operating system as two logical cores, and a core without SMT as one. That gives 6 x 2 = 12 plus 4, so 16 logical cores on 10 physical ones."
+ }
+]

@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "isa",
+  "type": "mcq",
+  "prompt": "A program built for an ARM phone processor is copied, unchanged, to a laptop with an x86 processor. Even if both machines ran the same operating system, why would the program still not run?",
+  "choices": [
+   "The x86 processor is too slow to keep up with a phone program",
+   "The program file is too large for the laptop's memory",
+   "The x86 processor reads the program's bits by x86 rules, where they mean different instructions or none at all",
+   "Phone programs are stored as text, and laptops only read numbers"
+  ],
+  "answer": "The x86 processor reads the program's bits by x86 rules, where they mean different instructions or none at all",
+  "explain_correct": "Right. A program is a sequence of instructions from one ISA. ARM and x86 have different instruction lists and different bit patterns, so the same bits mean something else on the other processor. The program has to be translated into the other ISA first.",
+  "explain_wrong": {
+   "The x86 processor is too slow to keep up with a phone program": "Speed is not the issue: laptop processors are usually faster than phone processors. The problem is that the two processors speak different instruction sets, so the program's bits do not mean the same instructions on both.",
+   "The program file is too large for the laptop's memory": "Laptops have plenty of memory for a phone program. The real problem is the instruction set: the program is made of ARM instructions, and an x86 processor reads the same bits as x86 instructions.",
+   "Phone programs are stored as text, and laptops only read numbers": "Both machines store programs as bits, as machine code. The difference is in what the bits mean: the ARM and x86 instruction sets give different meanings to the same patterns."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "decode-wires",
+  "type": "numeric",
+  "prompt": "In SimplePC, LOAD Rd, #imm keeps its constant in the last field of the instruction. What is the largest constant this instruction can load?",
+  "answer": 63,
+  "tolerance": 0,
+  "explain_correct": "Right. The constant has 6 bits, and the largest 6-bit number is 111111, which is 32 + 16 + 8 + 4 + 2 + 1 = 63, or 2 to the power 6, minus 1.",
+  "explain_wrong": "The constant sits in the 6-bit field, bits 5 to 0. Six bits give 2 to the power 6 = 64 patterns, but one of them is 000000, which is 0, so the values run from 0 up to 63. A larger number, such as 200, needs more than 6 bits and cannot be written in one LOAD."
+ },
+ {
+  "id": "q3",
+  "after_section": "decode-wires",
+  "type": "mcq",
+  "prompt": "The last six bits of a SimplePC instruction are 001000. They could name register R1, or they could be the number 8. How does the CPU decide which?",
+  "choices": [
+   "Bit 0 is a marker: 0 means register, 1 means number",
+   "The opcode in bits 15 to 12 says how to read the last field",
+   "The # sign is stored in memory next to the instruction",
+   "The CPU tries both readings and keeps the one that makes sense"
+  ],
+  "answer": "The opcode in bits 15 to 12 says how to read the last field",
+  "explain_correct": "Right. The decoder reads the opcode first. For ADD, SUB, AND, OR and CMP the field holds a register in bits 5 to 3; for the loads and STORE all six bits are a number. The same bits mean different things under different opcodes.",
+  "explain_wrong": {
+   "Bit 0 is a marker: 0 means register, 1 means number": "There is no marker bit. Bit 0 is part of the field itself: as a number it is the 1s place, and for register instructions it is one of the three unused zeros. Only the opcode tells the two readings apart.",
+   "The # sign is stored in memory next to the instruction": "The # sign exists only in the written form, for people. Memory holds just the 16 bits of the instruction, and the opcode among them decides how the last field is read.",
+   "The CPU tries both readings and keeps the one that makes sense": "The CPU cannot judge what makes sense; it follows fixed rules. The opcode, in bits 15 to 12, tells the decoder how to read the remaining bits."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "halt",
+  "type": "mcq",
+  "prompt": "R3 and R4 both hold 9. What are the flags after CMP R3, R4?",
+  "choices": [
+   "Z = 0 and N = 0",
+   "Z = 1 and N = 1",
+   "Z = 0 and N = 1",
+   "Z = 1 and N = 0"
+  ],
+  "answer": "Z = 1 and N = 0",
+  "explain_correct": "Right. The values are equal, so Z is 1. The first value is not smaller than the second, so N is 0. The difference 9 - 9 is exactly zero, which is not below zero.",
+  "explain_wrong": {
+   "Z = 0 and N = 0": "Both flags are 0 when the first value is larger. Here the values are equal, and equality is exactly what Z records, so Z = 1.",
+   "Z = 1 and N = 1": "N would mean that the first value is smaller than the second. Two equal values give a difference of exactly 0, which is not below zero, so N = 0 while Z = 1.",
+   "Z = 0 and N = 1": "That is the result when the first value is smaller, as in comparing 7 with 12. With 9 and 9 the values are equal, so Z = 1 and N = 0."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "halt",
+  "type": "tf",
+  "prompt": "True or false: a SimplePC program can add the byte stored at address 50 to R0 with a single instruction.",
+  "answer": false,
+  "explain_correct": "Right, it is false. ADD works only on registers. The program first copies the byte into a register with LOAD R1, [50], and then adds it with ADD R0, R0, R1: two instructions.",
+  "explain_wrong": "It takes two instructions. ADD, SUB, AND, OR and NOT take their inputs only from registers, and only LOAD and STORE reach memory. So LOAD R1, [50] brings the byte in, and ADD R0, R0, R1 adds it."
+ },
+ {
+  "id": "q6",
+  "after_section": "numbers",
+  "type": "mcq",
+  "prompt": "What is the machine code of LOAD R1, #7, written in hexadecimal?",
+  "choices": [
+   "0x0107",
+   "0x2007",
+   "0x0207",
+   "0x0270"
+  ],
+  "answer": "0x0207",
+  "explain_correct": "Right. The opcode is 0000, Rd is R1 = 001, the unused Rs1 is 000 and the constant 7 is 000111. Together: 0000 0010 0000 0111, which is 0x0207 in hex.",
+  "explain_wrong": {
+   "0x0107": "This puts the register number 1 straight into the second hex digit. But Rd is 3 bits starting at bit 11, so 001 is followed by the 000 of Rs1, giving the group 0010, which is the hex digit 2. Line up the fields bit by bit: 0000 001 000 000111 is 0x0207 in hex.",
+   "0x2007": "The 2 belongs in the second hex digit. The first four bits are the opcode, 0000 for LOAD with a constant, so the first hex digit is 0. The fields 0000 001 000 000111 give 0x0207 in hex.",
+   "0x0270": "The constant 7 goes in the lowest bits, bits 5 to 0, as 000111, so the last hex digit is 7. Writing it as 7 then 0 moves it four places to the left. The correct code is 0x0207 in hex."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "numbers",
+  "type": "mcq",
+  "prompt": "Address 20 holds the byte 0x2A and address 21 holds the byte 0x3F, and the PC holds 20 when the next cycle begins. What does the CPU do?",
+  "choices": [
+   "It runs STORE R5, [63]",
+   "It runs LOAD R5, #63",
+   "It runs JMP 63",
+   "Nothing: these two bytes are data, so the CPU skips them"
+  ],
+  "answer": "It runs STORE R5, [63]",
+  "explain_correct": "Right. 0x2A3F is 0010 101 000 111111. Opcode 0010 is STORE, the register field 101 is R5, and the address 111111 is 63. The CPU cannot tell data from instructions: whatever the PC points to is run.",
+  "explain_wrong": {
+   "It runs LOAD R5, #63": "LOAD with a constant has opcode 0000. Here the first hex digit is 2, so the opcode is 0010, which is STORE. The instruction is STORE R5, [63].",
+   "It runs JMP 63": "JMP has opcode 1001, which would make the first hex digit 9. The first digit here is 2, which is 0010, STORE. Decoding the rest gives STORE R5, [63].",
+   "Nothing: these two bytes are data, so the CPU skips them": "The CPU has no way to know that a byte was meant as data. It fetches the two bytes the PC points to and runs them, here as STORE R5, [63]."
+  }
+ }
+]

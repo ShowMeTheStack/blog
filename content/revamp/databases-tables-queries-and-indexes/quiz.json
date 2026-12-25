@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "too-much-data",
+  "type": "tf",
+  "prompt": "True or false: a database program stores its data directly on the drive, without using the operating system's files.",
+  "answer": false,
+  "explain_correct": "Right. A database program runs on top of the operating system like any other app and keeps its data in ordinary files. Its cleverness lies in how it arranges the bytes inside those files.",
+  "explain_wrong": "A database sits on top of the file system and uses it. It reads and writes ordinary files through the operating system; what is special is the careful arrangement of the data inside them."
+ },
+ {
+  "id": "q2",
+  "after_section": "tables",
+  "type": "mcq",
+  "prompt": "In the Contacts table, what is the line \"Bob, 555-0102, bob@mail.com\"?",
+  "choices": [
+   "A row, also called a record",
+   "A column, also called a field",
+   "A table",
+   "A query"
+  ],
+  "answer": "A row, also called a record",
+  "explain_correct": "Right. It is one complete entry, one person, with a value for each of the three columns. That is a row, or record.",
+  "explain_wrong": {
+   "A column, also called a field": "A column runs down the table and holds one kind of information for every person, such as all the phone numbers. Bob's line runs across the table and holds everything about one person, which makes it a row.",
+   "A table": "The table is the whole grid, with all its rows and columns. Bob's line is just one entry in it, a row.",
+   "A query": "A query is a question you send to the database. Bob's line is data stored in the table: one row."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "queries",
+  "type": "mcq",
+  "prompt": "SQL is called a declarative language. What does that mean for the person writing a query?",
+  "choices": [
+   "They describe the result they want, and the database decides how to find it",
+   "They list every step: open the file, read each line, split it and compare",
+   "They must say which index the database should use",
+   "They can only ask about one row at a time"
+  ],
+  "answer": "They describe the result they want, and the database decides how to find it",
+  "explain_correct": "Right. A query names the table, the columns and the condition. The query planner inside the database chooses the method, for example a full scan or an index.",
+  "explain_wrong": {
+   "They list every step: open the file, read each line, split it and compare": "That is what you would have to do with a plain text file. A query only describes the answer, and the database works out the steps itself.",
+   "They must say which index the database should use": "Choosing whether to use an index is the query planner's job. The same query works whether or not an index exists; with one it simply runs faster.",
+   "They can only ask about one row at a time": "A query can match any number of rows. The pattern 'A%' matches every name starting with A, however many there are."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "queries",
+  "type": "numeric",
+  "prompt": "A Contacts table holds five names: Alice, Amit, Anna, Bob and Maria. How many rows does the query with the condition Name LIKE 'A%' return?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Right. Alice, Amit and Anna start with A. Maria contains an a, but the pattern asks for an A at the very start, so she is not included.",
+  "explain_wrong": "The pattern 'A%' means an A first and then anything. Alice, Amit and Anna start with A, which makes 3. Bob does not match, and neither does Maria: her name contains an a, but not at the start."
+ },
+ {
+  "id": "q5",
+  "after_section": "indexes",
+  "type": "mcq",
+  "prompt": "If indexes make searching so much faster, why doesn't a database designer put an index on every column?",
+  "choices": [
+   "Every index must be updated on every insert, update and delete, so many indexes slow down writing and take up space",
+   "A table can only ever have one index",
+   "Indexes only work on tables with fewer than 500 rows",
+   "An index changes the order of the rows in the table, which breaks other queries"
+  ],
+  "answer": "Every index must be updated on every insert, update and delete, so many indexes slow down writing and take up space",
+  "explain_correct": "Right. Indexes speed up reading and slow down writing. With three indexes, every new row costs four writes, so designers index only the columns people search often.",
+  "explain_wrong": {
+   "A table can only ever have one index": "A table can have many indexes, one for each column (or group of columns) that people search. The limit is the cost: each one must be kept up to date on every change.",
+   "Indexes only work on tables with fewer than 500 rows": "It is the other way round: indexes matter most on big tables, where a full scan takes too long. Their drawback is the extra work on every write.",
+   "An index changes the order of the rows in the table, which breaks other queries": "An index is a separate structure beside the table, holding sorted values and pointers. The table itself stays as it is. The drawback is the upkeep on every insert, update and delete."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "how-indexes-work",
+  "type": "numeric",
+  "prompt": "A sorted list holds 4,000,000 names. At most how many looks does binary search need to find one name, or to be sure that it is missing?",
+  "answer": 22,
+  "tolerance": 0,
+  "explain_correct": "Right. One million names need 20 looks. Doubling to 2,000,000 adds one look, and doubling again to 4,000,000 adds another, which makes 22. Indeed 22 twos multiplied together give 4,194,304, just over four million.",
+  "explain_wrong": "Each look halves the names that are left. A million needs 20 looks, and every doubling adds only one more: 2,000,000 needs 21 and 4,000,000 needs 22."
+ },
+ {
+  "id": "q7",
+  "after_section": "how-indexes-work",
+  "type": "numeric",
+  "prompt": "In the B-tree of Figure 4, someone searches for Omar, who is not in the index. How many nodes does the search visit before the database knows Omar is missing?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Right. At the root, Omar comes after N, so the search takes the last branch. At the S node, Omar comes before S, so it goes to the leaf with Nora and Pat. Omar is not there, so he is not in the index anywhere. That is 3 nodes, the same as for a name that is found.",
+  "explain_wrong": "Follow the guideposts. At the root (F and N), Omar comes after N: take the last branch. At the S node, Omar comes before S: go to the leaf with Nora and Pat. Omar is not in that leaf, so the search ends there after 3 nodes. A missing name costs the same as a found one."
+ },
+ {
+  "id": "q8",
+  "after_section": "transactions",
+  "type": "mcq",
+  "prompt": "Your bank app reports that a transfer has been committed, and a millisecond later the bank's building loses power. Which ACID promise guarantees that the transfer is still there when the power returns?",
+  "choices": [
+   "Durability",
+   "Atomicity",
+   "Isolation",
+   "Consistency"
+  ],
+  "answer": "Durability",
+  "explain_correct": "Right. Durability means that once a transaction is reported as committed, its changes survive crashes and power cuts. The database writes the commit to the drive before it reports success.",
+  "explain_wrong": {
+   "Atomicity": "Atomicity is about transactions that have not finished: they must leave no trace. This transfer had already committed, and keeping a committed change is durability.",
+   "Isolation": "Isolation keeps transactions that run at the same time from seeing each other's half-finished work. Surviving a power cut after a commit is durability.",
+   "Consistency": "Consistency keeps the data obeying its rules, such as \"a balance cannot be negative\". Surviving a power cut after a commit is durability."
+  }
+ }
+]

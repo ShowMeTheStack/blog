@@ -1,0 +1,116 @@
+[
+ {
+  "id": "q1",
+  "after_section": "prediction",
+  "type": "mcq",
+  "prompt": "You give a language model the text \"See you at the\". What does it produce?",
+  "choices": [
+   "A share for every word that could come next, with the shares adding up to 1",
+   "The one correct next word, chosen with certainty",
+   "A definition of each word in the text",
+   "A summary of what the sentence means"
+  ],
+  "answer": "A share for every word that could come next, with the shares adding up to 1",
+  "explain_correct": "Right. A language model outputs probabilities: a large share for likely words such as \"station\" and a tiny share for unlikely ones such as \"volcano\". Choosing one word is a separate step.",
+  "explain_wrong": {
+   "The one correct next word, chosen with certainty": "A language model never knows the next word for sure. It gives every possible next word a share, and some other step picks one of them.",
+   "A definition of each word in the text": "A language model does not look words up in a dictionary. It only scores which words are likely to come next, based on patterns in the text it was trained on.",
+   "A summary of what the sentence means": "Summaries can be produced by repeating next-word predictions many times, but a single run of the model only gives shares for the next word."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "far-clues",
+  "type": "numeric",
+  "prompt": "In another tiny library, the word \"a\" appears 40 times and is followed by \"bird\" 10 of those times. What share does a word-pair model give to \"bird\" as the word after \"a\"? Give a decimal.",
+  "answer": 0.25,
+  "tolerance": 0.001,
+  "explain_correct": "Right. The share is the count divided by the total: 10 out of 40 is 0.25, so the model writes \"bird\" after \"a\" about a quarter of the time.",
+  "explain_wrong": "Divide how often \"bird\" follows \"a\" by how often \"a\" appears with any follower: 10 divided by 40 is 0.25. The model ignores every word before \"a\"."
+ },
+ {
+  "id": "q3",
+  "after_section": "attention",
+  "type": "numeric",
+  "prompt": "While working on one word, a model gives three other words the scores 12, 6 and 2. It turns scores into attention weights by dividing each score by the total. What weight does the first word get?",
+  "answer": 0.6,
+  "tolerance": 0.001,
+  "explain_correct": "Right. The total is 12 + 6 + 2 = 20, and 12 divided by 20 is 0.6. The three weights 0.6, 0.3 and 0.1 add up to 1, as attention weights always do.",
+  "explain_wrong": "Add the scores first: 12 + 6 + 2 = 20. Then divide the first score by that total: 12 divided by 20 is 0.6. The other two words get 0.3 and 0.1."
+ },
+ {
+  "id": "q4",
+  "after_section": "encoder-decoder",
+  "type": "mcq",
+  "prompt": "Why can a Transformer be trained much faster than an RNN on graphics processors?",
+  "choices": [
+   "It handles all the words of a passage at the same time instead of one after another",
+   "It has fewer parameters than any RNN",
+   "It reads only the last word of the text",
+   "It skips the feed-forward networks"
+  ],
+  "answer": "It handles all the words of a passage at the same time instead of one after another",
+  "explain_correct": "Right. An RNN must finish word 1 before word 2, because each step needs the memory left by the one before. A Transformer layer works out every word's attention at once, which suits hardware with thousands of calculators working side by side.",
+  "explain_wrong": {
+   "It has fewer parameters than any RNN": "Size is not the reason. Large Transformers have billions of parameters. The speed comes from handling every word at once instead of in a chain of steps.",
+   "It reads only the last word of the text": "That describes a word-pair model. A Transformer looks at all the words, and it does so for all of them at the same time.",
+   "It skips the feed-forward networks": "Every Transformer layer has a feed-forward network after its attention. The speed comes from processing all words in parallel."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "tokens",
+  "type": "tf",
+  "prompt": "True or false: the token \"kitten\" (ID 21917) means something bigger or more important than the token \"un\" (ID 403), because its ID is larger.",
+  "answer": false,
+  "explain_correct": "Right, false. A token ID is only a label, like a locker number. The model gets its sense of meaning from embeddings, which are learned during training.",
+  "explain_wrong": "Token IDs are arbitrary labels given out by the tokenizer. Two IDs that are close together, or one that is much larger, tell you nothing about meaning; that is the job of embeddings."
+ },
+ {
+  "id": "q6",
+  "after_section": "embeddings",
+  "type": "mcq",
+  "prompt": "On the toy meaning map, man is at (2, 2), woman at (2, 7) and king at (7, 2). Start at king, take away man and add woman. Where do you land?",
+  "choices": ["(7, 7), where queen is", "(2, 2), where man is", "(11, 11)", "(7, 2), where king is"],
+  "answer": "(7, 7), where queen is",
+  "explain_correct": "Right. Take each number in turn: 7 - 2 + 2 = 7 and 2 - 2 + 7 = 7. Taking away man and adding woman is the same as moving 5 steps up the man-to-woman direction, which carries king to queen.",
+  "explain_wrong": {
+   "(2, 2), where man is": "Work out each number separately. First number: 7 - 2 + 2 = 7. Second number: 2 - 2 + 7 = 7. The result is (7, 7), queen's position.",
+   "(11, 11)": "That adds all three points. The recipe takes man away: 7 - 2 + 2 = 7 and 2 - 2 + 7 = 7, giving (7, 7).",
+   "(7, 2), where king is": "Taking away man and adding woman does move the point: the second number goes from 2 to 2 - 2 + 7 = 7, so you land on (7, 7)."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "sampling",
+  "type": "mcq",
+  "prompt": "A model gives station 0.40, park 0.30, office 0.20 and cafe 0.10. You want it to pick \"station\" more often and \"cafe\" less often. What should you do?",
+  "choices": ["Lower the temperature", "Raise the temperature", "Retrain the tokenizer", "Remove the stop token"],
+  "answer": "Lower the temperature",
+  "explain_correct": "Right. A low temperature sharpens the shares: at 0.5 station rises to 0.53 and cafe falls to 0.03. The model still samples, but the favourite wins more often.",
+  "explain_wrong": {
+   "Raise the temperature": "A high temperature flattens the shares. At 2 station drops to 0.33 and cafe rises to 0.16, the opposite of what you want.",
+   "Retrain the tokenizer": "The tokenizer only cuts text into pieces. The shares for the next token come from the model, and temperature is the dial that sharpens or flattens them.",
+   "Remove the stop token": "The stop token only tells the loop when a reply is finished. It does not change which word is chosen after \"See you at the\"."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "assistant",
+  "type": "mcq",
+  "prompt": "In reinforcement learning from human feedback (RLHF), what do the people involved do?",
+  "choices": [
+   "Rank several answers the model wrote to the same question",
+   "Write the whole pre-training text by hand",
+   "Choose every token of the model's replies",
+   "Prove that the model's answers are always true"
+  ],
+  "answer": "Rank several answers the model wrote to the same question",
+  "explain_correct": "Right. The model writes several answers, people rank them, and the model is adjusted toward the kinds of answers people ranked highly.",
+  "explain_wrong": {
+   "Write the whole pre-training text by hand": "Pre-training uses an enormous collection of existing text from books, websites and code. People in RLHF judge the model's own answers.",
+   "Choose every token of the model's replies": "The model still writes its own replies token by token. People only judge finished answers, which shifts what the model writes next time.",
+   "Prove that the model's answers are always true": "RLHF gives no such guarantee. A model can learn to sound confident without being right, which is one reason the alignment problem is unsolved."
+  }
+ }
+]

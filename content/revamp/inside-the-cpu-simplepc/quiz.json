@@ -1,0 +1,88 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cpu",
+  "type": "mcq",
+  "prompt": "When an instruction asks the computer to add two numbers, which part of the CPU decides that the ALU should add, and when?",
+  "choices": ["The control unit", "The ALU itself", "The data bus", "RAM"],
+  "answer": "The control unit",
+  "explain_correct": "Right. The control unit reads the instruction and sends the signals: it sets the ALU's control signal to add, picks the input registers and tells the destination register to save the result. Like a conductor, it directs the work without doing the arithmetic.",
+  "explain_wrong": {
+   "The ALU itself": "The ALU does the adding, but it only does what its control signal tells it. Something else has to choose that signal and the moment to use it: that is the control unit.",
+   "The data bus": "The data bus only carries values between the CPU and RAM. It has no say in which operation happens.",
+   "RAM": "RAM stores the instructions and data, but it sits outside the CPU and makes no decisions. The control unit inside the CPU reads each instruction and directs the other parts."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "stored-program",
+  "type": "mcq",
+  "prompt": "A byte in memory holds the bit pattern 00010101. How does the computer know whether this byte is an instruction or a number?",
+  "choices": [
+   "It depends on how the CPU uses it: the byte is treated as an instruction only if the CPU fetches it as one",
+   "Instruction bytes have a special marker bit that data bytes never have",
+   "Instructions are kept in a different kind of memory chip from data",
+   "Memory refuses to store a number in a byte that held an instruction"
+  ],
+  "answer": "It depends on how the CPU uses it: the byte is treated as an instruction only if the CPU fetches it as one",
+  "explain_correct": "Yes. In a stored-program computer, memory holds plain bits and cannot tell code from data. The same pattern could be a number, a letter or part of an instruction; it becomes an instruction when the PC points at it and the CPU fetches it.",
+  "explain_wrong": {
+   "Instruction bytes have a special marker bit that data bytes never have": "There is no such marker. All eight bits of a byte are ordinary bits, and any pattern can be data. That is why programs can be downloaded and saved like any other file.",
+   "Instructions are kept in a different kind of memory chip from data": "The stored-program idea is exactly that instructions and data share one memory. Some special designs do separate them, but the machines in this chapter keep both side by side.",
+   "Memory refuses to store a number in a byte that held an instruction": "Memory accepts any byte at any address. It has no idea what the bits mean, so it cannot object."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "simplepc",
+  "type": "numeric",
+  "prompt": "Each SimplePC register holds 8 bits. What is the largest whole number one register can hold?",
+  "answer": 255,
+  "tolerance": 0,
+  "explain_correct": "Correct. With 8 bits all set to 1, the value is 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255, which is 2 to the power 8, minus 1.",
+  "explain_wrong": "Eight bits give 2 to the power 8 = 256 different patterns, but one of them is 0, so the values run from 0 up to 255. If you wrote 256, you counted the patterns instead of the largest value."
+ },
+ {
+  "id": "q4",
+  "after_section": "cycle",
+  "type": "numeric",
+  "prompt": "SimplePC's PC holds 7 and the CPU starts a new cycle. The instruction at address 7 is not a jump. What does the PC hold while that instruction is being executed? (Use this chapter's rule that each instruction takes one address.)",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Right. The fetch copies the instruction at address 7 into the IR and immediately moves the PC on to 8, so by the time the instruction executes, the PC already points at the next one.",
+  "explain_wrong": "The PC moves forward during the fetch, before decode and execute. So while the instruction from address 7 runs, the PC already holds 8. Only a jump would change the PC again during execute."
+ },
+ {
+  "id": "q5",
+  "after_section": "instructions",
+  "type": "mcq",
+  "prompt": "Which SimplePC instruction copies a result from a register out to memory?",
+  "choices": ["STORE", "LOAD", "ADD", "HALT"],
+  "answer": "STORE",
+  "explain_correct": "Yes. STORE sends the value of a register out over the bus to a memory address, where it stays after the program ends.",
+  "explain_wrong": {
+   "LOAD": "LOAD goes the other way: it brings a value into a register, either a number written in the instruction or a byte read from memory.",
+   "ADD": "ADD works only on registers. Its result goes into a register, and a STORE is still needed to put it in memory.",
+   "HALT": "HALT only stops the fetch-decode-execute loop. It moves no data."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "trace",
+  "type": "numeric",
+  "prompt": "In the chapter's program (LOAD R0, 12; LOAD R1, 9; ADD R2, R0, R1; STORE R2, 40; HALT), what value is stored at address 40 at the end of cycle 3?",
+  "answer": 0,
+  "tolerance": 0,
+  "explain_correct": "Correct. After cycle 3 the sum 21 is in R2, but memory has not changed yet. Address 40 becomes 21 only in cycle 4, when the STORE runs.",
+  "explain_wrong": "The ADD in cycle 3 puts 21 into register R2, which is inside the CPU. Memory changes only when a STORE says so, and the STORE is the instruction of cycle 4. At the end of cycle 3, address 40 still holds its starting value, 0."
+ },
+ {
+  "id": "q7",
+  "after_section": "practice",
+  "type": "tf",
+  "prompt": "True or false: after ADD R2, R0, R1 runs, R0 and R1 are reset to 0.",
+  "answer": false,
+  "explain_correct": "Right, the statement is false. ADD only reads its two source registers. R0 and R1 keep their values, and only the destination R2 changes.",
+  "explain_wrong": "Look back at the trace table: after the ADD in cycle 3, R0 still holds 12 and R1 still holds 9. A register changes only when an instruction names it as the destination."
+ }
+]

@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "libraries",
+    "type": "mcq",
+    "prompt": "What is a library, physically, on a computer?",
+    "choices": [
+      "One or more object files bundled together into a single file",
+      "A folder of source code that is translated every time a program runs",
+      "A part of the CPU that stores commonly used instructions",
+      "A list of function names with no machine code inside"
+    ],
+    "answer": "One or more object files bundled together into a single file",
+    "explain_correct": "Right. A library is already-translated code: one or more object files packed into one file. Each piece still lists the names it provides and the names it needs, just as your own object file does.",
+    "explain_wrong": {
+      "A folder of source code that is translated every time a program runs": "Libraries are translated into machine code once, ahead of time, so that programs can reuse them without translating them again.",
+      "A part of the CPU that stores commonly used instructions": "A library is a file of code, kept in storage like any other file. The CPU only runs it once it has been joined to a program and loaded into RAM.",
+      "A list of function names with no machine code inside": "The names are only part of it. Each piece of a library holds real machine code for its functions, plus the lists of names it provides and needs."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "unresolved",
+    "type": "mcq",
+    "prompt": "A programmer types prnt instead of print. The compiler finishes without complaint, but the build then stops with \"undefined reference to prnt\". Which tool reported the error, and why that one?",
+    "choices": [
+      "The linker, because it is the first tool that looks at all the pieces together and finds that none provides prnt",
+      "The loader, because it cannot find prnt in RAM",
+      "The assembler, because prnt has no opcode",
+      "The CPU, because it cannot execute a misspelt instruction"
+    ],
+    "answer": "The linker, because it is the first tool that looks at all the pieces together and finds that none provides prnt",
+    "explain_correct": "Yes. A compiler that works on one file at a time cannot know whether another file will provide prnt, so it leaves a placeholder. The linker searches every object file and library, finds no piece that provides prnt, and reports an unresolved reference.",
+    "explain_wrong": {
+      "The loader, because it cannot find prnt in RAM": "The program never gets as far as the loader: no executable is written while a name is unresolved. The error comes from the step that joins the pieces.",
+      "The assembler, because prnt has no opcode": "prnt is the name of a function being called, which the assembler handles with a placeholder for its address. Only the linker checks whether some piece actually provides it.",
+      "The CPU, because it cannot execute a misspelt instruction": "The CPU never sees source-code names at all. The mistake is caught while the program is still being built, before anything runs."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "static-dynamic",
+    "type": "numeric",
+    "prompt": "Eight apps each use the same 5 MB image library. How many megabytes of disk space does dynamic linking save, compared with linking every app statically?",
+    "answer": 35,
+    "tolerance": 0,
+    "explain_correct": "Correct. Statically, each of the 8 apps carries its own 5 MB copy, 40 MB in all. Dynamically, there is one shared 5 MB copy, so the saving is 40 - 5 = 35 MB.",
+    "explain_wrong": "Count the copies. Static linking puts one 5 MB copy inside each of the 8 apps, 8 x 5 = 40 MB. Dynamic linking keeps one shared 5 MB copy. The saving is the difference, 40 - 5 = 35 MB."
+  },
+  {
+    "id": "q4",
+    "after_section": "loader",
+    "type": "mcq",
+    "prompt": "The loader has copied a program into RAM and set up its stack and heap. What is the last thing it does before the CPU starts running the program?",
+    "choices": [
+      "Set the program counter to the program's entry point, its first instruction",
+      "Set the program counter to 0, whatever the program",
+      "Translate the program's source code into machine code",
+      "Copy the program's stack back to storage"
+    ],
+    "answer": "Set the program counter to the program's entry point, its first instruction",
+    "explain_correct": "Right. The PC tells the CPU where to fetch next, so pointing it at the entry point (main) is what starts the program. For the game in this chapter, that was address 1000.",
+    "explain_wrong": {
+      "Set the program counter to 0, whatever the program": "The PC goes to wherever the program's first instruction is. That was 0 for the small SimplePC program, but 1000 for the game, because the linker placed the game there.",
+      "Translate the program's source code into machine code": "Translation finished long before, at compile time. An executable is already machine code; the loader only copies it and prepares memory.",
+      "Copy the program's stack back to storage": "The stack is working memory for function calls while the program runs. The loader creates it in RAM; nothing about it goes back to storage at the start."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "interpreters",
+    "type": "tf",
+    "prompt": "True or false: a program written in an interpreted language never turns into machine code at any point, so the CPU never runs any machine code while it is running.",
+    "answer": false,
+    "explain_correct": "False is right. The CPU can only run machine code, so something has to be machine code. That something is the interpreter, an ordinary program that was compiled ahead of time, and the CPU runs it, which reads your program and does what it says.",
+    "explain_wrong": "The CPU can only ever run machine code. With an interpreted language, the machine code the CPU runs is the interpreter, an ordinary compiled program whose job is to read your source code and carry it out. A JIT goes further and compiles hot parts of your program too."
+  },
+  {
+    "id": "q6",
+    "after_section": "jit",
+    "type": "numeric",
+    "prompt": "A JIT compiles a function once it has been called 2,000 times. A program calls that function 9,000 times. How many of those calls run as native machine code?",
+    "answer": 7000,
+    "tolerance": 0,
+    "explain_correct": "Correct. The first 2,000 calls run in the interpreter while the counter climbs. Then the function is compiled, and the remaining 9,000 - 2,000 = 7,000 calls run natively.",
+    "explain_wrong": "The calls before the counter reaches the threshold are interpreted: that is 2,000 of them. Every call after that uses the compiled version, so 9,000 - 2,000 = 7,000 calls run natively."
+  },
+  {
+    "id": "q7",
+    "after_section": "full-path",
+    "type": "mcq",
+    "prompt": "In the small program that prints 10 + 20, the object file holds CALL with a placeholder where print's address should go. Which stage replaces the placeholder with print's real address?",
+    "choices": [
+      "Linking",
+      "Lexing",
+      "Assembling",
+      "Running"
+    ],
+    "answer": "Linking",
+    "explain_correct": "Yes. The linker finds print in the standard library, decides where its code goes (address 11, right after main) and writes that address into the call.",
+    "explain_wrong": {
+      "Lexing": "Lexing only groups characters into tokens such as print, ( and c. At that point there are no addresses at all.",
+      "Assembling": "The assembler turns each line into machine code, but print's code is not in this file, so it can only leave a placeholder and a note saying print is needed.",
+      "Running": "By the time the program runs, every address must already be filled in. The CPU follows the CALL to an address that an earlier stage wrote there."
+    }
+  }
+]

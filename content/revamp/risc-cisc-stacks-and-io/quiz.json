@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "memory-layout",
+  "type": "tf",
+  "prompt": "True or false: SimplePC's CPU knows which addresses hold the program and which hold data, so it never runs a data byte as an instruction.",
+  "answer": false,
+  "explain_correct": "Right, the statement is false. The CPU only follows the address in its PC. Memory holds plain bits, and the programmer keeps code and data apart by placing them sensibly and ending the code with HALT.",
+  "explain_wrong": "The CPU has no idea where the program ends. If the PC reached address 50 in the tripling program, the CPU would read the bytes there as an instruction. Only the programmer's layout and the HALT at the end of the code prevent that."
+ },
+ {
+  "id": "q2",
+  "after_section": "risc-cisc",
+  "type": "mcq",
+  "prompt": "Why are almost all phones and tablets built around RISC processors such as ARM?",
+  "choices": [
+   "RISC hardware is simpler and uses less power, which matters on a battery",
+   "RISC programs always need fewer instructions than CISC programs",
+   "CISC processors cannot run apps",
+   "RISC processors have no registers, which saves space"
+  ],
+  "answer": "RISC hardware is simpler and uses less power, which matters on a battery",
+  "explain_correct": "Right. Simple, uniform instructions lead to simpler circuits, and simpler circuits use less power. In a device that runs on a battery, that matters a great deal.",
+  "explain_wrong": {
+   "RISC programs always need fewer instructions than CISC programs": "It is usually the other way round. A CISC instruction can do more work, such as reading memory and adding in one step, so CISC programs tend to need fewer instructions. RISC wins on simple, low-power hardware.",
+   "CISC processors cannot run apps": "CISC processors run apps every day: most laptops and desktops use x86, a CISC family. Phones choose RISC because it uses less power.",
+   "RISC processors have no registers, which saves space": "RISC processors rely on registers heavily, because their arithmetic works only on registers. The reason phones use them is simpler hardware that uses less power."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "risc-cisc",
+  "type": "mcq",
+  "prompt": "A modern x86 chip meets a complicated instruction that reads memory, adds and writes the result back. What does it actually do inside?",
+  "choices": [
+   "It breaks the instruction into a few small micro-ops and runs those",
+   "It runs the whole instruction directly in one step",
+   "It refuses the instruction, because x86 is now a RISC design",
+   "It asks the operating system to carry out the instruction"
+  ],
+  "answer": "It breaks the instruction into a few small micro-ops and runs those",
+  "explain_correct": "Right. Inside, current x86 chips split complex instructions into simple micro-ops and run them on a fast core that looks a lot like a RISC design. That is why the boundary between the two camps has become blurry.",
+  "explain_wrong": {
+   "It runs the whole instruction directly in one step": "That is a common belief, but modern x86 chips do not work that way. Their front end splits a complex instruction into small micro-ops first.",
+   "It refuses the instruction, because x86 is now a RISC design": "x86 is still a CISC instruction set and must accept every instruction it has promised. The chip carries the instruction out by splitting it into micro-ops.",
+   "It asks the operating system to carry out the instruction": "Ordinary instructions are carried out by the hardware itself. The chip turns the instruction into a few micro-ops and runs them."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "formats",
+  "type": "mcq",
+  "prompt": "Which SimplePC format does STORE R3, [40] use, and what do its last 6 bits hold?",
+  "choices": [
+   "I-type; the last 6 bits hold the address 40",
+   "R-type; the last 6 bits hold two register numbers",
+   "J-type; the last 12 bits hold the address 40",
+   "I-type; the last 6 bits hold the value of R3"
+  ],
+  "answer": "I-type; the last 6 bits hold the address 40",
+  "explain_correct": "Right. STORE is an I-type instruction: opcode, one register (the source R3, sitting in the Rd position), 3 unused bits and a 6-bit address, here 40.",
+  "explain_wrong": {
+   "R-type; the last 6 bits hold two register numbers": "R-type is for instructions such as ADD and CMP that name registers only. STORE names a register and an address, which is the I-type layout.",
+   "J-type; the last 12 bits hold the address 40": "Only the jumps and HALT use J-type. STORE needs a register as well as an address, so it uses I-type with a 6-bit address.",
+   "I-type; the last 6 bits hold the value of R3": "The format is right, but an instruction never contains a register's value. The value in R3 is only known while the program runs; the instruction holds the address 40."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "call-ret",
+  "type": "mcq",
+  "prompt": "Why do processors keep return addresses on a stack (last in, first out) rather than in a queue (first in, first out)?",
+  "choices": [
+   "The function called most recently must return first, and its return address is the last one saved",
+   "A stack takes less memory than a queue",
+   "A queue cannot hold addresses",
+   "Return addresses are read only once, so the order does not matter"
+  ],
+  "answer": "The function called most recently must return first, and its return address is the last one saved",
+  "explain_correct": "Right. When main calls A and A calls B, B finishes first and must go back into A. A's return point was saved last, so it is on top of the stack.",
+  "explain_wrong": {
+   "A stack takes less memory than a queue": "Both can store the same values in the same space. The reason is the order: the latest call must return first.",
+   "A queue cannot hold addresses": "A queue can hold any values. It would just give them back in the wrong order: B would return into main and skip the rest of A.",
+   "Return addresses are read only once, so the order does not matter": "The order matters a lot. With nested calls, taking the oldest return address first would send B back to main instead of to A."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "call-ret",
+  "type": "numeric",
+  "prompt": "On a machine with a real stack, main calls A, A calls B, B calls C, and then C returns. How many return addresses are on the stack now?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "Right. The three calls push three return addresses (back to main, back to A, back to B). C's return pops the top one, the way back to B, which leaves 2.",
+  "explain_wrong": "Count pushes and pops: each call pushes one return address and each return pops one. Three calls and one return leave 3 - 1 = 2 addresses, the ways back to main and to A."
+ },
+ {
+  "id": "q7",
+  "after_section": "io",
+  "type": "mcq",
+  "prompt": "On SimplePC, address 63 is wired to a display. What does the CPU do differently when it runs STORE R0, [63]?",
+  "choices": [
+   "Nothing: it puts 63 on the address bus and R0's value on the data bus, as for any store",
+   "It switches into a special input/output mode first",
+   "It runs a hidden display instruction instead of STORE",
+   "It writes the value into RAM at address 63 and also copies it to the display"
+  ],
+  "answer": "Nothing: it puts 63 on the address bus and R0's value on the data bus, as for any store",
+  "explain_correct": "Right. That is memory-mapped I/O. The CPU does an ordinary store; the wiring outside the CPU sees address 63 and selects the display instead of RAM.",
+  "explain_wrong": {
+   "It switches into a special input/output mode first": "SimplePC has no such mode and needs none. The store is ordinary; the circuit that watches the address bus sends address 63 to the display.",
+   "It runs a hidden display instruction instead of STORE": "SimplePC has only its 13 instructions, and none of them is for the display. An ordinary STORE does the job because the display has an address.",
+   "It writes the value into RAM at address 63 and also copies it to the display": "Address 63 is wired to the display and has no RAM cell behind it, so no memory keeps the value. That is why address 63 cannot be used to store data."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "isa-contract",
+  "type": "mcq",
+  "prompt": "Two companies build chips that implement the same instruction set. Which of these may differ between the two chips?",
+  "choices": [
+   "How fast a program runs",
+   "The result a correct program computes",
+   "Which instructions a program may use",
+   "The meaning of the bits in an instruction"
+  ],
+  "answer": "How fast a program runs",
+  "explain_correct": "Right. Speed belongs to the implementation: the circuits, the pipeline, the number of ALUs. The instructions, their encoding and their results belong to the instruction set, which both chips share.",
+  "explain_wrong": {
+   "The result a correct program computes": "Both chips must give the same results; that is what keeping the contract means. In the chapter's example both displays show 5 4 3 2 1.",
+   "Which instructions a program may use": "The list of instructions is the instruction set itself, the part both chips agree on. Only the way the circuits carry them out may differ.",
+   "The meaning of the bits in an instruction": "The encoding is part of the instruction set. If the bits meant different things, the same program could not run on both chips."
+  }
+ }
+]

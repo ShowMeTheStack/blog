@@ -1,0 +1,93 @@
+[
+ {
+  "id": "q1",
+  "after_section": "big-picture",
+  "type": "mcq",
+  "prompt": "Your program uses a library's ready-made code for printing text. At which step on the way to an executable does that library code join your program?",
+  "choices": ["The linker", "The compiler", "The assembler", "The loader"],
+  "answer": "The linker",
+  "explain_correct": "Right. The compiler and the assembler work only on your own source code. The linker is the tool that joins your object code with the library's object code into one executable.",
+  "explain_wrong": {
+   "The compiler": "The compiler translates your own source code into assembly. It knows that you call a printing function, but the library's code is not part of what it translates. That code is joined in later, by the linker.",
+   "The assembler": "The assembler turns your assembly into object code, one instruction at a time. It leaves a note saying that the printing code is missing, and the linker fills that gap later.",
+   "The loader": "The loader copies a finished executable into RAM and starts it. By then the library code must already be inside the executable; the linker put it there."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "lexing",
+  "type": "numeric",
+  "prompt": "How many tokens does a lexer produce for the line y = 10 - x + 4 ?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "Yes, 7 tokens: y (NAME), = (ASSIGN), 10 (NUMBER), - (MINUS), x (NAME), + (PLUS) and 4 (NUMBER). The spaces are dropped, and the two characters of 10 form a single NUMBER token.",
+  "explain_wrong": "List the pieces from left to right and skip the spaces: y, =, 10, -, x, + and 4, which is 7 tokens. A common slip is to count the digits 1 and 0 separately, but the lexer reads a run of digits as one number."
+ },
+ {
+  "id": "q3",
+  "after_section": "parsing",
+  "type": "numeric",
+  "prompt": "A compiler builds the syntax tree for 4 + 6 * 2 - 3 using the usual precedence rules. What value does the tree compute?",
+  "answer": 13,
+  "tolerance": 0,
+  "explain_correct": "Correct. The multiplication sits deepest in the tree, so it is worked out first: 6 × 2 = 12. Then 4 + 12 = 16, and 16 − 3 = 13.",
+  "explain_wrong": "Start at the deepest node. Multiplication has higher precedence, so 6 × 2 = 12 comes first. Then the addition and subtraction work from left to right: 4 + 12 = 16, and 16 − 3 = 13. Reading the line strictly left to right would give (4 + 6) × 2 − 3 = 17, which is a different tree."
+ },
+ {
+  "id": "q4",
+  "after_section": "codegen",
+  "type": "numeric",
+  "prompt": "The code generator of this chapter loads every value into a fresh register and finishes with a STORE. How many SimplePC instructions does it write for y = a + b - c ?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "Yes, 6: load a, load b, ADD them, load c, SUB it from the sum, and STORE the result in y. The tree has three leaves (one load each), two operations (one instruction each) and one assignment.",
+  "explain_wrong": "Count one instruction per node of the tree. The three names a, b and c each need a LOAD. The + and the - each need one instruction (ADD and SUB). The assignment needs one STORE. That is 3 + 2 + 1 = 6 instructions."
+ },
+ {
+  "id": "q5",
+  "after_section": "trade-offs",
+  "type": "mcq",
+  "prompt": "Which of these optimizations makes a program faster without making it any larger?",
+  "choices": ["Dead code elimination", "Loop unrolling", "Inlining", "None of them: speed always costs size"],
+  "answer": "Dead code elimination",
+  "explain_correct": "Right. Removing code that can never run leaves less to store and less to load, and the program does exactly the same thing. It is a free improvement.",
+  "explain_wrong": {
+   "Loop unrolling": "Unrolling removes the checks and jumps of a loop, so it is faster, but it writes the loop body out once per pass, so the program gets larger.",
+   "Inlining": "Inlining removes the cost of a call, so it is faster, but it copies the function's body into every place it is called, so the program usually gets larger.",
+   "None of them: speed always costs size": "Some optimizations do trade size for speed, but not all. Dead code elimination (and constant folding) make the program both smaller and faster."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "encoding",
+  "type": "mcq",
+  "prompt": "Using SimplePC's encoding (opcode: 4 bits, destination: 3 bits, source 1: 3 bits, source 2: 3 bits, unused: 3 bits), what is OR R1, R2, R3 in hexadecimal?",
+  "choices": ["0x6298", "0x5298", "0x62D0", "0x6283"],
+  "answer": "0x6298",
+  "explain_correct": "Correct. OR is 0110, R1 is 001, R2 is 010, R3 is 011 and the unused field is 000. Joined: 0110001010011000, which in groups of 4 is 0110 0010 1001 1000, the hex digits 6, 2, 9 and 8.",
+  "explain_wrong": {
+   "0x5298": "That uses 0101, the opcode of AND. OR is the next opcode, 0110, so the first hex digit is 6.",
+   "0x62D0": "That swaps the two source registers. The first source is R2 (010) and the second is R3 (011), in the order they are written.",
+   "0x6283": "That puts the unused 000 field in the middle. The three padding bits go at the right-hand end, after both source registers."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "object-files",
+  "type": "mcq",
+  "prompt": "Your object file calls print(), but the code for print() is in a library. What does the object file contain at the place of that call?",
+  "choices": [
+   "A placeholder for the address, plus a note in the metadata that print() is needed",
+   "A full copy of the library's print() code",
+   "Nothing: the assembler refuses to assemble a call to a missing function",
+   "The address where print() will be, guessed by the assembler"
+  ],
+  "answer": "A placeholder for the address, plus a note in the metadata that print() is needed",
+  "explain_correct": "Yes. The assembler writes the call with a blank where the address should go and records in the metadata that this spot needs print(). The linker fills the blank later.",
+  "explain_wrong": {
+   "A full copy of the library's print() code": "The assembler only translates your file, and the code for print() is not in it. The library's code is joined in later by the linker.",
+   "Nothing: the assembler refuses to assemble a call to a missing function": "Calling code that lives elsewhere is normal; almost every program does it. The assembler accepts the call and leaves a placeholder for the linker.",
+   "The address where print() will be, guessed by the assembler": "The assembler cannot know where print() will end up, and it never guesses. It leaves a placeholder and a note, and the linker writes the real address."
+  }
+ }
+]

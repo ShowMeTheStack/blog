@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "file-permissions",
+  "type": "numeric",
+  "prompt": "A file has three permission switches for one person: read, write and execute. Each switch is either on or off. How many different settings of the three switches are there?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Each switch has 2 positions, so three switches give 2 x 2 x 2 = 8 settings, from all off (nothing allowed) to all on (read, write and execute).",
+  "explain_wrong": "Count the choices switch by switch. Read can be on or off (2 choices); for each of those, write can be on or off (4 combinations so far); for each of those, execute can be on or off, which doubles again to 8."
+ },
+ {
+  "id": "q2",
+  "after_section": "why-protection",
+  "type": "mcq",
+  "prompt": "You refused a torch app access to the microphone. The app tries to record anyway. Where is it stopped?",
+  "choices": [
+   "Inside the torch app, which promised not to record",
+   "In the microphone itself, which recognises the torch app",
+   "In the kernel, which refuses the app's system call for the microphone",
+   "In the app store, which removes the app"
+  ],
+  "answer": "In the kernel, which refuses the app's system call for the microphone",
+  "explain_correct": "Apps run in user mode and cannot touch devices directly. The only way to the microphone is a system call, and the kernel checks its permission table before it lets the microphone's driver do anything.",
+  "explain_wrong": {
+   "Inside the torch app, which promised not to record": "A promise in the app's own code protects nothing, because a malicious app would simply leave it out. The check has to be somewhere the app cannot change, and that is the kernel.",
+   "In the microphone itself, which recognises the torch app": "The microphone has no idea which app is asking. It does whatever its driver tells it, and the driver runs inside the kernel, after the kernel's permission check.",
+   "In the app store, which removes the app": "The app store is not involved when an app runs. The request is refused at the moment it is made, by the kernel, when the app's system call arrives."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "stuck",
+  "type": "tf",
+  "prompt": "True or false: two deadlocked apps will finish on their own if you wait long enough.",
+  "answer": false,
+  "explain_correct": "False. In a deadlock each app waits for something another app in the circle holds, and none of them gives anything back until it finishes. Nothing inside the circle can change, so only an outside step, such as the operating system taking a device back or you force-quitting an app, ends it.",
+  "explain_wrong": "That describes a slow computer, for example one that is thrashing, where everything still creeps forward. Deadlocked apps make no progress at all, so waiting does not help; something outside the circle has to break it."
+ },
+ {
+  "id": "q4",
+  "after_section": "prevention",
+  "type": "mcq",
+  "prompt": "Vlog takes the microphone and then the camera; Call takes the camera and then the microphone. Which change prevents them from ever deadlocking?",
+  "choices": [
+   "The scheduler gives each app longer time slices",
+   "Both apps take the microphone first and the camera second",
+   "The phone gets more memory so it never thrashes",
+   "Each app takes its two devices more quickly"
+  ],
+  "answer": "Both apps take the microphone first and the camera second",
+  "explain_correct": "With one agreed order, an app that waits for the microphone holds nothing yet, so the app that has the microphone can always take the camera, finish and give both back. A loop of waiting cannot form.",
+  "explain_wrong": {
+   "The scheduler gives each app longer time slices": "Longer slices make the unlucky order rarer, yet a switch can still happen right after the first app takes its first device, and then the deadlock forms exactly as before.",
+   "The phone gets more memory so it never thrashes": "Memory has nothing to do with this circle. There is still one microphone and one camera, and the two apps still take them in opposite orders.",
+   "Each app takes its two devices more quickly": "However fast the steps are, the scheduler can switch between them. If Vlog has the microphone and Call has the camera at the same moment, both are stuck."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "detection",
+  "type": "mcq",
+  "prompt": "In Figure 3, Vlog, Scanner and Editor form a loop, Call waits for Vlog, and Music waits for nothing. Stopping which app breaks the deadlock?",
+  "choices": [
+   "Call",
+   "Music",
+   "No app: Call and Music must both be stopped as well",
+   "Any one of Vlog, Scanner or Editor"
+  ],
+  "answer": "Any one of Vlog, Scanner or Editor",
+  "explain_correct": "Stopping any app in the loop returns what it held, so the app waiting for that thing can finish, and the others follow one after another. The chapter stops Editor, after which Scanner, Vlog and Call finish in that order.",
+  "explain_wrong": {
+   "Call": "Call holds nothing, so stopping it frees nothing. Vlog, Scanner and Editor would still be waiting for each other in a loop.",
+   "Music": "Music is not part of the loop and holds only the speaker, which nobody in the loop wants. Stopping it changes nothing for the stuck apps.",
+   "No app: Call and Music must both be stopped as well": "Call is stuck only because it waits for Vlog, and Music is not stuck at all. One app from the loop is enough: once the loop is broken, Call gets the microphone too."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "layers",
+  "type": "mcq",
+  "prompt": "Which list gives the layers of a computer in order from the bottom to the top?",
+  "choices": [
+   "Applications, kernel, device drivers, system call interface, hardware",
+   "Hardware, kernel, applications, device drivers, system call interface",
+   "Hardware, device drivers, kernel, system call interface, applications",
+   "Device drivers, hardware, system call interface, kernel, applications"
+  ],
+  "answer": "Hardware, device drivers, kernel, system call interface, applications",
+  "explain_correct": "The drivers talk directly to the hardware, the kernel uses the drivers, the system call interface is where applications hand their requests to the kernel, and the applications sit on top. The middle three layers are the operating system.",
+  "explain_wrong": {
+   "Applications, kernel, device drivers, system call interface, hardware": "Applications are the top layer, and this list starts with them. It also puts the system call interface below the drivers, although it is the counter between the apps and the kernel.",
+   "Hardware, kernel, applications, device drivers, system call interface": "The drivers must sit right above the hardware, because they are the only part that talks to devices directly, and the applications belong at the very top.",
+   "Device drivers, hardware, system call interface, kernel, applications": "Hardware is the bottom layer; the drivers are built on top of it. The system call interface also belongs above the kernel, between the kernel and the apps."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "common-os",
+  "type": "mcq",
+  "prompt": "Which statement about Linux and Android is correct?",
+  "choices": [
+   "Android is a distribution of Windows for phones",
+   "Linux is a kernel, and Android is a complete system built on that kernel",
+   "Linux is a phone made by Google",
+   "Android and Linux are two unrelated kernels"
+  ],
+  "answer": "Linux is a kernel, and Android is a complete system built on that kernel",
+  "explain_correct": "Strictly, Linux is only the kernel. Distributions such as Ubuntu and Fedora add tools, a desktop and apps to it, and Android builds a complete phone system on the same kernel.",
+  "explain_wrong": {
+   "Android is a distribution of Windows for phones": "Windows comes from Microsoft and is used mostly on desktop and laptop PCs. Android comes from Google and is built on the Linux kernel.",
+   "Linux is a phone made by Google": "Linux is software, a kernel, developed by a worldwide community. Google makes Android, which runs on the Linux kernel, and the Pixel phones.",
+   "Android and Linux are two unrelated kernels": "Android has no kernel of its own: it is built on the Linux kernel, the same kernel that runs on many large servers."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "a-day",
+  "type": "mcq",
+  "prompt": "Music is playing when a message arrives over Wi-Fi. What moves the messaging app from the waiting state to the ready state?",
+  "choices": [
+   "The music app, at the end of its time slice",
+   "The messaging app itself, which keeps checking the Wi-Fi chip",
+   "The touch-screen controller, when you tap the notification",
+   "The kernel, when the Wi-Fi chip's interrupt arrives after the DMA copy"
+  ],
+  "answer": "The kernel, when the Wi-Fi chip's interrupt arrives after the DMA copy",
+  "explain_correct": "The Wi-Fi chip copies the data into memory by DMA and then raises an interrupt. The interrupt handler in the network driver sees that the data is for the messaging app, and the kernel moves that app from waiting to ready.",
+  "explain_wrong": {
+   "The music app, at the end of its time slice": "Apps cannot change each other's state. At the end of a slice the kernel performs a context switch, but only a process that is ready can be chosen, and the messaging app was still waiting.",
+   "The messaging app itself, which keeps checking the Wi-Fi chip": "A waiting app is not running at all, so it cannot check anything. Interrupts exist so that nobody has to keep checking: the device tells the kernel when the data is there.",
+   "The touch-screen controller, when you tap the notification": "The notification appears only after the messaging app has been woken and has run. Your tap comes later and brings the app to the front; it is not what woke it."
+  }
+ }
+]

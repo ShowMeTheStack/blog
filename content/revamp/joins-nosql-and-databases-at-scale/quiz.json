@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "relational",
+    "type": "mcq",
+    "prompt": "In the Songs table, the column artist_id holds the number of the artist who sang each song. What kind of column is it in Songs?",
+    "choices": ["A primary key", "A foreign key", "An index", "A join"],
+    "answer": "A foreign key",
+    "explain_correct": "Right. In Songs, artist_id holds values of another table's primary key, so each value points to one row of Artists. That makes it a foreign key, and the same value can appear in many songs.",
+    "explain_wrong": {
+      "A primary key": "A primary key must be different in every row of its own table. In Songs the value 1 appears twice, once for each of Mira Sol's songs, so artist_id cannot be the primary key of Songs. It is the primary key of Artists, and in Songs it points there: a foreign key.",
+      "An index": "An index is a separate structure that speeds up searches on a column. The question asks what role the column plays: in Songs it holds the primary key values of Artists, which makes it a foreign key.",
+      "A join": "A join is an operation that combines tables when a question is asked. The column itself is the link that a join follows, and a column that points to another table's primary key is a foreign key."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "joins",
+    "type": "numeric",
+    "prompt": "Kofi Mensah releases two new songs, and both are added to the Songs table of this chapter with artist_id 3. How many rows does the join of Songs with Artists return now?",
+    "answer": 6,
+    "tolerance": 0,
+    "explain_correct": "Right. The join returns one row for each song that finds its artist. There were 4 songs and now there are 6, and every one of them has a matching artist, so the result has 6 rows. Kofi Mensah's name appears in 3 of them.",
+    "explain_wrong": "Each song row is paired with the one Artists row that has the same artist_id, so the join returns one row per song. Songs had 4 rows and gained 2, which gives 6 rows. The number of artists stays at 3, but that does not limit the result."
+  },
+  {
+    "id": "q3",
+    "after_section": "join-cost",
+    "type": "mcq",
+    "prompt": "The Songs table has 1,000,000 rows. Why does an index on Songs.artist_id make the question \"list every song by Mira Sol\" fast?",
+    "choices": [
+      "It lets the database go straight to the songs with artist_id 1 instead of reading every song row",
+      "It stores a second copy of Mira Sol's name in every song row",
+      "It sorts the result alphabetically by title",
+      "It removes the need for the Artists table"
+    ],
+    "answer": "It lets the database go straight to the songs with artist_id 1 instead of reading every song row",
+    "explain_correct": "Right. Without the index the database must read all 1,000,000 song rows to find the few whose artist_id is 1. The index, a B-tree sorted by artist_id, leads it to those rows in a few steps.",
+    "explain_wrong": {
+      "It stores a second copy of Mira Sol's name in every song row": "An index stores no copies of the artist's details; repeating names in every row is exactly what splitting the tables avoided. It is a sorted structure that leads the database straight to the song rows with artist_id 1.",
+      "It sorts the result alphabetically by title": "An index on artist_id is sorted by artist_id, and it does not decide the order of a result (ORDER BY does that). Its job is to find the song rows with artist_id 1 without reading every row.",
+      "It removes the need for the Artists table": "The Artists table is still where each artist's name and country are stored. The index only speeds up finding the song rows with a given artist_id, so the database does not have to read all of them."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "nosql",
+    "type": "tf",
+    "prompt": "True or false: NoSQL databases are a newer and better replacement for relational databases, which are now only kept for old systems.",
+    "answer": false,
+    "explain_correct": "Right. NoSQL databases have different strengths: flexible documents, very fast lookups by key, or quick walks along connections. Relational databases remain the best fit for data with strict rules and transactions, such as a bank's ledger, and many apps use both kinds.",
+    "explain_wrong": "Neither kind is better in general. Relational databases still hold most of the data that banks, hospitals and airlines run on, because they offer joins, strict rules and transactions. NoSQL databases suit other work, such as varied documents, caches or networks of friends, and many apps use both."
+  },
+  {
+    "id": "q5",
+    "after_section": "graph",
+    "type": "numeric",
+    "prompt": "In Figure 2, counting every kind of link (friends, works with and follows) and ignoring the direction of the arrow, what is the smallest number of links on a chain from Emeka to Dara?",
+    "answer": 2,
+    "tolerance": 0,
+    "explain_correct": "Right. Emeka is linked to Farah (he follows her), and Farah works with Dara, so the chain Emeka, Farah, Dara uses 2 links. Emeka and Dara have no direct link, so 1 is impossible.",
+    "explain_wrong": "Look for the shortest chain. Emeka and Dara have no direct link. The chain through friendships, Emeka to Chen to Ben to Dara, uses 3 links, but the chain Emeka to Farah (follows) and Farah to Dara (works with) uses only 2, which is the shortest."
+  },
+  {
+    "id": "q6",
+    "after_section": "choosing",
+    "type": "mcq",
+    "prompt": "A video site must remember, for each of millions of signed-in viewers, which account a browser belongs to. Every request arrives with a sign-in code, and the site needs the answer at once. Which kind of database fits best?",
+    "choices": ["A key-value store", "A graph database", "A relational database with many joins", "A backup"],
+    "answer": "A key-value store",
+    "explain_correct": "Right. Each question has the form \"what is stored under this sign-in code?\", which is exactly the one thing a key-value store does, and it does it extremely fast. Remembering who is signed in is one of the classic uses of key-value stores.",
+    "explain_wrong": {
+      "A graph database": "A graph database shines when the question follows chains of connections, such as friends of friends. Looking up one sign-in code involves no connections at all, so a key-value store, which answers \"what is under this key?\" very fast, fits better.",
+      "A relational database with many joins": "There is nothing to join here: the site has a sign-in code and wants the one value filed under it. A key-value store answers exactly that question, faster and more simply than tables and joins.",
+      "A backup": "A backup is a frozen copy of a database kept for recovery after mistakes; it does not answer live questions. Fast lookups of sign-in codes are a job for a key-value store."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "backups",
+    "type": "mcq",
+    "prompt": "A company keeps three replicas of its database in three cities. An administrator deletes the orders table by mistake. What can bring the table back?",
+    "choices": [
+      "A backup taken before the mistake",
+      "One of the other two replicas",
+      "Restarting the router",
+      "Moving the table to another shard"
+    ],
+    "answer": "A backup taken before the mistake",
+    "explain_correct": "Right. Replicas copy every change, so within seconds all three have deleted the table too. Only a copy frozen before the mistake, a backup, still holds the orders. Replicas keep today's data safe from broken disks; only a backup keeps yesterday's.",
+    "explain_wrong": {
+      "One of the other two replicas": "Replicas copy every committed change, and a delete is a change, so within seconds the other two replicas have deleted the table as well. Only a backup, frozen before the mistake, still has it.",
+      "Restarting the router": "The router only decides which shard receives a question; it holds no data. The table is gone from every replica, and only a backup taken before the mistake can bring it back.",
+      "Moving the table to another shard": "There is no table left to move: the delete has reached every replica. A backup, frozen before the mistake, is the copy that still holds the orders."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "layers",
+    "type": "mcq",
+    "prompt": "When the music app searches for songs, which layer does the database ask to read the data from its files?",
+    "choices": ["The operating system", "The app", "The storage hardware directly", "The router"],
+    "answer": "The operating system",
+    "explain_correct": "Right. The database asks the operating system to read parts of its files. The operating system, with its file system, finds where those bytes are and commands the drive.",
+    "explain_wrong": {
+      "The app": "The app is the layer above the database: it sends the query. The database passes the job down, asking the operating system to read its files.",
+      "The storage hardware directly": "The database never touches the drive itself. It asks the operating system, whose file system knows where the bytes are and sends the commands to the drive. That division of work is abstraction.",
+      "The router": "A router belongs to sharding, where it chooses which server receives a question. Within one server, the database asks the operating system to read its files."
+    }
+  }
+]

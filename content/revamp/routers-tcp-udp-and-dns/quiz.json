@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "routing-tables",
+  "type": "mcq",
+  "prompt": "A packet for your friend's phone arrives at a router in the middle of the internet. What does that router decide?",
+  "choices": [
+   "The complete route from here to your friend's phone",
+   "Only which neighbouring router the packet should go to next",
+   "Whether your friend's phone is switched on",
+   "Which app on your friend's phone should receive the packet"
+  ],
+  "answer": "Only which neighbouring router the packet should go to next",
+  "explain_correct": "Right. Each router makes one local decision: it looks up the destination address in its routing table and passes the packet to the best next neighbour. The routers after it make their own decisions.",
+  "explain_wrong": {
+   "The complete route from here to your friend's phone": "No router knows the complete route. Its routing table only says which neighbour to use for a range of addresses, and the next router decides again.",
+   "Whether your friend's phone is switched on": "A router forwards packets without checking whether the destination is ready. Finding that out is a job for the two ends of the conversation, because the routers in between only forward packets.",
+   "Which app on your friend's phone should receive the packet": "Routers look only at the destination address. Choosing the app is done on the phone itself, using the port number."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "traceroute",
+  "type": "numeric",
+  "prompt": "A traceroute to a web server prints 9 lines, and the last line is the web server itself. How many routers did the test packets pass through?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "Right. The last line is the destination itself, a server rather than a router, so the other 8 lines are the routers on the path.",
+  "explain_wrong": "Every line of a traceroute except the last is a router, and the last line is the destination itself. Take it away and 8 lines are left, one for each router on the way."
+ },
+ {
+  "id": "q3",
+  "after_section": "handshake",
+  "type": "mcq",
+  "prompt": "In which order are the three messages of TCP's handshake sent?",
+  "choices": [
+   "SYN, then SYN-ACK, then ACK",
+   "ACK, then SYN, then SYN-ACK",
+   "SYN, then ACK, then FIN",
+   "SYN-ACK, then SYN, then ACK"
+  ],
+  "answer": "SYN, then SYN-ACK, then ACK",
+  "explain_correct": "Right. The side that wants to connect sends SYN with its starting number, the other side answers SYN-ACK with its own starting number, and the first side confirms with ACK. Then data can flow.",
+  "explain_wrong": {
+   "ACK, then SYN, then SYN-ACK": "An ACK confirms something that arrived, so it cannot come first. The connection starts with SYN, the request to connect.",
+   "SYN, then ACK, then FIN": "FIN is the message that closes a connection, so it has no place in opening one. The middle message of the handshake is the SYN-ACK, which both confirms the SYN and carries the server's own starting number.",
+   "SYN-ACK, then SYN, then ACK": "The SYN-ACK answers a SYN, so the SYN must come first. The order is SYN, SYN-ACK, ACK."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "checksum",
+  "type": "numeric",
+  "prompt": "A packet carries three bytes with the values 10, 20 and 30, and a checksum that is their sum. On the way, the middle byte is damaged and arrives as 22. What sum does the receiver compute from the bytes that arrived?",
+  "answer": 62,
+  "tolerance": 0,
+  "explain_correct": "Right. The receiver adds 10 + 22 + 30 and gets 62. The packet says 60, so the receiver knows the data was damaged, drops the packet and waits for it to be sent again.",
+  "explain_wrong": "Add the bytes that arrived, not the ones that were sent: 10 + 22 + 30 = 62. Because 62 differs from the 60 carried in the packet, the damage is noticed."
+ },
+ {
+  "id": "q5",
+  "after_section": "flow-control",
+  "type": "mcq",
+  "prompt": "A phone puts a window size of 0 in its ACK. What does that tell the server?",
+  "choices": [
+   "Stop sending for now, because the phone's buffer is full",
+   "Every packet so far was lost",
+   "Send as fast as possible",
+   "The connection is closed"
+  ],
+  "answer": "Stop sending for now, because the phone's buffer is full",
+  "explain_correct": "Right. The window is how many more bytes the phone can accept, and 0 means none. The server pauses and checks every so often whether the window has opened again.",
+  "explain_wrong": {
+   "Every packet so far was lost": "The window says nothing about losses; it is the room left in the receiver's buffer. A window of 0 means the buffer is full.",
+   "Send as fast as possible": "A large window invites the server to send more. A window of 0 is the opposite: there is no room at all.",
+   "The connection is closed": "Closing uses FIN messages. A window of 0 only pauses sending, and the connection stays open until the window grows again."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "udp",
+  "type": "mcq",
+  "prompt": "Which of these is the best fit for UDP rather than TCP?",
+  "choices": [
+   "A live video call",
+   "Downloading a new version of an app",
+   "Sending an email with a contract attached",
+   "Loading the text of a news article"
+  ],
+  "answer": "A live video call",
+  "explain_correct": "Right. In a live call a resent piece of picture would arrive after newer frames were already shown, so it is better to skip it and keep going. UDP does exactly that.",
+  "explain_wrong": {
+   "Downloading a new version of an app": "An app with a single wrong byte may not run at all, so every byte must arrive. That is TCP's job.",
+   "Sending an email with a contract attached": "Email must arrive complete and unchanged, so it travels over TCP.",
+   "Loading the text of a news article": "A web page with missing or shuffled pieces would be unreadable, so web pages use HTTP over TCP."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "resolver",
+  "type": "mcq",
+  "prompt": "A resolver with an empty cache looks up mail.example.org. Which server gives it the final answer, the address of mail.example.org?",
+  "choices": [
+   "The authoritative server for example.org",
+   "A root server",
+   "A .org server",
+   "Your home router"
+  ],
+  "answer": "The authoritative server for example.org",
+  "explain_correct": "Right. The root server points the resolver to a .org server, the .org server points it to the authoritative server for example.org, and only that server holds the address.",
+  "explain_wrong": {
+   "A root server": "A root server knows only the servers for each top-level domain. It answers by pointing the resolver to a .org server.",
+   "A .org server": "A .org server knows which server is responsible for example.org, but not the addresses inside it. It points the resolver one level further down.",
+   "Your home router": "A home router may keep a cache of answers, but this resolver's cache is empty, so the answer has to come from the server responsible for example.org."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "http",
+  "type": "mcq",
+  "prompt": "You click a link and the server answers with status code 404. What happened?",
+  "choices": [
+   "There is no page at that path on the server",
+   "The page was found and sent",
+   "The page was sent with encryption",
+   "Your phone has no internet connection"
+  ],
+  "answer": "There is no page at that path on the server",
+  "explain_correct": "Right. 404 Not Found means the server is working and answered, but nothing exists at the path you asked for, perhaps because of a typing mistake or a removed page.",
+  "explain_wrong": {
+   "The page was found and sent": "That is status code 200, OK. A code in the 400s means something was wrong with the request.",
+   "The page was sent with encryption": "Encryption comes from using HTTPS, and it has no status code of its own. 404 means the page does not exist.",
+   "Your phone has no internet connection": "Without a connection there would be no answer at all. A 404 is an answer from the server, so the connection worked."
+  }
+ }
+]

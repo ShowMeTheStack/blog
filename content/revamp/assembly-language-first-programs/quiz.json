@@ -1,0 +1,99 @@
+[
+ {
+  "id": "q1",
+  "after_section": "assembler",
+  "type": "mcq",
+  "prompt": "Which sentence best describes what an assembler does?",
+  "choices": [
+   "It translates each line of assembly into one machine instruction, mostly by looking up tables.",
+   "It works out what the program is meant to do and rewrites it to run faster.",
+   "It runs the program on the CPU one line at a time, reading the text as it goes.",
+   "It turns a program written in a language such as Python into assembly."
+  ],
+  "answer": "It translates each line of assembly into one machine instruction, mostly by looking up tables.",
+  "explain_correct": "Right. The assembler is mechanical: for each line it looks up the opcode, writes each register number and constant in the right number of bits, and stores the finished 16-bit word. One line becomes one instruction.",
+  "explain_wrong": {
+   "It works out what the program is meant to do and rewrites it to run faster.": "The assembler has no idea what a program is for, and it changes nothing. It copies each line into bits exactly as written, so the machine code does what the assembly says, mistakes included.",
+   "It runs the program on the CPU one line at a time, reading the text as it goes.": "The CPU never sees the text. The assembler finishes its translation before the program runs, and the CPU then fetches the machine code it produced.",
+   "It turns a program written in a language such as Python into assembly.": "That job belongs to a compiler. The assembler works one step further down: it takes assembly, which is already one line per instruction, and produces the bits."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "assembler",
+  "type": "numeric",
+  "prompt": "A SimplePC program starts at address 0. At which address does its sixth instruction start?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "Yes. Every instruction takes two bytes, so the instructions start at 0, 2, 4, 6, 8 and 10. The sixth one fills addresses 10 and 11.",
+  "explain_wrong": "Each SimplePC instruction is 16 bits, which is two bytes, so the start addresses go up by 2: 0, 2, 4, 6, 8, 10. If you answered 5 or 6, you counted one address per instruction, as the shorthand of the CPU chapters did."
+ },
+ {
+  "id": "q3",
+  "after_section": "first-trace",
+  "type": "numeric",
+  "prompt": "In the first program, the line at address 0 is changed to LOAD R1, #20 and nothing else changes. What value does address 40 hold when the program halts?",
+  "answer": 27,
+  "tolerance": 0,
+  "explain_correct": "Right. R1 now starts at 20, R2 is still 7, the ADD puts 20 + 7 = 27 into R3, and the STORE copies 27 to address 40.",
+  "explain_wrong": "Only the first constant changes. R1 gets 20 instead of 12, R2 still gets 7, and ADD R3, R1, R2 makes R3 = 20 + 7 = 27, which STORE R3, [40] copies into memory."
+ },
+ {
+  "id": "q4",
+  "after_section": "first-trace",
+  "type": "numeric",
+  "prompt": "During the run of the first program, in which cycle is something written to memory for the first time?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "Yes. The two loads and the ADD change only registers. The STORE at address 6 runs in cycle 4 and is the first, and only, instruction that writes to memory.",
+  "explain_wrong": "Look for the STORE. Cycles 1 and 2 load registers, cycle 3 adds inside the CPU, and cycle 4 runs STORE R3, [40], which copies 19 into address 40. Cycle 5 is HALT, which writes nothing."
+ },
+ {
+  "id": "q5",
+  "after_section": "loop-trace",
+  "type": "numeric",
+  "prompt": "The counting program is changed to LOAD R3, #10 at address 4, so it counts in twos up to 10. How many instructions does the CPU carry out from the first LOAD to HALT, both included?",
+  "answer": 27,
+  "tolerance": 0,
+  "explain_correct": "Right. The count goes 0, 2, 4, 6, 8, 10, so the loop body runs 5 times. That gives 3 setup loads, 5 x 4 = 20 instructions in the loop, the last CMP and JZ, then STORE and HALT: 3 + 20 + 2 + 2 = 27.",
+  "explain_wrong": "Count the passes first: the ADD runs while the count is 0, 2, 4, 6 and 8, which is 5 passes of four instructions each. Add the 3 setup loads, the final CMP and JZ that leave the loop, and STORE and HALT: 3 + 20 + 2 + 2 = 27. The program itself is still nine instructions long."
+ },
+ {
+  "id": "q6",
+  "after_section": "endless",
+  "type": "tf",
+  "prompt": "True or false: if the counting program loads 9 as the target and keeps the step at 2, it still halts, only later.",
+  "answer": false,
+  "explain_correct": "False is right. Starting from 0 and adding 2, the count is always even, and wrapping round past 255 keeps it even. It never equals 9, so JZ never leaves the loop and HALT is never reached.",
+  "explain_wrong": "The exit test is JZ, which jumps only when the count exactly equals the target. An even count never equals 9, even after it wraps round to 0, so the program loops for ever. Testing whether the count is still below the target, with the N flag, would avoid this."
+ },
+ {
+  "id": "q7",
+  "after_section": "max",
+  "type": "mcq",
+  "prompt": "The maximum program runs with A = 6 at address 30 and B = 6 at address 31. What happens?",
+  "choices": [
+   "CMP sets Z to 1 and N to 0, JN does not jump, and the store at address 8 writes 6.",
+   "CMP sets N to 1, JN jumps to 12, and the store at address 12 writes 6.",
+   "Both stores run, one after the other.",
+   "Neither store runs, because the numbers are equal."
+  ],
+  "answer": "CMP sets Z to 1 and N to 0, JN does not jump, and the store at address 8 writes 6.",
+  "explain_correct": "Right. Equal values set Z and leave N at 0, because 6 is not less than 6. JN only looks at N, so the CPU falls through to STORE R0, [32]. Since the numbers are equal, storing A is correct.",
+  "explain_wrong": {
+   "CMP sets N to 1, JN jumps to 12, and the store at address 12 writes 6.": "N is 1 only when the first register is less than the second. 6 is not less than 6, so N stays 0 and JN does not jump. Z is the flag that becomes 1 here.",
+   "Both stores run, one after the other.": "The JMP 14 at address 10 prevents that. After the store at address 8 runs, the CPU jumps straight to HALT and never reaches address 12.",
+   "Neither store runs, because the numbers are equal.": "The program has no special path for equal numbers. JN does not jump, so the CPU simply carries on to the next instruction, the store at address 8."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "max",
+  "type": "numeric",
+  "prompt": "Someone deletes the JMP 14 from the maximum program and changes the jump to JN 10, so the store of B now sits at address 10 and HALT at 12. With A = 9 and B = 4, what value does address 32 hold at the end?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "Yes, 4, which is the wrong answer for the program. 9 is not less than 4, so JN does not jump and the CPU stores 9. With no jump after it, the CPU then runs the next instruction, the store of B, and overwrites the 9 with 4.",
+  "explain_wrong": "Follow the PC. JN does not jump, because 9 is not less than 4, so the store at address 8 writes 9. Nothing sends the CPU past the next instruction, so the store of B at address 10 also runs and leaves 4 at address 32. That is why the original program needs the JMP."
+ }
+]

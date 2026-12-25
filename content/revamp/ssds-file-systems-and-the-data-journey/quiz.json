@@ -1,0 +1,95 @@
+[
+ {
+  "id": "q1",
+  "after_section": "floating-gate",
+  "type": "tf",
+  "prompt": "True or false: a flash cell whose floating gate holds trapped electrons reads as 1.",
+  "answer": false,
+  "explain_correct": "Right. Trapped electrons partly cancel the control terminal's pull, so little current flows during a read, and the controller reports a 0. An empty floating gate, the erased state, reads as 1.",
+  "explain_wrong": "It is the other way round. Trapped electrons weaken the control terminal's pull on the channel, so almost no current flows when the cell is read, and that counts as 0. An erased cell, with an empty floating gate, reads as 1."
+ },
+ {
+  "id": "q2",
+  "after_section": "pages-blocks",
+  "type": "numeric",
+  "prompt": "A flash chip has pages of 8 KB and 128 pages in each block. If the controller changed one page in place (read the block, erase it, write it all back), how many KB would it write?",
+  "answer": 1024,
+  "tolerance": 0,
+  "explain_correct": "Erasing wipes the whole block, so all 128 pages must be written back: 128 times 8 KB is 1,024 KB, to change only 8 KB. The write amplification is 128.",
+  "explain_wrong": "The erase rule is the key. Erasing works only on a whole block, so after the erase every page of the block has to be written again, including the unchanged ones. That is 128 pages of 8 KB each, which is 1,024 KB."
+ },
+ {
+  "id": "q3",
+  "after_section": "garbage-collection",
+  "type": "mcq",
+  "prompt": "Blocks have 8 pages. Which block should garbage collection reclaim first?",
+  "choices": ["Block X: 7 valid pages, 1 stale", "Block Y: 1 valid page, 7 stale", "Block Z: 4 valid pages, 4 stale"],
+  "answer": "Block Y: 1 valid page, 7 stale",
+  "explain_correct": "Block Y needs only 1 page copied before it is erased, and erasing it frees 8 pages, a net gain of 7. It is the cheapest block to reclaim.",
+  "explain_wrong": {
+   "Block X: 7 valid pages, 1 stale": "Every valid page must be copied before the block is erased. Block X would need 7 copies to gain a single free page, the worst choice of the three.",
+   "Block Z: 4 valid pages, 4 stale": "Block Z would need 4 copies for a net gain of 4 pages. Block Y needs 1 copy for a gain of 7, so it is cheaper."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "trim",
+  "type": "mcq",
+  "prompt": "What does the TRIM command do?",
+  "choices": ["It erases a deleted file's pages immediately and securely", "It tells the SSD which pages no longer hold useful data", "It moves a file's pieces together so they are contiguous", "It counts how many write cycles each cell has left"],
+  "answer": "It tells the SSD which pages no longer hold useful data",
+  "explain_correct": "Right. Without TRIM the drive cannot know that a file was deleted. With it, the controller marks those pages stale and garbage collection stops copying them, which saves time and wear.",
+  "explain_wrong": {
+   "It erases a deleted file's pages immediately and securely": "TRIM only passes on information. The pages are marked stale and are erased later, when garbage collection reaches their block. Removing data for good needs a separate secure-erase command.",
+   "It moves a file's pieces together so they are contiguous": "That describes defragmentation, which an SSD hardly needs. TRIM tells the drive which pages belong to deleted data.",
+   "It counts how many write cycles each cell has left": "Wear is tracked by the controller itself as part of wear leveling. TRIM is a message from the operating system saying which pages hold nothing useful."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "hard-links",
+  "type": "mcq",
+  "prompt": "In a file system with inodes, where is a file's name stored?",
+  "choices": ["In the file's inode, beside its size", "In the directory entry that points to the inode", "In the first data block of the file", "In the journal"],
+  "answer": "In the directory entry that points to the inode",
+  "explain_correct": "Right. A directory is a table of name and inode-number pairs. Keeping the name out of the inode is what allows hard links: two entries, two names, one inode.",
+  "explain_wrong": {
+   "In the file's inode, beside its size": "The inode holds the size, times, permissions and block list, but no name. If it held the name, a file could not have two names through hard links.",
+   "In the first data block of the file": "The data blocks hold only the file's own bytes, for example the JPEG data of a photo. The name lives in a directory entry.",
+   "In the journal": "The journal holds descriptions of changes the file system is about to make. Names are kept in directory entries."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "journaling",
+  "type": "tf",
+  "prompt": "True or false: if every photo on your phone is synced to an online service, a photo you delete by mistake can always be brought back from that service.",
+  "answer": false,
+  "explain_correct": "Right. Sync keeps both copies identical, so the deletion is copied to the service as well. Only a backup that keeps older versions lets you go back.",
+  "explain_wrong": "Sync copies every change, and a deletion is a change. Once it has synced, the photo is gone from the service too. A backup that keeps older versions is what protects against mistakes."
+ },
+ {
+  "id": "q7",
+  "after_section": "processor-time",
+  "type": "mcq",
+  "prompt": "Stretch one clock tick of about 0.3 ns to one second. Roughly how long does a 10 ms hard-drive read become?",
+  "choices": ["About a minute", "About a day", "About a month", "About a year"],
+  "answer": "About a year",
+  "explain_correct": "10 ms is 10,000,000 ns, and dividing by 0.3 ns gives about 33 million ticks, so about 33 million seconds. A year has about 31.5 million seconds.",
+  "explain_wrong": {
+   "About a minute": "A minute is roughly what RAM feels like on this scale. A hard drive is about 125,000 times slower than RAM: 10,000,000 ns divided by 0.3 ns is about 33 million seconds, roughly a year.",
+   "About a day": "A day is closer to an SSD, which takes about 2 days on this scale. A hard drive is about 200 times slower again: about 33 million seconds, roughly a year.",
+   "About a month": "Work it out: 10 ms is 10,000,000 ns, and 10,000,000 divided by 0.3 is about 33 million. That many seconds is roughly a year; a month is only about 2.6 million seconds."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "napkin",
+  "type": "numeric",
+  "prompt": "A phone has 64 GB of storage. Ignoring the space the system and apps use, how many 4 MB photos fit? Count 1 GB as 1,000 MB.",
+  "answer": 16000,
+  "tolerance": 0,
+  "explain_correct": "64 GB is 64,000 MB, and 64,000 divided by 4 is 16,000 photos. A real phone holds fewer, because the system and apps take some of the space.",
+  "explain_wrong": "Turn both sizes into the same unit first. 64 GB is 64,000 MB, and each photo is 4 MB, so the phone holds 64,000 divided by 4, which is 16,000 photos."
+ }
+]
