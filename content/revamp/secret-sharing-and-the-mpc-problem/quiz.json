@@ -1,0 +1,108 @@
+[
+ {
+  "id": "q1",
+  "after_section": "lagrange",
+  "type": "numeric",
+  "prompt": "Two holders of a (2, n) Shamir sharing over F_17 bring the shares (1, 4) and (2, 9). What is the secret?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "The line through the two points has slope 9 - 4 = 5, so its value at 0 is 4 - 5 = -1, which is 16 modulo 17. Lagrange's formula gives the same: the coefficients for the set {1, 2} are 2 and -1, and 2 * 4 - 9 = -1.",
+  "explain_wrong": "Find the line through the two shares and evaluate it at x = 0, working modulo 17. The slope is 5, and the intercept 4 - 5 = -1 must be reduced to a field element, which is 16. An answer of -1 forgets the reduction."
+ },
+ {
+  "id": "q2",
+  "after_section": "perfect-secrecy",
+  "type": "tf",
+  "prompt": "An adversary with unlimited computing power who holds t - 1 shares of a Shamir (t, n) sharing over F_p can rule out at least one candidate secret.",
+  "answer": false,
+  "explain_correct": "False. For every candidate secret exactly one polynomial of degree at most t - 1 passes through the t - 1 shares and that secret at x = 0, and the dealer was equally likely to choose each of them. All p secrets stay equally likely, whatever computing power the adversary has.",
+  "explain_wrong": "The security of Shamir sharing is information-theoretic. Each of the p candidate secrets is consistent with exactly one polynomial through the t - 1 shares, and all those polynomials are equally likely, so nothing can be ruled out."
+ },
+ {
+  "id": "q3",
+  "after_section": "access-structures",
+  "type": "numeric",
+  "prompt": "In a (2, 4) threshold scheme, how many different sets of holders can rebuild the secret?",
+  "answer": 11,
+  "tolerance": 0,
+  "explain_correct": "Every set of at least two holders qualifies: 6 pairs, 4 triples and the 1 set of all four, which is 11 sets.",
+  "explain_wrong": "Count every set with at least t = 2 members, including the sets larger than the minimal ones. There are C(4, 2) = 6 pairs, C(4, 3) = 4 triples and C(4, 4) = 1 set of four, so 11 in all. The answer 6 counts only the pairs."
+ },
+ {
+  "id": "q4",
+  "after_section": "vss",
+  "type": "mcq",
+  "prompt": "A dealer shares a four-digit PIN with verifiable secret sharing in a group where discrete logarithms are hard, and publishes the commitments. Which published values let an outsider recover the PIN with at most 10,000 exponentiations?",
+  "choices": [
+   "Feldman's commitments",
+   "Pedersen's commitments",
+   "Both",
+   "Neither"
+  ],
+  "answer": "Feldman's commitments",
+  "explain_correct": "Feldman publishes C_0 = g^s. The outsider computes g^s' for each of the 10,000 possible PINs and stops at the one that matches. Hard discrete logarithms do not help when the secret has so few possible values.",
+  "explain_wrong": {
+   "Pedersen's commitments": "Pedersen's C_0 = g^s h^r is perfectly hiding: for every PIN there is a blinding value r that opens it, so the commitment matches every candidate equally well.",
+   "Both": "Only Feldman's scheme reveals g^s. Pedersen's commitments carry a random blinding factor and are consistent with every possible PIN.",
+   "Neither": "Feldman's C_0 = g^s is a deterministic function of the PIN, so trying all 10,000 PINs finds it. Hard discrete logarithms protect only secrets with many possible values."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "adversaries",
+  "type": "numeric",
+  "prompt": "Seven parties run a protocol that is secure only with an honest majority. What is the largest number of corrupted parties it tolerates?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Honest majority means t < n/2, so with n = 7 the bound is t < 3.5, and the largest whole number of corrupted parties is 3. The four honest parties still form a majority.",
+  "explain_wrong": "Apply t < n/2 with n = 7: t must be below 3.5, so at most 3. With 4 corrupted parties the honest ones would be a minority."
+ },
+ {
+  "id": "q6",
+  "after_section": "ot",
+  "type": "mcq",
+  "prompt": "Interview question: to save the oblivious transfers, a garbler sends the evaluator both labels of every input wire that belongs to the evaluator. What goes wrong?",
+  "choices": [
+   "The evaluator can run the garbled circuit on other inputs of its own and learn more than one output.",
+   "The garbler learns the evaluator's input bits.",
+   "Nothing, because labels are random and reveal no bits.",
+   "No row of the garbled tables can be decrypted any more."
+  ],
+  "answer": 0,
+  "explain_correct": "With both labels of its wires the evaluator can evaluate the circuit once for each choice of its input, and so learns f(x1, x2) for many values of x2. In the millionaires problem that would let Bob locate Alice's wealth by repeated comparisons. OT gives it exactly one label per wire.",
+  "explain_wrong": {
+   "The garbler learns the evaluator's input bits.": "Sending both labels reveals nothing to the garbler, who learns nothing from sending. The damage is on the other side: the evaluator gets more than one input encoding.",
+   "Nothing, because labels are random and reveal no bits.": "A single label hides its bit, but holding both labels of a wire lets the evaluator choose the bit, and so evaluate the circuit on several inputs.",
+   "No row of the garbled tables can be decrypted any more.": "The tables still open correctly; the evaluator can simply open them for more than one input, which leaks more than the output."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "aes-cost",
+  "type": "numeric",
+  "prompt": "A circuit has 1000 AND gates and 5000 XOR gates. With free XOR, half-gates and 16-byte ciphertexts, how many bytes does the garbled circuit take?",
+  "answer": 32000,
+  "tolerance": 0,
+  "explain_correct": "With free XOR only the AND gates have tables, and half-gates use 2 ciphertexts per AND gate: 1000 * 2 * 16 = 32,000 bytes.",
+  "explain_wrong": "XOR gates cost nothing with free XOR, so count only the 1000 AND gates at 2 ciphertexts of 16 bytes each, which gives 32,000 bytes. The answer 64,000 uses 4 ciphertexts per AND gate, and 192,000 also counts the XOR gates."
+ },
+ {
+  "id": "q8",
+  "after_section": "aes-cost",
+  "type": "mcq",
+  "prompt": "Over a network with a 30 ms round trip, why does Yao's garbled-circuit protocol usually finish AES much sooner than a GMW-style protocol?",
+  "choices": [
+   "Yao needs a constant number of rounds, while GMW needs a round for each layer of AND gates.",
+   "Yao sends fewer bytes than GMW.",
+   "GMW has to garble every XOR gate.",
+   "Yao avoids oblivious transfer."
+  ],
+  "answer": 0,
+  "explain_correct": "The garbled circuit is sent in one go, so Yao takes about one round trip, roughly 30 ms. GMW waits for a round for each of about 40 layers of AND gates, roughly 1.2 s.",
+  "explain_wrong": {
+   "Yao sends fewer bytes than GMW.": "Garbled circuits usually send more data: with half-gates, 2 ciphertexts per AND gate, AES takes about 213 KiB. Over a long-latency link the number of rounds matters more than the bytes.",
+   "GMW has to garble every XOR gate.": "GMW does not garble at all, and its XOR gates are local and free. Its cost on a WAN is one round per layer of AND gates.",
+   "Yao avoids oblivious transfer.": "Yao's protocol uses OT for the evaluator's input labels. The advantage is its constant round count."
+  }
+ }
+]

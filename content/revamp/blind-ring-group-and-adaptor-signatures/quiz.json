@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "blind-rsa-practice",
+  "type": "numeric",
+  "prompt": "With the toy key N = 3233 and e = 17, a user wants a blind signature on m = 100 and picks the blinding factor r = 2. Which number does the signer receive?",
+  "answer": 618,
+  "tolerance": 0,
+  "explain_correct": "The user sends m' = m r^e mod N. Here 2^17 = 131072, which is 1752 modulo 3233, and 100 times 1752 = 175200, which is 618 modulo 3233.",
+  "explain_wrong": "Compute m' = 100 * 2^17 mod 3233. Reduce 2^17 = 131072 first (it is 1752 modulo 3233), then multiply by 100 and reduce again. Sending 100 * 2 or 100^17 is a common slip: the blinding factor is raised to e, and the message is not."
+ },
+ {
+  "id": "q2",
+  "after_section": "blind-schnorr",
+  "type": "mcq",
+  "prompt": "A token issuer serves thousands of users at once with plain blind Schnorr signatures over a 256-bit group. What is the main danger?",
+  "choices": [
+   "A user who keeps more than about 256 sessions open at the same time can compute one more valid signature than the signing sessions it completed",
+   "The issuer can link each token to the signing session that produced it",
+   "Users can recover the issuer's private key from a single session",
+   "Tokens become invalid when two users happen to choose the same alpha"
+  ],
+  "answer": "A user who keeps more than about 256 sessions open at the same time can compute one more valid signature than the signing sessions it completed",
+  "explain_correct": "This is the ROS attack. Benhamouda, Lepoint, Loss, Orrù and Raykova showed in 2021 that with more than log2 q concurrent sessions a polynomial-time attacker breaks one-more unforgeability.",
+  "explain_wrong": {
+   "The issuer can link each token to the signing session that produced it": "Blindness holds perfectly: every valid signature fits every signing session for some (alpha, beta). The problem is unforgeability.",
+   "Users can recover the issuer's private key from a single session": "A single session reveals s = k + c sk with an unknown fresh k, which says nothing about sk. The attack forges signatures without learning the key.",
+   "Tokens become invalid when two users happen to choose the same alpha": "Alpha only shifts the user's own signature; equal blinding values in different sessions do not affect validity."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "linkable",
+  "type": "mcq",
+  "prompt": "What does a key image I = Hp(pk)^sk add to a Monero ring signature?",
+  "choices": [
+   "Two spends with the same key carry the same I, so a double spend is detected without revealing which ring member signed",
+   "It reveals the real signer to the network after the transaction is confirmed",
+   "It makes the signature size logarithmic in the ring size",
+   "It lets the ring members agree in advance on who may sign"
+  ],
+  "answer": "Two spends with the same key carry the same I, so a double spend is detected without revealing which ring member signed",
+  "explain_correct": "The key image depends only on the signing key, so it repeats exactly when the same output is spent twice, and the ring proof shows it was made from one of the ring's keys without saying which.",
+  "explain_wrong": {
+   "It reveals the real signer to the network after the transaction is confirmed": "Nobody can link I to a public key without the discrete logarithm of Hp(pk); the signer stays hidden in the ring.",
+   "It makes the signature size logarithmic in the ring size": "LSAG and CLSAG with key images are still linear in the ring size; logarithmic size needs a different proof, such as Triptych.",
+   "It lets the ring members agree in advance on who may sign": "Ring signatures need no cooperation or setup, and the key image changes nothing about that."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "group",
+  "type": "tf",
+  "prompt": "True or false: in Intel's EPID attestation the manufacturer holds an opening key and can identify the chip behind any signature.",
+  "answer": false,
+  "explain_correct": "False. EPID, like TPM Direct Anonymous Attestation, deliberately has no Open algorithm. Compromised keys are handled by revocation lists, and linkability is optional through a basename.",
+  "explain_wrong": "EPID is often called a group signature, but it omits the opener on purpose, so nobody, including Intel, can de-anonymise a signature. Revocation works through lists of revoked keys or signatures."
+ },
+ {
+  "id": "q5",
+  "after_section": "bbs",
+  "type": "numeric",
+  "prompt": "How many bytes does a signature of the IETF BBS scheme take on BLS12-381, with a 48-byte G1 element and 32-byte scalars?",
+  "answer": 80,
+  "tolerance": 0,
+  "explain_correct": "IETF BBS signs with (A, e): one G1 element and one scalar, 48 + 32 = 80 bytes.",
+  "explain_wrong": "The IETF form drops the scalar s of BBS+, so it keeps A (48 bytes) and e (32 bytes), 80 bytes in all. The answer 112 counts the BBS+ signature (A, e, s)."
+ },
+ {
+  "id": "q6",
+  "after_section": "aggregate",
+  "type": "mcq",
+  "prompt": "A route announcement crosses five autonomous systems that all run BGPsec as specified in RFC 8205. What does the final announcement carry?",
+  "choices": [
+   "Five ECDSA P-256 signatures, one added by each hop",
+   "One sequential aggregate RSA signature folded in by all five",
+   "One BLS aggregate of the five signatures",
+   "A single signature by the origin system, which the others forward unchanged"
+  ],
+  "answer": "Five ECDSA P-256 signatures, one added by each hop",
+  "explain_correct": "BGPsec attaches one ECDSA P-256 signature per hop, so the path signature grows linearly with the path. Aggregate signatures were proposed for this setting but not adopted.",
+  "explain_wrong": {
+   "One sequential aggregate RSA signature folded in by all five": "Sequential aggregates were motivated by BGP, but the standard did not adopt them.",
+   "One BLS aggregate of the five signatures": "BLS would compress the path best, but BGPsec uses ECDSA P-256 and does not aggregate.",
+   "A single signature by the origin system, which the others forward unchanged": "Each system must attest that it forwarded the route to the next one, so each hop signs."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "adaptor",
+  "type": "numeric",
+  "prompt": "In a Schnorr adaptor signature with group order q = 11, you hold the pre-signature value s~ = 9. The completed signature appears on chain with s = 4. What is the secret y?",
+  "answer": 6,
+  "tolerance": 0,
+  "explain_correct": "Extract computes y = s - s~ mod q = 4 - 9 = -5, which is 6 modulo 11.",
+  "explain_wrong": "Use Extract: y = s - s~ mod 11. The difference 4 - 9 is -5, and reducing modulo 11 gives 6. The value 5 has the wrong sign; adding s and s~ instead of subtracting gives 13, which is 2 modulo 11."
+ },
+ {
+  "id": "q8",
+  "after_section": "swaps",
+  "type": "mcq",
+  "prompt": "In an adaptor-signature atomic swap, both pre-signatures are made relative to the same Y = g^y. Why must exactly one party know y at the start?",
+  "choices": [
+   "A party who knew y could complete both pre-signatures and take both coins, while the one-sided knowledge forces the knower to reveal y by claiming first",
+   "Two parties cannot both compute y without a cross-group proof",
+   "Adaptor signatures stop being valid Schnorr signatures when y is shared",
+   "The time locks only start counting once y has been revealed"
+  ],
+  "answer": "A party who knew y could complete both pre-signatures and take both coins, while the one-sided knowledge forces the knower to reveal y by claiming first",
+  "explain_correct": "The swap is safe because the only way to use y is to publish a signature from which the other party extracts it. If both knew y from the start, nothing would bind one claim to the other.",
+  "explain_wrong": {
+   "Two parties cannot both compute y without a cross-group proof": "The cross-group proof is needed when the two chains use different groups, and it shows that one secret underlies both points. It is unrelated to who knows y.",
+   "Adaptor signatures stop being valid Schnorr signatures when y is shared": "A completed adaptor signature is an ordinary Schnorr signature whoever knows y; validity is not the issue.",
+   "The time locks only start counting once y has been revealed": "Time locks count from when the coins are locked, giving each side a refund if the other stops."
+  }
+ }
+]

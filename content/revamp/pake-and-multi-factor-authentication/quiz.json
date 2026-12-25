@@ -1,0 +1,107 @@
+[
+  {
+    "id": "q1",
+    "after_section": "one-guess",
+    "type": "tf",
+    "prompt": "True or false: in a secure PAKE, an active attacker who takes part in one run can still find out whether one password guess is correct.",
+    "answer": true,
+    "explain_correct": "Right. The attacker runs the protocol using her guess, and the run succeeds or fails. The definition allows exactly this one bit per run and nothing more, so the defender can count failed runs and lock the account.",
+    "explain_wrong": "No protocol can prevent this, because the attacker can always run the protocol with a guess and see whether it works, just as she can type a guess into a login page. A PAKE guarantees that a run reveals nothing beyond that single yes or no."
+  },
+  {
+    "id": "q2",
+    "after_section": "balanced",
+    "type": "mcq",
+    "prompt": "A headset pairs with a phone using a short code shown on the phone's screen, and a website logs in millions of users who each have a password. Which kinds of PAKE suit the two cases?",
+    "choices": [
+      "Balanced for the headset, augmented for the website",
+      "Augmented for both",
+      "Balanced for both",
+      "Augmented for the headset, balanced for the website"
+    ],
+    "answer": "Balanced for the headset, augmented for the website",
+    "explain_correct": "Both devices know the same code, which is the balanced setting (CPace, SPAKE2). The website should store only verifiers, so that a stolen database still needs an offline attack per user before anyone can log in, which is what an augmented PAKE (SRP, OPAQUE) gives.",
+    "explain_wrong": {
+      "Augmented for both": "An augmented PAKE separates a client that knows the password from a server that keeps only a verifier. Two devices that both display or type the same code have no such asymmetry, so a balanced PAKE is simpler and fits better.",
+      "Balanced for both": "A balanced PAKE works between a client and a server, but then the server stores data equivalent to each password, and a breach lets the thief log in as every user at once.",
+      "Augmented for the headset, balanced for the website": "This is the wrong way round. The asymmetric case, where only one side should hold the password, is the website."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "srp-limits",
+    "type": "mcq",
+    "prompt": "A thief copies an SRP server's table of usernames, salts and verifiers. What can she do at once, before she has cracked any password?",
+    "choices": [
+      "Pose as the server to users who log in",
+      "Log in to the real server as any user",
+      "Read each password from its verifier",
+      "Compute the keys of sessions she recorded earlier"
+    ],
+    "answer": "Pose as the server to users who log in",
+    "explain_correct": "The server's side of SRP needs only the salt and v, plus a fresh secret b for each run, so the verifier is enough to impersonate the server. Logging in as a user needs x, which she gets only by a dictionary attack on v.",
+    "explain_wrong": {
+      "Log in to the real server as any user": "The client's computation needs x, the password-derived exponent. From v = g^x she can only test guesses offline, which is why SRP counts as augmented.",
+      "Read each password from its verifier": "Recovering x from v = g^x is a discrete logarithm problem. She can test guesses, one exponentiation each, but nothing reads the password off directly.",
+      "Compute the keys of sessions she recorded earlier": "The server's value S = (A v^u)^b also needs the server's secret b for that run, which was never stored, and the client's side needs a and x."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "opaque-breach",
+    "type": "mcq",
+    "prompt": "Why can an attacker not build a dictionary table against Alice's OPAQUE record before she breaks into the server?",
+    "choices": [
+      "The record depends on a per-client OPRF key that only the server knows",
+      "OPAQUE requires a memory-hard key-stretching function",
+      "OPAQUE reveals the salt only after authentication",
+      "OPAQUE prevents offline guessing even after a breach"
+    ],
+    "answer": "The record depends on a per-client OPRF key that only the server knows",
+    "explain_correct": "Every guess has to go through F_k, and k never leaves the server. Before the breach the attacker can evaluate F_k only by running the protocol online, one guess per run.",
+    "explain_wrong": {
+      "OPAQUE requires a memory-hard key-stretching function": "RFC 9807 leaves the KSF to the application. A slow KSF raises the cost of each guess after a breach, but cost per guess and the possibility of precomputation are separate questions.",
+      "OPAQUE reveals the salt only after authentication": "OPAQUE has no public salt to protect. Its secret per-client ingredient is the OPRF key, which is never sent at all.",
+      "OPAQUE prevents offline guessing even after a breach": "It does not: with the stolen key and envelope, each guess can be tested offline at the cost of an OPRF evaluation and a KSF run. What OPAQUE removes is the precomputation."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "factors",
+    "type": "numeric",
+    "prompt": "With T0 = 0 and a 30-second step, which TOTP counter value T does an app use at Unix time 1,111,111,111 seconds?",
+    "answer": 37037037,
+    "tolerance": 0,
+    "explain_correct": "T = floor(1111111111 / 30) = 37037037, because 30 x 37037037 = 1111111110 and one second is left over. RFC 6238 lists this counter as 00000000023523ED in hexadecimal.",
+    "explain_wrong": "Divide the Unix time by the step and round down: 1111111111 / 30 = 37037037.03..., so T = 37037037. Rounding up, or forgetting that the counter counts steps and using the time itself, gives a different code."
+  },
+  {
+    "id": "q6",
+    "after_section": "totp-limits",
+    "type": "mcq",
+    "prompt": "A phishing site forwards everything the victim types to the real bank within a second. Which second factor stops the attacker from logging in?",
+    "choices": [
+      "A FIDO2 security key",
+      "A TOTP code from an authenticator app",
+      "An HOTP code from a hardware token",
+      "A TOTP code with 8 digits instead of 6"
+    ],
+    "answer": "A FIDO2 security key",
+    "explain_correct": "The browser includes the origin it actually sees in the data the key signs. The signature made on the phishing page names the phishing domain, and the bank rejects it.",
+    "explain_wrong": {
+      "A TOTP code from an authenticator app": "The code is still valid when the phishing site types it into the real bank a second later. Nothing in a TOTP code says which site it was entered on.",
+      "An HOTP code from a hardware token": "An HOTP code is just as relayable as a TOTP code. It is valid until it is used, which gives the relay even more time.",
+      "A TOTP code with 8 digits instead of 6": "More digits make random guessing harder but do nothing against a relay, which forwards the correct code."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "timing",
+    "type": "numeric",
+    "prompt": "A 16-byte API key is checked with an early-exit comparison, and the attacker chooses each guess. In the worst case, how many distinct guesses does the byte-by-byte attack need? Ignore the repeats used to average out noise.",
+    "answer": 4096,
+    "tolerance": 0,
+    "explain_correct": "Each of the 16 bytes takes at most 256 tries, and the bytes are found one after another, so the worst case is 16 x 256 = 4096 guesses, against up to 2^128 for a blind search.",
+    "explain_wrong": "The attack recovers one byte at a time, so the costs add: 16 bytes times 256 candidates per byte is 4096. Multiplying the possibilities instead, 256^16 = 2^128, is the cost of a blind search that gets no timing signal."
+  }
+]

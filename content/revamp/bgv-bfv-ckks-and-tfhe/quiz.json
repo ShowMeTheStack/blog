@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "bfv",
+  "type": "numeric",
+  "prompt": "A BFV toy uses q = 2^20 and plaintext modulus t = 16. What is the largest noise magnitude |e|, as an integer, for which every decryption is still guaranteed to be correct?",
+  "answer": 32767,
+  "tolerance": 0,
+  "explain_correct": "Here Δ = q/t = 2^16 = 65536, and decryption is correct exactly when |e| < Δ/2 = 32768. The largest integer below that is 32767.",
+  "explain_wrong": "First compute Δ = floor(q/t) = 65536. Rounding lands on the right multiple of Δ only while the noise is strictly less than half of it, Δ/2 = 32768, so the answer is one less than that. An answer of 65535 forgets the factor 1/2, and 32768 itself is exactly halfway, where the rounding is no longer guaranteed."
+ },
+ {
+  "id": "q2",
+  "after_section": "bgv",
+  "type": "mcq",
+  "prompt": "A BGV ciphertext at modulus q carries noise of about 2^30. It is switched down to the modulus q' = q / 2^20. What happens to the noise?",
+  "choices": [
+   "It drops to about 2^10, and the ratio of noise to modulus stays about the same",
+   "It stays at about 2^30 while the modulus shrinks, so the ciphertext is closer to failing",
+   "It drops to about 2^10, and the ratio of noise to modulus falls by a factor 2^20",
+   "It is reset to the level of a fresh encryption and the modulus returns to q, as in bootstrapping"
+  ],
+  "answer": "It drops to about 2^10, and the ratio of noise to modulus stays about the same",
+  "explain_correct": "Modulus switching scales every coefficient, and with them the noise, by q'/q = 2^-20, plus a small rounding term. Noise and modulus shrink together, so the ratio is unchanged; the benefit is the smaller absolute noise entering the next multiplication.",
+  "explain_wrong": {
+   "It stays at about 2^30 while the modulus shrinks, so the ciphertext is closer to failing": "The coefficients themselves are scaled by q'/q, and the noise is part of their value, so it shrinks with them.",
+   "It drops to about 2^10, and the ratio of noise to modulus falls by a factor 2^20": "The modulus also falls by 2^20, so the ratio stays about where it was. Only bootstrapping lowers the ratio.",
+   "It is reset to the level of a fresh encryption and the modulus returns to q, as in bootstrapping": "Modulus switching only moves down the chain of moduli. Going back up to q needs a bootstrap, which evaluates decryption under encryption."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "batching",
+  "type": "mcq",
+  "prompt": "With ring degree N = 4096, which prime plaintext modulus t lets BFV pack the full 4096 slots?",
+  "choices": [
+   "65537",
+   "12289",
+   "257",
+   "65536"
+  ],
+  "answer": "65537",
+  "explain_correct": "Full batching needs t ≡ 1 (mod 2N) = 1 (mod 8192). 65537 − 1 = 65536 = 8 · 8192, so X^4096 + 1 has 4096 distinct roots modulo 65537.",
+  "explain_wrong": {
+   "12289": "12289 − 1 = 12288 = 3 · 4096, which is a multiple of N but not of 2N = 8192. X^4096 + 1 does not split completely, so the slots are fewer and larger.",
+   "257": "257 − 1 = 256 is far smaller than 8192, so X^4096 + 1 has no roots modulo 257. It splits into only 128 factors of degree 32, which gives 128 large slots instead of 4096.",
+   "65536": "65536 = 2^16 is not prime, and it is a multiple of 8192 rather than one more than a multiple. Full batching needs a prime t with t ≡ 1 (mod 8192)."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ckks",
+  "type": "numeric",
+  "prompt": "SEAL with N = 16384 allows 438 bits of modulus in total. Using 50-bit primes at both ends of the chain (one of them the special key-switching prime) and 40-bit primes in the middle, how many rescalings can a CKKS circuit do?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "The two ends take 100 bits, leaving 338. Since 338/40 = 8.45, there is room for 8 middle primes, and each one is used by one rescaling.",
+  "explain_wrong": "Subtract both end primes first: 438 − 50 − 50 = 338 bits. Each middle prime of 40 bits allows one rescaling, and only whole primes count, so the answer is floor(338/40) = 8. With 60-bit ends the same count gives 7."
+ },
+ {
+  "id": "q5",
+  "after_section": "ind-cpa-d",
+  "type": "tf",
+  "prompt": "Because BFV and BGV decrypt exactly, attacks on IND-CPA^D security cannot affect their implementations.",
+  "answer": false,
+  "explain_correct": "False. The 2024 attacks recover keys from BFV, BGV and TFHE implementations whose decryption-failure probability is not negligible: every failure the attacker sees reveals information about the noise and so about the key.",
+  "explain_wrong": "Exact schemes are exact only while the noise stays within its budget. Implementations that accept a small but non-negligible chance of a decryption failure leak information each time a failure happens, and published attacks exploit this."
+ },
+ {
+  "id": "q6",
+  "after_section": "pbs",
+  "type": "mcq",
+  "prompt": "What does the word programmable add to TFHE's bootstrapping?",
+  "choices": [
+   "It applies a chosen lookup table to the message while it refreshes the noise, at the cost of a plain bootstrap",
+   "It lets the server choose a new secret key for the output ciphertext",
+   "It packs thousands of messages into one ciphertext, as batching does",
+   "It removes the need for a bootstrapping key"
+  ],
+  "answer": "It applies a chosen lookup table to the message while it refreshes the noise, at the cost of a plain bootstrap",
+  "explain_correct": "The test polynomial that blind rotation turns can hold any table f on Z_p, so the output is a fresh encryption of f(m). A logic gate is one such bootstrap on the sum of its inputs.",
+  "explain_wrong": {
+   "It lets the server choose a new secret key for the output ciphertext": "The output is under the original small key after key switching; the server never chooses or learns a key.",
+   "It packs thousands of messages into one ciphertext, as batching does": "TFHE ciphertexts hold one small message each. Batching belongs to BGV, BFV and CKKS.",
+   "It removes the need for a bootstrapping key": "Blind rotation multiplies by X to the power a_i s_i using encryptions of the key bits, which is exactly what the bootstrapping key contains."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "pbs",
+  "type": "numeric",
+  "prompt": "The chapter's comparison circuit uses 4 bootstraps per bit. At 10 ms per bootstrap on one core, how many seconds does a comparison of two encrypted 32-bit numbers take?",
+  "answer": 1.28,
+  "tolerance": 0.01,
+  "explain_correct": "32 bits × 4 bootstraps = 128 bootstraps, and 128 × 0.01 s = 1.28 s on one core.",
+  "explain_wrong": "Count the bootstraps first: one XOR, two ANDs and one OR per bit, with NOT free, gives 4 × 32 = 128. Multiply by 10 ms = 0.01 s each to get 1.28 s. The 16-bit comparison in the chapter takes half as long."
+ },
+ {
+  "id": "q8",
+  "after_section": "bootstrapping",
+  "type": "mcq",
+  "prompt": "Which part of BFV decryption is hardest to evaluate homomorphically, and the target of most bootstrapping research?",
+  "choices": [
+   "The rounding of (t/q)(c0 + c1 s)",
+   "The product c1 s with the encrypted key",
+   "The addition of c0",
+   "Reducing the modulus from q to 2N"
+  ],
+  "answer": "The rounding of (t/q)(c0 + c1 s)",
+  "explain_correct": "Rounding is a nonlinear step function, and a homomorphic scheme can only evaluate polynomials, so it has to be approximated by a polynomial of fairly high degree. The inner product is linear in the encrypted key.",
+  "explain_wrong": {
+   "The product c1 s with the encrypted key": "With the key encrypted, c1 s is a linear combination of ciphertexts with known coefficients, which costs little noise.",
+   "The addition of c0": "Adding a known polynomial to a ciphertext is almost free.",
+   "Reducing the modulus from q to 2N": "Switching the modulus to 2N is TFHE's first bootstrapping step, done on the ciphertext in the clear. It is cheap and is not part of BFV decryption."
+  }
+ }
+]

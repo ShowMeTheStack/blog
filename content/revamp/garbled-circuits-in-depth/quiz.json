@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "yao-table",
+  "type": "numeric",
+  "prompt": "Change the toy Yao table so that each label is 15 random bytes followed by a single zero byte. Bob still tries the four shuffled rows in order and keeps the first that ends in a zero byte. What is the expected number of the 80,000 evaluations that end with a wrong label?",
+  "answer": 469,
+  "tolerance": 50,
+  "explain_correct": "Bob decrypts 1.5 wrong rows on average before reaching the right one, and each wrong row ends in a zero byte with probability 1/256. So about 80,000 x 1.5 / 256 = 469 evaluations go wrong, roughly one in 171.",
+  "explain_wrong": "Count the wrong rows Bob actually tries. The right row is equally likely to be in any of the four places, so on average 1.5 wrong rows come before it, and a one-byte marker passes by chance with probability 1/256. That gives 80,000 x 1.5 / 256, about 469. Multiplying by 3 instead of 1.5 assumes Bob always tries every wrong row."
+ },
+ {
+  "id": "q2",
+  "after_section": "garbling-schemes",
+  "type": "mcq",
+  "prompt": "In the simulation-based security definition of a garbling scheme, what does the simulator receive besides the security parameter?",
+  "choices": [
+   "The side information of the circuit (its topology) and the output C(x)",
+   "The input x and the topology of the circuit",
+   "Both labels of every input wire",
+   "Nothing else: it must work without the output"
+  ],
+  "answer": "The side information of the circuit (its topology) and the output C(x)",
+  "explain_correct": "The simulator gets exactly what Bob is allowed to learn: the topology and the output. Since it produces a garbled circuit, input labels and decoding information that look real without seeing x, the real ones reveal nothing more about x than C(x) does.",
+  "explain_wrong": {
+   "The input x and the topology of the circuit": "A simulator that sees x proves nothing: the point is that the garbled view can be produced without the input, which shows that it does not reveal the input.",
+   "Both labels of every input wire": "Both labels are the encoding information e, which stays with the garbler. Bob holds one label per input wire, and the simulator has to produce those labels itself.",
+   "Nothing else: it must work without the output": "Bob does learn the output, so the garbled view must be consistent with it. A simulator without C(x) could not produce output labels that decode correctly."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "point-and-permute",
+  "type": "numeric",
+  "prompt": "An AND gate is garbled with point-and-permute, with permute bits 0 on wire a and 1 on wire b. Bob holds the labels for a = 1 and b = 1. Which row (0 to 3) does he open?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "The select bits are 1 xor 0 = 1 on wire a and 1 xor 1 = 0 on wire b, so Bob opens row 2 x 1 + 0 = 2.",
+  "explain_wrong": "Bob uses select bits, which are the values XORed with the permute bits: 1 on wire a and 0 on wire b. The row index is 2 times the first select bit plus the second, which is 2. Using the values themselves gives 3, which is exactly what point-and-permute hides."
+ },
+ {
+  "id": "q4",
+  "after_section": "free-xor",
+  "type": "mcq",
+  "prompt": "In a circuit garbled with free XOR, a bug lets Bob see both labels of one internal wire. What can he do as a result?",
+  "choices": [
+   "Recover the global offset and with it the other label of every wire on which he holds one",
+   "Nothing more, since every wire has independently chosen labels",
+   "Open the rows of the one AND gate that the wire feeds, and no others",
+   "Learn the permute bits of that wire only"
+  ],
+  "answer": "Recover the global offset and with it the other label of every wire on which he holds one",
+  "explain_correct": "Under free XOR the two labels of every wire differ by the same offset. XORing the two labels he saw gives the offset, and XORing it with any label he holds gives the other label of that wire, so he can evaluate the circuit on inputs of his choice.",
+  "explain_wrong": {
+   "Nothing more, since every wire has independently chosen labels": "Independent label pairs are what Yao's original scheme uses. Free XOR ties all pairs together with one offset, which is why XOR gates cost nothing and also why one leak exposes the whole circuit.",
+   "Open the rows of the one AND gate that the wire feeds, and no others": "The damage is not local. The two labels reveal the offset, and the offset is the same on every wire.",
+   "Learn the permute bits of that wire only": "He learns far more: the offset, which gives him both labels of every wire on which he holds one."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "lower-bound",
+  "type": "numeric",
+  "prompt": "A circuit has 1000 AND gates and 5000 XOR gates. How many bytes of garbled tables does half-gates send with 128-bit labels?",
+  "answer": 32000,
+  "tolerance": 0,
+  "explain_correct": "Each AND gate costs two ciphertexts of 16 bytes, and XOR gates are free, so the tables are 1000 x 2 x 16 = 32,000 bytes.",
+  "explain_wrong": "Only AND gates cost anything under free XOR. Half-gates sends two 16-byte ciphertexts for each, so the answer is 1000 x 2 x 16 = 32,000 bytes. Counting the XOR gates as well gives 192,000, and using four rows gives 64,000."
+ },
+ {
+  "id": "q6",
+  "after_section": "cut-and-choose",
+  "type": "numeric",
+  "prompt": "Alice garbles 12 copies. Bob opens 6 at random, checks them, and takes the majority output of the other 6. Alice cheats in the best way. What is the probability that she is not caught and controls the majority? Give a decimal.",
+  "answer": 0.0303,
+  "tolerance": 0.0005,
+  "explain_correct": "A majority of 6 needs 4 bad copies, and all 4 must land among the 6 evaluated ones. The probability is C(6,4) / C(12,4) = 15 / 495, about 0.0303.",
+  "explain_wrong": "Alice needs a strict majority of the 6 evaluated copies, so 4 bad ones, and every bad copy must avoid being opened. The chance that all 4 are among the 6 evaluated is C(6,4) / C(12,4) = 15 / 495, about 0.0303. With only 3 bad copies she would tie the vote and not control the output."
+ },
+ {
+  "id": "q7",
+  "after_section": "authenticated-garbling",
+  "type": "mcq",
+  "prompt": "What lets authenticated garbling (Wang, Ranellucci and Katz) resist a malicious garbler with a single garbled circuit?",
+  "choices": [
+   "An information-theoretic MAC on every wire value under one global key",
+   "A zero-knowledge proof that each AND gate was garbled correctly",
+   "Opening a random half of the one garbled circuit",
+   "Running the protocol twice with the roles swapped"
+  ],
+  "answer": "An information-theoretic MAC on every wire value under one global key",
+  "explain_correct": "Every authenticated bit carries a tag K xor x Delta. A corrupted row would require a tag for the wrong bit, which means guessing Delta, so the check catches it with probability 1 - 2^-128.",
+  "explain_wrong": {
+   "A zero-knowledge proof that each AND gate was garbled correctly": "Generic proofs over every table would cost far more than the garbling itself. Authenticated garbling checks the rows with cheap XOR-homomorphic MACs.",
+   "Opening a random half of the one garbled circuit": "Opening part of a circuit reveals the labels of those wires and would break privacy. Cut-and-choose opens whole copies, and authenticated garbling avoids copies altogether.",
+   "Running the protocol twice with the roles swapped": "That is dual execution, a different technique, which can leak one bit of the input. Authenticated garbling runs one circuit and authenticates its wire values."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "bmr",
+  "type": "mcq",
+  "prompt": "Why can the parties in BMR compute all the garbled tables in a constant number of rounds?",
+  "choices": [
+   "Each party evaluates the PRF under its own key slices locally and feeds the results in, so what remains has constant depth",
+   "The PRF is computed inside the MPC, and free XOR makes it cost nothing",
+   "One party garbles the circuit alone, and the others only check it",
+   "The tables are sent in the clear and permuted afterwards"
+  ],
+  "answer": "Each party evaluates the PRF under its own key slices locally and feeds the results in, so what remains has constant depth",
+  "explain_correct": "The deep part of a row, the PRF, never enters the MPC. What the MPC computes per row is an XOR of inputs plus a choice of output label driven by shared permute bits, a constant-depth function, so all rows of all AND gates are computed in parallel in O(1) rounds.",
+  "explain_wrong": {
+   "The PRF is computed inside the MPC, and free XOR makes it cost nothing": "A PRF circuit has many AND gates and a large depth, so computing it inside the MPC would add rounds equal to the PRF circuit's depth and heavy cost for every row. BMR keeps it outside.",
+   "One party garbles the circuit alone, and the others only check it": "A single garbler would know both labels of every wire. In BMR every party supplies a slice of each label, and nobody holds all of them.",
+   "The tables are sent in the clear and permuted afterwards": "Rows in the clear would reveal which labels mean what. The rows are encrypted under every party's slices and indexed by masked values."
+  }
+ }
+]

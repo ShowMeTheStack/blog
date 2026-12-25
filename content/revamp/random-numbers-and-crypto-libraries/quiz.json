@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "min-entropy",
+  "type": "numeric",
+  "prompt": "A noise source produces 8-bit samples. Its most likely sample value occurs with probability 1/16, and samples are independent. How many samples must be collected to gather 256 bits of min-entropy?",
+  "answer": 64,
+  "tolerance": 0,
+  "explain_correct": "Each sample has min-entropy -log2(1/16) = 4 bits, and the min-entropy of independent samples adds, so 256 / 4 = 64 samples are needed.",
+  "explain_wrong": "Min-entropy depends only on the most likely value: -log2(1/16) = 4 bits per sample, whatever the other values do. The 8-bit sample size is a distraction, since 32 samples would hold 256 bits only if every value were equally likely. With 4 bits per sample, 256 bits need 64 samples."
+ },
+ {
+  "id": "q2",
+  "after_section": "fortuna",
+  "type": "numeric",
+  "prompt": "In Fortuna, pool i is used at reseed r exactly when 2^i divides r. How many pools are used at reseed number 40?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "40 = 8 × 5, so 2^0, 2^1, 2^2 and 2^3 divide 40 but 2^4 = 16 does not. Pools 0, 1, 2 and 3 are used: 4 pools.",
+  "explain_wrong": "List the powers of two that divide 40: 1, 2, 4 and 8 do, 16 does not. That gives pools 0 to 3, so 4 pools. A common slip is to count pool numbers up to log2(40), about 5.3, which ignores the odd factor 5."
+ },
+ {
+  "id": "q3",
+  "after_section": "platform-apis",
+  "type": "mcq",
+  "prompt": "A Linux embedded device generates its SSH host key a few seconds after its very first boot. Which way of getting the key's random bytes is safe even if the kernel generator has not been seeded yet?",
+  "choices": [
+   "Call getrandom(), which waits until the kernel generator is seeded",
+   "Read /dev/urandom, which never blocks",
+   "Seed Python's random module with the current time and call random.getrandbits(256)",
+   "Hash the device's serial number with SHA-256"
+  ],
+  "answer": "Call getrandom(), which waits until the kernel generator is seeded",
+  "explain_correct": "getrandom() blocks only until the kernel generator has been seeded at boot and never afterwards, so the key cannot come from an empty pool.",
+  "explain_wrong": {
+   "Read /dev/urandom, which never blocks": "Not blocking is exactly the problem at first boot: /dev/urandom can return output before the pool holds real entropy, and identical devices then make related keys.",
+   "Seed Python's random module with the current time and call random.getrandbits(256)": "The boot time is easy to guess, and the Mersenne Twister is predictable whatever its seed.",
+   "Hash the device's serial number with SHA-256": "A hash adds no entropy. Serial numbers are often printed on the box or sequential, so the key can be computed by anyone who guesses the serial number."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "mersenne-twister",
+  "type": "mcq",
+  "prompt": "A web service makes session tokens with random.getrandbits(128), but seeds the generator once at start-up with os.urandom(32). Is that safe?",
+  "choices": [
+   "No: enough tokens reveal the Mersenne Twister state, and later tokens follow from it",
+   "Yes: the seed has 256 bits of entropy, so the tokens are unpredictable",
+   "Yes, as long as the service restarts at least once a day",
+   "No, but only because 128-bit tokens are too short"
+  ],
+  "answer": "No: enough tokens reveal the Mersenne Twister state, and later tokens follow from it",
+  "explain_correct": "The attack never touches the seed. Each output is an invertible function of a state word, so 624 consecutive 32-bit words (156 tokens of 128 bits) give the whole state and every later token.",
+  "explain_wrong": {
+   "Yes: the seed has 256 bits of entropy, so the tokens are unpredictable": "A good seed makes the first state hard to guess, but the outputs reveal the state directly. The fix is to use secrets.token_bytes or os.urandom for every token.",
+   "Yes, as long as the service restarts at least once a day": "An attacker can collect 156 tokens long before a daily restart, and the clone predicts everything until then.",
+   "No, but only because 128-bit tokens are too short": "128 random bits is a fine token length. The problem is that the tokens are not random to someone who has seen earlier ones."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "seeding-failures",
+  "type": "mcq",
+  "prompt": "After the Debian OpenSSL advisory of 2008, which of these keys had to be treated as compromised?",
+  "choices": [
+   "A DSA key generated on a sound system that was later used to sign on an affected Debian machine",
+   "Only RSA keys generated on affected machines, since DSA keys are not affected",
+   "Only keys generated after the advisory was published",
+   "None, provided the keys were longer than 2048 bits"
+  ],
+  "answer": "A DSA key generated on a sound system that was later used to sign on an affected Debian machine",
+  "explain_correct": "Each DSA signature uses a secret value k. On an affected machine k came from the broken generator and could be guessed, and one signature with a known k gives the private key, wherever the key was generated.",
+  "explain_wrong": {
+   "Only RSA keys generated on affected machines, since DSA keys are not affected": "DSA was hit twice: DSA keys generated on affected machines were weak, and any DSA key used for signing there leaked through its guessable per-signature values.",
+   "Only keys generated after the advisory was published": "The flaw dates from 2006, so keys and signatures made between 2006 and 2008 were the affected ones.",
+   "None, provided the keys were longer than 2048 bits": "Key length does not help when the key is one of 32,767 values that anyone can precompute."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "dual-ec",
+  "type": "numeric",
+  "prompt": "Dual_EC_DRBG on P-256 outputs the x-coordinate of a point with its top 16 bits removed. How many values of the missing bits must someone who knows d try for one output, at most?",
+  "answer": 65536,
+  "tolerance": 0,
+  "explain_correct": "16 missing bits have 2^16 = 65,536 possible values. About half are valid x-coordinates, and each candidate is checked by computing x(dR) and comparing the prediction with the next output.",
+  "explain_wrong": "Count the missing bits: 16, so 2^16 = 65,536 candidates. The full 256-bit x-coordinate is never searched, because the output already gives 240 of its bits."
+ },
+ {
+  "id": "q7",
+  "after_section": "libraries",
+  "type": "mcq",
+  "prompt": "Which primitives does libsodium's crypto_box() combine?",
+  "choices": [
+   "X25519 key agreement, the XSalsa20 stream cipher and the Poly1305 authenticator",
+   "RSA-OAEP encryption and HMAC-SHA256",
+   "ECDSA signatures and AES-GCM",
+   "ML-KEM and ChaCha20-Poly1305"
+  ],
+  "answer": "X25519 key agreement, the XSalsa20 stream cipher and the Poly1305 authenticator",
+  "explain_correct": "crypto_box is public-key authenticated encryption from NaCl: X25519 gives a shared key, XSalsa20 encrypts with a 24-byte nonce, and Poly1305 authenticates.",
+  "explain_wrong": {
+   "RSA-OAEP encryption and HMAC-SHA256": "NaCl and libsodium avoid RSA altogether and build public-key encryption on Curve25519.",
+   "ECDSA signatures and AES-GCM": "libsodium's signatures are crypto_sign, and crypto_box does no signing at all. Its cipher is XSalsa20 rather than AES.",
+   "ML-KEM and ChaCha20-Poly1305": "crypto_box predates the post-quantum standards, and its documentation notes that it is not post-quantum."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "gcm-nonce-reuse",
+  "type": "mcq",
+  "prompt": "An AES-GCM sender reuses one nonce N for two messages, and an attacker recovers the hash key H. Under which nonces can the attacker now forge valid messages?",
+  "choices": [
+   "Under N and under every other nonce for which they have seen one valid ciphertext and tag",
+   "Under every nonce, including fresh ones never used before",
+   "Only under the repeated nonce N",
+   "Under none, because the attacker still lacks the AES key"
+  ],
+  "answer": "Under N and under every other nonce for which they have seen one valid ciphertext and tag",
+  "explain_correct": "A forgery under nonce M needs H and the mask AES_K(J_0) for M. With H known, the mask is the tag XOR the GHASH of any valid message under M, so every nonce with one observed message is open.",
+  "explain_wrong": {
+   "Under every nonce, including fresh ones never used before": "For a fresh nonce the attacker has no tag to strip, so the mask AES_K(J_0) for that nonce stays unknown.",
+   "Only under the repeated nonce N": "H is the same for every nonce under the key, so any observed message under any nonce gives that nonce's mask.",
+   "Under none, because the attacker still lacks the AES key": "GCM's tag depends on the key only through H and the per-nonce mask. Both can be obtained without the AES key."
+  }
+ }
+]

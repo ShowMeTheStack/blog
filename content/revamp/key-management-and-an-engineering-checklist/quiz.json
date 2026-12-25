@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "generation",
+  "type": "numeric",
+  "prompt": "A device seeds a non-cryptographic generator with its boot time in milliseconds, and an attacker knows the boot happened within a particular one-hour window. About how many bits of security does the device's 256-bit key have? Give one decimal place.",
+  "answer": 21.8,
+  "tolerance": 0.05,
+  "explain_correct": "One hour holds 3,600,000 milliseconds, so the attacker tries 3,600,000 seeds, and the base-2 logarithm of 3,600,000 is about 21.8. The key length does not enter the answer.",
+  "explain_wrong": "Count the seeds, not the key bits: 60 x 60 x 1000 = 3,600,000 possible boot times, whose base-2 logarithm is about 21.8. Answering 256 assumes every key value was possible; answering 16.4 uses seconds over a whole day, the program's case."
+ },
+ {
+  "id": "q2",
+  "after_section": "ps-and-qs",
+  "type": "numeric",
+  "prompt": "Two devices that booted into the same state produced the RSA moduli 2183 and 2257. Compute their gcd and use it to factor 2257. What is the larger prime factor of 2257?",
+  "answer": 61,
+  "tolerance": 0,
+  "explain_correct": "gcd(2183, 2257) = 37, the shared prime. Then 2257 / 37 = 61, and as a bonus 2183 / 37 = 59 factors the other modulus.",
+  "explain_wrong": "Run Euclid's algorithm: 2257 - 2183 = 74, 2183 = 29 x 74 + 37, and 74 = 2 x 37, so the gcd is 37. Dividing 2257 by 37 gives 61."
+ },
+ {
+  "id": "q3",
+  "after_section": "envelope",
+  "type": "mcq",
+  "prompt": "A company keeps 10,000 files under envelope encryption and rotates its KEK. What has to be rewritten?",
+  "choices": [
+   "Every file: each is decrypted and re-encrypted under the new KEK",
+   "Only the KEK inside the KMS; the stored wrapped DEKs open under the new KEK as they are",
+   "Only the wrapped DEKs: each is unwrapped with the old KEK and wrapped with the new one",
+   "Every DEK is replaced by a new one and every file is re-encrypted under it"
+  ],
+  "answer": "Only the wrapped DEKs: each is unwrapped with the old KEK and wrapped with the new one",
+  "explain_correct": "The files are encrypted under their DEKs, which do not change. Only the small wrapped copies, 60 bytes each with a 12-byte nonce and 16-byte tag, are rewritten, 10,000 of them.",
+  "explain_wrong": {
+   "Every file: each is decrypted and re-encrypted under the new KEK": "The KEK never touches the files. They are under their DEKs, so rotating the KEK leaves the bulk data alone.",
+   "Only the KEK inside the KMS; the stored wrapped DEKs open under the new KEK as they are": "Each wrapped DEK is a ciphertext under the old KEK. The new KEK cannot open it until it is rewrapped (or the KMS keeps the old key version to unwrap it).",
+   "Every DEK is replaced by a new one and every file is re-encrypted under it": "That is rotating the DEKs, a far bigger job. KEK rotation is cheap precisely because the DEKs stay the same."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "cryptoperiods",
+  "type": "mcq",
+  "prompt": "A data-encryption key's originator-usage period ended last month, and its recipient-usage period runs for two more years. Which use of the key is still allowed?",
+  "choices": [
+   "Encrypting new records, provided they are small",
+   "Decrypting data it encrypted earlier",
+   "Encrypting fresh backups of the data it already protects",
+   "None: the key must be destroyed at once"
+  ],
+  "answer": "Decrypting data it encrypted earlier",
+  "explain_correct": "After the originator-usage period the key is archived: it may still process data it protected, here by decrypting, until the recipient-usage period ends. It must not apply protection to anything new.",
+  "explain_wrong": {
+   "Encrypting new records, provided they are small": "Size does not matter here. Once originator use has ended, the key applies no new protection at all; new records go under the current key.",
+   "Encrypting fresh backups of the data it already protects": "A new backup is new ciphertext, which is applying protection. Backups made now use the current key.",
+   "None: the key must be destroyed at once": "The recipient-usage period exists so that old data stays readable. Destroying the key now would lose two years of data that may still need decrypting."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "key-tree",
+  "type": "mcq",
+  "prompt": "A service derives one 32-byte key with HKDF and uses it both as its AES-GCM key and as the HMAC key for its API tokens. What is the recommended fix?",
+  "choices": [
+   "Nothing: HKDF output is pseudorandom, so one key may serve any number of purposes",
+   "Run HKDF-Extract on the key a second time and keep using the result for both jobs",
+   "Use a longer salt, so that the single key becomes stronger",
+   "Derive two keys from the same PRK with different info labels, for example \"enc\" and \"token\""
+  ],
+  "answer": "Derive two keys from the same PRK with different info labels, for example \"enc\" and \"token\"",
+  "explain_correct": "Distinct info labels give keys that are independent for practical purposes, so a weakness in one use cannot spill into the other. It costs one more HMAC call.",
+  "explain_wrong": {
+   "Nothing: HKDF output is pseudorandom, so one key may serve any number of purposes": "Pseudorandomness says nothing about how two algorithms interact when they share a key. One key, one purpose is the rule.",
+   "Run HKDF-Extract on the key a second time and keep using the result for both jobs": "A second extraction still leaves one key doing two jobs. The fix is two keys, one per purpose.",
+   "Use a longer salt, so that the single key becomes stronger": "The key is already a full-strength 256-bit key. The problem is sharing it between purposes, and a salt does not change that."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "versioned-format",
+  "type": "numeric",
+  "prompt": "A team adapts the chapter's header for XChaCha20-Poly1305, which takes a 24-byte nonce, and widens the key ID to 8 bytes. The version stays 1 byte and the algorithm ID 2 bytes. How many header bytes come before the ciphertext?",
+  "answer": 35,
+  "tolerance": 0,
+  "explain_correct": "1 + 2 + 8 + 24 = 35 bytes, and all 35 must be passed to the AEAD as associated data.",
+  "explain_wrong": "Add the four fixed fields: version 1, algorithm ID 2, key ID 8 and nonce 24, which makes 35. The tag belongs to the variable-length part after the header, so it is not counted."
+ },
+ {
+  "id": "q7",
+  "after_section": "goto-fail",
+  "type": "mcq",
+  "prompt": "What exactly did the goto fail bug let an attacker get past?",
+  "choices": [
+   "Validation of the X.509 certificate chain, so that any server certificate was accepted",
+   "The check of the server's signature over its (EC)DHE key-exchange parameters",
+   "The check of the Finished message against the handshake transcript",
+   "The MAC check on every TLS record"
+  ],
+  "answer": "The check of the server's signature over its (EC)DHE key-exchange parameters",
+  "explain_correct": "The duplicated goto jumped over the signature verification in SSLVerifySignedServerKeyExchange. The X.509 certificate chain was still checked, so the attacker sent the genuine server certificate together with its own key-exchange parameters, which nobody checked.",
+  "explain_wrong": {
+   "Validation of the X.509 certificate chain, so that any server certificate was accepted": "The chain was still validated. The attacker needed the real server certificate, which is public, and the skipped signature check meant it did not need the matching private key.",
+   "The check of the Finished message against the handshake transcript": "Finished was computed and checked normally, but between the client and the attacker, who knew the session keys because it had chosen its own key-exchange parameters.",
+   "The MAC check on every TLS record": "Record protection worked as designed. The flaw was earlier, in the handshake, where the server's ephemeral key went unauthenticated."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "incident",
+  "type": "mcq",
+  "prompt": "After patching Heartbleed, why did server operators also have to revoke their TLS certificates and obtain new ones with new key pairs?",
+  "choices": [
+   "The patch changed the X.509 certificate format, so old server certificates stopped working",
+   "Revocation was the only way to switch off the heartbeat extension",
+   "The private key might already have been read from memory, and no one could tell who held a copy",
+   "Server certificates issued before the patch were signed with a broken hash function"
+  ],
+  "answer": "The private key might already have been read from memory, and no one could tell who held a copy",
+  "explain_correct": "Heartbleed leaked server memory without leaving traces in the logs, so any key in memory had to be treated as stolen. Patching stopped further leaks, but only a new key pair and revocation of the old server certificate stop an attacker who already copied the key from impersonating the server.",
+  "explain_wrong": {
+   "The patch changed the X.509 certificate format, so old server certificates stopped working": "The patch was a bounds check in OpenSSL's heartbeat code. Server certificates kept working, which is exactly why a stolen key remained dangerous.",
+   "Revocation was the only way to switch off the heartbeat extension": "Revocation concerns X.509 certificates. The heartbeat bug was fixed by upgrading OpenSSL or rebuilding it without the extension.",
+   "Server certificates issued before the patch were signed with a broken hash function": "The signatures on the server certificates were not the problem. The risk was that the server's own private key had leaked."
+  }
+ }
+]

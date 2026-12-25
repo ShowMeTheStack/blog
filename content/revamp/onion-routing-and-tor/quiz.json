@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "layers",
+  "type": "mcq",
+  "prompt": "Why does an onion router protect each packet with symmetric per-relay keys instead of one public-key layer per relay?",
+  "choices": [
+   "Symmetric layers are fast, and the public-key work is done once per circuit and shared by every packet on it",
+   "Symmetric encryption gives forward secrecy, which public-key encryption cannot provide",
+   "With public-key layers every relay would be able to read the destination",
+   "Symmetric layers hide the timing of packets from an observer who watches both ends"
+  ],
+  "answer": "Symmetric layers are fast, and the public-key work is done once per circuit and shared by every packet on it",
+  "explain_correct": "Mixes pay for a public-key decryption on every message. Onion routing pays for public-key operations only while the circuit is built and then uses block-cipher-speed layers, which is what makes it fast enough for browsing.",
+  "explain_wrong": {
+   "Symmetric encryption gives forward secrecy, which public-key encryption cannot provide": "Forward secrecy comes from how the keys are agreed, by ephemeral Diffie-Hellman that is erased afterwards. A symmetric key sent under a long-term public key has none.",
+   "With public-key layers every relay would be able to read the destination": "Each layer, public-key or symmetric, can be removed only by the relay that holds its key, so the inner layers stay closed either way. The difference is speed.",
+   "Symmetric layers hide the timing of packets from an observer who watches both ends": "No kind of layering hides timing. Onion routing forwards packets without delay, which is exactly why an observer at both ends can match them."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "key-setup",
+  "type": "mcq",
+  "prompt": "While the client extends its circuit to R2, R1 forwards the client's Diffie-Hellman public value and R2's answer. What keeps R1 from learning k2?",
+  "choices": [
+   "Computing the shared secret from the two public values is the computational Diffie-Hellman problem",
+   "Both public values are encrypted under k2 while they pass through R1",
+   "R2 sends its public value straight to the client, so R1 never sees it",
+   "R1 erases the public values before it can use them"
+  ],
+  "answer": "Computing the shared secret from the two public values is the computational Diffie-Hellman problem",
+  "explain_correct": "R1 sees both public values in the clear. Turning them into the shared secret without one of the private exponents is the CDH problem, assumed hard for X25519.",
+  "explain_wrong": {
+   "Both public values are encrypted under k2 while they pass through R1": "k2 does not exist yet: it is the result of this very handshake. R1 removes the k1 layer and sees the public values in the clear.",
+   "R2 sends its public value straight to the client, so R1 never sees it": "R2 knows only R1, so its answer must go back through R1. R1 does see it, and the protection rests on CDH.",
+   "R1 erases the public values before it can use them": "An honest relay may forget them, but the security argument has to cover a hostile R1 that keeps everything. CDH covers that case."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "cells",
+  "type": "numeric",
+  "prompt": "A client sends a 1,990-byte request over a circuit that uses the tor1 relay format. How many DATA cells does it need?",
+  "answer": 4,
+  "tolerance": 0,
+  "explain_correct": "A tor1 DATA cell carries up to 509 - 11 = 498 bytes, and 4 cells carry 4 x 498 = 1,992 bytes, enough for 1,990.",
+  "explain_wrong": "Divide by the data room of one cell, 498 bytes, and round up: 1,990 / 498 is just under 4. Answering 5 usually means dividing by a smaller figure, such as 488 (the CGO room) or 509 minus the header counted twice."
+ },
+ {
+  "id": "q4",
+  "after_section": "tagging",
+  "type": "mcq",
+  "prompt": "A hostile guard XORs a mark into the data of a tor1 relay cell, and the exit of the circuit is honest. What happens?",
+  "choices": [
+   "The exit's digest check fails and the circuit is torn down",
+   "The middle relay notices the change and drops the cell",
+   "The later AES-CTR layers scramble the mark, so the exit sees random bytes and accepts them",
+   "The exit accepts the cell, because the digest covers only the header"
+  ],
+  "answer": "The exit's digest check fails and the circuit is torn down",
+  "explain_correct": "Counter-mode layers carry the mark through unchanged, so the exit's plaintext differs from what the client hashed. The 4-byte running digest no longer matches, and the circuit is destroyed. The attack only succeeds when the exit also colludes and removes the mark.",
+  "explain_wrong": {
+   "The middle relay notices the change and drops the cell": "Only the hop a cell is addressed to checks its digest. The middle relay removes its layer and forwards the cell without any integrity check.",
+   "The later AES-CTR layers scramble the mark, so the exit sees random bytes and accepts them": "Counter mode XORs a keystream, so a mark XORed into the ciphertext appears unchanged in the plaintext. That malleability is what makes tagging possible.",
+   "The exit accepts the cell, because the digest covers only the header": "The running digest is computed over the whole cell body with the digest field set to zero, so a change in the data is caught (except with probability 2^-32)."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "guards",
+  "type": "numeric",
+  "prompt": "An adversary runs 20% of the entry choices and 20% of the exit choices. A client without guards picks a fresh entry and exit for every circuit. What is the probability that at least one of its next 10 circuits has adversary relays at both ends? Give three decimal places.",
+  "answer": 0.335,
+  "tolerance": 0.001,
+  "explain_correct": "One circuit is exposed with probability 0.2 x 0.2 = 0.04, so 10 circuits are all safe with probability 0.96^10, about 0.665, and at least one is exposed with probability about 0.335.",
+  "explain_wrong": "Do not add the 10 risks (that gives 0.4, which overcounts overlaps) or use 0.2 per circuit (both ends must be hostile). Compute 1 - (1 - 0.04)^10."
+ },
+ {
+  "id": "q6",
+  "after_section": "bridges",
+  "type": "mcq",
+  "prompt": "A user's bridge appears in no public list, yet the censor still blocks the connection after inspecting its first packets. What is most likely to help?",
+  "choices": [
+   "A pluggable transport such as obfs4, Snowflake or WebTunnel",
+   "Asking for a new bridge address",
+   "Using a circuit with more hops",
+   "Switching the relay encryption to Counter Galois Onion"
+  ],
+  "answer": "A pluggable transport such as obfs4, Snowflake or WebTunnel",
+  "explain_correct": "The censor is recognising the shape of Tor's TLS link traffic, which a new address does not change. Pluggable transports disguise that traffic as random bytes, WebRTC or ordinary HTTPS.",
+  "explain_wrong": {
+   "Asking for a new bridge address": "Bridges defeat address blocking. Here the censor recognises the traffic itself, so a fresh address would be blocked the same way.",
+   "Using a circuit with more hops": "The censor sees only the link between the user and the first hop, which looks the same however long the circuit is.",
+   "Switching the relay encryption to Counter Galois Onion": "CGO changes the encryption of cells inside the circuit, which the censor cannot see. It does not change how the link to the bridge looks."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "address",
+  "type": "mcq",
+  "prompt": "Which statement about a v3 onion address is correct?",
+  "choices": [
+   "It contains the service's Ed25519 public key, so whoever holds the private key controls the name",
+   "It is a hash of the service's key that the directory authorities register",
+   "A certificate authority signs the binding between the address and the service",
+   "Its checksum protects users against look-alike addresses"
+  ],
+  "answer": "It contains the service's Ed25519 public key, so whoever holds the private key controls the name",
+  "explain_correct": "The address is the base32 encoding of the 32-byte public key, a 2-byte checksum and the version byte. The name authenticates itself: a client checks the service's signatures with the key it read from the address.",
+  "explain_wrong": {
+   "It is a hash of the service's key that the directory authorities register": "There is no registry. The address holds the whole public key, and nobody has to approve it.",
+   "A certificate authority signs the binding between the address and the service": "No certificate authority is involved. The key in the address is all a client needs to verify the service.",
+   "Its checksum protects users against look-alike addresses": "The checksum catches random typos. A look-alike address is the valid address of another key, with a correct checksum of its own."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "hsdir",
+  "type": "mcq",
+  "prompt": "Why are the positions on the HSDir hash ring recomputed each day from a fresh shared random value?",
+  "choices": [
+   "So that nobody can place relays in advance next to a service's descriptor positions",
+   "So that the descriptors are encrypted",
+   "So that the onion address of the service changes every day",
+   "So that a client can fetch the descriptor from all its HSDirs at once"
+  ],
+  "answer": "So that nobody can place relays in advance next to a service's descriptor positions",
+  "explain_correct": "The shared random value cannot be predicted before the authorities produce it, so an adversary cannot plan where to put relays, and positions it happens to hold one day are useless the next.",
+  "explain_wrong": {
+   "So that the descriptors are encrypted": "Descriptors are encrypted with keys derived from the onion address. The daily value only moves the ring positions.",
+   "So that the onion address of the service changes every day": "The onion address is the service's long-term key and stays fixed. What changes daily is the blinded key and the ring positions.",
+   "So that a client can fetch the descriptor from all its HSDirs at once": "A client fetches from one HSDir, picked at random among the first few after a replica's position. The daily change has nothing to do with fetching in parallel."
+  }
+ }
+]

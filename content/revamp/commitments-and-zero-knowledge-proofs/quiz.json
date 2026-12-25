@@ -1,0 +1,127 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hash-commitments",
+  "type": "mcq",
+  "prompt": "A voting app publishes c = SHA-256(vote) for every yes-or-no vote, so that votes can be checked against c after the polls close. What is wrong with this commitment?",
+  "choices": [
+   "Anyone can learn every vote by hashing yes and no and comparing",
+   "A voter can later open c as the other vote",
+   "SHA-256 is not collision resistant enough to make c binding",
+   "Nothing, because a hash cannot be inverted"
+  ],
+  "answer": "Anyone can learn every vote by hashing yes and no and comparing",
+  "explain_correct": "The commitment has no randomness, so it is not hiding when the message has only two possible values. Hashing both candidates and comparing with c reveals the vote at once. Committing to SHA-256(r || vote) with a fresh 256-bit r fixes it.",
+  "explain_wrong": {
+   "A voter can later open c as the other vote": "That would break binding, and binding still holds: opening c as the other vote needs two inputs with the same SHA-256 digest. The scheme fails at hiding instead.",
+   "SHA-256 is not collision resistant enough to make c binding": "No collision of SHA-256 is known, so binding holds. The problem is that two candidate messages are trivially easy to try, which breaks hiding.",
+   "Nothing, because a hash cannot be inverted": "Preimage resistance protects inputs that are hard to guess. A vote has two possible values, and an observer does not need to invert anything: hashing both candidates is enough."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "pedersen",
+  "type": "mcq",
+  "prompt": "Which statement about Pedersen commitments C = g^m h^r in a group of prime order is correct?",
+  "choices": [
+   "They are perfectly hiding and computationally binding",
+   "They are perfectly binding and computationally hiding",
+   "They are perfectly hiding and perfectly binding, because the group has prime order",
+   "They are computationally hiding and computationally binding, like hash commitments"
+  ],
+  "answer": "They are perfectly hiding and computationally binding",
+  "explain_correct": "For a fixed m, the map from r to g^m h^r is a bijection onto the group, so C is uniform whatever m is: hiding is perfect. Two openings reveal log_g h, so binding holds only as long as discrete logarithms are hard.",
+  "explain_wrong": {
+   "They are perfectly binding and computationally hiding": "That describes ElGamal-style commitments (g^r, g^m h^r). A Pedersen commitment is one group element, and every message has an opening of it, so binding cannot be perfect.",
+   "They are perfectly hiding and perfectly binding, because the group has prime order": "No commitment scheme has both. If every message has an opening of C, as perfect hiding requires, an unbounded committer can find a second opening.",
+   "They are computationally hiding and computationally binding, like hash commitments": "Hiding is stronger than computational: C is a uniformly random group element whatever m is, so even unlimited computing power learns nothing about m."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pedersen",
+  "type": "numeric",
+  "prompt": "In the subgroup of order 11 modulo 23 with g = 4, someone opens one Pedersen commitment C = g^m h^r both as (m, r) = (3, 5) and as (m', r') = (8, 2). What is log_g h?",
+  "answer": 9,
+  "tolerance": 0,
+  "explain_correct": "log_g h = (m - m')(r' - r)^(-1) mod 11 = (3 - 8)(2 - 5)^(-1) = (-5)(-3)^(-1) = 5 * 3^(-1). The inverse of 3 modulo 11 is 4, so the answer is 20 mod 11 = 9. Check: with h = 4^9, both openings give 4^4 = 3 modulo 23, since 3 + 45 = 48 and 8 + 18 = 26 are both 4 modulo 11.",
+  "explain_wrong": "Equate the exponents: m + t r = m' + t r' modulo 11, where t = log_g h. Then t = (m - m') / (r' - r) = (3 - 8) / (2 - 5) = 5 / 3 modulo 11. The inverse of 3 is 4, because 12 = 11 + 1, so t = 20 mod 11 = 9."
+ },
+ {
+  "id": "q4",
+  "after_section": "applications",
+  "type": "mcq",
+  "prompt": "In Blum's coin flip, Alice commits to her bit a, Bob sends his bit b, and Alice opens. Which property of the commitment stops Bob from choosing b so that a XOR b comes out the way he wants?",
+  "choices": [
+   "Hiding",
+   "Binding",
+   "Correctness",
+   "None of them, which is why timed commitments exist"
+  ],
+  "answer": "Hiding",
+  "explain_correct": "Bob chooses b while a is still sealed. Because the commitment is hiding, he has no information about a, so he cannot choose b to steer the XOR.",
+  "explain_wrong": {
+   "Binding": "Binding protects Bob from Alice: it stops her from opening a different bit after seeing b. Bob's own temptation is to read a before choosing b, and hiding is what prevents that.",
+   "Correctness": "Correctness only says that an honest opening verifies. It says nothing about what Bob can learn from the commitment.",
+   "None of them, which is why timed commitments exist": "Timed commitments address a different problem: Alice learning the result first and refusing to open. Bob cannot bias the coin as long as the commitment is hiding."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "cave",
+  "type": "numeric",
+  "prompt": "A cheater in the cave passes each round with probability 1/2, independently. What is the smallest number of rounds k after which the cheater's chance of passing every round is below one in a billion?",
+  "answer": 30,
+  "tolerance": 0,
+  "explain_correct": "The chance of passing k rounds is one over 2^k, so 2^k must exceed a billion. 2^30 = 1073741824 is just over a billion and 2^29 = 536870912 is only about half of one, so 30 rounds are needed.",
+  "explain_wrong": "Find the smallest k with 2^k above a billion. Since 2^10 = 1024 is a little over a thousand, 2^30 is a little over a billion, and 2^29 is still below one. The answer is 30."
+ },
+ {
+  "id": "q6",
+  "after_section": "definitions",
+  "type": "mcq",
+  "prompt": "In the definition of a zero-knowledge proof, what does the existence of a simulator establish?",
+  "choices": [
+   "Everything the verifier sees could have been produced from the statement alone, so it learns nothing else",
+   "A prover who does not know a witness is caught with probability at least 1/2",
+   "An honest prover with a witness is always accepted",
+   "A witness can be computed from two answers to the same first message"
+  ],
+  "answer": "Everything the verifier sees could have been produced from the statement alone, so it learns nothing else",
+  "explain_correct": "The simulator gets only the statement x and outputs transcripts indistinguishable from real ones. Whatever the verifier could compute from a real conversation it could therefore compute from x alone, which is what zero knowledge means.",
+  "explain_wrong": {
+   "A prover who does not know a witness is caught with probability at least 1/2": "That is soundness, which protects the verifier. The simulator is about protecting the prover's witness.",
+   "An honest prover with a witness is always accepted": "That is completeness. A simulator says nothing about whether honest provers pass; it shows that the verifier learns nothing.",
+   "A witness can be computed from two answers to the same first message": "That is special soundness, which an extractor uses for proofs of knowledge. A simulator works in the other direction: it makes transcripts without any witness."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "schnorr",
+  "type": "numeric",
+  "prompt": "In the subgroup of order 11 modulo 23 with g = 4 and y = 8, a prover answered two challenges for the same commitment A = 18. The transcripts (A, c, z) are (18, 4, 9) and (18, 9, 0). What is the secret x?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "x = (z - z')(c - c')^(-1) mod 11 = (9 - 0)(4 - 9)^(-1) = 9 * (-5)^(-1) = 9 * 6^(-1). Since 6 * 2 = 12 = 11 + 1, the inverse of 6 is 2, and x = 18 mod 11 = 7. Check: 4^7 mod 23 = 8 = y.",
+  "explain_wrong": "Subtracting the two responses removes the nonce: z - z' = (c - c') x modulo 11. So x = (9 - 0) / (4 - 9) = 9 / 6 modulo 11. The inverse of 6 is 2, so x = 18 mod 11 = 7. A common slip is to divide by c - c' = -5 without first reducing it to 6 modulo 11."
+ },
+ {
+  "id": "q8",
+  "after_section": "trusted-setup",
+  "type": "mcq",
+  "prompt": "A SNARK setup ceremony has 50 participants. What does 1-of-N trust mean for the parameters it produces?",
+  "choices": [
+   "They are safe if at least one participant destroyed their secret contribution",
+   "They are safe if one designated coordinator is honest",
+   "They are safe if a majority, 26 of the 50, are honest",
+   "Any single dishonest participant can forge proofs with them"
+  ],
+  "answer": "They are safe if at least one participant destroyed their secret contribution",
+  "explain_correct": "Each participant mixes fresh randomness into the parameters. Reconstructing the toxic waste needs every contribution, so a forger must corrupt all 50; one honest participant who destroyed their share is enough.",
+  "explain_wrong": {
+   "They are safe if one designated coordinator is honest": "No participant is special. The coordinator only passes the parameters along; any one of the participants, whoever it is, makes the result safe by destroying their contribution.",
+   "They are safe if a majority, 26 of the 50, are honest": "The requirement is much weaker than a majority. Even if 49 participants collude, the parameters stay safe as long as the remaining one destroyed their secret.",
+   "Any single dishonest participant can forge proofs with them": "It is the other way round: a single dishonest participant knows only their own contribution, which is useless without all the others. Forging needs every participant to collude or leak."
+  }
+ }
+]

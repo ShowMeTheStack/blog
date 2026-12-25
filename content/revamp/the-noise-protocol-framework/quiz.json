@@ -1,0 +1,91 @@
+[
+  {
+    "id": "q1",
+    "after_section": "why",
+    "type": "mcq",
+    "prompt": "Which of these attacks on TLS was a cross-protocol attack rather than a downgrade of the TLS handshake?",
+    "choices": ["FREAK", "Logjam", "DROWN", "POODLE"],
+    "answer": "DROWN",
+    "explain_correct": "DROWN used a server's SSLv2 support as an RSA decryption oracle against TLS sessions that shared the same RSA key. The TLS handshake itself was never pushed to weaker parameters; the shared key was reachable from an older protocol.",
+    "explain_wrong": {
+      "FREAK": "FREAK is a downgrade: a man in the middle made the peers settle on weak export-grade RSA keys that were still negotiable.",
+      "Logjam": "Logjam is a downgrade to export-grade Diffie-Hellman groups, which the attacker could then break with precomputation.",
+      "POODLE": "POODLE attacked the padding of SSL 3.0, an old construction kept reachable by negotiation. It belongs to the legacy-construction group, and it did rely on a fallback to SSL 3.0."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "patterns",
+    "type": "mcq",
+    "prompt": "In message 2 of Noise IK the responder processes the token `se`. Which Diffie-Hellman value does it compute?",
+    "choices": ["DH(s_B, E_A)", "DH(e_B, S_A)", "DH(e_B, E_A)", "DH(s_B, S_A)"],
+    "answer": "DH(e_B, S_A)",
+    "explain_correct": "The first letter names the initiator's key and the second the responder's, whoever writes the token. So `se` is the initiator's static key with the responder's ephemeral key, which the responder computes as DH(e_B, S_A) and the initiator as DH(s_A, E_B).",
+    "explain_wrong": {
+      "DH(s_B, E_A)": "That is the responder's static key with the initiator's ephemeral key, which is `es`. Reading the letters as sender then receiver gives this common mistake.",
+      "DH(e_B, E_A)": "Two ephemeral keys make `ee`, the token just before `se` in message 2.",
+      "DH(s_B, S_A)": "Two static keys make `ss`, which IK processes in message 1."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "properties",
+    "type": "mcq",
+    "prompt": "A client already knows the server's static key. It wants both sides authenticated, and a thief who steals the server's private key next year must not learn from old recordings which client connected. Which pattern fits best?",
+    "choices": ["IK", "IX", "XK", "NK"],
+    "answer": "XK",
+    "explain_correct": "XK uses the known server key, authenticates both sides, and sends the client's static key only in message 3, after `ee` has produced a forward-secret key. A later theft of the server key does not reveal it.",
+    "explain_wrong": {
+      "IK": "IK encrypts the client's static key under a key derived from the server's static key and the client's ephemeral. Anyone who later holds the server's private key can decrypt it from a recording.",
+      "IX": "IX sends the client's static key in the clear in message 1, so even a passive observer learns it.",
+      "NK": "In NK the client has no static key at all, so the client is not authenticated."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "symmetric-state",
+    "type": "mcq",
+    "prompt": "A cipher state has key k and counter n = 3. What does MixKey(m) leave in the cipher state?",
+    "choices": ["The same key k and n = 3", "The same key k and n = 0", "A new key from HKDF(ck, m) and n = 0", "A new key from HKDF(ck, m) and n = 4"],
+    "answer": "A new key from HKDF(ck, m) and n = 0",
+    "explain_correct": "MixKey runs HKDF on the chaining key and the new DH output, replaces ck with the first output and installs the second as a fresh key whose counter starts again at 0. A fresh key can safely reuse nonce 0.",
+    "explain_wrong": {
+      "The same key k and n = 3": "MixKey always installs a new key; that is how each DH result reaches the encryption.",
+      "The same key k and n = 0": "Resetting the counter while keeping the old key would reuse nonces under one key, which breaks the AEAD. The key changes as well.",
+      "A new key from HKDF(ck, m) and n = 4": "The counter belongs to a key. A new key starts with n = 0, as the trace of IK message 1 shows: nonce 0 for the static key, then nonce 0 again for the payload."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "ik-example",
+    "type": "numeric",
+    "prompt": "With Noise_IK_25519_ChaChaPoly_BLAKE2s, how many bytes long is message 1 when it carries a 20-byte payload?",
+    "answer": 116,
+    "tolerance": 0,
+    "explain_correct": "E_A is 32 bytes, the encrypted static key is 32 + 16 = 48 bytes, and the payload is 20 bytes plus a 16-byte tag: 32 + 48 + 36 = 116 bytes, or the empty-payload 96 bytes plus 20.",
+    "explain_wrong": "Count each part: the ephemeral public key in the clear (32), the static key encrypted with its tag (48), and the payload plus its own 16-byte tag. The empty-payload message is 96 bytes."
+  },
+  {
+    "id": "q6",
+    "after_section": "security",
+    "type": "mcq",
+    "prompt": "An attacker recorded a Noise IK handshake and later obtained both static private keys s_A and s_B. Which DH value can she still not compute, and so protects the transport data?",
+    "choices": ["dh1 (es)", "dh2 (ss)", "dh3 (ee)", "dh4 (se)"],
+    "answer": "dh3 (ee)",
+    "explain_correct": "dh3 = DH(e_A, E_B) needs one of the two ephemeral private keys, which were erased after Split. Every other value involves a static private key on one of its two routes, which she now has.",
+    "explain_wrong": {
+      "dh1 (es)": "dh1 can also be computed as DH(s_B, E_A), and E_A is in the recording.",
+      "dh2 (ss)": "dh2 uses only the two static keys, and she has both.",
+      "dh4 (se)": "dh4 can also be computed as DH(s_A, E_B), and E_B is in the recording."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "security",
+    "type": "tf",
+    "prompt": "True or false: anyone who has stolen the responder's static private key s_B can forge a Noise IK message 1 that the responder accepts as coming from the initiator A.",
+    "answer": true,
+    "explain_correct": "True. This is key-compromise impersonation. With s_B the forger computes dh1 = DH(s_B, E) for an ephemeral of their own and dh2 = DH(s_B, S_A), which are all the keys message 1 uses. The message-1 payload therefore has authentication level 1 only; messages that Alice sends after message 2 are keyed with `se` as well and resist this attack.",
+    "explain_wrong": "It is true. Message 1 is keyed only by es and ss, and both can be computed with s_B alone, so a holder of s_B can impersonate any initiator to the responder (key-compromise impersonation)."
+  }
+]

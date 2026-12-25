@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "malleability",
+    "type": "mcq",
+    "prompt": "An attacker in the IND-CCA2 game holds the challenge ciphertext c of an additively homomorphic scheme such as Paillier, and may ask for the decryption of any ciphertext except c. Which strategy reveals the challenge message m?",
+    "choices": [
+      "Combine c with a fresh encryption of 1, ask for the decryption of the result and subtract 1",
+      "Ask for the decryption of c itself",
+      "Encrypt both candidate messages and compare the results with c",
+      "No strategy works, because the scheme is randomised"
+    ],
+    "answer": "Combine c with a fresh encryption of 1, ask for the decryption of the result and subtract 1",
+    "explain_correct": "The combined ciphertext encrypts m + 1 and differs from c, so the oracle must answer. Subtracting 1 gives m. Any scheme with a public homomorphism allows this kind of attack, which is why homomorphic schemes aim only at IND-CPA security.",
+    "explain_wrong": {
+      "Ask for the decryption of c itself": "The game forbids exactly this query. The attacker has to submit a different ciphertext, and the homomorphism provides one.",
+      "Encrypt both candidate messages and compare the results with c": "Encryption is randomised, so a fresh encryption of the right message almost never equals c. This is the attack that IND-CPA security already rules out.",
+      "No strategy works, because the scheme is randomised": "Randomness defeats comparison of ciphertexts, but it does not stop the attacker from transforming c into a related ciphertext and having that one decrypted."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "fhe-definition",
+    "type": "mcq",
+    "prompt": "A proposed scheme has an Eval that returns the input ciphertexts together with a description of the circuit, and a Dec that decrypts the inputs and then runs the circuit. Which requirement of the FHE definition does it fail?",
+    "choices": [
+      "Compactness",
+      "Correctness",
+      "IND-CPA security",
+      "Circular security"
+    ],
+    "answer": "Compactness",
+    "explain_correct": "The output of Eval grows with the circuit, and all the computing is left to the client. Compactness demands that the output size be independent of the circuit, which rules this out.",
+    "explain_wrong": {
+      "Correctness": "Decryption does return the circuit's value on the inputs, so the scheme is correct. Its fault is that the server did no work.",
+      "IND-CPA security": "The bundle contains only ordinary ciphertexts and a public circuit, so it is as secure as the base scheme.",
+      "Circular security": "Circular security concerns publishing an encryption of the secret key, which this scheme never does. It is an extra assumption of bootstrapping and is not part of the definition."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "paillier",
+    "type": "mcq",
+    "prompt": "In Paillier's scheme with public key (N, g), which operation on a ciphertext c of m gives a ciphertext of k times m, for a known integer k?",
+    "choices": [
+      "c raised to the power k, modulo N squared",
+      "c multiplied by k, modulo N squared",
+      "c plus k, modulo N squared",
+      "c raised to the power N, modulo N squared"
+    ],
+    "answer": "c raised to the power k, modulo N squared",
+    "explain_correct": "Raising c to the power k gives g to the power km times (r to the power k) to the power N, which is an encryption of km modulo N.",
+    "explain_wrong": {
+      "c multiplied by k, modulo N squared": "Multiplying two ciphertexts adds their plaintexts, but k here is an ordinary integer rather than a ciphertext, and multiplying c by it does not produce an encryption of km.",
+      "c plus k, modulo N squared": "Paillier's homomorphisms are multiplicative on ciphertexts. Adding an integer to c has no meaning for the plaintext.",
+      "c raised to the power N, modulo N squared": "This multiplies the plaintext by N, which is 0 modulo N, so the result is an encryption of 0."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "paillier",
+    "type": "numeric",
+    "prompt": "With the toy Paillier key N = 143, a server multiplies a ciphertext of 90 by a ciphertext of 80. What does the product decrypt to?",
+    "answer": 27,
+    "tolerance": 0,
+    "explain_correct": "The product encrypts 90 + 80 = 170 modulo N, and 170 - 143 = 27. Paillier sums wrap around at N.",
+    "explain_wrong": "Multiplying Paillier ciphertexts adds the plaintexts modulo N. The true sum 170 is larger than N = 143, so it wraps to 27; the answer 170 forgets the modulus, and 7200 multiplies the plaintexts, which Paillier cannot do."
+  },
+  {
+    "id": "q5",
+    "after_section": "noise",
+    "type": "tf",
+    "prompt": "When the noise of a Regev ciphertext passes q/4, decryption fails with an error message that tells the key holder the result is invalid.",
+    "answer": false,
+    "explain_correct": "Correct, this is false. A ciphertext whose noise is too large is still a well-formed pair of numbers; decryption simply rounds the phase to the wrong bit and gives no warning.",
+    "explain_wrong": "Nothing in a Regev ciphertext records how much noise it carries. Once the noise passes q/4 the phase lands on the other side of the circle and the key holder reads the wrong bit without any sign of failure."
+  },
+  {
+    "id": "q6",
+    "after_section": "multiplication",
+    "type": "tf",
+    "prompt": "Relinearization reduces the noise of a ciphertext produced by a homomorphic multiplication.",
+    "answer": false,
+    "explain_correct": "Correct, this is false. Relinearization shrinks the ciphertext from about n squared entries back to n + 1, using published encryptions of the products of key entries, and it adds a little noise of its own.",
+    "explain_wrong": "Relinearization fixes the size of the ciphertext, which becomes quadratic in the key after a multiplication. It does not lower the noise; it adds some. Lowering the noise is the job of bootstrapping."
+  },
+  {
+    "id": "q7",
+    "after_section": "depth",
+    "type": "numeric",
+    "prompt": "Fresh noise is 2^12 and q = 2^100, so decryption fails once the noise reaches q/4. In the chain model, where each multiplication by a fresh ciphertext multiplies the noise by 2^12, how many multiplications can be done before the noise reaches q/4?",
+    "answer": 7,
+    "tolerance": 0,
+    "explain_correct": "The threshold is 2^98. After L multiplications the noise is 2^(12(L + 1)), and 12(L + 1) < 98 gives L + 1 < 8.17, so L = 7, with noise 2^96. One more multiplication gives 2^108.",
+    "explain_wrong": "Write the noise as a power of 2. After L multiplications in the chain it is 2^(12(L + 1)), and it must stay below 2^98. The answer 8 forgets that the fresh ciphertext already carries one factor of 2^12, and 3 is the depth of a balanced tree, which squares the noise at every level."
+  },
+  {
+    "id": "q8",
+    "after_section": "bootstrapping",
+    "type": "mcq",
+    "prompt": "During bootstrapping, the server evaluates the decryption circuit homomorphically. What does it feed into the circuit as encrypted input?",
+    "choices": [
+      "The bits of the secret key, encrypted under the public key",
+      "The noisy ciphertext, encrypted a second time",
+      "The secret key in the clear, deleted afterwards",
+      "A fresh encryption of the message, supplied by the client"
+    ],
+    "answer": "The bits of the secret key, encrypted under the public key",
+    "explain_correct": "The bootstrapping key is an encryption of the secret key bits. The noisy ciphertext is known to the server and is wired into the circuit as a constant. Publishing the bootstrapping key is safe only under the extra assumption of circular security.",
+    "explain_wrong": {
+      "The noisy ciphertext, encrypted a second time": "This swaps the two roles. The noisy ciphertext is a constant of the circuit; the data the circuit runs on is the encrypted key.",
+      "The secret key in the clear, deleted afterwards": "The server never sees the secret key. If it did, the scheme would protect nothing.",
+      "A fresh encryption of the message, supplied by the client": "Bootstrapping is meant to work without the client. If the client had to re-encrypt, the server would need to send the ciphertext back for decryption, which is what FHE avoids."
+    }
+  }
+]

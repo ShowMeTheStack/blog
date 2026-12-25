@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "x3dh",
+  "type": "mcq",
+  "prompt": "Bob has just come online and is recomputing the X3DH secret from Alice's initial message. Which pair of keys does he use for the value DH2?",
+  "choices": [
+   "His private identity key and Alice's ephemeral public key",
+   "His private signed prekey and Alice's identity public key",
+   "His private identity key and Alice's identity public key",
+   "His private one-time prekey and Alice's ephemeral public key"
+  ],
+  "answer": "His private identity key and Alice's ephemeral public key",
+  "explain_correct": "Alice computed DH2 from her ephemeral private key and Bob's identity public key. Diffie-Hellman gives the same value from the other side, so Bob combines his identity private key with Alice's ephemeral public key, which she sent in the clear.",
+  "explain_wrong": {
+   "His private signed prekey and Alice's identity public key": "That pair gives DH1, the value Alice computed from her identity key and Bob's signed prekey. DH2 is the one that involves Bob's identity key.",
+   "His private identity key and Alice's identity public key": "X3DH never pairs the two identity keys. Such a value would be the same in every conversation between Alice and Bob, and DH2 uses Alice's fresh ephemeral key instead.",
+   "His private one-time prekey and Alice's ephemeral public key": "That pair gives DH4, which exists only when a one-time prekey was used. DH2 pairs Bob's identity key with Alice's ephemeral key."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "dh-roles",
+  "type": "mcq",
+  "prompt": "A server operator generates its own signed prekey and one-time prekeys, labels them as Bob's, and hands them to Alice with Bob's real identity public key. It does not know Bob's private identity key. Which X3DH value stops it from computing SK?",
+  "choices": [
+   "DH1",
+   "DH2",
+   "DH3",
+   "DH4"
+  ],
+  "answer": "DH2",
+  "explain_correct": "DH2 pairs Alice's ephemeral key with Bob's identity key. Without the private identity key, the impostor can compute DH1, DH3 and DH4 from its own prekeys but not DH2, so it cannot derive SK. (In practice the forged prekey would also fail its signature check.) This is how DH2 authenticates Bob.",
+  "explain_wrong": {
+   "DH1": "DH1 pairs Alice's identity key with the signed prekey, and the impostor made that prekey, so it can compute DH1 itself. DH1 is the value that authenticates Alice.",
+   "DH3": "DH3 pairs Alice's ephemeral key with the signed prekey. The impostor holds that prekey's private key, so DH3 is no obstacle; its job is forward secrecy.",
+   "DH4": "DH4 uses the one-time prekey, which the impostor generated. Like DH3, it serves forward secrecy and authenticates nobody."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "exhaustion",
+  "type": "tf",
+  "prompt": "True or false: when the server has no one-time prekeys left for Bob, Alice cannot send her first message until Bob comes online and uploads new ones.",
+  "answer": false,
+  "explain_correct": "False. Alice runs X3DH with three Diffie-Hellman values instead of four and sends at once. The price is weaker forward secrecy for that first message: a thief who later steals Bob's identity key and signed prekey can recompute SK. The ratchet restores full forward secrecy once Bob replies.",
+  "explain_wrong": "X3DH never waits for Bob. Without a one-time prekey it simply drops DH4 and derives SK from the other three values, so the conversation starts immediately with a weaker first message."
+ },
+ {
+  "id": "q4",
+  "after_section": "server",
+  "type": "mcq",
+  "prompt": "What does the signature on Bob's signed prekey protect against?",
+  "choices": [
+   "A server that replaces the signed prekey while keeping Bob's real identity key",
+   "A server that replaces both Bob's identity key and his signed prekey",
+   "A server that refuses to hand out one-time prekeys",
+   "A judge who wants proof that Bob wrote a particular message"
+  ],
+  "answer": "A server that replaces the signed prekey while keeping Bob's real identity key",
+  "explain_correct": "Alice checks the signature with the identity key in the bundle. A swapped prekey under Bob's real identity key fails that check, and she aborts. The signature stops prekey forgery and nothing more.",
+  "explain_wrong": {
+   "A server that replaces both Bob's identity key and his signed prekey": "If the identity key is replaced too, the server signs its own prekey with its own identity key and the check passes. Only an outside comparison, such as safety numbers or key transparency, reveals this.",
+   "A server that refuses to hand out one-time prekeys": "Withholding one-time prekeys involves no forged key, so no signature is broken. Alice falls back to three Diffie-Hellman values and cannot tell a dishonest server from an empty supply.",
+   "A judge who wants proof that Bob wrote a particular message": "The signature covers Bob's prekey, not any message, so it proves nothing about what Bob wrote. That is why X3DH keeps its offline deniability."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "handoff",
+  "type": "mcq",
+  "prompt": "When the X3DH secret is handed to the Double Ratchet, which public key serves as Bob's first ratchet public key?",
+  "choices": [
+   "His signed prekey",
+   "His identity key",
+   "The one-time prekey Alice used",
+   "Alice's ephemeral key"
+  ],
+  "answer": "His signed prekey",
+  "explain_correct": "Alice already holds Bob's signed prekey from the bundle, so she uses it as his ratchet key: her first sending chain comes from the root KDF applied to SK and DH(a1, SPK_B). Bob's first fresh ratchet key arrives only with his reply.",
+  "explain_wrong": {
+   "His identity key": "The identity key is long-term and already appears in DH1 and DH2. Using it as a ratchet key would tie every ratchet step to a key that never changes.",
+   "The one-time prekey Alice used": "Bob deletes the one-time prekey right after the first message, and it may not exist at all when the supply ran out. The ratchet needs a key every bundle has.",
+   "Alice's ephemeral key": "The ephemeral key belongs to Alice, and she deletes its private half after X3DH. Her first ratchet key is a separate new key pair, and the question asks about Bob's side."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "analysis",
+  "type": "mcq",
+  "prompt": "In which model did the first formal security analysis of Signal, by Cohn-Gordon, Cremers, Dowling, Garratt and Stebila, describe the protocol?",
+  "choices": [
+   "A multi-stage key exchange, with a new stage key at every ratchet step",
+   "A continuous group key agreement",
+   "A symbolic model checked with ProVerif",
+   "A single-stage authenticated key exchange that ends with X3DH"
+  ],
+  "answer": "A multi-stage key exchange, with a new stage key at every ratchet step",
+  "explain_correct": "They treated each ratchet step as a new stage of one long key exchange and proved secrecy of the stage keys, including forward secrecy and post-compromise security, under standard assumptions.",
+  "explain_wrong": {
+   "A continuous group key agreement": "Continuous group key agreement came later, from Alwen, Coretti, Dodis and Tselekounis in 2020, and concerns groups such as MLS.",
+   "A symbolic model checked with ProVerif": "The ProVerif and CryptoVerif work was the separate paper by Kobeissi, Bhargavan and Blanchet. Cohn-Gordon and colleagues wrote a pen-and-paper computational proof.",
+   "A single-stage authenticated key exchange that ends with X3DH": "A single-stage model would capture only the first key. The point of the analysis was to cover the keys the ratchet keeps producing, which needs many stages."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "groups",
+  "type": "numeric",
+  "prompt": "A group has 8 members, each with a single device. One member sends 20 messages using a fresh sender key. Counting the hand-out of the key to the other members, how many ciphertexts does the sender produce in total?",
+  "answer": 27,
+  "tolerance": 0,
+  "explain_correct": "The key goes once to each of the other 7 members over their pairwise sessions, and each of the 20 messages is encrypted once: 7 + 20 = 27. Pairwise fan-out would have cost 20 × 7 = 140.",
+  "explain_wrong": "Count two parts: one hand-out of the sender key to each of the 7 other members, then one ciphertext per message, which gives 7 + 20 = 27. The number 140 is the pairwise cost, 20 messages times 7 recipients."
+ },
+ {
+  "id": "q8",
+  "after_section": "safety-numbers",
+  "type": "numeric",
+  "prompt": "Alice opens the safety-number screen for her conversation with Bob. How many SHA-512 computations does her phone perform to display the number?",
+  "answer": 10400,
+  "tolerance": 0,
+  "explain_correct": "The safety number joins two fingerprints, Alice's and Bob's, and each takes 5200 SHA-512 iterations: 2 × 5200 = 10400. Both are computed on every phone, which is why the two screens can show the same number.",
+  "explain_wrong": "Each fingerprint needs 5200 rounds of SHA-512, and the screen shows two fingerprints, one per person, both computed locally. That makes 2 × 5200 = 10400."
+ }
+]

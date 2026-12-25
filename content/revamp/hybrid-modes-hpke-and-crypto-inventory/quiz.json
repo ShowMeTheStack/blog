@@ -1,0 +1,136 @@
+[
+ {
+  "id": "q1",
+  "after_section": "hybrid-kex",
+  "type": "mcq",
+  "prompt": "A client offers the TLS 1.3 group X25519MLKEM768. What are the first bytes of its key share, and how long is the whole share?",
+  "choices": [
+   "The ML-KEM-768 encapsulation key; 1216 bytes in total",
+   "The X25519 public key; 1216 bytes in total",
+   "The ML-KEM-768 encapsulation key; 1120 bytes in total",
+   "The XOR of the two public keys; 1184 bytes in total"
+  ],
+  "answer": "The ML-KEM-768 encapsulation key; 1216 bytes in total",
+  "explain_correct": "The ML-KEM part comes first despite the name: the 1184-byte encapsulation key, then the 32-byte X25519 key, 1216 bytes together.",
+  "explain_wrong": {
+   "The X25519 public key; 1216 bytes in total": "The length is right, but the order is the trap. The specification puts the ML-KEM bytes first in both shares and in the combined secret, the reverse of the name.",
+   "The ML-KEM-768 encapsulation key; 1120 bytes in total": "The order is right, but 1120 bytes is the server's share: the 1088-byte ML-KEM ciphertext plus a 32-byte X25519 key. The client sends the 1184-byte encapsulation key.",
+   "The XOR of the two public keys; 1184 bytes in total": "The two keys have different lengths and different roles, so nothing is XORed. They are sent one after the other, the ML-KEM key first."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "dual-prf",
+  "type": "mcq",
+  "prompt": "An engineer proposes to use K = K_mlkem XOR K_x25519 directly as the AES key of a hybrid protocol. What is the main problem?",
+  "choices": [
+   "XOR binds the key to nothing else, and the X25519 output is not a uniform string; XOR combiners keep passive security but can lose chosen-ciphertext security",
+   "XOR is always insecure: if one input is known, the key is known",
+   "XOR doubles the key length, which AES cannot accept",
+   "There is no problem: XOR is a dual PRF"
+  ],
+  "answer": "XOR binds the key to nothing else, and the X25519 output is not a uniform string; XOR combiners keep passive security but can lose chosen-ciphertext security",
+  "explain_correct": "XOR with a uniform secret hides the other input from an eavesdropper, but the result is not tied to the ciphertexts. Giacon, Heuer and Poettering showed that such combiners can lose CCA security, and a raw X25519 output still needs extraction.",
+  "explain_wrong": {
+   "XOR is always insecure: if one input is known, the key is known": "Knowing one input reveals nothing when the other is uniform and secret: the XOR is then uniform. The weakness is the missing binding to the ciphertexts against an active attacker, and the missing extraction.",
+   "XOR doubles the key length, which AES cannot accept": "XOR of two 32-byte strings is 32 bytes. Length is not the issue; binding and extraction are.",
+   "There is no problem: XOR is a dual PRF": "XOR is not a PRF in either input: it is linear, so an attacker who controls one input controls the output's relation to the other. HKDF-Extract is the function believed to be a dual PRF."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "hybrid-signatures",
+  "type": "mcq",
+  "prompt": "A CA issues extension-hybrid X.509 certificates: ECDSA signatures plus an ML-DSA key and signature in non-critical extensions. A large quantum computer later breaks ECDSA. Who is protected against forged certificates?",
+  "choices": [
+   "Only verifiers that understand the extensions and check the ML-DSA signature too",
+   "Every verifier, because each X.509 certificate carries the ML-DSA signature",
+   "No verifier, because the extensions are non-critical",
+   "Only verifiers that ignore the extensions"
+  ],
+  "answer": "Only verifiers that understand the extensions and check the ML-DSA signature too",
+  "explain_correct": "Old verifiers skip non-critical extensions and check ECDSA alone, which the attacker can now forge. Only upgraded verifiers, which require the ML-DSA signature as well, reject a forgery.",
+  "explain_wrong": {
+   "Every verifier, because each X.509 certificate carries the ML-DSA signature": "A signature protects only verifiers that check it. A legacy verifier never looks at the extension, so a forged ECDSA signature is enough to fool it.",
+   "No verifier, because the extensions are non-critical": "Non-critical means that a verifier may ignore the extension; it does not oblige it to. Upgraded verifiers check the ML-DSA signature and are protected.",
+   "Only verifiers that ignore the extensions": "These are exactly the verifiers left exposed: they check ECDSA alone, and ECDSA is what broke."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "hpke",
+  "type": "numeric",
+  "prompt": "Counting only the KEMs, KDFs and AEADs that RFC 9180 itself defines (5 DHKEMs, 3 KDFs and 3 AEADs, leaving out the export-only code point), how many different HPKE suites are there?",
+  "answer": 45,
+  "tolerance": 0,
+  "explain_correct": "A suite is any triple (KEM, KDF, AEAD), and the slots are independent, so there are 5 × 3 × 3 = 45 suites.",
+  "explain_wrong": "The three slots combine freely: a suite picks one KEM, one KDF and one AEAD. Multiply the counts, 5 × 3 × 3 = 45. Adding them gives 11, which counts components instead of suites."
+ },
+ {
+  "id": "q5",
+  "after_section": "hpke-modes",
+  "type": "mcq",
+  "prompt": "A web form encrypts feedback to a server's public key with HPKE in mode_base. What does the server learn about who sent a decrypted message?",
+  "choices": [
+   "Nothing: anyone who has the public key could have produced it",
+   "That the sender holds a pre-shared key",
+   "That the sender holds the private key of a known public key",
+   "That the sender is the holder of the recipient's private key"
+  ],
+  "answer": "Nothing: anyone who has the public key could have produced it",
+  "explain_correct": "Base mode gives confidentiality toward the recipient and no sender authentication. Sender authentication needs mode_psk, mode_auth or mode_auth_psk, or a signature on the message.",
+  "explain_wrong": {
+   "That the sender holds a pre-shared key": "That is what mode_psk (0x01) adds. Base mode mixes in no PSK.",
+   "That the sender holds the private key of a known public key": "That is mode_auth (0x02), which uses the sender's static key in an authenticated KEM. Base mode uses only a fresh ephemeral key.",
+   "That the sender is the holder of the recipient's private key": "Only the recipient holds its private key; the sender uses the recipient's public key. Encryption to a public key proves nothing about the sender."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "inventory",
+  "type": "mcq",
+  "prompt": "In a first crypto inventory, which finding should be fixed first?",
+  "choices": [
+   "3% of password hashes are unsalted SHA-1",
+   "MD5 is used to build cache keys",
+   "12 TLS server certificates use RSA-2048",
+   "Data at rest is encrypted with AES-256-GCM"
+  ],
+  "answer": "3% of password hashes are unsalted SHA-1",
+  "explain_correct": "Unsalted, fast password hashes fall to precomputed tables and GPU guessing as soon as the database leaks, so this is exploitable today. Rehash with Argon2id at next login and force resets for inactive accounts.",
+  "explain_wrong": {
+   "MD5 is used to build cache keys": "Nobody gains from a colliding cache key, so this is no security hole today. It stays in the inventory because it blocks removing MD5 later.",
+   "12 TLS server certificates use RSA-2048": "RSA-2048 is still acceptable today. It belongs in the post-quantum plan, behind the items an attacker can exploit now.",
+   "Data at rest is encrypted with AES-256-GCM": "This is fine and needs no action; the inventory records it with the status current."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "playbooks",
+  "type": "numeric",
+  "prompt": "When the maximum lifetime of a public TLS certificate is 47 days, about how many times a year must a server replace its TLS certificate? Give one decimal place.",
+  "answer": 7.8,
+  "tolerance": 0.1,
+  "explain_correct": "A year of 365 days holds 365/47 ≈ 7.8 lifetimes, so the TLS certificate is replaced about eight times a year, which only automation handles reliably.",
+  "explain_wrong": "Divide the days in a year by the lifetime: 365/47 ≈ 7.8. In practice operators renew before expiry, so the real count is a little higher."
+ },
+ {
+  "id": "q8",
+  "after_section": "pitfalls",
+  "type": "mcq",
+  "prompt": "A team applies the doubling test to its API, whose sign() returns exactly 64 bytes. Which conclusion is correct?",
+  "choices": [
+   "The API hard-codes an assumption: an ML-DSA-44 signature of 2420 bytes breaks every caller, so outputs should be variable-length and length-prefixed",
+   "The API is agile because Ed25519 can be replaced by another 64-byte scheme",
+   "The API is fine as long as the algorithm name is read from configuration",
+   "The test only applies to key sizes, not to signature sizes"
+  ],
+  "answer": "The API hard-codes an assumption: an ML-DSA-44 signature of 2420 bytes breaks every caller, so outputs should be variable-length and length-prefixed",
+  "explain_correct": "If doubled sizes would force callers to change, an assumption is hard-coded. Post-quantum signatures are 2420 to 4627 bytes, so a fixed 64-byte output breaks the first migration that matters.",
+  "explain_wrong": {
+   "The API is agile because Ed25519 can be replaced by another 64-byte scheme": "The schemes the migration needs are not 64 bytes. Agility means callers survive the change to ML-DSA, which this API prevents.",
+   "The API is fine as long as the algorithm name is read from configuration": "The registry pattern fixes the algorithm name but not the size: the configured algorithm still cannot return more than 64 bytes.",
+   "The test only applies to key sizes, not to signature sizes": "The test asks about every size a caller depends on, including keys, ciphertexts and signatures."
+  }
+ }
+]

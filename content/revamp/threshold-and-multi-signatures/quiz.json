@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "definition",
+  "type": "tf",
+  "prompt": "To check a signature from a 2-of-3 threshold Schnorr scheme, the verifier must know which two parties signed, so that it can use the right Lagrange coefficients.",
+  "answer": false,
+  "explain_correct": "Correct, the statement is false. The signers apply the Lagrange coefficients among themselves while signing. The output is an ordinary Schnorr signature, and the verifier checks it against the single group public key with unchanged software, knowing nothing about t, n or the signer set.",
+  "explain_wrong": "The statement is false. Lagrange coefficients are used inside the signing protocol, so that the shares combine into one response s. What leaves the group is a plain Schnorr signature (R, s), and verification is the base scheme's, against one public key."
+ },
+ {
+  "id": "q2",
+  "after_section": "threshold-schnorr",
+  "type": "numeric",
+  "prompt": "A 2-of-4 threshold Schnorr key is shared modulo q = 11. Signers 2 and 4 sign together. What is the Lagrange coefficient λ₂ of signer 2, as a number from 0 to 10?",
+  "answer": 2,
+  "tolerance": 0,
+  "explain_correct": "λ₂ = (0 − 4)/(2 − 4) = (−4)/(−2) = 2. The other coefficient is λ₄ = (0 − 2)/(4 − 2) = −1 ≡ 10, and λ₂ + λ₄ = 12 ≡ 1, as the coefficients of any set must sum to 1.",
+  "explain_wrong": "Use λ₂ = ∏ over the other signers j of (0 − j)/(2 − j). The only other signer is 4, so λ₂ = (0 − 4)/(2 − 4) = (−4)/(−2) = 2 modulo 11. The coefficients belong to the set {2, 4}; the set {1, 2} would give different ones."
+ },
+ {
+  "id": "q3",
+  "after_section": "nonces",
+  "type": "mcq",
+  "prompt": "To save a round, a threshold Schnorr service lets one trusted server deal the nonce shares k_i for every signature, while the key stays Shamir-shared among the signers. What can that server do?",
+  "choices": [
+   "Compute the private key from any single signature it helped make",
+   "Nothing harmful, because it never holds a key share",
+   "Forge signatures only if it also corrupts t − 1 signers",
+   "Learn the key only after the same nonce has been used twice"
+  ],
+  "answer": "Compute the private key from any single signature it helped make",
+  "explain_correct": "The server knows k, and the signature gives s and the challenge c, which anyone computes from R, m and pk. Then sk = (s − k) · c⁻¹ mod q. One signature is enough, so the nonce must be generated jointly.",
+  "explain_wrong": {
+   "Nothing harmful, because it never holds a key share": "It does not need a key share. Knowing k turns the public equation s = k + c · sk into one equation in one unknown, sk = (s − k) · c⁻¹.",
+   "Forge signatures only if it also corrupts t − 1 signers": "No corruption is needed. From a single honest signature it computes sk = (s − k) · c⁻¹ and can then sign alone.",
+   "Learn the key only after the same nonce has been used twice": "Nonce reuse is the danger when the attacker does not know k. Here the server knows k outright, so one signature already gives sk = (s − k) · c⁻¹."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "ecdsa",
+  "type": "mcq",
+  "prompt": "Why can ECDSA signing not be split among key holders as simply as Schnorr signing?",
+  "choices": [
+   "s = k⁻¹(h + r · sk) needs the inverse of a shared nonce and the product of two shared secrets",
+   "The hash h = H(m) cannot be computed from shares of the message",
+   "The value r is secret, and multiplying a share by a secret needs interaction",
+   "ECDSA keys cannot be Shamir-shared because the curve order is not prime"
+  ],
+  "answer": "s = k⁻¹(h + r · sk) needs the inverse of a shared nonce and the product of two shared secrets",
+  "explain_correct": "Inversion is not linear: shares 3 and 6 of k = 9 modulo 11 have inverses summing to 6, while 9⁻¹ = 5. And k⁻¹ · sk multiplies two shared values, whose cross terms no single party can compute. Threshold ECDSA protocols use MtA conversion for both.",
+  "explain_wrong": {
+   "The hash h = H(m) cannot be computed from shares of the message": "The message is public, so every party computes h itself. The obstacle sits in the secrets k and sk.",
+   "The value r is secret, and multiplying a share by a secret needs interaction": "r is the x-coordinate of R reduced modulo q and is part of the public signature. Multiplying a share by r is free; the trouble is k⁻¹ and the product k⁻¹ · sk.",
+   "ECDSA keys cannot be Shamir-shared because the curve order is not prime": "The standard curves have prime order q, and keys are Shamir-shared modulo q without difficulty. The signing equation is what resists."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "mta",
+  "type": "mcq",
+  "prompt": "In a multiplicative-to-additive (MtA) conversion, Alice holds a and Bob holds b. What do they hold afterwards?",
+  "choices": [
+   "Alice holds α and Bob holds β with α + β = ab mod q, and neither learns the other's input",
+   "Both hold ab, and neither learns the other's input",
+   "Alice holds ab and Bob holds nothing",
+   "Alice holds α and Bob holds β with α · β = a + b mod q"
+  ],
+  "answer": "Alice holds α and Bob holds β with α + β = ab mod q, and neither learns the other's input",
+  "explain_correct": "MtA turns a product of two secrets into additive shares, which the parties can then treat linearly. GG18 uses it on every pair of parties to get shares of δ = kγ and σ = k · sk.",
+  "explain_wrong": {
+   "Both hold ab, and neither learns the other's input": "If both learned ab, each could divide by its own input and learn the other's. MtA leaves ab split into two random-looking shares.",
+   "Alice holds ab and Bob holds nothing": "Alice would then learn b = ab · a⁻¹. In the Paillier version she decrypts ab + β′, masked by Bob's random β′, and Bob keeps β = −β′.",
+   "Alice holds α and Bob holds β with α · β = a + b mod q": "That is the reverse direction. Sums are already easy for shares; the conversion turns the product ab into a sum α + β."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "gjkr",
+  "type": "mcq",
+  "prompt": "What weakness of Pedersen's 1991 distributed key generation did Gennaro, Jarecki, Krawczyk and Rabin point out and repair?",
+  "choices": [
+   "A corrupt party sees honest commitments early and, by getting itself disqualified or not, can bias the public key; the fix hides the first-round commitments",
+   "The joint secret key is assembled by one party at the end; the fix lets each party keep only a share",
+   "Feldman commitments reveal every coefficient of each polynomial; the fix encrypts the shares",
+   "The protocol needs a trusted dealer for the constant terms; the fix lets every party deal"
+  ],
+  "answer": "A corrupt party sees honest commitments early and, by getting itself disqualified or not, can bias the public key; the fix hides the first-round commitments",
+  "explain_correct": "The values g^(a_i0) are public before the qualified set is fixed, so a corrupt party can choose between two public keys. GJKR first shares under hiding commitments g^a h^b and publishes the Feldman values g^a only after the qualified set is settled.",
+  "explain_wrong": {
+   "The joint secret key is assembled by one party at the end; the fix lets each party keep only a share": "Pedersen's protocol never assembles the key: party j's share is the sum of what it received, and sk exists only as a sum nobody computes.",
+   "Feldman commitments reveal every coefficient of each polynomial; the fix encrypts the shares": "Feldman commitments are g^(a_k), which hide a_k as long as discrete logarithms are hard. The problem is the moment at which g^(a_i0) becomes visible: before the qualified set is fixed.",
+   "The protocol needs a trusted dealer for the constant terms; the fix lets every party deal": "Pedersen's protocol already makes every party a dealer of its own polynomial; that is what removes the trusted dealer."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "multisig",
+  "type": "mcq",
+  "prompt": "In the naive Schnorr multi-signature, pk_agg is the product of all keys. Which change in MuSig stops a rogue key such as pk_M = g^t · pk_A⁻¹?",
+  "choices": [
+   "Each key is raised to a coefficient a_i = H(L, pk_i) that depends on the whole key list L",
+   "Each signer hashes its own nonce before signing",
+   "The aggregate key is the sum of the keys instead of their product",
+   "The challenge c includes every signer's identity"
+  ],
+  "answer": "Each key is raised to a coefficient a_i = H(L, pk_i) that depends on the whole key list L",
+  "explain_correct": "Mallory's key now changes every coefficient through L, so she cannot choose it to cancel Alice's. This works in the plain public-key model, without proofs of possession.",
+  "explain_wrong": {
+   "Each signer hashes its own nonce before signing": "The nonce commitment round defends against the concurrent attack of Drijvers and co-authors. A rogue key is chosen at key setup, before any nonce exists.",
+   "The aggregate key is the sum of the keys instead of their product": "Written additively, a sum of points is the same operation as a product in multiplicative notation; the attack works identically.",
+   "The challenge c includes every signer's identity": "Mallory knows the discrete logarithm t of the naive aggregate key, so she signs alone whatever c contains. The fix must change the key itself."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "frost",
+  "type": "mcq",
+  "prompt": "In FROST, why must the coordinator fix the signer set S before the second round?",
+  "choices": [
+   "Each z_i contains the Lagrange coefficient λ_i, which depends on S, and the binding factors hash the commitment list of S",
+   "The verifier needs S to check the signature",
+   "The first-round commitments D_i and E_i are computed from S",
+   "S determines the group public key pk"
+  ],
+  "answer": "Each z_i contains the Lagrange coefficient λ_i, which depends on S, and the binding factors hash the commitment list of S",
+  "explain_correct": "z_i = d_i + e_i ρ_i + λ_i c sk_i. A different set gives different λ_i, so shares computed for two different sets do not add up to a valid response. The binding factors also hash the commitment list, so the set is fixed into R.",
+  "explain_wrong": {
+   "The verifier needs S to check the signature": "The verifier checks an ordinary Schnorr signature against pk and never sees S.",
+   "The first-round commitments D_i and E_i are computed from S": "The first round is independent of S and of the message, which is why it can run ahead of time.",
+   "S determines the group public key pk": "pk is fixed at key generation. Any qualifying set signs under the same pk."
+  }
+ }
+]

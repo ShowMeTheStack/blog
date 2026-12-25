@@ -1,0 +1,117 @@
+[
+  {
+    "id": "q1",
+    "after_section": "cryptoverif",
+    "type": "numeric",
+    "prompt": "A game hop replaces a random permutation on N = 2^20 points by a random function, and the adversary makes q = 256 distinct queries. What is the bound q(q-1)/2N on the cost of this hop? Give it to three decimal places.",
+    "answer": 0.031,
+    "tolerance": 0.0005,
+    "explain_correct": "There are q(q-1)/2 = 32640 pairs of queries, and each repeats an output of a random function with probability 1/N, so the cost is at most 32640/1048576, about 0.031.",
+    "explain_wrong": "Count pairs of queries, not queries: there are q(q-1)/2 of them, each colliding with probability 1/N, and a permutation never collides. Using q^2 in place of q(q-1)/2 roughly doubles the answer."
+  },
+  {
+    "id": "q2",
+    "after_section": "easycrypt",
+    "type": "mcq",
+    "prompt": "Why is EasyCrypt described as not foundational?",
+    "choices": [
+      "It accepts answers from SMT solvers, which therefore must be trusted",
+      "It works in the symbolic model, so it cannot express probabilities",
+      "It cannot relate two probabilistic programs to each other",
+      "Its proofs are written in natural language and checked by reviewers"
+    ],
+    "answer": "It accepts answers from SMT solvers, which therefore must be trusted",
+    "explain_correct": "A foundational prover re-checks every step in a small kernel. EasyCrypt hands many proof obligations to external SMT solvers and takes their word, so the solvers sit in its trusted computing base.",
+    "explain_wrong": {
+      "It works in the symbolic model, so it cannot express probabilities": "EasyCrypt is a computational tool: its games are probabilistic programs and its bounds are probabilities.",
+      "It cannot relate two probabilistic programs to each other": "Relating two probabilistic programs is exactly what its logic, pRHL, does with judgements of the form {P} c1 ~ c2 {Q}.",
+      "Its proofs are written in natural language and checked by reviewers": "EasyCrypt proofs are machine-checked scripts. The point is which components the checking relies on, and those include SMT solvers."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "proof-assistants",
+    "type": "mcq",
+    "prompt": "Which pairing of project and proof assistant is correct?",
+    "choices": [
+      "HACL* is written in F*, and fiat-crypto's proofs are in Rocq (Coq)",
+      "HACL* is written in Rocq (Coq), and fiat-crypto's proofs are in F*",
+      "Both HACL* and fiat-crypto are proved in Lean",
+      "HACL* is proved in EasyCrypt, and fiat-crypto in Isabelle/HOL"
+    ],
+    "answer": "HACL* is written in F*, and fiat-crypto's proofs are in Rocq (Coq)",
+    "explain_correct": "HACL* is written in F* and its Low* subset, and KaRaMeL turns it into C. fiat-crypto synthesises field arithmetic from a prime and proves it correct in Rocq, the prover formerly called Coq.",
+    "explain_wrong": {
+      "HACL* is written in Rocq (Coq), and fiat-crypto's proofs are in F*": "The two are swapped. HACL* comes from the F* world (Project Everest); fiat-crypto comes from MIT and uses Rocq.",
+      "Both HACL* and fiat-crypto are proved in Lean": "Neither is. The production Lean work in cryptography is Microsoft's verification of SymCrypt's Rust ML-KEM and SHA-3 through Aeneas.",
+      "HACL* is proved in EasyCrypt, and fiat-crypto in Isabelle/HOL": "EasyCrypt proves game-based security (and Jasmin code such as libjade); Isabelle/HOL appears here for Paulson's TLS analysis. HACL* uses F*, fiat-crypto uses Rocq."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "fiat-crypto",
+    "type": "numeric",
+    "prompt": "Field addition modulo p = 127 is written with the bug s > P where s >= P belongs. Inputs a and b range over 0 to 126. On how many of the 16129 input pairs does it return a wrong result?",
+    "answer": 126,
+    "tolerance": 0,
+    "explain_correct": "The two tests differ only when a + b equals p exactly, and then the buggy code returns p, a non-canonical zero. The failing pairs are (a, p - a) for a from 1 to p - 1, which makes 126 of them.",
+    "explain_wrong": "Only the sum s = p is treated differently. With a and b between 0 and p - 1, the sum equals p only when a is between 1 and p - 1 and b = p - a, which gives p - 1 pairs. The pair (0, p) does not count, because p is not a valid input."
+  },
+  {
+    "id": "q5",
+    "after_section": "mls",
+    "type": "mcq",
+    "prompt": "The 2019 CryptoVerif analysis of WireGuard found identity hiding weaker than hoped, which the 2017 Tamarin analysis had missed. Why did Tamarin miss it?",
+    "choices": [
+      "The Tamarin model abstracted away the MAC fields where static public keys enter",
+      "Symbolic tools can never express privacy properties such as identity hiding",
+      "Tamarin is unsound and reported a false proof",
+      "The weakness was added to WireGuard after 2017"
+    ],
+    "answer": "The Tamarin model abstracted away the MAC fields where static public keys enter",
+    "explain_correct": "The responder's static public key keys the MAC on the first handshake message. The Tamarin model left those fields out, so the property it proved was about a simpler protocol. The miss came from the model's scope.",
+    "explain_wrong": {
+      "Symbolic tools can never express privacy properties such as identity hiding": "Symbolic tools express privacy as equivalence properties. A symbolic model that kept the MAC fields could have stated the property.",
+      "Tamarin is unsound and reported a false proof": "Nothing suggests a tool bug. Tamarin proved what its model said; the model lacked the relevant fields.",
+      "The weakness was added to WireGuard after 2017": "The MAC construction was part of the protocol from the start, so both analyses studied it."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "limits",
+    "type": "mcq",
+    "prompt": "A smart card runs a Curve25519 implementation with a machine-checked proof of secret independence. A differential power analysis recovers the key. What follows?",
+    "choices": [
+      "The attack is outside the proof, because power is not an observation in its leakage model",
+      "The proof must contain an error, because the key leaked",
+      "The compiler must have inserted a secret-dependent branch",
+      "Secret independence implies resistance to power analysis, so the card is counterfeit"
+    ],
+    "answer": "The attack is outside the proof, because power is not an observation in its leakage model",
+    "explain_correct": "The constant-time model lets the attacker see branches and memory addresses only. Power consumption depends on the data being processed, as the Hamming-weight traces of the masked compare showed, so the proof and the attack are consistent.",
+    "explain_wrong": {
+      "The proof must contain an error, because the key leaked": "The proof can be entirely correct. It covers timing and cache observations; power traces were never part of the statement.",
+      "The compiler must have inserted a secret-dependent branch": "That is one possible failure, but a power attack needs no branch at all: the masked compare has a single timing trace and still shows many different Hamming-weight patterns.",
+      "Secret independence implies resistance to power analysis, so the card is counterfeit": "Secret independence says nothing about power. Resisting power analysis needs other defences, such as masking."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "limits",
+    "type": "tf",
+    "prompt": "When ProVerif answers that a property cannot be proved, the protocol has an attack.",
+    "answer": false,
+    "explain_correct": "False. ProVerif is sound (it never reports a false proof) but incomplete, so 'cannot be proved' may mean only that its abstraction lost precision. It is evidence neither way until an attack trace is found.",
+    "explain_wrong": "ProVerif is sound but incomplete. A failure to prove can come from the tool's over-approximation, so the answer alone does not show an attack."
+  },
+  {
+    "id": "q8",
+    "after_section": "reading",
+    "type": "numeric",
+    "prompt": "A paper bounds the advantage by q^2/2^λ with λ = 128. A deployment expects q = 2^40 queries. The bound equals 2^e. What is e?",
+    "answer": -48,
+    "tolerance": 0,
+    "explain_correct": "Squaring q gives 2^80, and 2^80 / 2^128 = 2^-48.",
+    "explain_wrong": "Square q first, then subtract the exponents: 80 - 128 = -48. Forgetting to square q gives -88, which overstates the security enormously."
+  }
+]

@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "r1cs",
+  "type": "numeric",
+  "prompt": "What is the smallest number of R1CS rows that can express the statement y = x^5 + 2x + 7 for a public y and a secret x?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Each row multiplies two linear combinations, so k rows reach degree at most 2^k, and degree 5 needs three rows: x * x = t, t * t = u and u * x = y - 2x - 7, with the additions absorbed into the last row's right-hand side.",
+  "explain_wrong": "Count multiplications, since additions are free inside a linear combination. Two rows reach at most degree 4 (for example x^4), which is too little; a fourth row is needed only if the additions get a row of their own, which the C side of the last row makes unnecessary. The answer is 3."
+ },
+ {
+  "id": "q2",
+  "after_section": "qap",
+  "type": "mcq",
+  "prompt": "In a QAP with target polynomial Z(X) = (X - r_1)(X - r_2)...(X - r_n), when does the vector z satisfy every R1CS row?",
+  "choices": [
+   "When Z(X) divides A(X)B(X) - C(X)",
+   "When A(X)B(X) - C(X) is the zero polynomial",
+   "When A(X)B(X) - C(X) divides Z(X)",
+   "When A(s)B(s) = C(s) at one random point s"
+  ],
+  "answer": "When Z(X) divides A(X)B(X) - C(X)",
+  "explain_correct": "Row i holds exactly when A(r_i)B(r_i) - C(r_i) = 0. A polynomial vanishes at all the r_i exactly when it is a multiple of the product of the factors X - r_i, which is Z(X).",
+  "explain_wrong": {
+   "When A(X)B(X) - C(X) is the zero polynomial": "That is sufficient but far too strong. The difference only has to vanish at the n row points; between them it can be anything, as the honest example shows with H(X) = 82X + 96.",
+   "When A(X)B(X) - C(X) divides Z(X)": "The direction is reversed. The difference usually has higher degree than Z(X), and what matters is that the r_i are among its roots, so Z(X) must divide it.",
+   "When A(s)B(s) = C(s) at one random point s": "A random point is how the verifier tests the identity, and it has nothing to do with the rows: s is almost never one of the r_i. The test checks A(s)B(s) - C(s) = H(s)Z(s), which needs the quotient H."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "pairings",
+  "type": "mcq",
+  "prompt": "A verifier sees g1^a, g1^b and g1^d in G1, g2^c in G2, and can compute a pairing e: G1 x G2 -> GT. Discrete logarithms are hard in all three groups. Which relation can it check?",
+  "choices": [
+   "a * c = d",
+   "a * b = d",
+   "a * b * c = d",
+   "a * a * c = d"
+  ],
+  "answer": "a * c = d",
+  "explain_correct": "Compare e(g1^a, g2^c) with e(g1^d, g2). Bilinearity makes both equal e(g1, g2) to the power ac and d respectively, so they agree exactly when ac = d.",
+  "explain_wrong": {
+   "a * b = d": "Both g1^a and g1^b are in G1, and the pairing takes one argument from each group. Without g2^b, nothing multiplies a by b.",
+   "a * b * c = d": "This is cubic. One pairing supplies one multiplication, and its output in GT cannot be paired again, so a pairing-based check can only test quadratic relations.",
+   "a * a * c = d": "This is also cubic in the hidden values. The verifier would need g1 to the a^2, which nobody can compute from g1^a without knowing a."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "groth16",
+  "type": "numeric",
+  "prompt": "A Groth16 proof on BLS12-381 is two elements of G1 and one element of G2, all compressed. G1 points take 48 bytes and G2 points take 96 bytes. How many bytes is the proof?",
+  "answer": 192,
+  "tolerance": 0,
+  "explain_correct": "A and C are in G1 and B is in G2, so the proof is 48 + 96 + 48 = 192 bytes, whatever the size of the circuit.",
+  "explain_wrong": "Add the three elements: A and C are 48 bytes each and B is 96 bytes, giving 192. The answer 144 counts all three as G1 points, and 240 counts two G2 points."
+ },
+ {
+  "id": "q5",
+  "after_section": "plonk",
+  "type": "mcq",
+  "prompt": "A PLONK row satisfies qL*a + qR*b + qO*c + qM*a*b + qC = 0. Which selector values make the row say c = a * b?",
+  "choices": [
+   "qM = 1, qO = -1, all others 0",
+   "qM = 1, qO = 1, all others 0",
+   "qL = 1, qR = 1, qO = -1, all others 0",
+   "qM = -1, qC = 1, all others 0"
+  ],
+  "answer": "qM = 1, qO = -1, all others 0",
+  "explain_correct": "The equation becomes a*b - c = 0, which is c = a*b. Rows 1 and 2 of the chapter's table use exactly these selectors.",
+  "explain_wrong": {
+   "qM = 1, qO = 1, all others 0": "This gives a*b + c = 0, so c = -a*b. The sign of qO matters.",
+   "qL = 1, qR = 1, qO = -1, all others 0": "This gives a + b - c = 0, an addition row, like row 3 of the table without its constant.",
+   "qM = -1, qC = 1, all others 0": "This gives 1 - a*b = 0, so a*b = 1 and c is unconstrained. It states that b is the inverse of a."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "halo2",
+  "type": "mcq",
+  "prompt": "Halo 2 works over the Pallas and Vesta curves. Which property of the pair makes recursive proofs efficient?",
+  "choices": [
+   "The group order of each curve equals the size of the other curve's base field",
+   "Both curves are pairing-friendly, so either can verify KZG openings",
+   "Both curves have the same prime order, so one reference string serves both",
+   "Discrete logarithms on them are believed hard for quantum computers"
+  ],
+  "answer": "The group order of each curve equals the size of the other curve's base field",
+  "explain_correct": "A proof over one curve is verified with arithmetic on that curve's points, whose coordinates live in its base field. That field is the scalar field of the other curve, so the verifier circuit runs natively over the other curve, and the roles alternate down the chain.",
+  "explain_wrong": {
+   "Both curves are pairing-friendly, so either can verify KZG openings": "Halo 2 replaces KZG with an inner-product argument precisely so that it needs no pairing and no trusted setup.",
+   "Both curves have the same prime order, so one reference string serves both": "Their orders differ, and Halo 2 with the inner-product argument has no structured reference string at all. The useful relation is between one curve's order and the other's base field.",
+   "Discrete logarithms on them are believed hard for quantum computers": "Shor's algorithm computes discrete logarithms on any elliptic curve, so Halo 2 is not post-quantum."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "starks",
+  "type": "numeric",
+  "prompt": "FRI starts from a function on 4096 points that is claimed to have degree below 1024. Each folding round halves the degree bound and the domain. How many rounds bring the claimed degree bound down to a constant?",
+  "answer": 10,
+  "tolerance": 0,
+  "explain_correct": "The bound goes 1024, 512, ..., 2, 1, which is log2(1024) = 10 halvings. The domain shrinks from 4096 to 4 points, all of which must then hold the same value.",
+  "explain_wrong": "Count halvings of the degree bound, not of the domain: 1024 = 2^10, so 10 rounds. The answer 12 is log2 of the domain size, which would fold down to a single point."
+ },
+ {
+  "id": "q8",
+  "after_section": "applications",
+  "type": "tf",
+  "prompt": "True or false: a valid zero-knowledge proof of solvency shows that the exchange owns assets at least equal to its total customer balances.",
+  "answer": false,
+  "explain_correct": "False. The proof shows that the committed balances are non-negative, sum to the stated liabilities, and that the exchange controls keys holding at least that total. Control is weaker than ownership: borrowed funds or keys shared with another firm count just the same.",
+  "explain_wrong": "The proof covers balances and control of keys. It says nothing about who owns the assets behind those keys, so funds borrowed for the moment of the proof would pass."
+ }
+]

@@ -1,0 +1,130 @@
+[
+ {
+  "id": "q1",
+  "after_section": "boundary",
+  "type": "mcq",
+  "prompt": "A bank moves its payment-signing key from an ordinary server into an HSM. Which parties must it now trust that it did not have to trust with the key before?",
+  "choices": [
+   "The HSM's vendor, the lab that evaluated it and the supply chain that shipped it",
+   "Nobody: once the key is in hardware, no trust is needed",
+   "Only its own system administrators, as before",
+   "The certificate authority that issued its web server's TLS certificate"
+  ],
+  "answer": "The HSM's vendor, the lab that evaluated it and the supply chain that shipped it",
+  "explain_correct": "Hardware moves trust. The administrators no longer have to be trusted with the key, but the vendor's design, the evaluation and every step of delivery now are.",
+  "explain_wrong": {
+   "Nobody: once the key is in hardware, no trust is needed": "Every system has a root of trust. The HSM is now that root, and its correctness rests on the people who designed, evaluated and shipped it.",
+   "Only its own system administrators, as before": "Taking trust away from the administrators is the reason for buying the HSM: with root on the host they still cannot read the key. The trust has moved to the vendor, the evaluator and the supply chain.",
+   "The certificate authority that issued its web server's TLS certificate": "The web server's TLS certificate has nothing to do with where the payment key is stored. The new trusted parties are the ones behind the HSM itself."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "fips",
+  "type": "mcq",
+  "prompt": "At which FIPS 140-3 security level do identity-based authentication and zeroisation of secrets in response to tampering first appear?",
+  "choices": ["Level 1", "Level 2", "Level 3", "Level 4"],
+  "answer": "Level 3",
+  "explain_correct": "Level 3 adds tamper resistance with detection and zeroisation, identity-based authentication, a trusted channel for plaintext secrets and protection or testing against environmental failure.",
+  "explain_wrong": {
+   "Level 1": "Level 1 asks only for approved algorithms and production-grade components; it has no physical tamper requirements and no required authentication.",
+   "Level 2": "Level 2 adds tamper evidence (seals and coatings that show tampering) and role-based authentication. The device does not have to react to tampering, and it authenticates a role rather than a named person.",
+   "Level 4": "Level 4 goes further, with a complete detect-and-respond envelope, mandatory environmental failure protection and multi-factor authentication, but identity-based authentication and zeroisation on tamper already appear at Level 3."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "api-attacks",
+  "type": "mcq",
+  "prompt": "On a PKCS#11 token, a key W has both CKA_WRAP and CKA_DECRYPT set. Why is that dangerous for other keys on the token?",
+  "choices": [
+   "An attacker can wrap an extractable sensitive key under W and then ask the token to decrypt the blob with W as ordinary data, receiving the key in clear",
+   "Setting both attributes makes the value of W itself readable",
+   "A key used for decryption weakens AES when it is also used for wrapping",
+   "It is harmless as long as CKA_SENSITIVE is set on the other keys"
+  ],
+  "answer": "An attacker can wrap an extractable sensitive key under W and then ask the token to decrypt the blob with W as ordinary data, receiving the key in clear",
+  "explain_correct": "Each call is legal on its own: wrapping is the backup operation and decryption is an ordinary service. Together they turn a wrapped key back into plaintext outside the token, so the token's policy must forbid the combination.",
+  "explain_wrong": {
+   "Setting both attributes makes the value of W itself readable": "Readability is governed by CKA_SENSITIVE and CKA_EXTRACTABLE, and W can stay unreadable. The danger is to the keys that W wraps.",
+   "A key used for decryption weakens AES when it is also used for wrapping": "Nothing about the cipher is weakened. The attack uses the API exactly as designed and needs no cryptanalysis.",
+   "It is harmless as long as CKA_SENSITIVE is set on the other keys": "CKA_SENSITIVE stops a direct read of the value, which is why the attacker goes through wrap and decrypt instead. The toy token in this section shows the read failing and the attack succeeding."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "lifecycle",
+  "type": "numeric",
+  "prompt": "An HSM backs up a 256-bit AES key with AES Key Wrap (RFC 3394). How many bytes long is the wrapped blob?",
+  "answer": 40,
+  "tolerance": 0,
+  "explain_correct": "A 256-bit key is 32 bytes, four 64-bit blocks. Key wrap adds one 8-byte integrity block, so the blob is 32 + 8 = 40 bytes, and the six passes make 6 × 4 = 24 AES calls.",
+  "explain_wrong": "The wrapped blob is the integrity block followed by the key's blocks, each 8 bytes. A 32-byte key has four blocks, so the blob has five blocks of 8 bytes."
+ },
+ {
+  "id": "q5",
+  "after_section": "attestation",
+  "type": "tf",
+  "prompt": "True or false: a TPM quote that covers a fresh nonce and the expected PCR values shows that the machine is running no malware at this moment.",
+  "answer": false,
+  "explain_correct": "False. The PCRs record what was loaded at boot. Code compromised after it was measured, and components nobody measured, leave the PCRs unchanged, and without an AK bound to the machine the quote may even come from another host.",
+  "explain_wrong": "The quote is fresh, but what it describes is the boot-time sequence of measurements. A run-time exploit of the measured kernel changes no PCR, and a relayed quote from a healthy machine looks the same to a verifier that accepts any genuine AK."
+ },
+ {
+  "id": "q6",
+  "after_section": "tpm-attacks",
+  "type": "mcq",
+  "prompt": "A laptop with a discrete TPM uses BitLocker in TPM-only mode. The owner switches to TPM with a PIN. Which attack does this stop?",
+  "choices": [
+   "Capturing the volume master key by probing the TPM's bus while the stolen laptop boots",
+   "Replacing the boot loader with a malicious one",
+   "Reading keys from memory after the owner has entered the PIN and logged in",
+   "A timing attack such as TPM-FAIL on the TPM's ECDSA signatures"
+  ],
+  "answer": "Capturing the volume master key by probing the TPM's bus while the stolen laptop boots",
+  "explain_correct": "In TPM-only mode the TPM unseals the key at every normal boot and sends it over the LPC or SPI bus, where a probe can read it. With a PIN the TPM releases nothing until the PIN is entered, and its dictionary-attack lockout limits guesses.",
+  "explain_wrong": {
+   "Replacing the boot loader with a malicious one": "TPM-only mode already handles this: a new boot loader changes the PCRs, the TPM refuses to unseal, and BitLocker asks for the recovery key.",
+   "Reading keys from memory after the owner has entered the PIN and logged in": "Once the disk is open, the key is in the processor's memory whichever mode was used. The PIN protects the moment of unsealing.",
+   "A timing attack such as TPM-FAIL on the TPM's ECDSA signatures": "TPM-FAIL is a flaw in the TPM's signing code, unrelated to how BitLocker releases its disk key. The PIN changes when the disk key is released, which matters for bus sniffing."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "phones",
+  "type": "mcq",
+  "prompt": "A security key registers a non-discoverable FIDO2 credential at bank.example. Where is the credential's private key kept between logins?",
+  "choices": [
+   "Nowhere in plaintext: it is wrapped under the authenticator's master key inside the credential ID, which the bank stores and sends back at each login",
+   "In a slot in the security key's secure element, one slot per website",
+   "On the bank's server, in plaintext, next to the public key",
+   "In the browser's password store, protected by the operating system"
+  ],
+  "answer": "Nowhere in plaintext: it is wrapped under the authenticator's master key inside the credential ID, which the bank stores and sends back at each login",
+  "explain_correct": "For non-discoverable credentials the authenticator needs no storage per site: the bank holds the wrapped key as the credential ID, and only the authenticator, which holds the master key, can unwrap and use it.",
+  "explain_wrong": {
+   "In a slot in the security key's secure element, one slot per website": "That describes discoverable (resident) credentials, which are stored on the authenticator. Non-discoverable credentials are not stored there at all.",
+   "On the bank's server, in plaintext, next to the public key": "The bank holds the public key and the credential ID. The private key inside the credential ID is wrapped, so the bank cannot use it.",
+   "In the browser's password store, protected by the operating system": "A hardware security key does not hand its keys to the browser. The browser only carries messages between the bank and the authenticator."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "pq-rot",
+  "type": "mcq",
+  "prompt": "Why are the stateful hash-based signatures LMS and XMSS a good fit for the verifier in a boot ROM?",
+  "choices": [
+   "Verifying needs only a hash function and rests on few assumptions, while the hard part, keeping the one-time-key state, falls on the signer's HSM",
+   "They are stateless, so the signer can safely sign from any backup copy of the key",
+   "Their signatures are smaller than ECDSA P-256 signatures",
+   "A boot ROM can be updated later to newer parameters"
+  ],
+  "answer": "Verifying needs only a hash function and rests on few assumptions, while the hard part, keeping the one-time-key state, falls on the signer's HSM",
+  "explain_correct": "A ROM already has a hash engine, so the verifier is tiny and its security rests on the hash. SP 800-208 puts signing and state management in a hardware module, which suits a firmware vendor's signing HSM.",
+  "explain_wrong": {
+   "They are stateless, so the signer can safely sign from any backup copy of the key": "They are stateful: each signature uses up a one-time key, and restoring an old backup could reuse one, which breaks security. SLH-DSA is the stateless hash-based standard.",
+   "Their signatures are smaller than ECDSA P-256 signatures": "Hash-based signatures are much larger than a 64-byte ECDSA signature. They are chosen for their simple, conservative verification, and their size is a cost.",
+   "A boot ROM can be updated later to newer parameters": "A boot ROM is fixed when the chip is taped out. That is why its verifier must already be post-quantum and simple when it is designed."
+  }
+ }
+]

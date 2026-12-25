@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "placement",
+  "type": "mcq",
+  "prompt": "A user on café Wi-Fi opens the page of her past orders on shop.example over TLS 1.3, and the client does not use Encrypted Client Hello. What can the operator of the access point learn from the traffic?",
+  "choices": [
+   "The hostname shop.example",
+   "The path of the orders page",
+   "The user's login cookie",
+   "The server certificate chain"
+  ],
+  "answer": "The hostname shop.example",
+  "explain_correct": "The server name travels in clear in the SNI extension of the ClientHello, so the observer sees it along with the IP addresses, ports, sizes and timing.",
+  "explain_wrong": {
+   "The path of the orders page": "The path is part of the HTTP request, which TLS encrypts. The observer sees only the size and timing of the encrypted records.",
+   "The user's login cookie": "Cookies travel in HTTP headers, which TLS encrypts.",
+   "The server certificate chain": "In TLS 1.2 the server certificate chain crossed the network in clear, but in TLS 1.3 the Certificate message is encrypted under the handshake keys."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "removed",
+  "type": "mcq",
+  "prompt": "What was the main reason TLS 1.3 removed RSA key transport?",
+  "choices": [
+   "With ephemeral key exchange only, a server key stolen later cannot decrypt traffic recorded earlier",
+   "RSA with 2048-bit keys has been broken",
+   "RSA decryption is too slow for busy servers",
+   "TLS 1.3 no longer allows RSA in any form"
+  ],
+  "answer": "With ephemeral key exchange only, a server key stolen later cannot decrypt traffic recorded earlier",
+  "explain_correct": "With RSA key transport, the server's long-term key decrypts the pre-master secret of every recorded connection. Removing it made forward secrecy mandatory, at the cost of passive monitoring with the server key, which some enterprises had relied on.",
+  "explain_wrong": {
+   "RSA with 2048-bit keys has been broken": "No practical attack breaks properly padded 2048-bit RSA. The problem was the lack of forward secrecy, together with the long history of padding-oracle attacks on RSA decryption.",
+   "RSA decryption is too slow for busy servers": "Speed was not the reason. ECDHE plus a signature also costs the server a private-key operation per handshake.",
+   "TLS 1.3 no longer allows RSA in any form": "RSA keys remain in use for signatures: RSA-PSS is one of the schemes allowed in CertificateVerify."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "hrr",
+  "type": "numeric",
+  "prompt": "A TCP connection already exists on a path with a round-trip time of 40 ms. The TLS 1.3 client sends a key share for X25519 only, and the server accepts only P-256. How many milliseconds after sending its first ClientHello can the client send application data? Ignore processing time.",
+  "answer": 80,
+  "tolerance": 0,
+  "explain_correct": "The server answers with a HelloRetryRequest naming P-256, which costs one round trip (40 ms). The second ClientHello and the server's flight cost another (40 ms), so the client can send data after 80 ms.",
+  "explain_wrong": "Count round trips: ClientHello 1 and HelloRetryRequest are one, ClientHello 2 and the server's flight are another. Two round trips of 40 ms are 80 ms. The answer 40 forgets the retry."
+ },
+ {
+  "id": "q4",
+  "after_section": "server-flight",
+  "type": "tf",
+  "prompt": "True or false: compressing the server certificate chain (RFC 8879) reopens the CRIME attack, because an observer can see the compressed length of the Certificate message.",
+  "answer": false,
+  "explain_correct": "False. CRIME needs a secret compressed together with text the attacker chooses. A server certificate chain is public and contains no attacker input, so its compressed length reveals nothing new.",
+  "explain_wrong": "The statement is false. Seeing a compressed length is harmless when the compressed data holds no secret mixed with attacker-chosen input. That mixture is what CRIME exploited in TLS-level compression, and a server certificate chain does not contain one."
+ },
+ {
+  "id": "q5",
+  "after_section": "certificate-verify",
+  "type": "numeric",
+  "prompt": "A client authenticates with a client certificate in a TLS 1.3 handshake that uses the cipher suite TLS_AES_256_GCM_SHA384. How many bytes long is the content its CertificateVerify signs?",
+  "answer": 146,
+  "tolerance": 0,
+  "explain_correct": "64 spaces, the 33-character string 'TLS 1.3, client CertificateVerify', one zero byte and a 48-byte SHA-384 transcript hash: 64 + 33 + 1 + 48 = 146 bytes.",
+  "explain_wrong": "Add the four parts: 64 bytes of 0x20, the 33-character context string (the client string is as long as the server one), the 0x00 separator and the transcript hash, which is 48 bytes with SHA-384. 130 is the SHA-256 value."
+ },
+ {
+  "id": "q6",
+  "after_section": "finished",
+  "type": "mcq",
+  "prompt": "The TLS 1.2 Finished messages already covered the whole handshake transcript. How did FREAK and Logjam still downgrade TLS 1.2 connections?",
+  "choices": [
+   "The attacker broke the export-grade key exchange during the handshake and computed a valid Finished itself",
+   "The TLS 1.2 Finished did not cover the ClientHello",
+   "TLS 1.2 used a single finished key for both directions",
+   "The server certificate was sent in clear, so the attacker could replace it"
+  ],
+  "answer": "The attacker broke the export-grade key exchange during the handshake and computed a valid Finished itself",
+  "explain_correct": "The Finished key came from the 512-bit export-grade exchange, which the attacker could break, so the MAC protected nothing. TLS 1.3 adds a CertificateVerify signature over the transcript, made with the server's long-term key, and the downgrade sentinel in the ServerHello random.",
+  "explain_wrong": {
+   "The TLS 1.2 Finished did not cover the ClientHello": "It did: the TLS 1.2 Finished was computed over all handshake messages, including the ClientHello.",
+   "TLS 1.2 used a single finished key for both directions": "TLS 1.2 separated the two Finished values with different labels, and reflection was not how these attacks worked.",
+   "The server certificate was sent in clear, so the attacker could replace it": "A replaced server certificate fails chain validation. The attacks kept the genuine certificate and attacked the weak key exchange."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "mtls",
+  "type": "mcq",
+  "prompt": "When can a TLS 1.3 client first derive the application traffic keys?",
+  "choices": [
+   "After it has checked the server's Finished, before it sends its own Finished",
+   "Only after the server has checked the client's Finished",
+   "Right after ServerHello, together with the handshake keys",
+   "After the first application record arrives from the server"
+  ],
+  "answer": "After it has checked the server's Finished, before it sends its own Finished",
+  "explain_correct": "The application secrets are derived over the transcript up to the server's Finished, so the client has everything it needs once that message has arrived and checked out. It can send its Finished and its first request together.",
+  "explain_wrong": {
+   "Only after the server has checked the client's Finished": "The client's Finished is not part of the transcript the application secrets use, so the client does not wait for any reply.",
+   "Right after ServerHello, together with the handshake keys": "At that point the transcript lacks the server's encrypted flight, and the application secrets need the transcript through the server's Finished.",
+   "After the first application record arrives from the server": "The server may send 0.5-RTT data early, but the client never needs it to derive keys."
+  }
+ }
+]

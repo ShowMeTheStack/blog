@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q1",
+    "after_section": "update",
+    "type": "numeric",
+    "prompt": "An MLS group has 4096 members in a full ratchet tree with no blank nodes. How many ciphertexts does one member's key update cost?",
+    "answer": 12,
+    "tolerance": 0,
+    "explain_correct": "A full tree of 4096 leaves has log2 4096 = 12 levels above the leaves. The committer sends one ciphertext per co-path node, so 12. Pairwise sessions would need 4095 messages.",
+    "explain_wrong": "The cost is one ciphertext per level of the tree, which is log2 of the number of members for a full tree. Counting one message per other member, 4095, is the pairwise cost that MLS avoids."
+  },
+  {
+    "id": "q2",
+    "after_section": "update",
+    "type": "mcq",
+    "prompt": "In the group of eight from Figure 1, M3 commits a fresh path. What does M7 do to reach the new commit secret?",
+    "choices": [
+      "It decrypts ps2 with the private key of M5-M8 and derives the commit secret from it.",
+      "It decrypts three ciphertexts, one each for ps0, ps1 and ps2.",
+      "It decrypts ps1 with the private key of M5-M8 and derives ps2 from it.",
+      "It receives the commit secret itself, encrypted to M7's leaf key."
+    ],
+    "answer": "It decrypts ps2 with the private key of M5-M8 and derives the commit secret from it.",
+    "explain_correct": "The lowest common ancestor of M3 and M7 is the root, whose path secret ps2 was sealed to the co-path node M5-M8. M7 holds that node's private key, decrypts ps2, checks the root's new public key and applies one more derivation to get the commit secret.",
+    "explain_wrong": {
+      "It decrypts three ciphertexts, one each for ps0, ps1 and ps2.": "Each receiver opens exactly one ciphertext. The other two are sealed to M4 and to M1-M2, whose private keys M7 does not hold, and M7 does not need ps0 or ps1 anyway, since they belong to nodes it is not under.",
+      "It decrypts ps1 with the private key of M5-M8 and derives ps2 from it.": "ps1 belongs to M1-M4 and is sealed to M1-M2, the co-path node on the left. The ciphertext sealed to M5-M8 carries the root's path secret ps2.",
+      "It receives the commit secret itself, encrypted to M7's leaf key.": "The commit secret is never sent. Everyone derives it from the root's path secret, and nothing is sealed to individual leaves on the right, because M5-M8 covers all four of them with one key."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "epochs",
+    "type": "mcq",
+    "prompt": "In the MLS key schedule of RFC 9420, which value is the welcome secret derived from?",
+    "choices": [
+      "The joiner secret, after the pre-shared key has been mixed in",
+      "The epoch secret, like the other secrets of the epoch",
+      "The commit secret alone",
+      "The previous epoch's init secret alone"
+    ],
+    "answer": "The joiner secret, after the pre-shared key has been mixed in",
+    "explain_correct": "The welcome secret branches off the output of the second Extract, which combines the joiner secret with the PSK secret, before the epoch secret is expanded. A newcomer who receives the joiner secret in a Welcome can therefore compute both the welcome secret and the epoch secret.",
+    "explain_wrong": {
+      "The epoch secret, like the other secrets of the epoch": "This is the common misreading. The eight derived secrets and the next init secret come from the epoch secret, but the welcome secret branches off one step earlier.",
+      "The commit secret alone": "The commit secret enters the very first Extract, together with the previous init secret. The welcome secret comes two steps later, after the joiner secret and the PSK step.",
+      "The previous epoch's init secret alone": "The init secret is only the salt of the first Extract. On its own it would not depend on the new tree, and the newcomer never learns it."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "add-remove",
+    "type": "mcq",
+    "prompt": "In a full ratchet tree of eight members named as in this chapter, M3 is removed. Which nodes does the Remove make blank?",
+    "choices": [
+      "M3, M3-M4, M1-M4 and M1-M8",
+      "Only the leaf M3",
+      "M3 and its sibling M4",
+      "M3, M3-M4 and M1-M2"
+    ],
+    "answer": "M3, M3-M4, M1-M4 and M1-M8",
+    "explain_correct": "A Remove blanks the removed leaf and every node on its direct path, because those are exactly the private keys the removed member knew. The committer's fresh path then fills the blank nodes that lie on its own path.",
+    "explain_wrong": {
+      "Only the leaf M3": "M3 also knew the private keys of M3-M4, M1-M4 and the root. Leaving them in place would let it decrypt anything sealed to those nodes.",
+      "M3 and its sibling M4": "M4 is still a member and keeps its leaf. The nodes to blank are those above M3, on its direct path.",
+      "M3, M3-M4 and M1-M2": "M1-M2 is on M3's co-path, and M3 never knew its private key. The direct path is M3-M4, M1-M4 and the root."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "fs-pcs",
+    "type": "tf",
+    "prompt": "An attacker has copied M3's whole state. As soon as M3 sends an Update proposal with a fresh leaf key, the attacker can no longer read new messages in the group.",
+    "answer": false,
+    "explain_correct": "False. A proposal changes nothing until a Commit applies it. Until then the epoch's secrets, which the attacker holds, stay in use, so healing waits for the Commit that applies the Update or for a Commit by M3 with a fresh path.",
+    "explain_wrong": "A proposal only asks for a change. The group stays in the same epoch with the same secrets until a Commit applies it, and the attacker keeps reading until then."
+  },
+  {
+    "id": "q6",
+    "after_section": "sealed-sender",
+    "type": "mcq",
+    "prompt": "A Signal client sends a sealed-sender message. Which of these can the server still observe?",
+    "choices": [
+      "The recipient, the time and the IP address that sent it",
+      "The sender's phone number, read from the server-signed sender record",
+      "The sender's identity key, read from the outer layer",
+      "Nothing, because both layers are encrypted"
+    ],
+    "answer": "The recipient, the time and the IP address that sent it",
+    "explain_correct": "The server needs the recipient to deliver the message, and the network connection reveals time, size and IP address. A statistical disclosure attack can combine such observations over many messages to link senders and recipients.",
+    "explain_wrong": {
+      "The sender's phone number, read from the server-signed sender record": "The signed sender record travels inside the inner layer, which only the recipient can open.",
+      "The sender's identity key, read from the outer layer": "The outer layer encrypts the sender's identity key under a key from an ephemeral X25519 key and the recipient's identity key, which the server does not have.",
+      "Nothing, because both layers are encrypted": "The layers hide the sender's identity. The routing information and the connection itself remain visible, which is why sealed sender does not stop network-level correlation."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "lawful-access",
+    "type": "mcq",
+    "prompt": "Why does a ghost participant conflict with authentication in an MLS group?",
+    "choices": [
+      "The ghost is a leaf in the tree every client holds, so the client must show users a membership list that differs from the one it encrypts to.",
+      "The ghost would need to break HPKE to read the group's messages.",
+      "MLS has no way to add a member without the consent of every existing member.",
+      "The ghost's credential would have to use X.509, which MLS forbids."
+    ],
+    "answer": "The ghost is a leaf in the tree every client holds, so the client must show users a membership list that differs from the one it encrypts to.",
+    "explain_correct": "A ghost does not break any cipher. It is added like any member and receives the group secrets honestly; the deception lies in hiding it, which means the client software lies about who is in the group. That is the authentication failure the 2019 open letter described.",
+    "explain_wrong": {
+      "The ghost would need to break HPKE to read the group's messages.": "A ghost is added through the normal Add and Welcome path and receives the secrets legitimately. No cryptography is broken; what fails is the user's knowledge of who is listening.",
+      "MLS has no way to add a member without the consent of every existing member.": "Any member, and with the external senders extension a server, can propose an Add. MLS protects the group by making every change visible to all members, and it does not require everyone's approval.",
+      "The ghost's credential would have to use X.509, which MLS forbids.": "RFC 9420 defines both basic and X.509 credentials, and the credential type has nothing to do with the objection."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "post-quantum",
+    "type": "numeric",
+    "prompt": "SPQR erasure-codes an ML-KEM-768 ciphertext of 1088 bytes into 34 chunks sent with successive messages. How many bytes does each chunk carry?",
+    "answer": 32,
+    "tolerance": 0,
+    "explain_correct": "1088 / 34 = 32 bytes, the same as the 1184-byte public key split into 37 chunks. Each message grows by about the size of one X25519 key instead of more than a kilobyte.",
+    "explain_wrong": "Divide the ciphertext length by the number of chunks: 1088 / 34 = 32."
+  }
+]

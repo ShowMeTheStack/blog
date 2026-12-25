@@ -1,0 +1,125 @@
+[
+ {
+  "id": "q1",
+  "after_section": "cryptokey-routing",
+  "type": "mcq",
+  "prompt": "The hub of the example receives a packet that decrypts correctly under the office's session key. The decrypted inner packet carries the phone's address as its source. What does WireGuard do with it?",
+  "choices": [
+   "It drops the packet, because the longest prefix containing that address belongs to the phone.",
+   "It accepts the packet, because the address lies inside the office's /24 range.",
+   "It accepts the packet, because a correct decryption proves that the office sent it.",
+   "It re-encrypts the packet and forwards it to the phone."
+  ],
+  "answer": "It drops the packet, because the longest prefix containing that address belongs to the phone.",
+  "explain_correct": "The inbound rule accepts a packet from peer P only if the longest-prefix match of its source address is P. The phone owns that single address, a longer prefix than the office's range, so the office may not use it.",
+  "explain_wrong": {
+   "It accepts the packet, because the address lies inside the office's /24 range.": "Containment in one of the sender's prefixes is not enough when allowed IPs overlap. The phone's single-address prefix is longer, so the lookup names the phone, and the office's packet is refused.",
+   "It accepts the packet, because a correct decryption proves that the office sent it.": "Decryption proves who sent the packet, and the source-address check then asks whether that sender may use this address. Both must pass, and here the second one fails.",
+   "It re-encrypts the packet and forwards it to the phone.": "The inbound check happens before any routing of the inner packet. A packet that fails it is dropped; WireGuard does not forward it anywhere."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "handshake",
+  "type": "tf",
+  "prompt": "True or false: configuring a pre-shared key on both peers makes WireGuard's handshake messages longer.",
+  "answer": false,
+  "explain_correct": "False. The pre-shared key is mixed into the chaining key by psk, the final token of the response. It changes the derived keys, but every field and every length of the messages stays the same.",
+  "explain_wrong": "The pre-shared key is never sent; both peers already hold it. It enters the key derivation at the psk token, so the initiation is still 148 bytes and the response 92 bytes, and an observer cannot even tell whether a non-zero key is set."
+ },
+ {
+  "id": "q3",
+  "after_section": "messages",
+  "type": "numeric",
+  "prompt": "A peer sends a 100-byte IP packet through the tunnel. How many bytes long is the WireGuard transport message that carries it (not counting the outer UDP and IP headers)?",
+  "answer": 144,
+  "tolerance": 0,
+  "explain_correct": "The packet is padded to 112 bytes, the next multiple of 16. The message is the 16-byte header (type and reserved bytes, receiver index, counter), the 112 bytes of ciphertext and the 16-byte tag: 16 + 112 + 16 = 144.",
+  "explain_wrong": "Count three parts. The header holds 4 bytes of type and reserved bytes, a 4-byte receiver index and an 8-byte counter, 16 in all. The ciphertext has the length of the padded packet, 112 bytes, because padding rounds 100 up to a multiple of 16. The Poly1305 tag adds 16. A common slip is to forget the padding and answer 132."
+ },
+ {
+  "id": "q4",
+  "after_section": "cookies",
+  "type": "mcq",
+  "prompt": "Why is MAC1 keyed with a hash of the recipient's static public key?",
+  "choices": [
+   "So the recipient can discard messages from senders who do not know its public key with one hash, before any Diffie-Hellman work.",
+   "So that MAC1 proves which peer sent the message.",
+   "Because a public key is a secret known only to authorised peers.",
+   "So that MAC1 gives the handshake forward secrecy."
+  ],
+  "answer": "So the recipient can discard messages from senders who do not know its public key with one hash, before any Diffie-Hellman work.",
+  "explain_correct": "MAC1 is a cheap filter. Checking it costs one keyed BLAKE2s, while processing an initiation costs X25519 operations. A sender that cannot compute MAC1 gets no answer at all.",
+  "explain_wrong": {
+   "So that MAC1 proves which peer sent the message.": "Anyone who knows the recipient's public key can compute MAC1, and no key of the sender enters it. Sender authentication comes from the Noise handshake itself.",
+   "Because a public key is a secret known only to authorised peers.": "Public keys are not secrets in general. MAC1 only stops attackers who do not happen to know the key, which is why WireGuard adds MAC2 for floods from attackers who do.",
+   "So that MAC1 gives the handshake forward secrecy.": "Forward secrecy comes from the ephemeral Diffie-Hellman values ee and se. MAC1 uses only long-term public information and has nothing to do with it."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "cookies",
+  "type": "mcq",
+  "prompt": "Interview question: under load, a WireGuard responder accepts an initiation only with a valid MAC2. What does a valid MAC2 prove, and what does the responder keep in memory to check it?",
+  "choices": [
+   "The sender recently received a packet at its claimed IP address and port; the responder keeps only its current random secret.",
+   "The sender knows the responder's public key; the responder keeps a table of cookies it has issued.",
+   "The sender holds a private key listed in the peer table; the responder keeps that table.",
+   "The message is not a replay; the responder keeps the latest timestamp of every peer."
+  ],
+  "answer": "The sender recently received a packet at its claimed IP address and port; the responder keeps only its current random secret.",
+  "explain_correct": "The cookie is a MAC of the source address and port under a secret that changes every 2 minutes, and it was sent to that address. Only a sender that can receive there can compute MAC2, and the responder recomputes the cookie from the secret and the packet's source address, storing nothing per sender.",
+  "explain_wrong": {
+   "The sender knows the responder's public key; the responder keeps a table of cookies it has issued.": "Knowing the public key is what MAC1 shows. The point of the cookie design is that the responder stores no per-sender state, since it can recompute any cookie from its secret.",
+   "The sender holds a private key listed in the peer table; the responder keeps that table.": "MAC2 says nothing about the sender's identity. That is proved later by the handshake, which the responder starts only after MAC2 has passed.",
+   "The message is not a replay; the responder keeps the latest timestamp of every peer.": "Replays of initiations are stopped by the encrypted TAI64N timestamp, which is checked after decryption. MAC2 is about return routability of the source address."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "timers",
+  "type": "tf",
+  "prompt": "True or false: a WireGuard receiver still accepts a transport packet under a session key that was established 150 seconds earlier.",
+  "answer": true,
+  "explain_correct": "True. After 120 seconds a sender with data starts a new handshake, but the old key stays usable until REJECT_AFTER_TIME, 180 seconds, so that traffic keeps flowing while the new handshake completes.",
+  "explain_wrong": "The two timers do different jobs. REKEY_AFTER_TIME (120 seconds) only triggers a new handshake; REJECT_AFTER_TIME (180 seconds) is the hard expiry. At 150 seconds the key is in the grace period and still accepted."
+ },
+ {
+  "id": "q7",
+  "after_section": "comparison",
+  "type": "mcq",
+  "prompt": "Which of these does WireGuard leave out on purpose?",
+  "choices": [
+   "Negotiation of cipher suites",
+   "Roaming when a peer's address changes",
+   "A defence against floods of handshake messages",
+   "Forward secrecy for the transport keys"
+  ],
+  "answer": "Negotiation of cipher suites",
+  "explain_correct": "WireGuard has one fixed set of primitives. Changing any of them would mean a new protocol version, which removes downgrade attacks and negotiation code at the cost of agility.",
+  "explain_wrong": {
+   "Roaming when a peer's address changes": "WireGuard supports roaming with its floating endpoint: the endpoint follows the source address of the latest authenticated packet.",
+   "A defence against floods of handshake messages": "MAC1, MAC2 and the cookie reply are exactly that defence.",
+   "Forward secrecy for the transport keys": "Every handshake mixes fresh ephemeral X25519 keys into the transport keys, and keys are replaced at least every few minutes."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "deployment",
+  "type": "mcq",
+  "prompt": "Interview question: an attacker takes over the coordination server of a WireGuard-based mesh VPN. What does that give the attacker?",
+  "choices": [
+   "The ability to hand nodes a wrong public key for a peer, and so to sit in the middle of new tunnels.",
+   "The plaintext of all existing tunnels, because the server stores every node's private key.",
+   "Nothing useful, because the server only distributes NAT traversal hints.",
+   "Every packet in the mesh, because all traffic passes through the coordination server."
+  ],
+  "answer": "The ability to hand nodes a wrong public key for a peer, and so to sit in the middle of new tunnels.",
+  "explain_correct": "The coordination server is the trust anchor for key distribution. Nodes accept the public keys and allowed IPs it hands out, so a malicious server can substitute its own key for a peer's.",
+  "explain_wrong": {
+   "The plaintext of all existing tunnels, because the server stores every node's private key.": "Private keys stay on the nodes. The server only distributes public keys, allowed IPs and NAT hints, so it cannot decrypt existing tunnels.",
+   "Nothing useful, because the server only distributes NAT traversal hints.": "It also distributes the public keys that nodes trust, which is a powerful position.",
+   "Every packet in the mesh, because all traffic passes through the coordination server.": "In a mesh, traffic flows directly between nodes, or through relays that see only WireGuard ciphertext. The coordination server is not on the data path."
+  }
+ }
+]

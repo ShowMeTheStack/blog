@@ -1,0 +1,98 @@
+[
+ {
+  "id": "q1",
+  "after_section": "rns",
+  "type": "mcq",
+  "prompt": "FHE libraries pick every prime of the modulus chain so that q_i = 1 (mod 2N). Why?",
+  "choices": [
+   "So that the ring of integers modulo q_i has a primitive 2N-th root of unity, which the NTT needs to multiply polynomials modulo X^N + 1",
+   "So that the Chinese remainder theorem applies to the residues",
+   "So that LWE modulo q_i is hard",
+   "So that every residue fits in a 64-bit word"
+  ],
+  "answer": "So that the ring of integers modulo q_i has a primitive 2N-th root of unity, which the NTT needs to multiply polynomials modulo X^N + 1",
+  "explain_correct": "The multiplicative group modulo a prime q_i has order q_i - 1, so it contains an element of order 2N exactly when 2N divides q_i - 1. That root of unity turns multiplication modulo X^N + 1 into the fast negacyclic NTT.",
+  "explain_wrong": {
+   "So that the Chinese remainder theorem applies to the residues": "The CRT only needs pairwise coprime moduli, and distinct primes always are. The congruence is there for the NTT.",
+   "So that LWE modulo q_i is hard": "Security depends on the size of the modulus relative to N and the noise. The congruence plays no part in it; it supplies the root of unity the NTT needs.",
+   "So that every residue fits in a 64-bit word": "Fitting in a word is a matter of the prime's size, which is chosen separately. The congruence supplies a 2N-th root of unity for the NTT."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "estimator",
+  "type": "numeric",
+  "prompt": "The LWE estimator reports that the cheapest attack on a parameter set needs BKZ with block size 660. By the core-SVP rule of thumb, about how many bits of security does the set give against a quantum attacker? Round to the nearest bit.",
+  "answer": 175,
+  "tolerance": 1,
+  "explain_correct": "The quantum sieving exponent gives 0.265 x 660 = 174.9, about 175 bits. Against classical computers the same set gives 0.292 x 660 = 192.7, about 193 bits.",
+  "explain_wrong": "Multiply the block size by the quantum exponent 0.265, which gives about 175 bits. The constant 0.292 gives the classical figure, about 193 bits."
+ },
+ {
+  "id": "q3",
+  "after_section": "he-standard",
+  "type": "numeric",
+  "prompt": "A CKKS application uses a scale of 2^40, two 60-bit end primes and one 40-bit prime for each of five levels. What is the smallest ring dimension N that gives 128-bit security with a ternary secret according to the HomomorphicEncryption.org table?",
+  "answer": 16384,
+  "tolerance": 0,
+  "explain_correct": "The chain has 60 + 5 x 40 + 60 = 320 bits. N = 8192 allows only 218 bits and N = 16384 allows 438, so 16384 is the smallest secure choice.",
+  "explain_wrong": "Add up every prime, both 60-bit ends included: 320 bits. Then take the first row whose bound is at least 320. The bound of 218 bits at N = 8192 is too small, and 438 bits at N = 16384 is enough."
+ },
+ {
+  "id": "q4",
+  "after_section": "libraries",
+  "type": "mcq",
+  "prompt": "A team writing C++ needs CKKS arithmetic on real-valued vectors and exact comparisons on bits in the same pipeline, switching between the two. Which library fits best?",
+  "choices": ["OpenFHE", "Microsoft SEAL", "Lattigo", "Concrete-ML"],
+  "answer": "OpenFHE",
+  "explain_correct": "OpenFHE implements CKKS and, in its BinFHE module, Boolean schemes of the FHEW and TFHE kind, with scheme switching between CKKS and FHEW.",
+  "explain_wrong": {
+   "Microsoft SEAL": "SEAL implements BFV, BGV and CKKS but no Boolean scheme, so the comparisons would have to be approximated by polynomials.",
+   "Lattigo": "Lattigo is written in Go and implements BFV, BGV and CKKS with multiparty versions. It has no Boolean scheme of the FHEW or TFHE kind.",
+   "Concrete-ML": "Concrete-ML compiles models to TFHE on small integers. It has no CKKS for arithmetic on real-valued vectors."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "databases",
+  "type": "mcq",
+  "prompt": "Which encryption did CryptDB use so that the server could answer range queries such as age > 40?",
+  "choices": ["Order-preserving encryption", "Paillier encryption", "Deterministic encryption", "Fully homomorphic encryption"],
+  "answer": "Order-preserving encryption",
+  "explain_correct": "Order-preserving encryption keeps the order of the plaintexts, so the server can compare ciphertexts directly. The same property leaks the order of the values to anyone holding the database.",
+  "explain_wrong": {
+   "Paillier encryption": "CryptDB used Paillier for sums, since it is additively homomorphic. Paillier ciphertexts reveal nothing about order.",
+   "Deterministic encryption": "Deterministic encryption served equality tests and joins on equal values. It hides order, so it cannot answer a range query.",
+   "Fully homomorphic encryption": "CryptDB used no FHE. It layered property-preserving encryptions, with order-preserving encryption for ranges."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "pir",
+  "type": "numeric",
+  "prompt": "A server holds 4,000,000 records arranged as a square grid for PIR, with one encrypted selector bit per row going up and one ciphertext per column coming back. How many ciphertexts does one query move in total?",
+  "answer": 4000,
+  "tolerance": 0,
+  "explain_correct": "The grid is 2000 by 2000, since 2000 x 2000 = 4,000,000. The client sends 2000 selector ciphertexts and receives 2000 answers, 4000 in all.",
+  "explain_wrong": "Take the square root first: the grid has 2000 rows and 2000 columns. The query sends one ciphertext per row and receives one per column, so 2000 + 2000 = 4000."
+ },
+ {
+  "id": "q7",
+  "after_section": "aggregation",
+  "type": "tf",
+  "prompt": "Google's secure aggregation for the Gboard keyboard works by adding homomorphically encrypted model updates.",
+  "answer": false,
+  "explain_correct": "The protocol of Bonawitz and colleagues uses pairwise masks that cancel in the sum, plus Shamir shares of the mask seeds to cope with clients that drop out. No homomorphic encryption is involved.",
+  "explain_wrong": "Homomorphic encryption is one way to build secure aggregation, but the deployed Gboard protocol uses cancelling pairwise masks and Shamir shares instead."
+ },
+ {
+  "id": "q8",
+  "after_section": "sizes",
+  "type": "numeric",
+  "prompt": "A fully packed CKKS ciphertext at N = 8192 uses the whole 218-bit modulus that the table allows. What is its expansion factor over the raw 8-byte doubles in its slots? Give one decimal.",
+  "answer": 13.6,
+  "tolerance": 0.1,
+  "explain_correct": "The ciphertext has 2 x 8192 x 218 / 8 = 446,464 bytes and carries 4096 doubles, which take 32,768 bytes. The ratio is 13.6, which is 218 / 16.",
+  "explain_wrong": "Count both polynomials, 2 x 8192 coefficients of 218 bits each, against only N/2 = 4096 slots of 8 bytes. The ratio does not depend on N: it is log2 q / 16 = 13.6."
+ }
+]

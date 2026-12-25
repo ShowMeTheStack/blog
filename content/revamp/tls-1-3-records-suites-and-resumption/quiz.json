@@ -1,0 +1,117 @@
+[
+ {
+  "id": "q1",
+  "after_section": "key-schedule",
+  "type": "mcq",
+  "prompt": "A new TLS 1.3 implementation builds the info string of HKDF-Expand-Label with the label \"c hs traffic\" but leaves out the \"tls13 \" prefix. Everything else is correct. What happens when it talks to a correct peer?",
+  "choices": [
+   "Its handshake traffic secrets differ from the peer's, so the first encrypted handshake message fails to decrypt",
+   "Nothing: the label \"c hs traffic\" is already unique, so the keys come out the same",
+   "Only the Finished check fails, because the prefix is used only for the finished key",
+   "The handshake works, but the application keys differ, so the first application record fails"
+  ],
+  "answer": "Its handshake traffic secrets differ from the peer's, so the first encrypted handshake message fails to decrypt",
+  "explain_correct": "The prefix is part of the HMAC input of HKDF-Expand, so any change to it gives an unrelated output. The two sides derive different handshake traffic secrets, and the server's EncryptedExtensions, the first message under those keys, fails its tag check.",
+  "explain_wrong": {
+   "Nothing: the label \"c hs traffic\" is already unique, so the keys come out the same": "The keys depend on every byte of the info string, and uniqueness of the label does not matter. A different info string gives a different key.",
+   "Only the Finished check fails, because the prefix is used only for the finished key": "Every HKDF-Expand-Label call carries the prefix, including the ones for the traffic secrets, the key and the IV. The failure comes earlier than Finished.",
+   "The handshake works, but the application keys differ, so the first application record fails": "The handshake traffic secrets are derived with the same function, so they are already wrong, and the encrypted handshake messages fail first."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "nonce",
+  "type": "numeric",
+  "prompt": "A server sends 1000 bytes of application data in one TLS 1.3 record protected with AES-128-GCM and adds 50 bytes of padding. How many bytes does the record occupy on the wire?",
+  "answer": 1072,
+  "tolerance": 0,
+  "explain_correct": "The inner plaintext is 1000 bytes of content, 1 type byte and 50 zero bytes, 1051 bytes. AES-GCM keeps the length and adds a 16-byte tag, and the header adds 5 bytes: 5 + 1051 + 16 = 1072.",
+  "explain_wrong": "Count the parts: the 5-byte header, the inner plaintext (content, the 1-byte real content type and the padding, 1051 bytes) and the 16-byte tag. Forgetting the type byte gives 1071; forgetting the header gives 1067."
+ },
+ {
+  "id": "q3",
+  "after_section": "nonce",
+  "type": "mcq",
+  "prompt": "An attacker on the path copies record number 7 of a TLS 1.3 connection and later injects the copy where the receiver expects record number 9. What does the receiver do?",
+  "choices": [
+   "Its tag check fails, because it decrypts with the nonce for sequence number 9; it closes the connection with a bad_record_mac alert",
+   "It reads the sequence number 7 in the record header and discards the record as a duplicate",
+   "It accepts the record, because the record was correctly encrypted under the current key",
+   "It accepts the record but sends a KeyUpdate, because the nonce has been used twice"
+  ],
+  "answer": "Its tag check fails, because it decrypts with the nonce for sequence number 9; it closes the connection with a bad_record_mac alert",
+  "explain_correct": "The sequence number is implicit. The receiver builds the nonce from its own count, 9, while the record was sealed with the nonce for 7, so the AEAD rejects it and TLS ends the connection.",
+  "explain_wrong": {
+   "It reads the sequence number 7 in the record header and discards the record as a duplicate": "The TLS 1.3 record header holds only the type, the legacy version and the length. The sequence number is never sent (DTLS is different).",
+   "It accepts the record, because the record was correctly encrypted under the current key": "A correct key is not enough: the AEAD also needs the right nonce, and the nonce depends on the position of the record in the stream.",
+   "It accepts the record but sends a KeyUpdate, because the nonce has been used twice": "The receiver never accepts the copy, and the sender has not reused a nonce: the copy is the attacker's, and it fails authentication."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "key-update",
+  "type": "numeric",
+  "prompt": "AES-GCM in TLS 1.3 may protect up to 2^24.5 full-size records, each with 16384 bytes of plaintext, under one key. About how many gibibytes (GiB, 2^30 bytes) of plaintext is that? Give a whole number.",
+  "answer": 362,
+  "tolerance": 1,
+  "explain_correct": "The record size is 2^14 bytes, so the total is 2^38.5 bytes, and dividing by 2^30 leaves 2^8.5, about 362 GiB. A long video stream can come near that, which is why implementations send a KeyUpdate before the limit.",
+  "explain_wrong": "Multiply the number of records by the record size, then divide by 2^30: the exponents give 24.5 + 14 - 30 = 8.5, and 2^8.5 is about 362. An answer near 389 uses decimal gigabytes (10^9 bytes) instead of GiB."
+ },
+ {
+  "id": "q5",
+  "after_section": "suites",
+  "type": "numeric",
+  "prompt": "A server administrator prefers TLS_AES_256_GCM_SHA384 \"for more security\", and the connection uses X25519 for the key exchange and an ECDSA P-256 server certificate. Against a classical attacker, about how many bits of security does the connection have?",
+  "answer": 128,
+  "tolerance": 0,
+  "explain_correct": "X25519 and P-256 give about 128-bit security, and an attacker attacks the weakest part. Breaking the key exchange yields the traffic keys, whatever AES key size the records use.",
+  "explain_wrong": "The answer is not 256: the AES-256 key is derived from the X25519 shared secret, so recovering that secret (about 2^128 work) gives the record keys too. The strength of a connection is that of its weakest component, here the key exchange and the signature."
+ },
+ {
+  "id": "q6",
+  "after_section": "extensibility",
+  "type": "tf",
+  "prompt": "True or false: in TLS 1.3 the Finished messages alone stop an attacker who blocks a client's TLS 1.3 ClientHello so that the client retries with only TLS 1.2 offered.",
+  "answer": false,
+  "explain_correct": "False. The retry is a new, genuine TLS 1.2 handshake: both sides see the same transcript, so its Finished values match. The DOWNGRD sentinel in the server random, covered by the server's signature, is what tells a TLS 1.3 client that the server could have spoken TLS 1.3.",
+  "explain_wrong": "Finished catches tampering inside one handshake. In a fallback the attacker does not touch the second handshake at all, so its transcript is consistent and Finished verifies; only the sentinel reveals the downgrade."
+ },
+ {
+  "id": "q7",
+  "after_section": "binder",
+  "type": "mcq",
+  "prompt": "A server encrypts all its session tickets under one ticket key, and an attacker who recorded traffic for a month steals that key. Which recorded data can the attacker decrypt?",
+  "choices": [
+   "Resumed connections that used psk_ke, and 0-RTT data sent with any of those tickets",
+   "Every connection, full handshakes included, because the ticket key protects the master secret",
+   "Only 0-RTT data, because resumed connections always mix in a fresh Diffie-Hellman exchange",
+   "Nothing, because the PSK binder keeps the ticket contents secret"
+  ],
+  "answer": "Resumed connections that used psk_ke, and 0-RTT data sent with any of those tickets",
+  "explain_correct": "The tickets hold the PSKs. With psk_ke the PSK is the only secret input, so the whole resumed connection falls. With psk_dhe_ke the later traffic stays safe thanks to the fresh (EC)DHE, but 0-RTT data depends on the PSK alone in both modes.",
+  "explain_wrong": {
+   "Every connection, full handshakes included, because the ticket key protects the master secret": "A full handshake's keys come from its own ephemeral Diffie-Hellman exchange, which the ticket key does not protect. Only the PSKs issued afterwards are exposed.",
+   "Only 0-RTT data, because resumed connections always mix in a fresh Diffie-Hellman exchange": "Only psk_dhe_ke mixes in a fresh exchange. A connection resumed with psk_ke has no forward secrecy and falls with the PSK.",
+   "Nothing, because the PSK binder keeps the ticket contents secret": "The binder is an HMAC that proves the client holds the PSK; it hides nothing. The ticket's secrecy rests on the ticket key alone."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "replay",
+  "type": "mcq",
+  "prompt": "Why can an attacker replay 0-RTT data but not application data sent after the handshake?",
+  "choices": [
+   "The early key depends only on the PSK and the ClientHello, so the server derives the same key again; later keys depend on the server's fresh contribution",
+   "0-RTT data is not encrypted, so the attacker can resend it as plaintext",
+   "0-RTT data uses a weaker cipher suite than the rest of the connection",
+   "The PSK binder is checked only after the early data has been processed"
+  ],
+  "answer": "The early key depends only on the PSK and the ClientHello, so the server derives the same key again; later keys depend on the server's fresh contribution",
+  "explain_correct": "A replayed first flight gives the server the same inputs, so it computes the same client early traffic secret and accepts the same record. Keys after the handshake depend on the server's random and key share, which differ every time, and records within a connection are bound to their sequence numbers.",
+  "explain_wrong": {
+   "0-RTT data is not encrypted, so the attacker can resend it as plaintext": "Early data is encrypted under the client early traffic key. The attacker cannot read it; it resends the ciphertext as it is.",
+   "0-RTT data uses a weaker cipher suite than the rest of the connection": "The early data uses the suite of the ticket's original connection, the same AEAD. The weakness lies in where the key comes from.",
+   "The PSK binder is checked only after the early data has been processed": "The server checks the binder before it accepts the PSK. A replayed ClientHello carries the original, valid binder, so the check passes anyway."
+  }
+ }
+]

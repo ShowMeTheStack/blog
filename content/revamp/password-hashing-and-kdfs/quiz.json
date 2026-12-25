@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "online-offline",
+  "type": "mcq",
+  "prompt": "A site's login page lets each account try only a few wrong passwords per day. Why does a breach of the site's database make the same users' passwords far more vulnerable?",
+  "choices": [
+   "The attacker can test guesses against the stolen hashes on their own hardware, with nothing to throttle them.",
+   "The breach reveals the salts, and keeping salts hidden was what protected the hashes.",
+   "Hash functions become easier to invert once an attacker holds many hashes.",
+   "The stolen table contains the passwords themselves whenever a hash function was used."
+  ],
+  "answer": "The attacker can test guesses against the stolen hashes on their own hardware, with nothing to throttle them.",
+  "explain_correct": "Online, every guess goes through the server, which can rate-limit and lock out. With the table in hand the attack is offline: the only limit is how fast the attacker's GPUs compute the hash, which for plain SHA-256 is on the order of ten billion guesses per second.",
+  "explain_wrong": {
+   "The breach reveals the salts, and keeping salts hidden was what protected the hashes.": "Salts are public by design and stored next to the hash. They stop precomputation and batching across users; they were never meant to be secret.",
+   "Hash functions become easier to invert once an attacker holds many hashes.": "A good hash stays hard to invert however many outputs are known. The attacker does not invert anything: they hash guesses and compare.",
+   "The stolen table contains the passwords themselves whenever a hash function was used.": "A hashed table holds digests and no passwords. The danger is that guessing those digests offline is fast when the hash is fast."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "human-choices",
+  "type": "numeric",
+  "prompt": "What is the upper bound, in bits, on the entropy of a 10-character password whose characters are drawn uniformly from the 95 printable ASCII characters? Give one decimal place.",
+  "answer": 65.7,
+  "tolerance": 0.05,
+  "explain_correct": "H = n log2 b = 10 × log2 95 = 10 × 6.57 = 65.7 bits. That is about the same as 5 Diceware words, 64.6 bits, and only a random generator reaches it.",
+  "explain_wrong": "Use H = n log2 b with n = 10 and b = 95. log2 95 is about 6.57, so the bound is 65.7 bits. A person typing 10 characters gets far less, because human choices are not uniform."
+ },
+ {
+  "id": "q3",
+  "after_section": "salt-pepper",
+  "type": "mcq",
+  "prompt": "Which statement about password salts is correct?",
+  "choices": [
+   "A unique salt per user makes the attacker search each user separately, but does not slow the search against any one user.",
+   "A salt must be kept secret, or it gives no protection.",
+   "The username is as good a salt as a random value, because usernames are unique on a site.",
+   "A longer salt makes each single guess against one user proportionally slower."
+  ],
+  "answer": "A unique salt per user makes the attacker search each user separately, but does not slow the search against any one user.",
+  "explain_correct": "With N users and a dictionary of D words, an unsalted table costs D hash evaluations to attack in full and unique salts cost N × D. Against one chosen user the attacker still needs only D, so slowing each guess is the job of stretching and memory-hardness.",
+  "explain_wrong": {
+   "A salt must be kept secret, or it gives no protection.": "A salt sits unencrypted beside the hash it belongs to. Their value lies in being unique; a secret extra value is a pepper, which is kept outside the database.",
+   "The username is as good a salt as a random value, because usernames are unique on a site.": "The same username appears on other sites, so the salt repeats across databases, and an attacker can precompute tables for common names such as admin.",
+   "A longer salt makes each single guess against one user proportionally slower.": "Hashing a few more salt bytes costs almost nothing. Salt length matters for uniqueness across users and has no effect on the speed of one guess."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "bcrypt",
+  "type": "numeric",
+  "prompt": "A server raises its bcrypt cost from 10 to 13. By what factor does the work of one password check grow?",
+  "answer": 8,
+  "tolerance": 0,
+  "explain_correct": "bcrypt repeats its key expansion 2^c times, so going from cost 10 to cost 13 multiplies the work by 2^3 = 8.",
+  "explain_wrong": "The cost is an exponent, and each step of 1 doubles the work. Three steps give 2 × 2 × 2 = 8; adding 3 or scaling by 13/10 misreads the exponent."
+ },
+ {
+  "id": "q5",
+  "after_section": "scrypt",
+  "type": "numeric",
+  "prompt": "How many MiB of memory does scrypt need with N = 2^15 and r = 8?",
+  "answer": 32,
+  "tolerance": 0,
+  "explain_correct": "Memory is 128 × r × N bytes = 128 × 8 × 32768 = 33,554,432 bytes, which is 32 MiB, twice the 16 MiB of N = 2^14.",
+  "explain_wrong": "Use 128 × r × N bytes. With r = 8 and N = 32768 that is 2^25 bytes, and one MiB is 2^20 bytes, so the answer is 2^5 = 32."
+ },
+ {
+  "id": "q6",
+  "after_section": "argon2",
+  "type": "mcq",
+  "prompt": "Which part of an Argon2id computation chooses its reference blocks independently of the password?",
+  "choices": [
+   "The first half of the first pass (slices 0 and 1 of pass 0)",
+   "The whole first pass",
+   "Every pass after the first",
+   "No part; only Argon2i does that"
+  ],
+  "answer": "The first half of the first pass (slices 0 and 1 of pass 0)",
+  "explain_correct": "RFC 9106 has Argon2id use Argon2i addressing for slices 0 and 1 of the first pass and Argon2d addressing from then on. An attacker who watches memory accesses learns nothing about the password while the first half of memory is being filled, and the later data-dependent references keep tradeoff attacks expensive.",
+  "explain_wrong": {
+   "The whole first pass": "This is a common misreading. Only the first two of the four slices of pass 0 use data-independent addressing; slices 2 and 3 already depend on the data.",
+   "Every pass after the first": "It is the other way round: the later passes use data-dependent addressing, in the style of Argon2d.",
+   "No part; only Argon2i does that": "Argon2id is a hybrid. It borrows Argon2i's addressing for the first half of the first pass."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "pbkdf2",
+  "type": "numeric",
+  "prompt": "WPA2-Personal derives a 256-bit pairwise master key with PBKDF2-HMAC-SHA1 and 4096 iterations. How many HMAC-SHA1 calls does one derivation make?",
+  "answer": 8192,
+  "tolerance": 0,
+  "explain_correct": "A SHA-1 output is 160 bits, so 256 bits need ceil(256/160) = 2 PBKDF2 blocks, and each block is a chain of 4096 HMAC calls: 2 × 4096 = 8192.",
+  "explain_wrong": "Count blocks first: one block gives 160 bits, so a 256-bit key needs 2 blocks. Each block runs the full chain of 4096 HMAC calls, so the total is 8192 rather than 4096."
+ },
+ {
+  "id": "q8",
+  "after_section": "hkdf-pbe",
+  "type": "mcq",
+  "prompt": "A service derives keys from two inputs: (a) users' passwords and (b) an ECDH shared secret. Which choice of KDFs is right?",
+  "choices": [
+   "(a) Argon2id, (b) HKDF",
+   "(a) HKDF with a random salt, (b) Argon2id",
+   "HKDF for both, since both are key derivation",
+   "PBKDF2 with a single iteration for both"
+  ],
+  "answer": "(a) Argon2id, (b) HKDF",
+  "explain_correct": "Passwords have little entropy, so each guess must be made expensive with a slow, memory-hard function. An ECDH secret already has high entropy, so the fast HKDF is safe and gives labelled subkeys.",
+  "explain_wrong": {
+   "(a) HKDF with a random salt, (b) Argon2id": "HKDF on a password is a fast salted hash: an offline attacker tests billions of guesses per second. Argon2id on an ECDH secret is safe but wastes time and memory for no gain.",
+   "HKDF for both, since both are key derivation": "HKDF extracts and expands entropy but cannot slow guessing, so it is wrong for passwords; RFC 5869 points to PKCS #5 for that case.",
+   "PBKDF2 with a single iteration for both": "One iteration of PBKDF2 is about as fast as HMAC itself, so passwords get no stretching. For the ECDH secret it would work but HKDF is the standard tool."
+  }
+ }
+]

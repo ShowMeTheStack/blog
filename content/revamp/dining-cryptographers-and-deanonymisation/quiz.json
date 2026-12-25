@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "diners",
+  "type": "mcq",
+  "prompt": "Alice did not pay. She sees the coins c_AB = 0 and c_CA = 1, and the three announcements are Alice 1, Bob 1, Carol 1. What can she conclude?",
+  "choices": [
+   "Bob or Carol paid, and she cannot tell which",
+   "The NSA paid",
+   "Carol paid",
+   "Nothing, because she does not know c_BC"
+  ],
+  "answer": "Bob or Carol paid, and she cannot tell which",
+  "explain_correct": "The XOR of the announcements is 1 XOR 1 XOR 1 = 1, so a diner paid, and Alice knows it was not her. Which of the other two it was depends on the coin c_BC, which she has never seen, and both values are equally likely.",
+  "explain_wrong": {
+   "The NSA paid": "The NSA paying would make every coin cancel and the XOR of the announcements 0. Here it is 1 XOR 1 XOR 1 = 1.",
+   "Carol paid": "Carol's announcement is c_BC XOR c_CA, flipped if she paid. Without c_BC, Alice cannot tell whether Carol flipped; Bob paying is equally consistent with what she sees.",
+   "Nothing, because she does not know c_BC": "She does not need c_BC to learn whether a diner paid: every coin cancels from the XOR of all three announcements, which is 1. The unknown coin only hides which diner it was."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "dc-net",
+  "type": "numeric",
+  "prompt": "A DC-net has 6 members, and every pair shares a secret. How many pairwise secrets must be fresh in every round?",
+  "answer": 15,
+  "tolerance": 0,
+  "explain_correct": "One secret per unordered pair: 6 * 5 / 2 = 15. Each member holds 5 of them, and each secret enters exactly two broadcasts, which is why they all cancel.",
+  "explain_wrong": "Count unordered pairs, n(n-1)/2 with n = 6, which is 15. Counting ordered pairs (30) counts k_ij and k_ji twice, although they are the same secret."
+ },
+ {
+  "id": "q3",
+  "after_section": "theorem",
+  "type": "mcq",
+  "prompt": "Four members share keys only around a ring: A-B, B-C, C-D and D-A. Members B and D collude. Among the honest members A and C, who can still hide?",
+  "choices": [
+   "Nobody: A and C are each exposed",
+   "A and C hide among each other",
+   "All four members hide among each other",
+   "Only A, because A was listed first"
+  ],
+  "answer": "Nobody: A and C are each exposed",
+  "explain_correct": "Every key of the ring touches B or D, so the coalition knows all four keys. With no unknown key, A and C are each alone in their component of the key graph; the coalition can compute each one's pad and see whether that member sent.",
+  "explain_wrong": {
+   "A and C hide among each other": "They would need a path of keys the coalition does not know between them. A and C share no key at all, and every key they hold is shared with B or D.",
+   "All four members hide among each other": "B and D are the coalition; they know whether they sent. The question is what the honest members keep, and here they keep nothing.",
+   "Only A, because A was listed first": "The order of names plays no part. A's two keys are A-B and D-A, both known to the coalition, so A's broadcast reveals whether A sent, and the same holds for C."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "limits",
+  "type": "mcq",
+  "prompt": "To save key material, a DC-net expands one 32-byte seed per pair into each round's pads with a stream cipher. What happens to its anonymity?",
+  "choices": [
+   "It becomes computational: it holds only if the stream cipher is secure",
+   "It stays unconditional, because the seeds are secret",
+   "It is lost even against efficient adversaries",
+   "It now also stops jamming"
+  ],
+  "answer": "It becomes computational: it holds only if the stream cipher is secure",
+  "explain_correct": "The theorem needs uniform, independent pads. Pads from a stream cipher only look uniform to adversaries who cannot break the cipher, so the guarantee is now a computational one, which is what practical DC-nets accept.",
+  "explain_wrong": {
+   "It stays unconditional, because the seeds are secret": "An unbounded adversary can try every 32-byte seed until the pads match the broadcasts. Only truly uniform pads as long as the messages give the unconditional guarantee.",
+   "It is lost even against efficient adversaries": "If the cipher is secure, its keystream is indistinguishable from random to efficient adversaries, and the protocol keeps its anonymity against them.",
+   "It now also stops jamming": "Jamming is unrelated to how the pads are made. A member who XORs noise into its broadcast still spoils the round and cannot be told apart from the others."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "remailers",
+  "type": "mcq",
+  "prompt": "Why does Mixminion allow each reply block (SURB) to be used only once?",
+  "choices": [
+   "A reusable block could be replayed to trace where its replies arrive",
+   "Each block holds too few bytes for a second reply",
+   "Replies would otherwise be readable by every mix",
+   "So that mixes can tell replies from forward messages"
+  ],
+  "answer": "A reusable block could be replayed to trace where its replies arrive",
+  "explain_correct": "An adversary could push many messages through the same block and watch which mailbox receives the burst, linking the reply path to its owner. Mixes therefore refuse a block they have already processed.",
+  "explain_wrong": {
+   "Each block holds too few bytes for a second reply": "Size is not the issue: every Mixminion packet has the same 32 KB, and a reply fills one like any other message. Replay is the danger.",
+   "Replies would otherwise be readable by every mix": "Each layer is still encrypted for one mix whether or not the block is reused. Reuse harms unlinkability, and confidentiality stays intact.",
+   "So that mixes can tell replies from forward messages": "The design aims at the opposite: replies and forward messages look the same to every mix, which enlarges the anonymity set of both."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "correlation",
+  "type": "tf",
+  "prompt": "True or false: lengthening a Tor circuit from three relays to six protects a user against an adversary who watches both the link from the user to the guard and the link from the exit to the website.",
+  "answer": false,
+  "explain_correct": "False. Correlation compares the timing and volume of the flow at the two ends, and extra relays in between change neither in a useful way: the bursts still enter at one end and leave at the other a few hundred milliseconds later.",
+  "explain_wrong": "The adversary never needs to follow the flow through the middle relays. It matches what it sees at the two ends, and only delay, padding or cover traffic disturb that match."
+ },
+ {
+  "id": "q7",
+  "after_section": "loopix",
+  "type": "numeric",
+  "prompt": "A Loopix client uses the rates lambda_P = 2, lambda_L = 0.5 and lambda_D = 0.5 per second. How many packets per minute does an observer of its link to the provider expect to see while the user is idle?",
+  "answer": 180,
+  "tolerance": 0,
+  "explain_correct": "The three Poisson streams add: (2 + 0.5 + 0.5) per second times 60 seconds is 180 per minute. The count does not change when the user starts writing, because real messages replace drop messages on the payload clock.",
+  "explain_wrong": "Add all three client streams, payload clock, loops and extra drops: 3 per second, which is 180 per minute. The payload clock alone gives 120, but loops and drops are sent as well, idle or not."
+ },
+ {
+  "id": "q8",
+  "after_section": "choosing",
+  "type": "mcq",
+  "prompt": "Of the three properties strong anonymity against a global passive adversary, interactive latency and a crowd of millions, which does Tor provide?",
+  "choices": [
+   "Interactive latency and a crowd of millions",
+   "Strong anonymity against a global passive adversary only",
+   "All three",
+   "Strong anonymity and interactive latency"
+  ],
+  "answer": "Interactive latency and a crowd of millions",
+  "explain_correct": "Tor gives up protection against an observer of both ends in exchange for speed, and its speed is a large part of why it has millions of users. Loopix and Nym make the opposite choice.",
+  "explain_wrong": {
+   "Strong anonymity against a global passive adversary only": "That is the Loopix and Nym position. Tor's design paper states that it does not defend against an adversary who can watch both ends.",
+   "All three": "No deployed system has all three; the anonymity trilemma explains why a system that tried would have to pay heavily in bandwidth.",
+   "Strong anonymity and interactive latency": "Low latency without cover traffic is exactly what makes end-to-end correlation work, so Tor cannot have strong anonymity against a global observer."
+  }
+ }
+]

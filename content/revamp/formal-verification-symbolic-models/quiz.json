@@ -1,0 +1,116 @@
+[
+  {
+    "id": "q1",
+    "after_section": "needham-schroeder",
+    "type": "mcq",
+    "prompt": "Which single change turns Needham-Schroeder into the Needham-Schroeder-Lowe protocol?",
+    "choices": [
+      "A adds her own name to message 3, which becomes {NB, A} under B's public key",
+      "B signs message 2 with his private key in addition to encrypting it under A's public key",
+      "B adds his own name to message 2, which becomes {NA, NB, B} under A's public key",
+      "A and B each add a fresh timestamp to every message and check it on receipt"
+    ],
+    "answer": "B adds his own name to message 2, which becomes {NA, NB, B} under A's public key",
+    "explain_correct": "Message 2 is the one the attacker forwards unchanged. With B's name inside, A sees that the reply comes from B in a run she started with E, and she stops.",
+    "explain_wrong": {
+      "A adds her own name to message 3, which becomes {NB, A} under B's public key": "A writes message 3 for her chosen peer E, who can open it, read NB and re-encrypt the whole content, name included, for B. The attack survives this change.",
+      "B signs message 2 with his private key in addition to encrypting it under A's public key": "Lowe's fix uses no new primitive. A signature could help only if A also checked whose signature it is, which is the same idea as naming B, at a higher cost.",
+      "A and B each add a fresh timestamp to every message and check it on receipt": "The attack runs in real time, with both runs interleaved, so timestamps do not detect it. The missing piece is the identity of the responder."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "three-layers",
+    "type": "mcq",
+    "prompt": "A team proves its TLS handshake design secure in ProVerif and uses a verified library for every primitive. Which bug could still ship?",
+    "choices": [
+      "Lowe's interleaving attack on the design of the handshake protocol itself",
+      "A heartbeat handler that copies as many bytes as the request's length field claims",
+      "The verified signature function accepting a signature that was not made with the signer's private key",
+      "Recovery of the AES key from ciphertexts produced by the verified AES code"
+    ],
+    "answer": "A heartbeat handler that copies as many bytes as the request's length field claims",
+    "explain_correct": "This is Heartbleed. Protocol models assume the code implements the design faithfully, and a library of verified primitives does not include the message handling around them. Only verification of the parsing and protocol code covers it.",
+    "explain_wrong": {
+      "Lowe's interleaving attack on the design of the handshake protocol itself": "Interleaving attacks on the design are exactly what the symbolic analysis searches for; a proof rules them out within the model.",
+      "Recovery of the AES key from ciphertexts produced by the verified AES code": "Verified code computes AES exactly as specified. Recovering the key would mean breaking AES itself, which no known attack achieves and which no verification layer is meant to address.",
+      "The verified signature function accepting a signature that was not made with the signer's private key": "Verified code implements the scheme exactly as specified, so it rejects signatures that are not valid. A goto-fail style bug would skip the call to the verifier in the handshake code, which is a different failure from the verified function accepting a bad signature."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "dolev-yao",
+    "type": "tf",
+    "prompt": "True or false: in the Dolev-Yao model, an attacker who has seen many ciphertexts under the same key can eventually recover that key.",
+    "answer": false,
+    "explain_correct": "The deduction rules are the only capabilities, and none of them extracts a key from ciphertexts. A key becomes known only if it is sent or derivable from other terms.",
+    "explain_wrong": "In the symbolic model primitives are perfect: no key recovery, no partial decryption and no hash collisions. The attacker's power lies entirely in controlling the network and applying the deduction rules."
+  },
+  {
+    "id": "q4",
+    "after_section": "computational",
+    "type": "numeric",
+    "prompt": "A proof has three game hops with gaps 0.002, 0.0005 and 0.0005. In the last game the attacker wins with probability exactly 1/2. What is the largest probability with which it can win the real game?",
+    "answer": 0.503,
+    "tolerance": 0,
+    "explain_correct": "The advantage is at most the sum of the gaps, 0.003, and the advantage measures distance from 1/2. So the real winning probability is at most 0.5 + 0.003 = 0.503.",
+    "explain_wrong": "Add the gaps to get the bound on the advantage, 0.003, then add it to the final game's winning probability of 1/2. Answering 0.003 gives the advantage itself, which is a distance from 1/2."
+  },
+  {
+    "id": "q5",
+    "after_section": "soundness",
+    "type": "mcq",
+    "prompt": "Which protocol falls inside the scope of the Abadi-Rogaway soundness theorem?",
+    "choices": [
+      "Messages built from symmetric encryption and pairing, against an active attacker who injects messages",
+      "Messages that include a hash of a nonce, observed by a passive eavesdropper",
+      "A key k sent as the ciphertext {k} under k itself, observed by a passive eavesdropper",
+      "Messages built from symmetric encryption and pairing, observed by a passive eavesdropper, with no key encrypted under itself"
+    ],
+    "answer": "Messages built from symmetric encryption and pairing, observed by a passive eavesdropper, with no key encrypted under itself",
+    "explain_correct": "The theorem covers encryption and pairing only, a passive adversary, type-0 secure encryption and expressions without key cycles.",
+    "explain_wrong": {
+      "Messages built from symmetric encryption and pairing, against an active attacker who injects messages": "Active attackers are outside the theorem; later work extended soundness to them under further assumptions.",
+      "Messages that include a hash of a nonce, observed by a passive eavesdropper": "Hashing is excluded. Hash functions are the most common reason a symbolic result does not transfer to real primitives.",
+      "A key k sent as the ciphertext {k} under k itself, observed by a passive eavesdropper": "That is a key cycle, which the theorem rules out; ordinary security definitions say nothing about encrypting a key under itself."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "proverif",
+    "type": "mcq",
+    "prompt": "ProVerif reports an attack on the unlinkability of a protocol, stated as an equivalence with diff. A careful hand analysis finds no way to tell the two processes apart. What is the most likely explanation?",
+    "choices": [
+      "The hand analysis must be wrong, because every attack that ProVerif reports on an equivalence is a real attack",
+      "ProVerif proves diff-equivalence, which is stricter than observational equivalence, so the attack may be spurious",
+      "ProVerif explored only a bounded number of sessions and so missed a case in the hand analysis",
+      "The attack comes from hash collisions, which ProVerif finds by searching for equal digests"
+    ],
+    "answer": "ProVerif proves diff-equivalence, which is stricter than observational equivalence, so the attack may be spurious",
+    "explain_correct": "Diff-equivalence requires the two processes to reduce in lockstep. Genuinely equivalent processes can fail that test, so ProVerif is sound but incomplete for equivalence and may report a false attack.",
+    "explain_wrong": {
+      "The hand analysis must be wrong, because every attack that ProVerif reports on an equivalence is a real attack": "The method is incomplete for equivalence; a reported equivalence attack needs a check.",
+      "ProVerif explored only a bounded number of sessions and so missed a case in the hand analysis": "ProVerif analyses an unbounded number of sessions, and missing a case would make it fail to find an attack, the opposite of what happened.",
+      "The attack comes from hash collisions, which ProVerif finds by searching for equal digests": "ProVerif is a symbolic tool: hashes are free function symbols with no collisions."
+    }
+  },
+  {
+    "id": "q7",
+    "after_section": "tamarin",
+    "type": "mcq",
+    "prompt": "A protocol keeps a revocation list that every handshake reads and some handshakes update. Which tool is the natural first choice, and why?",
+    "choices": [
+      "ProVerif, because its Horn clauses record the order of state changes",
+      "Scyther, because it is the fastest tool and handles arbitrary state",
+      "Tamarin, because facts persist across rules and state is first-class",
+      "Verifpal, because its result is a final proof that needs no further checking"
+    ],
+    "answer": "Tamarin, because facts persist across rules and state is first-class",
+    "explain_correct": "Multiset rewriting keeps facts until a rule consumes them, so a revocation list is ordinary state. The price is that large models may need helping lemmas.",
+    "explain_wrong": {
+      "ProVerif, because its Horn clauses record the order of state changes": "The Horn-clause abstraction loses that order, which is why counters and revocation lists are awkward in ProVerif and extensions such as GSVerif exist.",
+      "Scyther, because it is the fastest tool and handles arbitrary state": "Scyther is fast, but its input language cannot express arbitrary state.",
+      "Verifpal, because its result is a final proof that needs no further checking": "Verifpal has documented soundness caveats and is meant as a first pass."
+    }
+  }
+]

@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "pairing-idea",
+    "type": "tf",
+    "prompt": "On a curve with a pairing, anyone who is given [a]g1 and [b]g1 can use the pairing to compute [ab]g1.",
+    "answer": false,
+    "explain_correct": "Right. The pairing sends the product ab into the target group GT, where it can be compared with other values, but nothing turns e(g1, g2)^(ab) back into the point [ab]g1. Computing that point is still the CDH problem; only deciding whether a candidate is correct became easy.",
+    "explain_wrong": "The pairing only decides. Given a candidate C, the test e(C, g2) = e(A, B*) tells whether C = [ab]g1, but producing C is still the computational Diffie-Hellman problem, which stays hard on pairing-friendly curves."
+  },
+  {
+    "id": "q2",
+    "after_section": "types",
+    "type": "mcq",
+    "prompt": "In which type of pairing is there no known efficient map between G1 and G2, so that a protocol needing [b]g2 must publish it rather than derive it from [b]g1?",
+    "choices": ["Type 1", "Type 2", "Type 3", "In every type the map can be computed"],
+    "answer": "Type 3",
+    "explain_correct": "In a Type 3 (asymmetric) pairing the two source groups are different and no efficient map is known in either direction. That is why a BLS public key is published in G2 directly.",
+    "explain_wrong": {
+      "Type 1": "In a Type 1 pairing G1 and G2 are the same group, so there is nothing to map: [b]g1 already is the element needed.",
+      "Type 2": "A Type 2 pairing has an efficient map from G2 to G1. The question asks for the type without any such map.",
+      "In every type the map can be computed": "If an efficient map from G1 to G2 existed for BLS12-381, protocols would not need to publish G2 copies. For Type 3 pairings no such map is known."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "pairing-friendly",
+    "type": "mcq",
+    "prompt": "Curve25519 gives about 128-bit security with a 255-bit field, yet BLS12-381 needs a 381-bit field for about 120 bits. Why?",
+    "choices": [
+      "The discrete logarithm in the degree-12 extension field must also be hard, and the number field sieve attacks that field better than any method attacks the curve",
+      "Pairing-friendly curves always have large cofactors, which waste most of the field bits",
+      "Each pairing computation leaks a few bits of the secret key",
+      "BLS12-381 is a supersingular curve, so its embedding degree is 2"
+    ],
+    "answer": "The discrete logarithm in the degree-12 extension field must also be hard, and the number field sieve attacks that field better than any method attacks the curve",
+    "explain_correct": "The pairing moves curve logarithms into the field with p^12 elements, so that field must resist the (tower) number field sieve. The field has to grow, which drags the base field up to 381 bits.",
+    "explain_wrong": {
+      "Pairing-friendly curves always have large cofactors, which waste most of the field bits": "BLS12-381 has a 255-bit group order in a 381-bit field, so the cofactor costs some bits, but BN curves have cofactor 1 and still need large fields. The reason is the target field.",
+      "Each pairing computation leaks a few bits of the secret key": "A pairing is a public computation on public points; it leaks nothing about a key. The cost comes from the extension field it lands in.",
+      "BLS12-381 is a supersingular curve, so its embedding degree is 2": "BLS12-381 is an ordinary curve with embedding degree 12. With k = 2 a 381-bit field would give a target field of only 762 bits, far too weak."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "bls",
+    "type": "numeric",
+    "prompt": "On BLS12-381 with public keys in G2 and signatures in G1 (the minimal-signature-size variant), how many bytes do one compressed public key and one compressed signature take together?",
+    "answer": 144,
+    "tolerance": 0,
+    "explain_correct": "A compressed G2 point takes 96 bytes and a compressed G1 point 48, so the pair takes 144 bytes. Ethereum uses the other variant, with the same total.",
+    "explain_wrong": "A G1 point (one coordinate in the 381-bit field, 48 bytes compressed) is half the size of a G2 point (coordinates in the quadratic extension, 96 bytes). The key is in G2 and the signature in G1 here: 96 + 48."
+  },
+  {
+    "id": "q5",
+    "after_section": "security",
+    "type": "mcq",
+    "prompt": "In the BLS proof, the reduction guesses which hash query the forger will forge on. If the forger makes 2^30 hash queries and succeeds with probability p, roughly what success probability does the co-CDH solver get?",
+    "choices": ["p", "p / 2^30", "p * 2^30", "p^2"],
+    "answer": "p / 2^30",
+    "explain_correct": "The reduction plants the co-CDH point h in one of the 2^30 hash answers and wins only if the forgery lands on that one, so its success shrinks by the hash-query count.",
+    "explain_wrong": {
+      "p": "That would be a tight reduction. The guess of the forged query costs a factor equal to the number of hash queries.",
+      "p * 2^30": "A probability cannot grow by a factor of 2^30. The reduction loses that factor, because its guess is right only once in 2^30 tries.",
+      "p^2": "A square loss appears in rewinding proofs such as the forking lemma for Schnorr. The BLS proof needs no rewinding; it loses the number of hash queries."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "rogue-key",
+    "type": "numeric",
+    "prompt": "Use the hand example's group: the subgroup of order 11 modulo 23 generated by g = 4, written multiplicatively. Alice's public key is pk_A = 3. Mallory picks t = 2. What rogue key pk_M = g^t * pk_A^(-1) mod 23 does she register?",
+    "answer": 13,
+    "tolerance": 0,
+    "explain_correct": "g^2 = 16 and the inverse of 3 modulo 23 is 8 (since 3 * 8 = 24). So pk_M = 16 * 8 = 128, which is 13 mod 23. Check: pk_A * pk_M = 3 * 13 = 39, which is 16 = g^2 mod 23, a key whose logarithm Mallory knows.",
+    "explain_wrong": "First find g^t = 4^2 = 16, then the inverse of pk_A: 3 * 8 = 24 leaves 1 mod 23, so the inverse is 8. Multiply 16 * 8 = 128 and reduce mod 23. The product pk_A * pk_M must come out as 16."
+  },
+  {
+    "id": "q7",
+    "after_section": "modes",
+    "type": "mcq",
+    "prompt": "Which of the three schemes in the IRTF BLS draft lets a verifier check an aggregate of many signatures on the same message with two pairings?",
+    "choices": ["Basic", "Message augmentation", "Proof of possession", "All three"],
+    "answer": "Proof of possession",
+    "explain_correct": "Only the proof-of-possession scheme lets the verifier add the public keys (FastAggregateVerify), because every key was checked to come with knowledge of its secret, which rules out rogue keys.",
+    "explain_wrong": {
+      "Basic": "The basic scheme rejects aggregates whose messages are not all distinct, so a same-message aggregate is not allowed at all.",
+      "Message augmentation": "With message augmentation each signer signs pk || m, so the hashed messages differ and the keys cannot be added. The aggregate needs n + 1 pairings.",
+      "All three": "Adding public keys is safe only when rogue keys are excluded by proofs of possession. The other two schemes stop rogue keys in ways that rule out the shortcut."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "ethereum",
+    "type": "mcq",
+    "prompt": "Ethereum's consensus layer swaps the textbook BLS groups: public keys in G1 and signatures in G2. What is the main reason?",
+    "choices": [
+      "Every validator's key is stored in the registry for good, and G1 points take 48 bytes instead of 96",
+      "Signatures in G1 cannot be aggregated",
+      "A pairing only accepts a public key as its first argument",
+      "Hashing to G1 has no standard method"
+    ],
+    "answer": "Every validator's key is stored in the registry for good, and G1 points take 48 bytes instead of 96",
+    "explain_correct": "Keys are long-lived and numerous, while most signatures are aggregated and then discarded, so it pays to make the keys small. Hundreds of thousands of 48-byte keys keep the registry compact.",
+    "explain_wrong": {
+      "Signatures in G1 cannot be aggregated": "Aggregation is point addition and works in either group; the textbook scheme aggregates signatures in G1.",
+      "A pairing only accepts a public key as its first argument": "A pairing takes one point from each group, and the verification equation simply swaps its arguments when the groups swap.",
+      "Hashing to G1 has no standard method": "RFC 9380 standardises hashing to both groups of BLS12-381. The choice is about sizes."
+    }
+  }
+]

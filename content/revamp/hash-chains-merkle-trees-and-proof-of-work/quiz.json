@@ -1,0 +1,88 @@
+[
+  {
+    "id": "q1",
+    "after_section": "hash-chain",
+    "type": "tf",
+    "prompt": "A new node that has no trusted copy of any recent head downloads a complete chain from a stranger. Every stored pointer matches the hash of the block before it. The node may conclude that no block in the history has been altered.",
+    "answer": false,
+    "explain_correct": "Right. Matching pointers only show that the chain is self-consistent. A forger who rebuilds every block after an edit also produces matching pointers; only a trusted head, or a cost such as proof of work that makes the rebuild expensive, exposes the forgery.",
+    "explain_wrong": "Consistent pointers prove only that the chain hangs together. Anyone can edit a block and recompute every later hash, which gives a chain with no broken links and a different head. Tamper evidence is relative to a head the verifier already trusts."
+  },
+  {
+    "id": "q2",
+    "after_section": "sparse",
+    "type": "numeric",
+    "prompt": "A Bitcoin block holds 5000 transactions. How many bytes of sibling hashes does the Merkle proof for one transaction contain, with 32-byte hashes?",
+    "answer": 416,
+    "tolerance": 0,
+    "explain_correct": "The tree has ceil(log2 5000) = 13 levels above the leaves, because 4096 < 5000 <= 8192. One sibling per level gives 13 hashes, and 13 x 32 = 416 bytes.",
+    "explain_wrong": "Count one sibling hash per level. Since 2^12 = 4096 is less than 5000 and 2^13 = 8192 is not, the tree has 13 levels, so the proof is 13 x 32 = 416 bytes. Using 12 levels forgets that the last, partly filled level still needs a sibling (Bitcoin pairs an odd last node with a copy of itself)."
+  },
+  {
+    "id": "q3",
+    "after_section": "signatures",
+    "type": "mcq",
+    "prompt": "Two valid ECDSA signatures from the same Bitcoin key, on two different transactions, have the same value r. What follows?",
+    "choices": [
+      "Anyone who sees both signatures can compute the private key",
+      "Nothing, since both signatures verify",
+      "The nonce k leaks, but the private key stays secret",
+      "Only the owner of the key can exploit the repetition"
+    ],
+    "answer": "Anyone who sees both signatures can compute the private key",
+    "explain_correct": "Equal r means the two signatures used the same nonce k (strictly, k or n - k, which has the same r and leaks the key the same way). Subtracting the two equations for s gives k = (z1 - z2)/(s1 - s2) mod n, and then d = (s1 k - z1)/r mod n. All of these values are public on the chain.",
+    "explain_wrong": {
+      "Nothing, since both signatures verify": "Validity does not help. Both signatures are valid, yet together they give two linear equations in the two unknowns k and d, which anyone can solve.",
+      "The nonce k leaks, but the private key stays secret": "Once k is known, a single signature gives the key: d = (s k - z)/r mod n. Leaking k is the same as leaking d.",
+      "Only the owner of the key can exploit the repetition": "The values r, s1, s2 and the message hashes are all public on the chain, so any observer can solve for k and then d. This is how thieves emptied wallets in the Android incident of 2013."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "majority-attack",
+    "type": "numeric",
+    "prompt": "The difficulty is 8 x 10^13 and a solo miner computes 2 x 10^17 hashes per second. Using d x 2^32 hashes per block, how many days does it expect to wait between its blocks? Give one decimal.",
+    "answer": 19.9,
+    "tolerance": 0.1,
+    "explain_correct": "One block needs 8 x 10^13 x 4.295 x 10^9, about 3.44 x 10^23 hashes. At 2 x 10^17 per second that is about 1.72 x 10^6 seconds, which is 19.9 days.",
+    "explain_wrong": "Multiply the difficulty by 2^32 = 4.295 x 10^9 to get about 3.44 x 10^23 hashes per block, divide by 2 x 10^17 hashes per second to get about 1.72 x 10^6 seconds, and divide by 86400 seconds per day: about 19.9 days. Forgetting the factor 2^32 gives a wait far below one second."
+  },
+  {
+    "id": "q5",
+    "after_section": "bitcoin-ethereum",
+    "type": "mcq",
+    "prompt": "Which statement about the curve secp256k1 is true?",
+    "choices": [
+      "It is a Koblitz curve from SEC 2, used for transaction signatures by both Bitcoin and Ethereum",
+      "It is one of the NIST prime curves, also called P-256",
+      "Ethereum validators sign their attestations on it",
+      "Satoshi chose it in reaction to the Dual_EC_DRBG reports of 2013"
+    ],
+    "answer": "It is a Koblitz curve from SEC 2, used for transaction signatures by both Bitcoin and Ethereum",
+    "explain_correct": "secp256k1 is y^2 = x^3 + 7 from Certicom's SEC 2. Bitcoin signs with ECDSA and Schnorr on it, and Ethereum accounts sign with ECDSA on it.",
+    "explain_wrong": {
+      "It is one of the NIST prime curves, also called P-256": "P-256 is a different curve, with a = -3 and a prime of a special form chosen by NIST. secp256k1 has a = 0 and is not a NIST curve.",
+      "Ethereum validators sign their attestations on it": "Validators use BLS signatures on the pairing-friendly curve BLS12-381, because BLS signatures aggregate. secp256k1 is used for account transactions.",
+      "Satoshi chose it in reaction to the Dual_EC_DRBG reports of 2013": "Bitcoin used secp256k1 from its start in 2009, years before those reports. Satoshi never documented the reason for the choice."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "consensus",
+    "type": "tf",
+    "prompt": "A Bitcoin node always adopts the branch that contains the most blocks.",
+    "answer": false,
+    "explain_correct": "Right. Bitcoin adopts the branch with the most total work, the sum of the expected hashes of its blocks. Counting blocks would let an attacker build a long branch of cheap blocks if the difficulty could be lowered on that branch.",
+    "explain_wrong": "The textbook rule says longest chain, but Bitcoin compares total work. The two rules agree only while the difficulty is constant; across retargets a shorter branch of harder blocks wins."
+  },
+  {
+    "id": "q7",
+    "after_section": "selfish",
+    "type": "numeric",
+    "prompt": "In the Eyal-Sirer analysis, what is the smallest share of the hash power at which selfish mining is profitable when gamma = 0.25?",
+    "answer": 0.3,
+    "tolerance": 0.005,
+    "explain_correct": "The threshold is (1 - gamma)/(3 - 2 gamma) = 0.75/2.5 = 0.3. It lies between the values 1/3 at gamma = 0 and 1/4 at gamma = 1/2.",
+    "explain_wrong": "Use the threshold (1 - gamma)/(3 - 2 gamma). With gamma = 0.25 the numerator is 0.75 and the denominator is 3 - 0.5 = 2.5, so the threshold is 0.3. It must lie between 1/4 (gamma = 1/2) and 1/3 (gamma = 0)."
+  }
+]

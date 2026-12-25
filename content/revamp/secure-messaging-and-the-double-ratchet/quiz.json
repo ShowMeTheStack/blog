@@ -1,0 +1,111 @@
+[
+  {
+    "id": "q1",
+    "after_section": "store-and-forward",
+    "type": "mcq",
+    "prompt": "Why can Alice not simply run an interactive handshake with Bob before her first message, the way a TLS client does with a server?",
+    "choices": [
+      "Bob may be offline for hours or days, and a handshake needs his live reply",
+      "An interactive handshake cannot provide forward secrecy",
+      "The server would learn the keys agreed in the handshake",
+      "Phones are too slow to compute a Diffie-Hellman exchange"
+    ],
+    "answer": "Bob may be offline for hours or days, and a handshake needs his live reply",
+    "explain_correct": "Messaging is store-and-forward. Alice must be able to encrypt while Bob's phone is off, so Bob publishes keys in advance and Alice computes her first keys from them without waiting.",
+    "explain_wrong": {
+      "An interactive handshake cannot provide forward secrecy": "TLS 1.3 is interactive and gives forward secrecy through ephemeral Diffie-Hellman. The obstacle in messaging is timing: there is no live peer to answer.",
+      "The server would learn the keys agreed in the handshake": "A Diffie-Hellman handshake relayed by the server still keeps the agreed key from the server, provided the public keys are authenticated. The real problem is that Bob is not there to reply.",
+      "Phones are too slow to compute a Diffie-Hellman exchange": "Phones compute X25519 with ease, and the Double Ratchet itself runs a Diffie-Hellman operation at every turn of the conversation."
+    }
+  },
+  {
+    "id": "q2",
+    "after_section": "fs-pcs",
+    "type": "mcq",
+    "prompt": "An attacker copies the full state of Alice's phone on Monday and loses access on Tuesday. Which property keeps Sunday's messages secret, and which one secures Friday's?",
+    "choices": [
+      "Forward secrecy for Sunday, post-compromise security for Friday",
+      "Post-compromise security for Sunday, forward secrecy for Friday",
+      "Forward secrecy for both days",
+      "Deniability for both days"
+    ],
+    "answer": "Forward secrecy for Sunday, post-compromise security for Friday",
+    "explain_correct": "Forward secrecy protects messages sent before the compromise, provided their keys were erased. Post-compromise security brings security back after the compromise, once fresh Diffie-Hellman values that the attacker did not see have entered the key state.",
+    "explain_wrong": {
+      "Post-compromise security for Sunday, forward secrecy for Friday": "The two names are swapped. Forward secrecy looks backwards from the compromise (the past stays safe), and post-compromise security looks forwards (the future heals).",
+      "Forward secrecy for both days": "Forward secrecy says nothing about messages after the compromise. An attacker holding the state can run every deterministic key update, so Friday needs fresh randomness, which is post-compromise security.",
+      "Deniability for both days": "Deniability concerns whether a transcript proves authorship to a third party. It does not keep any message secret."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "deniability",
+    "type": "tf",
+    "prompt": "True or false: because Signal authenticates messages with HMAC rather than signatures, a participant who works with a judge in real time during the conversation still cannot prove to the judge who wrote a message.",
+    "answer": false,
+    "explain_correct": "False. MACs give offline deniability, which protects a transcript shown after the fact. A participant who cooperates live with a third party can prove the communication to it; the X3DH specification says so and calls the limitation intrinsic to the asynchronous setting. That stronger property is online deniability.",
+    "explain_wrong": "The statement describes online deniability, which Signal does not claim. HMAC tags only ensure that a transcript alone convinces nobody, since the receiver could have computed every tag; a judge working with a participant during the conversation is a different situation."
+  },
+  {
+    "id": "q4",
+    "after_section": "kdf-chain",
+    "type": "mcq",
+    "prompt": "Alice's sending chain has reached CK3 after three messages with keys MK0, MK1 and MK2, all erased. A thief copies CK3. Which keys can the thief compute?",
+    "choices": [
+      "MK3 and every later key of this chain, but none of MK0, MK1, MK2",
+      "MK0, MK1 and MK2, but no later key",
+      "Every key of this chain, earlier and later",
+      "No key at all, because HMAC hides the chain key"
+    ],
+    "answer": "MK3 and every later key of this chain, but none of MK0, MK1, MK2",
+    "explain_correct": "The chain is deterministic going forward: MK3 = HMAC(CK3, 0x01), CK4 = HMAC(CK3, 0x02), and so on. Going backward would need CK2 from CK3, which means inverting HMAC.",
+    "explain_wrong": {
+      "MK0, MK1 and MK2, but no later key": "This reverses the direction. Earlier keys would require running HMAC backwards; later keys need only HMAC itself, keyed with CK3.",
+      "Every key of this chain, earlier and later": "The later keys, yes, but the earlier ones are protected by forward secrecy: no step leads from CK3 back to CK2.",
+      "No key at all, because HMAC hides the chain key": "The thief holds CK3 itself, so nothing is hidden: computing HMAC(CK3, 0x01) gives MK3 at once. This is why the symmetric ratchet alone cannot heal."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "dh-ratchet",
+    "type": "mcq",
+    "prompt": "To save battery, a developer keeps one ratchet key pair for a whole week but still runs a root step at every change of direction. What does this cost?",
+    "choices": [
+      "Post-compromise security: a thief who copies the private key computes every root step until the key changes",
+      "Forward secrecy inside each symmetric chain",
+      "The ability to handle messages that arrive out of order",
+      "Nothing, because a root step still runs at every turn"
+    ],
+    "answer": "Post-compromise security: a thief who copies the private key computes every root step until the key changes",
+    "explain_correct": "A root step heals only if it mixes in a Diffie-Hellman value the attacker cannot compute. With the private key unchanged, the thief computes the same DH output from the public key in the next header and follows the root chain, as the broken variant of the program shows.",
+    "explain_wrong": {
+      "Forward secrecy inside each symmetric chain": "The symmetric chains still erase each chain key after one step, so earlier message keys stay protected. What fails is recovery after a compromise.",
+      "The ability to handle messages that arrive out of order": "Out-of-order delivery is handled by the skipped-key store and the counters in the header, which do not depend on how often the ratchet key changes.",
+      "Nothing, because a root step still runs at every turn": "A root step with an input the attacker can compute adds no secret. The healing comes from the freshness of the private key; the step alone adds nothing."
+    }
+  },
+  {
+    "id": "q6",
+    "after_section": "out-of-order",
+    "type": "numeric",
+    "prompt": "Bob has read messages 0 to 3 of Alice's current chain and holds no skipped keys. The next message to arrive has number n = 9 in the same chain. How many message keys does Bob hold in the skipped-key store after decrypting it?",
+    "answer": 5,
+    "tolerance": 0,
+    "explain_correct": "Bob's chain stands at message 4. To reach the key of message 9 he derives the keys of messages 4, 5, 6, 7 and 8 and stores them under Alice's ratchet key with their numbers, which is 5 keys. The key of message 9 is used and erased.",
+    "explain_wrong": "Count the numbers strictly between the last message read (3) and the one that arrived (9): 4, 5, 6, 7 and 8, so 5 keys. The key of message 9 itself is used at once and not stored, and the keys of messages 0 to 3 were erased when those messages were read."
+  },
+  {
+    "id": "q7",
+    "after_section": "headers",
+    "type": "mcq",
+    "prompt": "Bob is waiting for more messages on Alice's chain when a message with a new ratchet key arrives. Which header field tells him how many keys of the old chain to store before he moves to the new one?",
+    "choices": ["pn", "n", "dh", "the associated data AD"],
+    "answer": "pn",
+    "explain_correct": "pn is the number of messages in the sender's previous sending chain. Bob steps his old receiving chain up to that number and stores the keys of the messages he has not seen, then performs the DH ratchet step.",
+    "explain_wrong": {
+      "n": "n is the number of this message in the new chain. Bob uses it after the DH ratchet step, to skip forward inside the new chain.",
+      "dh": "dh is the new ratchet public key itself. It tells Bob that a DH ratchet step is due, but not how long the old chain was.",
+      "the associated data AD": "AD is fixed for the conversation (both identity keys) and is authenticated with every message. It carries no counter."
+    }
+  }
+]

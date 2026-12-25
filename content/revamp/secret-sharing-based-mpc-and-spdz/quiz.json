@@ -1,0 +1,118 @@
+[
+ {
+  "id": "q1",
+  "after_section": "gmw-and",
+  "type": "mcq",
+  "prompt": "In the two-party GMW AND gate, Bob receives $m = (a \\wedge b) \\oplus r$ from the oblivious transfer. What does this bit tell him about Alice's input?",
+  "choices": [
+   "Nothing: it is a uniform bit whatever a and b are, because r is uniform and Bob never sees it.",
+   "It reveals a AND b whenever his own shares are (1, 1).",
+   "It reveals a AND b, though nothing about a and b separately.",
+   "It reveals Alice's share of a, because Bob's index selects a row of her table."
+  ],
+  "answer": "Nothing: it is a uniform bit whatever a and b are, because r is uniform and Bob never sees it.",
+  "explain_correct": "Alice draws r uniformly and keeps it. XOR with a uniform secret bit acts as a one-time pad, so Bob's bit is 0 or 1 with probability one half each, for every value of a AND b. The other three messages stay inside the transfer.",
+  "explain_wrong": {
+   "It reveals a AND b whenever his own shares are (1, 1).": "Bob's index changes which row he gets, but every row is masked by the same unknown r. Whatever the index, he sees (a AND b) XOR r, which is uniform.",
+   "It reveals a AND b, though nothing about a and b separately.": "Bob learns a AND b only when the output wire is opened and Alice sends r. Inside the AND gate he holds just a share, which is uniform on its own.",
+   "It reveals Alice's share of a, because Bob's index selects a row of her table.": "The row index is Bob's own pair of shares. The content of the row mixes Alice's shares with r, and the oblivious transfer hides the other rows, so he cannot compare entries."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "gmw-cost",
+  "type": "numeric",
+  "prompt": "A circuit has 3,000,000 AND gates and 10,000,000 XOR gates. Two parties evaluate it with GMW, building each 1-out-of-4 OT from two 1-out-of-2 OTs. How many 1-out-of-2 OTs do they need?",
+  "answer": 6000000,
+  "tolerance": 0,
+  "explain_correct": "XOR gates are computed locally and cost nothing. Each of the 3,000,000 AND gates takes one 1-out-of-4 OT, which costs two 1-out-of-2 OTs, so 6,000,000 in all.",
+  "explain_wrong": "Count only the AND gates: XOR gates need no messages at all. Each AND gate uses one 1-out-of-4 OT, and each of those is two 1-out-of-2 OTs, so the total is 2 times 3,000,000."
+ },
+ {
+  "id": "q3",
+  "after_section": "degree-reduction",
+  "type": "numeric",
+  "prompt": "Seven parties run BGW with sharing polynomials of degree t = 3. Right after the parties multiply their shares of two values locally, how many points are needed to interpolate the product polynomial?",
+  "answer": 7,
+  "tolerance": 0,
+  "explain_correct": "The product of two polynomials of degree 3 has degree 6, and a polynomial of degree 6 is fixed by 7 points. Seven parties hold exactly 7, which is why BGW needs n at least 2t + 1.",
+  "explain_wrong": "Multiplying two sharings doubles the degree: 2t = 6. A polynomial of degree d needs d + 1 points, so the answer is 7, all the parties there are. Four points (t + 1) would suffice only after degree reduction."
+ },
+ {
+  "id": "q4",
+  "after_section": "bgw-security",
+  "type": "numeric",
+  "prompt": "Ten parties run BGW with verifiable secret sharing. What is the largest number of malicious parties it tolerates with perfect security?",
+  "answer": 3,
+  "tolerance": 0,
+  "explain_correct": "Malicious BGW needs t < n/3. With n = 10, t = 3 satisfies 3 < 10/3, while t = 4 does not. Equivalently n must be at least 3t + 1, and 3 * 3 + 1 = 10.",
+  "explain_wrong": "The semi-honest bound t < n/2 would allow 4, but against malicious parties the honest ones must correct wrong points, which needs n at least 3t + 1. For n = 10 that gives t = 3."
+ },
+ {
+  "id": "q5",
+  "after_section": "authenticated-shares",
+  "type": "mcq",
+  "prompt": "Three SPDZ parties hold an authenticated sharing of x and want one of x + 7, where 7 is public. What do they do?",
+  "choices": [
+   "Party 1 adds 7 to its value share, and every party i adds 7 times its key share alpha_i to its MAC share.",
+   "Every party adds 7 to its value share and 7 to its MAC share.",
+   "Party 1 adds 7 to its value share, and the MAC shares stay as they are.",
+   "Every party adds 7 to its value share, and party 1 adds 7 times alpha to its MAC share."
+  ],
+  "answer": "Party 1 adds 7 to its value share, and every party i adds 7 times its key share alpha_i to its MAC share.",
+  "explain_correct": "The value shares must sum to x + 7, so exactly one party adds 7. The MAC shares must sum to alpha(x + 7) = alpha x + 7 alpha, and since nobody knows alpha, each party adds its own part, 7 alpha_i.",
+  "explain_wrong": {
+   "Every party adds 7 to its value share and 7 to its MAC share.": "The values would then sum to x + 21, and the MACs to alpha x + 21, which is not alpha times anything useful. The next MAC check would abort.",
+   "Party 1 adds 7 to its value share, and the MAC shares stay as they are.": "The value is right, but its MAC is still alpha x, while the check expects alpha(x + 7). Honest parties would abort at the next check.",
+   "Every party adds 7 to its value share, and party 1 adds 7 times alpha to its MAC share.": "No party knows alpha, so nobody can add 7 alpha alone, and three parties adding 7 make the value x + 21."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "beaver",
+  "type": "numeric",
+  "prompt": "A buggy SPDZ implementation modulo 31 uses the same triple for two products. The opened values are d = 12 for the first product and d' = 3 for the second. What is x' - x modulo 31, which every party now knows?",
+  "answer": 22,
+  "tolerance": 0,
+  "explain_correct": "Both openings subtract the same a: d = x - a and d' = x' - a. So d' - d = x' - x = 3 - 12 = -9, which is 22 modulo 31.",
+  "explain_wrong": "Subtract the openings: the mask a cancels, leaving d' - d = x' - x. Here 3 - 12 = -9, and adding 31 gives 22. The answer 9 has the sign the wrong way round."
+ },
+ {
+  "id": "q7",
+  "after_section": "offline",
+  "type": "mcq",
+  "prompt": "A company runs SPDZ between two data centres joined by a slow, expensive link, with plenty of computing power at each end. Which triple generator suits it best?",
+  "choices": [
+   "Overdrive",
+   "MASCOT",
+   "BGW",
+   "Neither: the choice also changes the online security guarantee"
+  ],
+  "answer": "Overdrive",
+  "explain_correct": "Overdrive makes triples with somewhat homomorphic encryption, which sends little data and spends computation instead. With bandwidth as the bottleneck and CPU to spare, that is the right trade.",
+  "explain_wrong": {
+   "MASCOT": "MASCOT builds triples from OT extension. Its computation is cheap but it moves a lot of data, the wrong profile for a slow link.",
+   "BGW": "BGW is an honest-majority protocol on Shamir shares and does not generate SPDZ triples. It also cannot tolerate a dishonest majority.",
+   "Neither: the choice also changes the online security guarantee": "The online phase is the same whichever generator fills the stock of triples, so its malicious security with abort does not change."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "frameworks",
+  "type": "mcq",
+  "prompt": "You want to measure how SPDZ with MASCOT, a Shamir honest-majority protocol and BMR perform on the same program. Which framework is built for this?",
+  "choices": [
+   "MP-SPDZ",
+   "EMP-toolkit",
+   "MPyC",
+   "CrypTen"
+  ],
+  "answer": "MP-SPDZ",
+  "explain_correct": "MP-SPDZ compiles one program in its Python-like language to bytecode and runs it under any of some 30 protocol variants, including all three named here.",
+  "explain_wrong": {
+   "EMP-toolkit": "EMP-toolkit is a two-party C++ library for garbling and authenticated garbling. It offers neither SPDZ nor an n-party Shamir protocol.",
+   "MPyC": "MPyC implements one family, Shamir sharing with an honest majority. It is ideal for experiments but cannot run SPDZ or BMR.",
+   "CrypTen": "CrypTen runs PyTorch models on semi-honest additive sharing with dealer triples. It is built for machine-learning inference rather than for comparing protocols."
+  }
+ }
+]

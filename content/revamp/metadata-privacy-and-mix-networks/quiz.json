@@ -1,0 +1,126 @@
+[
+ {
+  "id": "q1",
+  "after_section": "two-axes",
+  "type": "mcq",
+  "prompt": "A whistleblower connects through Tor and posts a plain-text statement on a public forum that anyone can read. Which properties does the post have against a network observer?",
+  "choices": [
+   "Anonymity without confidentiality",
+   "Confidentiality without anonymity",
+   "Both anonymity and confidentiality",
+   "Neither anonymity nor confidentiality"
+  ],
+  "answer": "Anonymity without confidentiality",
+  "explain_correct": "Everyone can read the statement, so there is no confidentiality, but Tor hides who connected to the forum to post it. This is the lower-left cell of Figure 2.",
+  "explain_wrong": {
+   "Confidentiality without anonymity": "That is TLS to a website: the content is hidden and the endpoints are visible. Here the content is public and the poster is hidden.",
+   "Both anonymity and confidentiality": "Both would need the content itself to be encrypted for a chosen reader, as with TLS carried through Tor. A public post is readable by everyone.",
+   "Neither anonymity nor confidentiality": "Tor still hides who connected to the forum, so the post does have anonymity. Plaintext email over SMTP is the example of neither."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "anonymity-sets",
+  "type": "numeric",
+  "prompt": "After an investigation, an adversary assigns four suspects the probabilities 1/2, 1/4, 1/8 and 1/8 of having sent a message. What is the entropy of this anonymity set, in bits?",
+  "answer": 1.75,
+  "tolerance": 0.01,
+  "explain_correct": "H = (1/2)(1) + (1/4)(2) + 2(1/8)(3) = 0.5 + 0.5 + 0.75 = 1.75 bits. Four equally likely suspects would give log2 4 = 2 bits, so the effective set size is 2^1.75, about 3.4 people.",
+  "explain_wrong": "Use H = -sum p log2 p. A probability of 1/2 contributes (1/2)(1), 1/4 contributes (1/4)(2), and each 1/8 contributes (1/8)(3). The total is 1.75 bits; 2 bits would be the uniform case, which this is not."
+ },
+ {
+  "id": "q3",
+  "after_section": "flavours",
+  "type": "mcq",
+  "prompt": "A shortwave station broadcasts coded messages that anyone within range can receive. Which property does the broadcast give strongly?",
+  "choices": [
+   "Receiver anonymity",
+   "Sender anonymity",
+   "Relationship anonymity, but neither of the others",
+   "None of the three"
+  ],
+  "answer": "Receiver anonymity",
+  "explain_correct": "Everyone in range receives the same signal and listening leaves no trace, so nobody can tell which listener the message is for. The transmitter, in contrast, can be located by direction finding.",
+  "explain_wrong": {
+   "Sender anonymity": "A transmitter radiates energy that direction finding can locate, so the sender is the weak side of a broadcast.",
+   "Relationship anonymity, but neither of the others": "With a hidden receiver, no sender can be paired with the receiver either: receiver anonymity here already gives relationship anonymity. The strong property is receiver anonymity itself.",
+   "None of the three": "Listening to a broadcast is invisible, so receivers are well hidden. The broadcast gives strong receiver anonymity."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "adversaries",
+  "type": "mcq",
+  "prompt": "Where does the Tor network rely on an honest majority?",
+  "choices": [
+   "Among the directory authorities that sign the network consensus",
+   "Among all relays in the network",
+   "Among the three relays of each circuit",
+   "Among the exit relays"
+  ],
+  "answer": "Among the directory authorities that sign the network consensus",
+  "explain_correct": "A consensus is valid only with signatures from more than half of the directory authorities. Relays need much less: a circuit resists end-to-end correlation as long as its guard and exit are not both adversarial.",
+  "explain_wrong": {
+   "Among all relays in the network": "Tor assumes some relays are Byzantine and needs far less than an honest majority of them. The majority assumption sits with the directory authorities.",
+   "Among the three relays of each circuit": "A circuit is protected against end-to-end correlation if the guard and the exit are not both adversarial; two honest relays out of three are not required. The honest majority is among the directory authorities.",
+   "Among the exit relays": "Exits see traffic leaving the network, and Tor tolerates malicious ones as long as the same adversary does not also hold the guard. The honest majority is among the directory authorities."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "traffic-analysis",
+  "type": "tf",
+  "prompt": "True or false: because every Tor cell on every link has the same size, a global passive adversary cannot correlate a Tor user's traffic entering and leaving the network.",
+  "answer": false,
+  "explain_correct": "False. Fixed-size cells remove the size channel only. Timing and volume remain visible, and Tor adds no cover traffic and no deliberate delay, so an adversary who sees both ends can match them.",
+  "explain_wrong": "Padding to a uniform size is only the first of four defences. Without cover traffic, mixing and dummy paths, the times and the number of cells still link a flow entering the network to the flow leaving it."
+ },
+ {
+  "id": "q6",
+  "after_section": "chaum-mix",
+  "type": "mcq",
+  "prompt": "Why must a Chaumian mix discard a ciphertext it has already processed?",
+  "choices": [
+   "A replayed copy would produce a duplicate output, and the recipient who gets the duplicate is the original sender's correspondent",
+   "Processing it twice would leak the mix's private key",
+   "A replayed copy would decrypt to a different plaintext and confuse the recipient",
+   "Discarding repeats is needed only to save bandwidth"
+  ],
+  "answer": "A replayed copy would produce a duplicate output, and the recipient who gets the duplicate is the original sender's correspondent",
+  "explain_correct": "The adversary resubmits Alice's ciphertext in a later batch and looks for the recipient who appears in both batches. Remembering processed inputs and dropping repeats stops this.",
+  "explain_wrong": {
+   "Processing it twice would leak the mix's private key": "Decrypting the same ciphertext twice reveals nothing new about the key. The danger is that the duplicate output links Alice's input to her recipient.",
+   "A replayed copy would decrypt to a different plaintext and confuse the recipient": "A replayed ciphertext decrypts to exactly the same plaintext, and that sameness is what links it to its recipient.",
+   "Discarding repeats is needed only to save bandwidth": "The reason is anonymity: a duplicate output to the same recipient links the replayed input to that recipient."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "n-minus-1",
+  "type": "numeric",
+  "prompt": "A pool mix flushes when it holds 100 messages: it sends a random 80 and keeps 20. An attacker has already drained the pool of honest messages and now lets Alice's message in with 79 of its own, then keeps adding 80 per flush. On average, how many flushes does it take until Alice's message leaves the mix?",
+  "answer": 1.25,
+  "tolerance": 0.01,
+  "explain_correct": "At each flush Alice's message is among the 80 sent with probability 80/100 = 0.8, independently of earlier flushes, so the number of flushes is geometric with mean 1/0.8 = 1.25.",
+  "explain_wrong": "Each flush sends 80 of the 100 messages at random, so Alice's message leaves with probability 0.8 per flush. A geometric wait with success probability 0.8 has mean 1/0.8 = 1.25 flushes."
+ },
+ {
+  "id": "q8",
+  "after_section": "universal-reencryption",
+  "type": "mcq",
+  "prompt": "What does a mix need in order to re-randomise a universal re-encryption ciphertext?",
+  "choices": [
+   "Only the ciphertext, the public group parameters and fresh random exponents",
+   "The recipient's public key",
+   "The recipient's private key",
+   "The original randomness r1 and r2"
+  ],
+  "answer": "Only the ciphertext, the public group parameters and fresh random exponents",
+  "explain_correct": "The second pair is an encryption of 1 under the recipient's key. Raising it to fresh exponents and multiplying it into the first pair refreshes both pairs, so the key never has to be known.",
+  "explain_wrong": {
+   "The recipient's public key": "Ordinary ElGamal re-randomisation needs it. Universal re-encryption carries an encryption of 1 under that key inside the ciphertext, which replaces the key.",
+   "The recipient's private key": "With the private key the mix could decrypt, which would defeat the point. ReRand uses no key at all.",
+   "The original randomness r1 and r2": "The mix never learns r1 or r2. It adds fresh randomness through the exponents s1 and s2 applied to the second pair."
+  }
+ }
+]

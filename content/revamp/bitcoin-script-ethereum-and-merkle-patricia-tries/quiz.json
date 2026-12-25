@@ -1,0 +1,121 @@
+[
+  {
+    "id": "q1",
+    "after_section": "utxo",
+    "type": "numeric",
+    "prompt": "A transaction spends two coins worth 120,000 and 45,500 satoshis. It pays 150,000 satoshis to a shop and sends 14,000 back to the payer as change. How many satoshis does the miner collect as the fee?",
+    "answer": 1500,
+    "tolerance": 0,
+    "explain_correct": "Right. The fee is the sum of the inputs minus the sum of the outputs: 165,500 - 164,000 = 1,500 satoshis. No field of the transaction states it.",
+    "explain_wrong": "The inputs add up to 120,000 + 45,500 = 165,500 satoshis and the outputs to 150,000 + 14,000 = 164,000. Whatever the outputs do not claim goes to the miner, so the fee is the difference."
+  },
+  {
+    "id": "q2",
+    "after_section": "script",
+    "type": "mcq",
+    "prompt": "Why does Bitcoin need no gas to stop a script that runs forever?",
+    "choices": [
+      "Script has no loops or backward jumps, so a script finishes after at most as many steps as it has items",
+      "Miners stop any script that takes longer than one second",
+      "Every script must be signed, and signatures limit the running time",
+      "Transaction fees are charged per opcode executed"
+    ],
+    "answer": "Script has no loops or backward jumps, so a script finishes after at most as many steps as it has items",
+    "explain_correct": "Right. Without loops each item runs at most once, so a script's cost is known from its length. Ethereum's EVM has loops, which is why it needs gas.",
+    "explain_wrong": {
+      "Miners stop any script that takes longer than one second": "A wall-clock rule would make validity depend on the machine, and nodes would disagree. Script is safe because no script can loop at all.",
+      "Every script must be signed, and signatures limit the running time": "A signature authorises a spend; it says nothing about how long the locking script runs. The bound comes from the absence of loops and backward jumps.",
+      "Transaction fees are charged per opcode executed": "Bitcoin fees are inputs minus outputs, usually priced by transaction size. Nothing is charged per opcode, because a script cannot run longer than its length."
+    }
+  },
+  {
+    "id": "q3",
+    "after_section": "output-types",
+    "type": "mcq",
+    "prompt": "A friend sends you an address that begins with bc1p. What kind of output will a payment to it create?",
+    "choices": [
+      "Pay to Taproot (P2TR), a single Schnorr key that may commit to a tree of scripts",
+      "Pay to public key hash (P2PKH)",
+      "Pay to script hash (P2SH)",
+      "Pay to witness public key hash (P2WPKH)"
+    ],
+    "answer": "Pay to Taproot (P2TR), a single Schnorr key that may commit to a tree of scripts",
+    "explain_correct": "Right. bc1 marks a SegWit address, and the next character p is the witness version 1 in bech32's alphabet: Taproot, encoded with bech32m.",
+    "explain_wrong": {
+      "Pay to public key hash (P2PKH)": "P2PKH addresses use Base58Check with version byte 0x00 and begin with 1.",
+      "Pay to script hash (P2SH)": "P2SH addresses use Base58Check with version byte 0x05 and begin with 3.",
+      "Pay to witness public key hash (P2WPKH)": "P2WPKH is witness version 0, and its addresses begin with bc1q, since q stands for 0 in bech32."
+    }
+  },
+  {
+    "id": "q4",
+    "after_section": "htlc",
+    "type": "mcq",
+    "prompt": "Alice pays Carol through Bob with two HTLCs that share one hash y. Why must Bob's HTLC to Carol expire earlier than Alice's HTLC to Bob?",
+    "choices": [
+      "Bob learns the preimage only when Carol claims, and he needs time left to claim from Alice before her refund opens",
+      "So that Carol is paid before Alice is charged",
+      "Because CLTV only accepts timeouts that decrease from block to block",
+      "So that Bob's fee is paid first"
+    ],
+    "answer": "Bob learns the preimage only when Carol claims, and he needs time left to claim from Alice before her refund opens",
+    "explain_correct": "Right. If both expired together, Carol could claim at the last moment and leave Bob paying her while Alice takes her refund. A shorter timeout on the later hop leaves Bob a safety margin.",
+    "explain_wrong": {
+      "So that Carol is paid before Alice is charged": "Alice's money is locked from the start; the order of claims is not the issue. The issue is whether Bob, who learns x last, still has time to use it.",
+      "Because CLTV only accepts timeouts that decrease from block to block": "CLTV accepts any absolute height or time. The staggering is a rule of the route's design, protecting the intermediate hop.",
+      "So that Bob's fee is paid first": "Bob's fee is the difference between the two amounts and needs no special timing. The timeouts protect Bob from paying Carol without being repaid."
+    }
+  },
+  {
+    "id": "q5",
+    "after_section": "evm",
+    "type": "tf",
+    "prompt": "True or false: when an Ethereum transaction runs out of gas, its state changes are reverted and the sender pays nothing for the work the nodes did.",
+    "answer": false,
+    "explain_correct": "Right, it is false. Everything the transaction wrote is undone, yet the sender is still charged for the whole gas limit, because the nodes did the work.",
+    "explain_wrong": "The state changes are reverted, but the whole gas limit is consumed and charged."
+  },
+  {
+    "id": "q6",
+    "after_section": "evm",
+    "type": "numeric",
+    "prompt": "The Keccak-256 opcode costs 30 gas plus 6 gas for every 32-byte word of input, rounding up. How much gas does hashing 100 bytes cost?",
+    "answer": 54,
+    "tolerance": 0,
+    "explain_correct": "Right. 100 bytes occupy 4 words (the last one partly filled), so the cost is 30 + 6 × 4 = 54 gas.",
+    "explain_wrong": "Round the word count up: 100 / 32 is 3.125, which becomes 4 words. The cost is 30 + 6 × 4 = 54 gas."
+  },
+  {
+    "id": "q7",
+    "after_section": "hex-prefix",
+    "type": "mcq",
+    "prompt": "An extension node's shared path is the single nibble 5. What bytes does hex-prefix encoding produce for it?",
+    "choices": ["15", "05", "35", "00 05"],
+    "answer": "15",
+    "explain_correct": "Right. An extension with an odd path has flag 1, and flag plus the one path nibble fill exactly one byte: 15.",
+    "explain_wrong": {
+      "05": "Flag 0 means an extension with an even path. This path has one nibble, an odd length, so the flag is 1.",
+      "35": "Flag 3 is a leaf with an odd path. For an extension the flag has no leaf bit, so it is 1.",
+      "00 05": "The zero nibble of padding is added only for even paths. With an odd path the flag nibble alone makes the length even."
+    }
+  },
+  {
+    "id": "q8",
+    "after_section": "proofs",
+    "type": "mcq",
+    "prompt": "Why is a Merkle-Patricia proof for one account several times larger than a binary Merkle proof over the same number of accounts?",
+    "choices": [
+      "Each level of the trie can carry up to 15 sibling hashes, against one per level in a binary tree",
+      "The trie is deeper than a binary tree over the same keys",
+      "Keccak-256 hashes are longer than SHA-256 hashes",
+      "The proof must include every account in the trie"
+    ],
+    "answer": "Each level of the trie can carry up to 15 sibling hashes, against one per level in a binary tree",
+    "explain_correct": "Right. Sixteen-way branching makes the trie shallow, about 7 levels for 10^8 accounts against about 27, but each full branch node in the proof is 532 bytes.",
+    "explain_wrong": {
+      "The trie is deeper than a binary tree over the same keys": "It is shallower: log base 16 of the number of keys, a quarter of the binary depth. The size comes from the width of each node.",
+      "Keccak-256 hashes are longer than SHA-256 hashes": "Both produce 32-byte digests. The difference is how many of them each level of the proof carries.",
+      "The proof must include every account in the trie": "A proof contains only the nodes on one path from the root to the leaf, which is why it stays at a few kilobytes."
+    }
+  }
+]

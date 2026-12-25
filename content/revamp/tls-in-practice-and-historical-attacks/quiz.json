@@ -1,0 +1,135 @@
+[
+ {
+  "id": "q1",
+  "after_section": "browser-checks",
+  "type": "mcq",
+  "prompt": "A server certificate has the subject CN shop.example and a SAN list holding only *.shop.example. A browser that follows RFC 9525 connects to https://shop.example. What happens?",
+  "choices": [
+   "The name check fails, because the wildcard covers exactly one label and the bare name is not in the SAN list",
+   "The name check passes, because the CN equals the host name",
+   "The name check passes, because a wildcard also covers the domain it is attached to",
+   "The name check passes, because the browser ignores the SAN list when a CN is present"
+  ],
+  "answer": "The name check fails, because the wildcard covers exactly one label and the bare name is not in the SAN list",
+  "explain_correct": "Only the SAN list counts. *.shop.example matches names such as www.shop.example, with one label in place of the star, and nothing else. The site must list shop.example as a SAN entry of its own.",
+  "explain_wrong": {
+   "The name check passes, because the CN equals the host name": "Browsers stopped falling back to the CN years ago, and RFC 9525 forbids it. A CN that matches does not help.",
+   "The name check passes, because a wildcard also covers the domain it is attached to": "The star stands for exactly one label, so *.shop.example needs one more label in front of shop.example. The bare name has none.",
+   "The name check passes, because the browser ignores the SAN list when a CN is present": "It is the other way round: the SAN list is the only place the browser looks for names."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "ech",
+  "type": "mcq",
+  "prompt": "With Encrypted Client Hello, what does an observer on the network still learn, and where did the client get the key that hides the rest?",
+  "choices": [
+   "The public name of the front end, the server's IP address and the ClientHello fingerprint; the key came from the site's HTTPS record in DNS",
+   "Nothing about the destination; the key came from the server certificate in the previous connection",
+   "The real server name, because only the cipher suites are encrypted; the key came from the HTTPS record in DNS",
+   "The public name only; the key was agreed with X25519 in the first round trip"
+  ],
+  "answer": "The public name of the front end, the server's IP address and the ClientHello fingerprint; the key came from the site's HTTPS record in DNS",
+  "explain_correct": "The outer hello names the shared front end, and the address and the outer hello's shape stay visible. The inner hello, with the real name, is encrypted with HPKE under the public key published in the HTTPS resource record.",
+  "explain_wrong": {
+   "Nothing about the destination; the key came from the server certificate in the previous connection": "The IP address and the public name remain visible, and the key is published in DNS so that even a first connection can use it.",
+   "The real server name, because only the cipher suites are encrypted; the key came from the HTTPS record in DNS": "The real server name is exactly what the encrypted inner hello hides.",
+   "The public name only; the key was agreed with X25519 in the first round trip": "The ClientHello is the first message, so no key can have been agreed yet. The client needs a key published in advance, and the address and fingerprint also leak."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "hsts",
+  "type": "numeric",
+  "prompt": "A site sends Strict-Transport-Security: max-age=15768000. For how many days does a browser that saw the header keep using only HTTPS for the site?",
+  "answer": 182.5,
+  "tolerance": 0.05,
+  "explain_correct": "A day has 86,400 seconds, and 15,768,000 / 86,400 = 182.5 days, about half a year. The preload list requires at least a year, so this site could not join it.",
+  "explain_wrong": "Divide the seconds by 86,400 seconds per day: 15,768,000 / 86,400 = 182.5. Dividing by 3600 would give hours (4380) instead of days."
+ },
+ {
+  "id": "q4",
+  "after_section": "dtls",
+  "type": "mcq",
+  "prompt": "Why does every DTLS record carry its sequence number explicitly, when TLS records over TCP do not?",
+  "choices": [
+   "Datagrams can be lost or reordered, so a receiver cannot count records and must read each record's number to decrypt it and to detect replays",
+   "UDP has no checksum, so the sequence number doubles as an error check",
+   "The number lets the sender skip the MAC on records that arrive in order",
+   "QUIC requires it, and DTLS was designed to run inside QUIC"
+  ],
+  "answer": "Datagrams can be lost or reordered, so a receiver cannot count records and must read each record's number to decrypt it and to detect replays",
+  "explain_correct": "Over TCP both sides count records, and the count enters the nonce or the MAC. Over UDP one lost datagram would put the counts out of step for good, so the number travels with the record and also feeds the anti-replay window.",
+  "explain_wrong": {
+   "UDP has no checksum, so the sequence number doubles as an error check": "UDP does have a checksum, and integrity comes from the AEAD tag in any case. The number is there because records can arrive out of order or not at all.",
+   "The number lets the sender skip the MAC on records that arrive in order": "Every record is authenticated, in order or not.",
+   "QUIC requires it, and DTLS was designed to run inside QUIC": "DTLS predates QUIC, and QUIC does not run DTLS. It carries the TLS handshake in its own frames and protects its own packets."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "crime-breach",
+  "type": "mcq",
+  "prompt": "A site has moved to TLS 1.3. Why can it still be vulnerable to BREACH?",
+  "choices": [
+   "BREACH exploits gzip compression of HTTP responses, which happens above TLS and which TLS 1.3 does not control",
+   "TLS 1.3 still allows DEFLATE compression of records if both sides agree",
+   "BREACH breaks AES-GCM by observing record lengths",
+   "BREACH needs only a predictable IV, which TLS 1.3 still uses"
+  ],
+  "answer": "BREACH exploits gzip compression of HTTP responses, which happens above TLS and which TLS 1.3 does not control",
+  "explain_correct": "TLS 1.3 removed compression from its own layer, which ends CRIME. BREACH works on what HTTP compresses before TLS sees it, so the fixes are in the application: masking secrets per response, separating secrets from reflected input, or not compressing such pages.",
+  "explain_wrong": {
+   "TLS 1.3 still allows DEFLATE compression of records if both sides agree": "TLS 1.3 requires the single null compression method, so record compression is gone.",
+   "BREACH breaks AES-GCM by observing record lengths": "The cipher is not broken. Every cipher shows the length of what it encrypts, and the compressed length is what leaks.",
+   "BREACH needs only a predictable IV, which TLS 1.3 still uses": "That describes BEAST, and TLS 1.3 has no CBC mode and no predictable IVs."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "heartbleed",
+  "type": "tf",
+  "prompt": "True or false: TLS 1.3 removed the heartbeat extension because of Heartbleed.",
+  "answer": false,
+  "explain_correct": "False. RFC 8446 still lists the heartbeat extension as allowed. Heartbleed was a missing bounds check in OpenSSL's code, so the fix was a patch to the implementation.",
+  "explain_wrong": "The protocol was never the problem. OpenSSL copied as many bytes as the request claimed; the fix was to compare that claim with the message size, and TLS 1.3 still allows the extension."
+ },
+ {
+  "id": "q7",
+  "after_section": "drown",
+  "type": "mcq",
+  "prompt": "A web server supports only TLS 1.2 and TLS 1.3 and has never spoken SSL 2.0. Under what condition can DROWN still decrypt its recorded RSA key transport connections?",
+  "choices": [
+   "Another server that still accepts SSL 2.0 uses the same RSA key",
+   "The web server's TLS certificate expires",
+   "The client also supports SSL 2.0",
+   "The web server uses ECDHE instead of RSA key transport"
+  ],
+  "answer": "Another server that still accepts SSL 2.0 uses the same RSA key",
+  "explain_correct": "DROWN uses the SSL 2.0 server as a Bleichenbacher oracle for the shared key. The weakest protocol that accepts a key decides how safe the key is.",
+  "explain_wrong": {
+   "The web server's TLS certificate expires": "Expiry causes warnings but gives the attacker no oracle and no key.",
+   "The client also supports SSL 2.0": "The oracle is on the server side, and the victim's client never speaks SSL 2.0 in the attack.",
+   "The web server uses ECDHE instead of RSA key transport": "With ECDHE the premaster secret is never encrypted to the RSA key, so DROWN's decryption has nothing to work on."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "formal-analysis",
+  "type": "mcq",
+  "prompt": "Which of these tools proves security in the computational model, with probabilities and bounded-time attackers, instead of treating cryptography as perfect black boxes?",
+  "choices": [
+   "CryptoVerif",
+   "ProVerif",
+   "Tamarin",
+   "Wireshark"
+  ],
+  "answer": "CryptoVerif",
+  "explain_correct": "CryptoVerif produces proofs in the computational model, as a cryptographer's reduction does. ProVerif and Tamarin are symbolic tools.",
+  "explain_wrong": {
+   "ProVerif": "ProVerif is symbolic: it assumes perfect primitives and searches for message sequences that break the goals.",
+   "Tamarin": "Tamarin is symbolic as well. It found the draft-10 client authentication problem that way.",
+   "Wireshark": "Wireshark is a packet analyser. With a key log it can decrypt a capture, but it proves nothing."
+  }
+ }
+]

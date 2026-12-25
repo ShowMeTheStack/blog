@@ -1,0 +1,145 @@
+[
+ {
+  "id": "q1",
+  "after_section": "definition",
+  "type": "mcq",
+  "prompt": "In the simulation definition of semi-honest 1-out-of-2 OT, what does the simulator for a corrupt receiver get as input?",
+  "choices": [
+   "The receiver's bit b and the message m_b",
+   "The receiver's bit b only",
+   "Both messages m_0 and m_1",
+   "Nothing: it must produce the view from scratch"
+  ],
+  "answer": "The receiver's bit b and the message m_b",
+  "explain_correct": "The receiver is entitled to its own input b and its output m_b. If its whole view can be produced from those two values, the protocol told it nothing about the other message.",
+  "explain_wrong": {
+   "The receiver's bit b only": "Without m_b the simulator could not produce a view in which the receiver correctly outputs m_b. The simulator gets everything the receiver is allowed to know, which includes its output.",
+   "Both messages m_0 and m_1": "That is too much: a simulator given the other message could build a view that leaks it, so the definition would allow insecure protocols. The pair (m_0, m_1) is the input of the simulator for a corrupt sender.",
+   "Nothing: it must produce the view from scratch": "No simulator could do that, because the real view contains the output m_b, which depends on the sender's input. The simulator gets the receiver's input and output."
+  }
+ },
+ {
+  "id": "q2",
+  "after_section": "completeness",
+  "type": "mcq",
+  "prompt": "The sender holds a bit a and the receiver a bit b. Which pair (m_0, m_1) should the sender offer so that one OT, with the receiver choosing by b, gives the receiver a OR b?",
+  "choices": [
+   "(a, 1)",
+   "(0, a)",
+   "(a, 1 - a)",
+   "(1, a)"
+  ],
+  "answer": "(a, 1)",
+  "explain_correct": "If b = 0 the receiver gets m_0 = a, which is a OR 0. If b = 1 it gets m_1 = 1, which is a OR 1. Either way it learns exactly the output.",
+  "explain_wrong": {
+   "(0, a)": "That pair computes a AND b: the receiver gets 0 when b = 0 and a when b = 1.",
+   "(a, 1 - a)": "That pair computes a XOR b: the receiver gets a when b = 0 and the complement of a when b = 1.",
+   "(1, a)": "With b = 0 the receiver would get 1 even when a = 0, but 0 OR 0 is 0."
+  }
+ },
+ {
+  "id": "q3",
+  "after_section": "bellare-micali",
+  "type": "numeric",
+  "prompt": "In the Bellare-Micali example (p = 23, g = 2, C = 13), a different receiver wants m_0, so b = 0, and picks k = 4. Which value of PK_0 does it send?",
+  "answer": 16,
+  "tolerance": 0,
+  "explain_correct": "With b = 0 the receiver sets PK_0 = g^k = 2^4 = 16. This is the same message the receiver with b = 1 and k = 3 sent in the example, so the sender cannot tell the two choices apart.",
+  "explain_wrong": "With b = 0 the chosen key is PK_0 itself, so PK_0 = g^k = 2^4 mod 23 = 16. The other key would be PK_1 = C / PK_0 = 13 * 13 = 169 mod 23 = 8."
+ },
+ {
+  "id": "q4",
+  "after_section": "bm-security",
+  "type": "mcq",
+  "prompt": "Which statement about the security of Bellare-Micali OT is correct?",
+  "choices": [
+   "Receiver privacy holds against an unbounded sender; sender privacy rests on CDH in the random oracle model",
+   "Sender privacy holds against an unbounded receiver; receiver privacy rests on DDH",
+   "Both properties hold against unbounded adversaries, because H is a random oracle",
+   "Both properties rest on the receiver keeping k secret"
+  ],
+  "answer": "Receiver privacy holds against an unbounded sender; sender privacy rests on CDH in the random oracle model",
+  "explain_correct": "PK_0 is a uniform group element whichever b is, so the sender learns nothing even with unlimited computation. Opening the other message needs the other key, a Diffie-Hellman value, from the sender's g^r on that side and the other public key: a CDH instance.",
+  "explain_wrong": {
+   "Sender privacy holds against an unbounded receiver; receiver privacy rests on DDH": "This swaps the two. An unbounded receiver could compute log_g C and open both messages, so sender privacy is computational; receiver privacy is the perfect one.",
+   "Both properties hold against unbounded adversaries, because H is a random oracle": "An unbounded receiver can find the logarithm of the other public key and compute the second key, then query H on it. The random oracle only helps against a receiver that cannot compute that key.",
+   "Both properties rest on the receiver keeping k secret": "The sender never needs k to be secret for receiver privacy: PK_0 is uniform whatever k is. Sender privacy depends on the receiver not knowing the logarithm of the other key, which has nothing to do with hiding k."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "pke-ot",
+  "type": "mcq",
+  "prompt": "An OT built from hashed ElGamal makes the receiver's second key as g^z for a fresh random z and then discards z. All correctness tests pass. What is wrong?",
+  "choices": [
+   "A receiver that keeps z can decrypt both ciphertexts, and the sender cannot detect it",
+   "The sender can tell which key is the real one",
+   "Nothing, since z is discarded and the key is uniform",
+   "The receiver can no longer decrypt its chosen message"
+  ],
+  "answer": "A receiver that keeps z can decrypt both ciphertexts, and the sender cannot detect it",
+  "explain_correct": "The construction is safe only if the receiver cannot know a secret key for the second key. Sampling it as g^z makes the secret key z part of the procedure, and nothing in the messages shows whether it was thrown away. Correctness only checks that m_b arrives, so tests do not catch it.",
+  "explain_wrong": {
+   "The sender can tell which key is the real one": "Both g^x and g^z are uniform group elements, so receiver privacy still holds. The damage is to sender privacy.",
+   "Nothing, since z is discarded and the key is uniform": "Security cannot rest on a promise to forget: a semi-honest receiver's view includes its random choices, so z is in its view. An oblivious key must be produced by a procedure, such as hashing into the group, that never yields a logarithm.",
+   "The receiver can no longer decrypt its chosen message": "The chosen side still has a real key pair, so correctness holds. That is why tests pass."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "iknp-toy",
+  "type": "mcq",
+  "prompt": "In IKNP OT extension, who plays the receiver in the kappa base OTs, and what does it choose with?",
+  "choices": [
+   "The extension sender, choosing with the bits of its secret s",
+   "The extension receiver, choosing with its bits r_j",
+   "The extension sender, choosing with the bits r_j",
+   "Neither: the base OTs are run by a trusted dealer"
+  ],
+  "answer": "The extension sender, choosing with the bits of its secret s",
+  "explain_correct": "The roles are reversed: the extension receiver offers seed pairs, and the extension sender picks k_{i,s_i} with bit s_i of its secret. That gives the sender column i of T^{s_i}, from which it builds Q.",
+  "explain_wrong": {
+   "The extension receiver, choosing with its bits r_j": "There are only kappa base OTs but m choice bits r_j, so the receiver's bits cannot drive them. The receiver offers the seed pairs.",
+   "The extension sender, choosing with the bits r_j": "The sender does not know the r_j; hiding them is the point. It chooses with the bits of its own secret s.",
+   "Neither: the base OTs are run by a trusted dealer": "IKNP needs no dealer. The base OTs are ordinary public-key OTs, such as Bellare-Micali, run between the two parties."
+  }
+ },
+ {
+  "id": "q7",
+  "after_section": "iknp-full",
+  "type": "mcq",
+  "prompt": "In IKNP with kappa = 4 and s = 1010, row j has T_j = 0110 and r_j = 1. What is Q_j, and which pad can the receiver compute?",
+  "choices": [
+   "Q_j = 1100; the receiver can compute H(j, Q_j xor s)",
+   "Q_j = 0110; the receiver can compute H(j, Q_j)",
+   "Q_j = 1100; the receiver can compute H(j, Q_j)",
+   "Q_j = 0110; the receiver can compute H(j, Q_j xor s)"
+  ],
+  "answer": "Q_j = 1100; the receiver can compute H(j, Q_j xor s)",
+  "explain_correct": "Q_j = T_j xor (r_j s) = 0110 xor 1010 = 1100. Then Q_j xor s = 0110 = T_j, so the receiver holds the input of the side-1 pad, which matches r_j = 1.",
+  "explain_wrong": {
+   "Q_j = 0110; the receiver can compute H(j, Q_j)": "That is the case r_j = 0, where Q_j = T_j. With r_j = 1 the sender's row is shifted by s.",
+   "Q_j = 1100; the receiver can compute H(j, Q_j)": "Q_j is right, but the receiver knows T_j = 0110, which is Q_j xor s. Computing H(j, Q_j) would need Q_j = T_j xor s, and that needs s.",
+   "Q_j = 0110; the receiver can compute H(j, Q_j xor s)": "With r_j = 1, Q_j = T_j xor s = 1100. The receiver does compute the side-1 pad, but Q_j is wrong."
+  }
+ },
+ {
+  "id": "q8",
+  "after_section": "rot-cot",
+  "type": "mcq",
+  "prompt": "A random OT gave the receiver c = 0 and x_0. Online, the receiver wants m_1. What does it send, and which y does it unmask?",
+  "choices": [
+   "d = 1, and it unmasks y_1 = m_1 xor x_0",
+   "d = 0, and it unmasks y_1 = m_1 xor x_1",
+   "d = 1, and it unmasks y_0 = m_0 xor x_1",
+   "It sends b = 1 directly, since c already hides nothing"
+  ],
+  "answer": "d = 1, and it unmasks y_1 = m_1 xor x_0",
+  "explain_correct": "d = b xor c = 1 xor 0 = 1. The sender sends y_1 = m_1 xor x_{1 xor d} = m_1 xor x_0, and the receiver XORs in its x_0. The other side, y_0 = m_0 xor x_1, stays masked by the string it lacks.",
+  "explain_wrong": {
+   "d = 0, and it unmasks y_1 = m_1 xor x_1": "With d = 0 the sender masks m_1 with x_1, which the receiver does not hold. The receiver must send d = b xor c = 1.",
+   "d = 1, and it unmasks y_0 = m_0 xor x_1": "That would give m_0, and the receiver cannot remove x_1 anyway. It wants side b = 1.",
+   "It sends b = 1 directly, since c already hides nothing": "Sending b in the clear tells the sender the choice. The bit c is uniform and unknown to the sender, so d = b xor c reveals nothing about b."
+  }
+ }
+]

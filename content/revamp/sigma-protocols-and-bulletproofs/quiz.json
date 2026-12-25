@@ -1,0 +1,107 @@
+[
+ {
+  "id": "q1",
+  "after_section": "three-roles",
+  "type": "numeric",
+  "prompt": "A special-sound sigma protocol uses 3-bit challenges. How many independent rounds are needed before a prover without the witness passes all of them with probability at most 2^-40?",
+  "answer": 14,
+  "tolerance": 0,
+  "explain_correct": "Each round has knowledge error 1/8 = 2^-3, so k rounds give 2^(-3k). The condition 3k >= 40 first holds at k = 14, since 3 * 13 = 39 falls one bit short and 3 * 14 = 42 suffices.",
+  "explain_wrong": "The knowledge error of one round is 1/N with N = 8 challenges, which is 2^-3. After k rounds it is 2^(-3k), so you need the smallest k with 3k >= 40. Rounding 40/3 down to 13 leaves 2^-39, which is not small enough."
+ },
+ {
+  "id": "q2",
+  "after_section": "three-roles",
+  "type": "tf",
+  "prompt": "True or false: a protocol in which the verifier sends a random challenge encrypted under its own key, and later decrypts with that key to decide, is public-coin.",
+  "answer": false,
+  "explain_correct": "False. In a public-coin protocol the verifier's messages are its random coins in the clear, and its decision depends only on the public transcript. A verifier that keeps a secret key and uses it to decide has private state, and a hash function cannot take its place, so Fiat-Shamir does not apply.",
+  "explain_wrong": "The challenge is random, but it is not public: the verifier hides it and later uses a secret key to decide. Public-coin means the verifier only reveals coin tosses and keeps no secret, which is what lets Fiat-Shamir replace it with a hash."
+ },
+ {
+  "id": "q3",
+  "after_section": "or",
+  "type": "mcq",
+  "prompt": "In an OR proof with 3-bit challenges, the prover knows the witness of branch 1 and simulated branch 2 with e2 = 6. The verifier sends e = 3. Which e1 must the prover use?",
+  "choices": ["5", "3", "6", "9"],
+  "answer": "5",
+  "explain_correct": "The sub-challenges must combine to the verifier's challenge, so e1 = e XOR e2 = 011 XOR 110 = 101, which is 5. The prover then answers branch 1 honestly for the challenge 5.",
+  "explain_wrong": {
+   "3": "Using the full challenge in branch 1 ignores the split. The verifier checks e1 XOR e2 = e, and 3 XOR 6 = 5, which is not 3, so the proof is rejected.",
+   "6": "That copies e2 into branch 1. Then e1 XOR e2 = 0, not the verifier's 3, and the check fails.",
+   "9": "Adding the integers gives 3 + 6 = 9, which is not even a 3-bit challenge. With XOR as the combining rule the answer is 3 XOR 6 = 5 (with addition the rule would be modulo the challenge space, not over the integers)."
+  }
+ },
+ {
+  "id": "q4",
+  "after_section": "chaum-pedersen",
+  "type": "mcq",
+  "prompt": "Which protocol proves that log_g(u) = log_h(v) for public g, h, u, v, without revealing the logarithm?",
+  "choices": [
+   "Chaum-Pedersen",
+   "An AND of two Schnorr proofs, one for u and one for v",
+   "Guillou-Quisquater",
+   "An OR of two Schnorr proofs"
+  ],
+  "answer": "Chaum-Pedersen",
+  "explain_correct": "Chaum-Pedersen runs Schnorr's protocol in both bases with one nonce k, one challenge e and one response z, checking g^z = a1 u^e and h^z = a2 v^e. A single z for both equations forces the two logarithms to be equal.",
+  "explain_wrong": {
+   "An AND of two Schnorr proofs, one for u and one for v": "The AND proof has two independent responses z1 and z2, so it proves knowledge of log_g(u) and log_h(v) separately, which may be different numbers.",
+   "Guillou-Quisquater": "Guillou-Quisquater is an identification protocol in an RSA group, proving knowledge of an e-th root. It says nothing about discrete logarithms in two bases.",
+   "An OR of two Schnorr proofs": "An OR proof shows knowledge of at least one of the two logarithms and hides which. It does not relate them to each other at all."
+  }
+ },
+ {
+  "id": "q5",
+  "after_section": "gq",
+  "type": "mcq",
+  "prompt": "In Guillou-Quisquater identification with modulus N, prime exponent e and secret s, what is the prover's public identity J?",
+  "choices": ["s^(-e) mod N", "s^e mod N", "e^(-1) mod phi(N)", "r^e mod N"],
+  "answer": "s^(-e) mod N",
+  "explain_correct": "J = s^(-e) mod N, so that s^e J = 1. Then z = r s^c satisfies z^e = r^e (s^e)^c = a J^(-c), which is the verifier's check.",
+  "explain_wrong": {
+   "s^e mod N": "With J = s^e the check would read z^e = a J^c. The protocol as defined uses the inverse, J = s^(-e), and checks z^e = a J^(-c); both conventions appear in the literature, but this chapter's is the inverse.",
+   "e^(-1) mod phi(N)": "That is an RSA private exponent, which nobody in GQ needs: N's factors can stay unknown to everyone. The identity is a group element modulo N.",
+   "r^e mod N": "That is the prover's first message a, computed from a fresh random r in every run. The identity J is fixed and depends on the secret s."
+  }
+ },
+ {
+  "id": "q6",
+  "after_section": "bulletproofs",
+  "type": "numeric",
+  "prompt": "How many bytes does a Bulletproofs range proof for 32-bit values take, with 32-byte group elements and 32-byte scalars?",
+  "answer": 608,
+  "tolerance": 0,
+  "explain_correct": "With n = 32, log2(32) = 5, so the proof has 2 * 5 + 4 = 14 group elements and 5 scalars, 19 elements in all, and 19 * 32 = 608 bytes.",
+  "explain_wrong": "Use 2*ceil(log2 n) + 4 group elements plus 5 scalars. For n = 32 that is 14 + 5 = 19 elements of 32 bytes, 608 bytes. The 672 bytes of the 64-bit case has one more round, two more group elements."
+ },
+ {
+  "id": "q7",
+  "after_section": "deployment",
+  "type": "numeric",
+  "prompt": "A transaction has 8 outputs, each with a 64-bit range. How many bytes does one aggregated Bulletproofs range proof take with 32-byte elements?",
+  "answer": 864,
+  "tolerance": 0,
+  "explain_correct": "The aggregated vector has length m n = 8 * 64 = 512 = 2^9, so the proof has 2 * 9 + 4 = 22 group elements and 5 scalars, 27 elements, and 27 * 32 = 864 bytes. Eight separate proofs would take 8 * 672 = 5376 bytes.",
+  "explain_wrong": "Aggregation runs one argument on a vector of length m n = 512, so the size is 2*ceil(log2 512) + 4 = 22 group elements plus 5 scalars: 27 * 32 = 864 bytes. Multiplying 672 by 8 counts eight separate proofs instead."
+ },
+ {
+  "id": "q8",
+  "after_section": "deployment",
+  "type": "mcq",
+  "prompt": "How does the time to verify a Bulletproofs range proof grow with the number of bits n?",
+  "choices": [
+   "Linearly in n, up to a logarithmic saving from multi-exponentiation",
+   "Logarithmically in n, like the proof size",
+   "It is constant, like a pairing-based SNARK",
+   "Quadratically in n"
+  ],
+  "answer": "Linearly in n, up to a logarithmic saving from multi-exponentiation",
+  "explain_correct": "The verifier must fold the n generators, which takes O(n) exponentiations; a multi-exponentiation algorithm brings the cost to about O(n / log n). The proof is logarithmic, but the verifier is not succinct.",
+  "explain_wrong": {
+   "Logarithmically in n, like the proof size": "The proof has only 2 log2 n + 4 group elements, but checking it requires the fully folded generators, a combination of all n of them, so the work is linear.",
+   "It is constant, like a pairing-based SNARK": "Constant-time verification is what SNARKs such as Groth16 offer, using a trusted setup. Bulletproofs avoid the setup and pay with a linear-time verifier.",
+   "Quadratically in n": "Nothing in the verifier compares all pairs of positions. It folds n generators, which is linear work."
+  }
+ }
+]
